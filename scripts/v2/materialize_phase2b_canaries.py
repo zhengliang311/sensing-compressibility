@@ -91,22 +91,73 @@ def contract_directed_graph(full_ids, full_edges, keep_ids):
     return edges, dict(n_raw_edges=n_raw, n_contracted_edges=len(edges), is_dag=True)
 
 
+def _epsg3035_to_wgs84(x, y):
+    """Exact inverse Lambert Azimuthal Equal-Area (EPSG:3035 GRS80) -> (lat, lon) deg."""
+    a = 6378137.0
+    f = 1.0 / 298.257222101
+    e2 = 2.0 * f - f * f
+    e = math.sqrt(e2)
+    phi0 = math.radians(52.0)
+    lam0 = math.radians(10.0)
+    fe, fn = 4321000.0, 3210000.0
+
+    def q_of(phi):
+        s = math.sin(phi)
+        return (1.0 - e2) * (s / (1.0 - e2 * s * s) - math.log((1.0 - e * s) / (1.0 + e * s)) / (2.0 * e))
+
+    qp = q_of(math.pi / 2.0)
+    q0 = q_of(phi0)
+    beta0 = math.asin(q0 / qp)
+    rq = a * math.sqrt(qp / 2.0)
+    d_scale = a * math.cos(phi0) / (math.sqrt(1.0 - e2 * math.sin(phi0) ** 2) * rq * math.cos(beta0))
+
+    dx = (np.asarray(x, dtype=float) - fe) / d_scale
+    dy = (np.asarray(y, dtype=float) - fn) * d_scale
+    rho = np.hypot(dx, dy)
+    ce = 2.0 * np.arcsin(np.clip(rho / (2.0 * rq), -1.0, 1.0))
+    sin_c, cos_c = np.sin(ce), np.cos(ce)
+    safe_rho = np.where(rho > 0, rho, 1.0)
+    beta = np.where(rho > 0, np.arcsin(np.clip(cos_c * math.sin(beta0) + dy * sin_c * math.cos(beta0) / safe_rho, -1.0, 1.0)), beta0)
+    lam = lam0 + np.where(rho > 0, np.arctan2(dx * sin_c, rho * math.cos(beta0) * cos_c - dy * math.sin(beta0) * sin_c), 0.0)
+    e4, e6 = e2 * e2, e2 * e2 * e2
+    phi = (beta
+           + (e2 / 3.0 + 31.0 * e4 / 180.0 + 517.0 * e6 / 5040.0) * np.sin(2.0 * beta)
+           + (23.0 * e4 / 360.0 + 251.0 * e6 / 3780.0) * np.sin(4.0 * beta)
+           + (761.0 * e6 / 45360.0) * np.sin(6.0 * beta))
+    return np.column_stack((np.degrees(phi), np.degrees(lam)))
+
+
+def _normalize_wgs84_coords(coords):
+    """Return WGS84 (lat, lon) degrees array or None; converts EPSG:3035 meters automatically."""
+    if not np.isfinite(coords).all():
+        return None, "missing_fallback_graph_hops"
+    lat, lon = coords[:, 0], coords[:, 1]
+    if (np.abs(lat) <= 90.0).all() and (np.abs(lon) <= 180.0).all():
+        return coords, "EPSG:4326"
+    # LamaH-CE Gauge_attributes.csv stores EPSG:3035 ETRS89/LAEA meters in lon(x)/lat(y) columns.
+    if ((lon >= 2.5e6) & (lon <= 7.5e6) & (lat >= 1.3e6) & (lat <= 5.5e6)).all():
+        return _epsg3035_to_wgs84(lon, lat), "EPSG:3035->EPSG:4326"
+    return None, "non_wgs84_fallback_graph_hops"
+
+
 def _routing(full_ids, full_edges, ids, sites, *, weighted):
     edges, stats = contract_directed_graph(full_ids, full_edges, ids)
     index = {site: i for i, site in enumerate(ids)}
     src = [index[u] for u, _ in edges]
     dst = [index[v] for _, v in edges]
-    coords = np.array([[lama._number(site.get(name)) for name in ("lat", "lon")]
-                       for site in sites], dtype=float)
+    raw_coords = np.array([[lama._number(site.get(name)) for name in ("lat", "lon")]
+                           for site in sites], dtype=float)
+    coords, crs_note = _normalize_wgs84_coords(raw_coords)
+    stats["coords_crs"] = crs_note
     weights = np.ones(len(edges))
-    if weighted:
+    if weighted and coords is not None and len(edges):
         km = _distance(_sphere(coords), src, dst)
         known = np.isfinite(km)
         weights[known] = np.exp(-km[known] / 50.)
         stats["n_missing_distance"] = int((~known).sum())
     graph = csr_matrix((weights, (src, dst)), shape=(len(ids), len(ids)))
-    # Sentinel stratification uses graph hops without a complete set of positions.
-    return graph, stats, coords if np.isfinite(coords).all() else None
+    # Sentinel stratification uses graph hops without a complete set of WGS84 positions.
+    return graph, stats, coords
 
 
 def _through(stream, delimiter, count=1):
@@ -227,7 +278,7 @@ def lamah(args):
     if not archive.is_dir():
         archive = root / "2_LamaH-CE_daily.tar.gz"
     train, val = _calendar(args, "lamah")
-    daily, tables = {}, {}
+    daily, tables, b_routing = {}, {}, {}
     for path, stream in lama._members(archive, Counter()):
         match = lama.DAILY.search(path.as_posix())
         if match:
@@ -235,8 +286,13 @@ def lamah(args):
             if site in daily:
                 raise ValueError(f"Duplicate LamaH daily file for gauge {site}")
             daily[site] = _lamah_days(stream, args.lamah_train_start, args.lamah_val_end)
-        elif not any(p.lower().startswith(("b_basins", "c_basins")) for p in path.parts):
-            # Use total upstream area (A). B/C are intermediate catchments.
+        elif any(p.lower().startswith("b_basins") for p in path.parts):
+            # B_basins_intermediate_all holds the complete directed gauge hierarchy (NEXTDOWNID)
+            # without overwriting A_basins total upstream area_calc.
+            if path.name.lower() in ("gauge_hierarchy.csv", "stream_dist.csv"):
+                b_routing[path.name.lower()] = lama._read_metadata(stream)[1]
+        elif not any(p.lower().startswith("c_basins") for p in path.parts):
+            # Use total upstream area (A) and D_gauges attributes; never C_basins subset.
             tables[path.name.lower()] = lama._read_metadata(stream)[1]
     if not daily:
         raise ValueError("No LamaH D_gauges daily runoff files found")
@@ -245,10 +301,17 @@ def lamah(args):
         for row in tables.get(name, []):
             site = lama._identifier(row["id"])
             attrs.setdefault(site, {}).update({k: v for k, v in row.items() if v})
-    for name in ("gauge_attributes.csv", "stream_dist.csv", "catchment_attributes.csv"):
-        rows = tables.get(name)
+    routing_candidates = [
+        ("B_basins_intermediate_all/1_attributes/Gauge_hierarchy.csv", b_routing.get("gauge_hierarchy.csv")),
+        ("B_basins_intermediate_all/1_attributes/Stream_dist.csv", b_routing.get("stream_dist.csv")),
+        ("gauge_attributes.csv", tables.get("gauge_attributes.csv")),
+        ("stream_dist.csv", tables.get("stream_dist.csv")),
+        ("catchment_attributes.csv", tables.get("catchment_attributes.csv")),
+    ]
+    for name, rows in routing_candidates:
         if rows and "nextdownid" in rows[0]:
-            edges = [(lama._identifier(r["id"]), lama._identifier(r["nextdownid"])) for r in rows]
+            edges = [(lama._identifier(r["id"]), lama._identifier(r["nextdownid"])) for r in rows
+                     if r.get("id") and r.get("nextdownid") and lama._identifier(r["nextdownid"]) not in ("", "0")]
             break
     else:
         raise ValueError("No LamaH gauge routing table with nextdown_id")
@@ -257,10 +320,10 @@ def lamah(args):
     keep = eligible(y[:len(train)], args.min_train_coverage)
     ids = np.asarray(cohort)[keep]
     sites = [attrs.get(site, {}) for site in ids]
-    full_ids = set(attrs) | set(daily) | {u for u, _ in edges}
-    graph, stats, coords = _routing(full_ids, edges, ids, sites, weighted=False)
+    full_ids = set(attrs) | set(daily) | {u for u, _ in edges} | {v for _, v in edges}
+    graph, stats, coords = _routing(full_ids, edges, ids, sites, weighted=True)
     meta = dict(source="LamaH-CE daily, Zenodo 5153305", variable="qobs",
-                graph=f"{name} nextdown_id, unit-weight downstream links", **stats,
+                graph=f"{name} NEXTDOWNID, exp(-km/50) WGS84 (converted from EPSG:3035)", **stats,
                 raw_sites=len(cohort), locked_length="unknown, stopped at validation cutoff",
                 drainage_area_km2=[lama._number(site.get("areacalc")) for site in sites])
     for key, field in (("degimpact", "degimpact"), ("regulationclass", "regulation_class")):

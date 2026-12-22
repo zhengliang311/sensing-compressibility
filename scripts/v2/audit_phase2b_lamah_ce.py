@@ -17,7 +17,7 @@ from pathlib import Path, PurePosixPath
 import numpy as np
 
 DEFAULT_CUTOFF = "2015-12-31"
-ATTRIBUTES = ("gauge_attributes.csv", "catchment_attributes.csv", "stream_dist.csv")
+ATTRIBUTES = ("gauge_attributes.csv", "catchment_attributes.csv", "gauge_hierarchy.csv", "stream_dist.csv")
 DAILY = re.compile(r"(?:^|/)D_gauges/2_timeseries/daily/ID_([^/]+)\.csv$", re.I)
 
 
@@ -171,10 +171,20 @@ def _read_metadata(stream):
 
 
 def _routing(tables, gauges):
-    """Prefer explicit gauge routing. Never mix total and intermediate basin layers."""
+    """Prefer explicit gauge routing (Gauge_hierarchy / B_basins Stream_dist), never C_basins low-impact subset."""
+    def route_priority(path):
+        parts = [p.lower() for p in path.parts]
+        name = path.name.lower()
+        is_c = any(p.startswith("c_basins") for p in parts)
+        is_b = any(p.startswith("b_basins") for p in parts)
+        rank = {"gauge_hierarchy.csv": 0, "stream_dist.csv": 1, "gauge_attributes.csv": 2,
+                "catchment_attributes.csv": 3}.get(name, 9)
+        return (is_c, not is_b and name != "gauge_attributes.csv", rank, str(path))
+
     source = None
     edges = set()
-    for path, (columns, rows) in tables.items():
+    for path in sorted(tables, key=route_priority):
+        columns, rows = tables[path]
         keys = {_key(c) for c in columns}
         up = next((k for k in ("idup", "upid", "idupstream", "fromid", "idfrom", "id")
                    if k in keys), None)
@@ -183,7 +193,8 @@ def _routing(tables, gauges):
                      if k in keys), None)
         if up and down:
             source = str(path)
-            edges = {(_identifier(r[up]), _identifier(r[down])) for r in rows}
+            edges = {(_identifier(r[up]), _identifier(r[down])) for r in rows
+                     if r.get(up) and r.get(down) and _identifier(r[down]) not in ("", "0")}
             break
     graph = {g: set() for g in gauges}
     sorter = TopologicalSorter()
@@ -214,6 +225,8 @@ def _routing(tables, gauges):
 
 
 def _summarize_metadata(tables, observations):
+    all_tables = dict(tables)
+
     def priority(path):
         # A contains total upstream catchments. B/C describe intermediate areas.
         return (ATTRIBUTES.index(path.name.lower()),
@@ -237,20 +250,23 @@ def _summarize_metadata(tables, observations):
         attrs = basins.get(gauge, {}).copy()
         attrs.update({k: v for k, v in stations.get(gauge, {}).items() if v})
         attributes[gauge] = attrs
-    areas, coordinates = [], []
+    areas, coordinates, projected = [], [], []
     for row in attributes.values():
         area = _number(row.get("areacalc"))
         if area is not None and area > 0:
             areas.append(area)
         lon = _number(row.get("lon", row.get("longitude")))
         lat = _number(row.get("lat", row.get("latitude")))
-        if lon is not None and lat is not None and abs(lon) <= 180 and abs(lat) <= 90:
-            coordinates.append((lon, lat))
+        if lon is not None and lat is not None:
+            if abs(lon) <= 180 and abs(lat) <= 90:
+                coordinates.append((lon, lat))
+            elif 2.5e6 <= lon <= 7.5e6 and 1.3e6 <= lat <= 5.5e6:
+                projected.append((lon, lat))
     area_summary = {"n": len(areas)}
     if areas:
         area_summary.update(zip(("min", "p25", "median", "p75", "max"),
                                 np.percentile(areas, [0, 25, 50, 75, 100]).tolist()))
-    coords = {"n_lon_lat": len(coordinates)}
+    coords = {"n_lon_lat": len(coordinates), "n_projected_epsg3035": len(projected)}
     if coordinates:
         lon, lat = zip(*coordinates)
         coords.update(lon=[min(lon), max(lon)], lat=[min(lat), max(lat)])
@@ -261,7 +277,7 @@ def _summarize_metadata(tables, observations):
         "area_calc": area_summary, "coordinates": coords,
         **{k: dict(Counter(r[k] for r in attributes.values() if k in r))
            for k in ("degimpact", "typimpact", "crs", "epsg")},
-        **_routing(tables, gauges),
+        **_routing(all_tables, gauges),
     }
     return summary, gauges
 

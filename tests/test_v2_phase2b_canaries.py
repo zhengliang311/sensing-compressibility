@@ -453,3 +453,53 @@ def test_feederbw_timestamped_metadata_cutoff_and_padded_ids(tmp_path):
     graph, note = prep._feeder_graph(tmp_path, sites, pd.date_range("2023-04-01", periods=2, freq="h"),
                                      pd.Timestamp("2024-07-01"))
     assert "pre-cutoff feeder_metadata.csv asset" in note and graph.nnz > 0
+
+
+def test_lamah_multidir_b_basins_hierarchy_and_epsg3035_to_wgs84(tmp_path):
+    from scripts.v2 import audit_phase2b_lamah_ce as lamah_audit
+
+    # Known LamaH-CE gauge 1 (Bangs, Rhein, Austria): EPSG:3035 (4285776, 2684573) -> ~47.273N, 9.534E
+    wgs = prep._epsg3035_to_wgs84([4285776.0, 4314439.0], [2684573.0, 2662977.0])
+    assert 47.20 < wgs[0, 0] < 47.35 and 9.45 < wgs[0, 1] < 9.65
+    assert 47.00 < wgs[1, 0] < 47.15 and 9.85 < wgs[1, 1] < 10.00
+
+    root = tmp_path / "lamah_ce"
+    root.mkdir()
+    archive_path = root / "2_LamaH-CE_daily.tar.gz"
+    tables = {
+        "A_basins_total_upstrm/1_attributes/Catchment_attributes.csv":
+            b"ID;area_calc\n1;4668.379\n2;102.287\n",
+        "A_basins_total_upstrm/1_attributes/Stream_dist.csv":
+            b"ID;dist_hup\n1;136.3\n2;22.2\n",
+        "B_basins_intermediate_all/1_attributes/Catchment_attributes.csv":
+            b"ID;area_calc;NEXTDOWNID\n1;442.343;0\n2;102.287;1\n",
+        "B_basins_intermediate_all/1_attributes/Gauge_hierarchy.csv":
+            b"ID;HIERARCHY;NEXTUPID;NEXTDOWNID\n1;2;2;0\n2;1;0;1\n",
+        "D_gauges/1_attributes/Gauge_attributes.csv":
+            b"ID;lon;lat;degimpact\n1;4285776;2684573;s\n2;4314439;2662977;l\n",
+    }
+    for site in (1, 2):
+        rows = ["YYYY;MM;DD;qobs;ckhs;qceq;qcol\n"]
+        for day in range(18, 32):
+            rows.append(f"2015;12;{day};{day * site}.0;0;0;0\n")
+        tables[f"D_gauges/2_timeseries/daily/ID_{site}.csv"] = "".join(rows).encode()
+    with tarfile.open(archive_path, "w:gz") as tar:
+        for name, data in tables.items():
+            member = tarfile.TarInfo(name)
+            member.size = len(data)
+            tar.addfile(member, io.BytesIO(data))
+
+    aud = lamah_audit.audit_lamah_ce(archive_path, "2015-12-31")
+    assert aud["n_directed_edges"] == 1 and aud["is_dag"] is True
+    assert "Gauge_hierarchy.csv" in aud["routing_source"]
+    assert aud["area_calc"]["max"] == pytest.approx(4668.379)
+    assert aud["coordinates"]["n_projected_epsg3035"] == 2
+
+    prep.main(_materialize(tmp_path, LAMAH) + ["--lamah-train-start", "2015-12-18",
+                                                "--lamah-train-end", "2015-12-27"])
+    train = dl.load_training(LAMAH, tmp_path / "splits")
+    assert list(train.site_ids) == ["1", "2"]
+    assert train.metadata["drainage_area_km2"] == pytest.approx([4668.379, 102.287])
+    assert train.metadata["coords_crs"] == "EPSG:3035->EPSG:4326"
+    assert train.coords is not None and 47.0 < train.coords[0, 0] < 47.4
+    assert train.W_phys_directed.nnz == 1 and 0 < train.W_phys_directed[1, 0] < 1
