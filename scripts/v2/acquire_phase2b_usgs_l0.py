@@ -29,7 +29,7 @@ from scipy.sparse import csr_matrix
 from scipy.sparse.csgraph import connected_components
 
 OGC = "https://api.waterdata.usgs.gov/ogcapi/v0/collections"
-NLDI = "https://api.waterdata.usgs.gov/nldi/linked-data/nwissite"
+NLDI = "https://api.water.usgs.gov/nldi/linked-data/nwissite"
 DISCHARGE = {"parameter_code": "00060", "statistic_id": "00003"}
 DEV_END = "2022-12-31"
 CA_BUNDLE = "/etc/ssl/certs/ca-certificates.crt"
@@ -483,7 +483,7 @@ def main(argv=None):
                               flush=True)
 
     def nldi(site):
-        query = dict(site=site, distance=args.nldi_distance_km)
+        query = dict(site=site, distance=args.nldi_distance_km, endpoint=NLDI)
         download = not (args.audit_only or args.skip_nldi)
         return _cached(root / "nldi_by_site" / f"{site}.json.gz", query,
                        (lambda: _navigation(site, args.nldi_distance_km, context, fast=args.fast_nldi))
@@ -530,6 +530,8 @@ def main(argv=None):
     _write_json(root / "raw_provenance_audit.json", audit)
     if daily_errors or nav_errors:
         raise RuntimeError("Incomplete acquisition. See raw_provenance_audit.json and rerun to resume.")
+    if len(cohort) >= 10 and not (args.audit_only or args.skip_nldi) and topology["n_nldi_indexed"] == 0:
+        raise RuntimeError("Zero NLDI sites indexed across >=10 cohort gauges; check NLDI endpoint URL.")
     return audit
 
 
