@@ -1,13 +1,13 @@
 {
   "schema_version": 4,
   "loop_id": "loop_4543711572",
-  "state_version": 15,
+  "state_version": 19,
   "project_name": "sensing-compressibility",
   "wsl_project_root": "D:\\FFFFFFFFFFFFFFF\\NaturePaper_SensorCompress\\sensing-compressibility",
   "roadmap_md": "D:\\FFFFFFFFFFFFFFF\\NaturePaper_SensorCompress\\sensing-compressibility\\workflow\\ROADMAP.md",
   "status": "running",
-  "current_round": 4,
-  "rounds_since_human_ack": 3,
+  "current_round": 5,
+  "rounds_since_human_ack": 4,
   "open_issues": [],
   "rounds": [
     {
@@ -165,6 +165,68 @@
       "review_kind": "milestone",
       "p0_escalation_stage": "normal",
       "perf_detour_stage": "normal"
+    },
+    {
+      "round": 4,
+      "batch": "03_diagnosis/batch_004_phase2b_pre2b_polish_and_real_power_hydrology",
+      "verdict": "milestone_passed",
+      "p0_count": 0,
+      "p1_count": 6,
+      "ledger_p0_count": 0,
+      "ledger_p1_count": 0,
+      "unresolved_prev_count": 0,
+      "resolved_ids": [],
+      "added_issues": [],
+      "new_issues_count": 0,
+      "new_direction_proposed": false,
+      "disagreement_status": "aligned",
+      "goal_achieved": null,
+      "roadmap_updated": true,
+      "strategic_fork": false,
+      "commit_sha": "24c151e0295fcf31bc5437d028b887401935b915",
+      "tests_verified": true,
+      "tier1_verdict": "PASS_NO_P0",
+      "tier2_verdict": "milestone_passed",
+      "evidence_files": [
+        {
+          "path": "D:\\FFFFFFFFFFFFFFF\\NaturePaper_SensorCompress\\sensing-compressibility\\workflow\\03_diagnosis\\batch_004_phase2b_pre2b_polish_and_real_power_hydrology\\04_codex_reaudit.md",
+          "name": "04_codex_reaudit.md",
+          "size_bytes": 11764,
+          "sha256": "8a7a56b857633f6d701aaa8b42c79582578e6b50488f0ed56c46264521a7270c",
+          "sha256_asserted": false,
+          "in_active_batch": true,
+          "cross_batch_violation": false,
+          "verified": true
+        },
+        {
+          "path": "D:\\FFFFFFFFFFFFFFF\\NaturePaper_SensorCompress\\sensing-compressibility\\workflow\\03_diagnosis\\batch_004_phase2b_pre2b_polish_and_real_power_hydrology\\03_web_diagnosis.md",
+          "name": "03_web_diagnosis.md",
+          "size_bytes": 29559,
+          "sha256": "255399ad834bc3104217b3ead3181a8c2d95b316d48747dc833a251a1f29b0c1",
+          "sha256_asserted": false,
+          "in_active_batch": true,
+          "cross_batch_violation": false,
+          "verified": true
+        },
+        {
+          "path": "D:\\FFFFFFFFFFFFFFF\\NaturePaper_SensorCompress\\sensing-compressibility\\workflow\\03_diagnosis\\batch_004_phase2b_pre2b_polish_and_real_power_hydrology\\web_attachments\\Phase2B_release_probes.py",
+          "name": "Phase2B_release_probes.py",
+          "size_bytes": 16321,
+          "sha256": "fe282ba7462db06fed5a59245cf9cd84b7033430df04d88ea5ca0fca5e34bba6",
+          "sha256_asserted": false,
+          "in_active_batch": true,
+          "cross_batch_violation": false,
+          "verified": true
+        }
+      ],
+      "summary": "Phase 2B real-data cross-continent hydrology & German LV power grid achieved dual convergence (Tier-L PASS_NO_P0 + Tier-W 6.3 Astra Pro milestone_passed, P0=0; FeederBW Nov2024-Mar2025 permanently DEV_ONLY; conditional GO for Phase 2C).",
+      "recorded_at": "2026-12-23T06:00:10+0800",
+      "fixer": "codex_astra_ultra",
+      "local_test_seconds": 10.37,
+      "local_test_cmd": "pytest synthetic v2 suite (122/122 passed with PyArrow, 17 real-data deselected); remote gpu2 t47194/t47199/t47204/t47206/t47208/t47210",
+      "review_kind": "milestone",
+      "p0_escalation_stage": "normal",
+      "perf_detour_stage": "normal"
     }
   ],
   "loop_type": "code",
@@ -264,45 +326,45 @@
     "roadmap_anchor": "workflow/ROADMAP.md",
     "note": "Antigravity (Gemini) drives breakthroughs & owns final decisions; GPT (Codex Tier-1 + ChatGPT 6.3 Astra Pro Tier-2) guards rigor against cheating, leakage, and shortcuts. Concrete P0 bugs/leaks/ledger mismatches MUST be fixed; overly conservative scope cuts may be overruled with written rationale. Every round cross-checks workflow/ROADMAP.md and may explicitly propose a ROADMAP_UPDATE if an initial framing proved too vague or flawed."
   },
-  "updated_at": "2026-12-22T18:21:51+0800",
+  "updated_at": "2026-12-23T06:01:00+0800",
   "last_seen_skill_name": "research-relay-workflow",
   "last_seen_skill_sha256": "33edf3fe7690f7455904b23df1b8d4949bf9ae8646151f25e3476419e10e511c",
-  "active_batch": "03_diagnosis/batch_004_phase2b_pre2b_polish_and_real_power_hydrology",
+  "active_batch": "03_diagnosis/batch_005_phase2c_controls_and_scaleout_qualification",
   "plan_fidelity_audit": {
-    "head_sha": "7f393d9ced723721506155301c78021702508f23",
+    "head_sha": "24c151e0295fcf31bc5437d028b887401935b915",
     "dirty_code_lines_at_audit": 0,
     "plan_compared_ok": true,
     "no_cheating_ok": true,
     "mechanism_active_ok": true,
-    "mechanism_activations": 49,
+    "mechanism_activations": 60,
     "baseline_beat_ok": true,
-    "primary_metric": "pems_d4_L1_cutoff_aspub_equal_weight_rmse",
-    "method_score": 30.874,
-    "best_baseline_score": 31.912,
+    "primary_metric": "usgs_huc05_L0_q_achieved_width_rmse",
+    "method_score": 70.902,
+    "best_baseline_score": 90.675,
     "lower_is_better": true,
-    "primary_metric_gain": 1.038,
+    "primary_metric_gain": 19.773,
     "baseline_arms": [
       "P2_phys",
       "P2_std",
       "MI",
-      "legacy_qr",
-      "random"
+      "random",
+      "legacy_qr"
     ],
     "baseline_waiver_reason": null,
     "omissions_count": 1,
-    "compromises_count": 2,
-    "dossier_file": "workflow\\03_diagnosis\\batch_003_phase2a_real_canaries_and_decoupled_cv\\05_plan_fidelity_and_integrity_audit.md",
-    "dossier_abs_path": "D:\\FFFFFFFFFFFFFFF\\NaturePaper_SensorCompress\\sensing-compressibility\\workflow\\03_diagnosis\\batch_003_phase2a_real_canaries_and_decoupled_cv\\05_plan_fidelity_and_integrity_audit.md",
-    "dossier_sha256": "130c4ff6d6e35ca984c5d85a80895068b11705ed108fbcb1b60493ab77c80417",
-    "dossier_bytes": 9242,
+    "compromises_count": 3,
+    "dossier_file": "workflow\\03_diagnosis\\batch_004_phase2b_pre2b_polish_and_real_power_hydrology\\05_plan_fidelity_and_integrity_audit.md",
+    "dossier_abs_path": "D:\\FFFFFFFFFFFFFFF\\NaturePaper_SensorCompress\\sensing-compressibility\\workflow\\03_diagnosis\\batch_004_phase2b_pre2b_polish_and_real_power_hydrology\\05_plan_fidelity_and_integrity_audit.md",
+    "dossier_sha256": "15917260323d413f5684ea7843a423c8b2b238a658c26b1a9b56cda620fa1f8f",
+    "dossier_bytes": 11642,
     "trace_file": null,
     "trace_abs_path": null,
     "trace_sha256": null,
     "trace_bytes": null,
     "web_reviewed": true,
     "all_passed": true,
-    "notes": "Dual-model convergence on Phase 2A (commit 0849d3c8 / 7f393d9ce): Tier-L PASS_NO_P0 + Tier-W 6.3 Astra Pro milestone_passed (P0=0, GO for Phase 2B after closing P1-01/02/03).",
-    "recorded_at": "2026-12-22T18:21:11+0800"
+    "notes": "Dual-model convergence on Phase 2B (2c2b5d51 / 62ba3eb8 / 24c151e0): Tier-L PASS_NO_P0 + Tier-W 6.3 Astra Pro milestone_passed (P0=0, FeederBW Nov2024-Mar2025 permanently DEV_ONLY, conditional GO for Phase 2C).",
+    "recorded_at": "2026-12-23T06:00:10+0800"
   },
   "codex_reviews": [
     {
@@ -317,6 +379,11 @@
     },
     {
       "round": 3,
+      "reason": "major-build",
+      "status": "due"
+    },
+    {
+      "round": 4,
       "reason": "major-build",
       "status": "due"
     }
@@ -353,9 +420,9 @@
     "bloat_ratio_threshold": 3.0,
     "max_detour_attempts": 2,
     "baseline_local_test_seconds": 197.06,
-    "latest_local_test_seconds": 40.9,
-    "latest_local_test_cmd": "pytest tests/test_v2_phase2a_canaries.py (78/78 synthetic); remote HPC t47164/t47169/t47170/t47171",
-    "bloat_ratio": 0.21,
+    "latest_local_test_seconds": 10.37,
+    "latest_local_test_cmd": "pytest synthetic v2 suite (122/122 passed with PyArrow, 17 real-data deselected); remote gpu2 t47194/t47199/t47204/t47206/t47208/t47210",
+    "bloat_ratio": 0.05,
     "detour_attempts_used": 0,
     "triggers": [],
     "reasons": [],

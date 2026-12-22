@@ -1,0 +1,93 @@
+{
+  "job_id": "417e1bd056f14e81",
+  "kind": "send",
+  "site": "chatgpt",
+  "tab_id": 791078695,
+  "thread_url": "https://chatgpt.com/c/6b2a209d-203c-83ee-9fcf-c29c440df41d",
+  "client_id": "prof-mxo5lumx-kh5lvy58",
+  "expected_model": "6.3 Astra Pro",
+  "select_effort": "max",
+  "model_label": "6.3 Astra Pro",
+  "turn_model_slug": null,
+  "thinking_sec": null,
+  "downgrade_notice": null,
+  "model_downgrade_suspected": false,
+  "model_downgrade_severity": null,
+  "model_downgrade_reason": null,
+  "refusal_suspected": false,
+  "refusal_kind": null,
+  "refusal_reason": null,
+  "tab_hidden_at_submit": true,
+  "stream_stalled": false,
+  "stream_stall_reason": null,
+  "auto_failover_used": false,
+  "failover_from_client_id": null,
+  "failover_from_site": null,
+  "fallback_site": null,
+  "alternate_profiles": [],
+  "failover_recommended": false,
+  "attachment_download_failed": false,
+  "failed_downloads": [],
+  "backup_link_requested": false,
+  "repo_context": {
+    "repo_url": "https://github.com/zhengliang311/sensing-compressibility",
+    "branch": "main",
+    "commit": "24c151e0295fcf31bc5437d028b887401935b915",
+    "commit_url": "https://github.com/zhengliang311/sensing-compressibility/commit/24c151e0295fcf31bc5437d028b887401935b915",
+    "push_verified": true,
+    "unpushed_hint": false
+  },
+  "repo_context_injected": true,
+  "repo_context_warning": null,
+  "thread_limit_reached": false,
+  "suggested_new_thread_url": "https://chatgpt.com/",
+  "target": {
+    "alias": "sensing-compressibility-code-gpt",
+    "site": "chatgpt",
+    "tab_id": 791078695,
+    "client_id": "prof-mxo5lumx-kh5lvy58",
+    "thread_url": "https://chatgpt.com/c/6b2a209d-203c-83ee-9fcf-c29c440df41d",
+    "open_new_tab": false
+  },
+  "delivery_mode": "attach:file_input",
+  "attachment_paths": [
+    "D:\\FFFFFFFFFFFFFFF\\NaturePaper_SensorCompress\\sensing-compressibility\\workflow\\03_diagnosis\\batch_004_phase2b_pre2b_polish_and_real_power_hydrology\\01_handoff.md",
+    "D:\\FFFFFFFFFFFFFFF\\NaturePaper_SensorCompress\\sensing-compressibility\\workflow\\03_diagnosis\\batch_004_phase2b_pre2b_polish_and_real_power_hydrology\\phase2b_summary.md",
+    "D:\\FFFFFFFFFFFFFFF\\NaturePaper_SensorCompress\\sensing-compressibility\\workflow\\03_diagnosis\\batch_004_phase2b_pre2b_polish_and_real_power_hydrology\\05_plan_fidelity_and_integrity_audit.md"
+  ],
+  "downloaded_attachments": [
+    {
+      "name": "Phase2B_release_probes.py",
+      "path": "D:\\FFFFFFFFFFFFFFF\\NaturePaper_SensorCompress\\sensing-compressibility\\workflow\\03_diagnosis\\batch_004_phase2b_pre2b_polish_and_real_power_hydrology\\web_attachments\\Phase2B_release_probes.py",
+      "size_bytes": 16321,
+      "sha256": "fe282ba7462db06fed5a59245cf9cd84b7033430df04d88ea5ca0fca5e34bba6",
+      "mime": "text/x-python"
+    }
+  ],
+  "output_md": "D:\\FFFFFFFFFFFFFFF\\NaturePaper_SensorCompress\\sensing-compressibility\\workflow\\03_diagnosis\\batch_004_phase2b_pre2b_polish_and_real_power_hydrology\\03_web_diagnosis.md",
+  "response_chars": 29484,
+  "response_sha256": "255399ad834bc3104217b3ead3181a8c2d95b316d48747dc833a251a1f29b0c1",
+  "duration_sec": 582.5,
+  "captured_at": "2026-12-23T05:57:57+0800",
+  "assistant_turns_count": 3,
+  "download_debug": [
+    {
+      "summary": {
+        "clicked": 1,
+        "directCount": 0,
+        "hookedCount": 1,
+        "interceptedCount": 0,
+        "sandboxLinksCount": 0,
+        "toastErrors": [],
+        "failedCount": 0
+      }
+    },
+    {
+      "source": "anchor_hook",
+      "url": "blob://https://chatgpt.com/34ddc8ce-b360-4a5e-b327-74c6b9e04ffb",
+      "attempts": [
+        "tab(include):ok:16321B"
+      ]
+    }
+  ]
+}
