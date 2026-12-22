@@ -13,6 +13,7 @@ M25, TAMU, EPA, PEMS = ("webtris_m25_L0", "tamu_load_N1125",
                        "epa_us_multiyear_N689", "pems_d4_fwy101_L0")
 PHASE2A = ("webtris_m25_L0_cutoff_w6", "pems_d4_L1_cutoff_aspub",
            "pems_d4_L1_cutoff_obs100")
+PHASE2B = ("usgs_huc05_L0_q", "lamah_ce_L0_q", "feederbw_L0_p", "feederbw_L0_s")
 SPECS = (M25, TAMU, EPA, PEMS)
 PEMS_OBS100 = PEMS + "_obs100"
 EPA_PROSPECTIVE = "epa_us_cutoff2021_prospective"
@@ -150,8 +151,20 @@ def phase2a_manifest(splits_root, manifest_path=None):
     return Path(manifest_path) if manifest_path is not None else Path(splits_root) / "manifest_phase2a.json"
 
 
+def parse_phase2b_panels(text):
+    """Parse a nonempty, ordered subset of the Phase 2B panels."""
+    panels = [name.strip() for name in text.split(",")]
+    if len(set(panels)) != len(panels) or not set(panels).issubset(PHASE2B):
+        raise ValueError(f"Choose distinct panels from {', '.join(PHASE2B)}")
+    return panels
+
+
+def phase2b_manifest(splits_root, manifest_path=None):
+    return Path(manifest_path) if manifest_path is not None else Path(splits_root) / "manifest_phase2b.json"
+
+
 def _panel(scale_id, splits_root):
-    if scale_id not in (*SPECS, *PHASE2A, PEMS_OBS100, EPA_PROSPECTIVE):
+    if scale_id not in (*SPECS, *PHASE2A, *PHASE2B, PEMS_OBS100, EPA_PROSPECTIVE):
         raise KeyError(scale_id)
     return (SPLITS if splits_root is None else Path(splits_root)) / scale_id
 

@@ -86,8 +86,9 @@ def _refit(train, stop, selection, final=False):
     f = _prefix(train, stop)
     w = selection["weights"]
     if final:
-        f.basis = rep.fit_representation(f.filled, train.W_phys, w, selection["best_single"],
-                                         mu=f.center, sd=f.sd)
+        f.basis = rep.fit_representation(
+            f.filled, train.W_phys, w, selection["best_single"], mu=f.center, sd=f.sd,
+            W_phys_directed=train.W_phys_directed if train.domain == "hydrology" else None)
         lap = f.basis.L
     else:
         lap = rep.combine(rep.layers(f.z, train.W_phys), w)

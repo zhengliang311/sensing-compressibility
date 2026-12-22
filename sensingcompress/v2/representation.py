@@ -216,7 +216,8 @@ class Representation:
     controls: dict
 
 
-def fit_representation(filled_train, W_phys, w, best_single, *, mu=None, sd=None):
+def fit_representation(filled_train, W_phys, w, best_single, *, mu=None, sd=None,
+                       W_phys_directed=None):
     if mu is None or sd is None:
         mu, sd = window_stats(filled_train)
     raw = filled_train - mu
@@ -248,6 +249,10 @@ def fit_representation(filled_train, W_phys, w, best_single, *, mu=None, sd=None
     controls = dict(physical_only=physical, best_train_single_layer=single,
                     R1_std_eq=equal_basis[:, :k], train_pca=pca[:, ::-1][:, :k],
                     degree_rewired=_basis(rewired)[:, :k])
+    if W_phys_directed is not None:
+        routing = sparse.csr_matrix(W_phys_directed)
+        if routing.nnz and (routing != routing.T).nnz:
+            controls["directed_routing"] = _basis(directed_routing_laplacian(routing))[:, :k]
     return Representation(equal_basis, k_raw, u, energy, weighted, metrics, controls)
 
 

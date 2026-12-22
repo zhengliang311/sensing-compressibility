@@ -1,0 +1,506 @@
+"""Build cutoff-only river and distribution feeder panels from acquisition caches.
+
+FeederBW requires timestamp statistics and a Parquet row-group boundary between
+validation and any locked observations.
+"""
+import argparse
+from collections import Counter
+from datetime import date, timedelta
+import gzip
+import io
+import json
+import math
+from pathlib import Path
+import re
+import sys
+from time import perf_counter
+import zipfile
+
+import networkx as nx
+import numpy as np
+import pandas as pd
+from scipy.sparse import csr_matrix
+
+if __name__ == "__main__":
+    sys.dont_write_bytecode = True
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
+from scripts.v2 import audit_phase2b_lamah_ce as lama
+from scripts.v2.materialize_dev_splits import write_meta
+from scripts.v2.materialize_phase2a_canaries import _distance, _sphere, _write_validation
+from sensingcompress.v2 import data_loading as dl
+from sensingcompress.v2.receipts import digest, load, peak_rss_mb, write
+
+USGS, LAMAH, FEEDER_P, FEEDER_S = dl.PHASE2B
+CALENDARS = {
+    "usgs": ("2018-01-01", "2021-12-31", "2022-12-31"),
+    "lamah": ("2011-01-01", "2014-12-31", "2015-12-31"),
+    "feederbw": ("2023-04-01", "2024-06-30", "2024-10-31"),
+}
+
+
+def _calendar(args, name):
+    start, stop, end = (getattr(args, name + "_" + key)
+                        for key in ("train_start", "train_end", "val_end"))
+    step = "h" if name == "feederbw" else "D"
+    boundary = stop + timedelta(days=1)
+    return (pd.date_range(start, boundary, inclusive="left", freq=step),
+            pd.date_range(boundary, end + timedelta(days=1), inclusive="left", freq=step))
+
+
+def eligible(y, threshold):
+    observed = np.isfinite(y)
+    keep = (observed.mean(axis=0) >= threshold) & dl.supported_inputs(
+        y, observed, min_coverage=.05, min_active_blocks=3)
+    if not keep.any():
+        raise ValueError("No eligible sites in the training window")
+    return keep
+
+
+def _write_panel(args, panel, ids, graph, train_dates, val_dates, train_y, val_y, metadata,
+                 *, domain, unit, nonnegative, n_test_locked, coords=None):
+    folder = args.splits_root / panel
+    folder.mkdir(parents=True, exist_ok=True)
+    metadata.update(train_start=train_dates[0].isoformat(), train_end=train_dates[-1].isoformat(),
+                    val_end=val_dates[-1].isoformat(), min_train_coverage=args.min_train_coverage,
+                    n_sites=len(ids),
+                    train_valid=int(np.isfinite(train_y).sum()), directed_edges=int(graph.nnz))
+    write_meta(folder / "meta.npz", graph, ids, domain=domain, unit=unit, nonnegative=nonnegative,
+               n_test_locked=n_test_locked, metadata=metadata, coords=coords)
+    np.savez(folder / "train.npz", Y_train_raw=train_y, mask_train=np.isfinite(train_y),
+             dates_train_ns=train_dates.to_numpy(dtype="datetime64[ns]").view(np.int64))
+    _write_validation(args.splits_root, panel, val_dates, val_y)
+    print(f"{panel}: {len(ids)} sites, {len(train_dates)} train, {len(val_dates)} validation", flush=True)
+
+
+def contract_directed_graph(full_ids, full_edges, keep_ids):
+    """Suppress excluded gauges, then retain the cover relation of the river DAG."""
+    full, keep = set(full_ids), set(keep_ids)
+    graph = nx.DiGraph()
+    graph.add_nodes_from(full)
+    graph.add_edges_from((u, v) for u, v in full_edges if u in full and v in full)
+    n_raw = graph.number_of_edges()
+    if not nx.is_directed_acyclic_graph(graph):
+        raise ValueError("River routing must be a DAG")
+    for node in full - keep:
+        children = list(graph.successors(node))
+        for parent in list(graph.predecessors(node)):
+            graph.add_edges_from((parent, child) for child in children)
+        graph.remove_node(node)
+    edges = sorted(nx.transitive_reduction(graph).edges())
+    return edges, dict(n_raw_edges=n_raw, n_contracted_edges=len(edges), is_dag=True)
+
+
+def _routing(full_ids, full_edges, ids, sites, *, weighted):
+    edges, stats = contract_directed_graph(full_ids, full_edges, ids)
+    index = {site: i for i, site in enumerate(ids)}
+    src = [index[u] for u, _ in edges]
+    dst = [index[v] for _, v in edges]
+    coords = np.array([[lama._number(site.get(name)) for name in ("lat", "lon")]
+                       for site in sites], dtype=float)
+    weights = np.ones(len(edges))
+    if weighted:
+        km = _distance(_sphere(coords), src, dst)
+        known = np.isfinite(km)
+        weights[known] = np.exp(-km[known] / 50.)
+        stats["n_missing_distance"] = int((~known).sum())
+    graph = csr_matrix((weights, (src, dst)), shape=(len(ids), len(ids)))
+    # Sentinel stratification uses graph hops without a complete set of positions.
+    return graph, stats, coords if np.isfinite(coords).all() else None
+
+
+def _through(stream, delimiter, count=1):
+    """Consume just the requested fields, including their final delimiter."""
+    data = bytearray()
+    while char := stream.read(1):
+        data += char
+        if char == delimiter:
+            count -= 1
+            if not count:
+                break
+    return data
+
+
+def _usgs_records(path, offsets):
+    """Read the acquirer's data array of [day, value, unit, approval, [qualifiers]]."""
+    with gzip.open(path, "rb") as raw, io.BufferedReader(raw) as stream:
+        _through(stream, b"[")
+        while token := stream.read(1):
+            if token == b"]":
+                return
+            if token != b"[":
+                continue
+            prefix = _through(stream, b",")
+            day = bytes(prefix[:-1].strip(b' \r\n\t"'))
+            if day > b"2022-12-31":
+                return
+            # OGC pages within development need not arrive in date order.
+            rest = _through(stream, b"]", 2)
+            if day in offsets:
+                yield offsets[day], json.loads(token + prefix + rest)
+
+
+def _usgs_window(root, ids, dates, *, validation=False):
+    offsets = {day.encode(): i for i, day in enumerate(dates.strftime("%Y-%m-%d"))}
+    y = np.full((len(dates), len(ids)), np.nan)
+    clean = np.zeros(y.shape, dtype=bool) if validation else None
+    counts = dict(negative=0, nonfinite=0)
+    for j, site in enumerate(ids):
+        path = root / "daily_by_site" / f"{site}.json.gz"
+        for i, (day, raw, unit, status, qualifiers) in _usgs_records(path, offsets):
+            flow = lama._number(raw)
+            if flow is None:
+                counts["nonfinite"] += 1
+            elif flow < 0:
+                counts["negative"] += 1
+            elif unit != "ft^3/s":
+                raise ValueError(f"{site} {day}: expected ft^3/s, found {unit!r}")
+            else:
+                y[i, j] = flow * .028316846592
+                if validation:
+                    flags = {str(q).upper() for q in qualifiers}
+                    clean[i, j] = status == "Approved" and not {"ICE", "E", "ESTIMATED"} & flags
+    return y, clean, counts
+
+
+def usgs(args):
+    root = args.data_root / "usgs_huc05_l0"
+    audit = root / "raw_provenance_audit.json"
+    if audit.is_file() and load(audit)["dev_val"]["end"] > "2022-12-31":
+        raise ValueError("USGS cache contains locked observations after 2022-12-31")
+    train, val = _calendar(args, "usgs")
+    cohort = load(root / "cutoff_cohort.json")
+    with gzip.open(root / "monitoring_locations.json.gz") as stream:
+        inventory = {loc["id"]: loc for loc in json.load(stream)["data"]}
+    topology = load(root / "nldi_topology.json")
+    y, _, invalid = _usgs_window(root, cohort, train)
+    keep = eligible(y, args.min_train_coverage)
+    ids = np.asarray(cohort)[keep]
+    sites = [inventory[site] for site in ids]
+    graph, stats, coords = _routing(cohort, topology["edges"], ids, sites, weighted=True)
+    areas = [lama._number(site.get("drainage_area")) for site in sites]
+    meta = dict(source="USGS OGC HUC 05 Ohio River Basin, 00060/00003",
+                variable="daily_mean_discharge", ft3_s_to_m3_s=.028316846592,
+                graph="NHDPlusV2 NLDI downstream mainstem, exp(-km/50), unit weight if unknown",
+                raw_sites=len(cohort), train_invalid=invalid, **stats,
+                drainage_area_km2=[a * 2.589988110336 if a and a > 0 else None for a in areas],
+                huc8=[site.get("hydrologic_unit_code") for site in sites],
+                state_name=[site.get("state_name") for site in sites])
+    val_y, clean, val_invalid = _usgs_window(root, ids, val, validation=True)
+    _write_panel(args, USGS, ids, graph, train, val, y[:, keep], val_y, meta, coords=coords,
+                 domain="hydrology", unit="m^3/s", nonnegative=True, n_test_locked=731)
+    np.savez(args.splits_root / USGS / "val_flags.npz", approved_clean_mask=clean)
+    return val_invalid
+
+
+def _lamah_days(stream, start, end):
+    """Read the ordered daily prefix, stopping on the last validation date itself."""
+    columns, delimiter = lama._header(stream)
+    keys = [lama._key(c) for c in columns]
+    year, month, day, q = (keys.index(k) for k in ("yyyy", "mm", "dd", "qobs"))
+    sep = delimiter.encode()
+    date_fields = max(year, month, day) + 1
+    values = np.full((end - start).days + 1, np.nan)
+    previous = None
+    while fields := _through(stream, sep, date_fields).strip():
+        prefix = fields.split(sep)
+        when = date(*(int(prefix[i].strip(b' "')) for i in (year, month, day)))
+        if when > end:
+            break
+        line = fields + stream.readline()
+        if when < start:
+            continue
+        if previous and when <= previous:
+            raise ValueError(f"Duplicate or unordered LamaH date {when}")
+        previous = when
+        flow = lama._number(line.split(sep)[q].strip().strip(b'"'))
+        if flow is not None and flow >= 0:  # -999 and other negative sentinels stay NaN.
+            values[(when - start).days] = flow
+        if when == end:
+            break
+    return values
+
+
+def lamah(args):
+    root = args.data_root / "lamah_ce"
+    archive = root / "extracted"
+    if not archive.is_dir():
+        archive = root / "2_LamaH-CE_daily.tar.gz"
+    train, val = _calendar(args, "lamah")
+    daily, tables = {}, {}
+    for path, stream in lama._members(archive, Counter()):
+        match = lama.DAILY.search(path.as_posix())
+        if match:
+            site = lama._identifier(match.group(1))
+            if site in daily:
+                raise ValueError(f"Duplicate LamaH daily file for gauge {site}")
+            daily[site] = _lamah_days(stream, args.lamah_train_start, args.lamah_val_end)
+        elif not any(p.lower().startswith(("b_basins", "c_basins")) for p in path.parts):
+            # Use total upstream area (A). B/C are intermediate catchments.
+            tables[path.name.lower()] = lama._read_metadata(stream)[1]
+    if not daily:
+        raise ValueError("No LamaH D_gauges daily runoff files found")
+    attrs = {}
+    for name in ("catchment_attributes.csv", "gauge_attributes.csv"):
+        for row in tables.get(name, []):
+            site = lama._identifier(row["id"])
+            attrs.setdefault(site, {}).update({k: v for k, v in row.items() if v})
+    for name in ("gauge_attributes.csv", "stream_dist.csv", "catchment_attributes.csv"):
+        rows = tables.get(name)
+        if rows and "nextdownid" in rows[0]:
+            edges = [(lama._identifier(r["id"]), lama._identifier(r["nextdownid"])) for r in rows]
+            break
+    else:
+        raise ValueError("No LamaH gauge routing table with nextdown_id")
+    cohort = sorted(daily)
+    y = np.column_stack([daily[site] for site in cohort])
+    keep = eligible(y[:len(train)], args.min_train_coverage)
+    ids = np.asarray(cohort)[keep]
+    sites = [attrs.get(site, {}) for site in ids]
+    full_ids = set(attrs) | set(daily) | {u for u, _ in edges}
+    graph, stats, coords = _routing(full_ids, edges, ids, sites, weighted=False)
+    meta = dict(source="LamaH-CE daily, Zenodo 5153305", variable="qobs",
+                graph=f"{name} nextdown_id, unit-weight downstream links", **stats,
+                raw_sites=len(cohort), locked_length="unknown, stopped at validation cutoff",
+                drainage_area_km2=[lama._number(site.get("areacalc")) for site in sites])
+    for key, field in (("degimpact", "degimpact"), ("regulationclass", "regulation_class")):
+        if any(key in site for site in sites):
+            meta[field] = [site.get(key) for site in sites]
+    _write_panel(args, LAMAH, ids, graph, train, val, y[:len(train), keep], y[len(train):, keep],
+                 meta, coords=coords, domain="hydrology", unit="m^3/s", nonnegative=True,
+                 n_test_locked=-1)
+
+
+def _field_name(name):
+    return re.sub("[^a-z0-9]", "", name.lower())
+
+
+def _power_columns(names, symbol):
+    """Prefer the total. Otherwise sum all three phases in kW or kVA."""
+    label, unit = ("activepower", "w") if symbol == "P" else ("apparentpower", "va")
+    phases = {}
+    for name in sorted(names, key=lambda n: _field_name(n) != symbol.lower()):
+        key = _field_name(name)
+        match = re.fullmatch(fr"(?:{symbol.lower()}|{label})(?:total|tot|sum|(?:phase|l)?([123]))?"
+                             fr"(?:([km]?){unit})?", key)
+        if match:
+            phase, prefix = match.groups()
+            item = (name, {None: 1., "k": 1., "": .001, "m": 1000.}[prefix])
+            if phase is None:
+                return [item]
+            phases[phase] = item
+    if len(phases) == 3:
+        return list(phases.values())
+    raise ValueError(f"Expected total {symbol} or all three {symbol} phases. Found columns {names}")
+
+
+def _parquet_window(parquet, dates, columns=None, *, weather_stop=None):
+    """Select whole development groups before decoding. Unsafe weather is optional."""
+    import pyarrow as pa
+
+    schema = parquet.schema_arrow
+    stamp = next((f.name for f in schema if pa.types.is_timestamp(f.type)), None)
+    if stamp is None:
+        if weather_stop is not None:
+            return pd.DataFrame()
+        raise ValueError(f"Expected a Parquet timestamp column. Found {schema.names}")
+    start, locked = dates[0], dates[-1] + pd.Timedelta(hours=1)
+    stop = locked if weather_stop is None else weather_stop
+    groups = []
+    for i in range(parquet.num_row_groups):
+        stats = parquet.metadata.row_group(i).column(schema.get_field_index(stamp)).statistics
+        if stats is None or not stats.has_min_max:
+            if weather_stop is not None:
+                return pd.DataFrame()
+            raise ValueError(f"Missing timestamp statistics for row group {i}. Cannot isolate locked data")
+        first, last = pd.to_datetime([stats.min, stats.max], utc=True).tz_localize(None)
+        if first >= stop or last < start:
+            continue
+        if last >= locked:
+            if weather_stop is not None:
+                return pd.DataFrame()
+            raise ValueError(f"Parquet row group {i} straddles the locked cutoff at {locked} UTC. "
+                             "Supply cutoff-aligned row groups")
+        groups.append(i)
+    if not groups:
+        return pd.DataFrame(index=pd.DatetimeIndex([]))
+    fields = None if columns is None else [stamp, *columns]
+    frame = parquet.read_row_groups(groups, columns=fields, use_threads=False).to_pandas(
+        ignore_metadata=True)
+    frame.index = pd.to_datetime(frame.pop(stamp), utc=True).dt.tz_localize(None)
+    return frame.loc[(frame.index >= start) & (frame.index < stop)].sort_index()
+
+
+def _hourly_power(stream, dates, val_start, min_coverage):
+    import pyarrow.parquet as pq
+
+    parquet = pq.ParquetFile(stream)
+    channels = [_power_columns(parquet.schema_arrow.names, symbol) for symbol in ("P", "S")]
+    frame = _parquet_window(parquet, dates, [col for parts in channels for col, _ in parts])
+    # Neither cadence nor hour validity for training can depend on validation.
+    train = frame.index[frame.index < val_start].unique()
+    if len(train) < 2:
+        return np.full((len(dates), 2), np.nan)
+    step = (train[1:] - train[:-1]).value_counts().index[0].total_seconds()
+    minimum = math.ceil(3600 * min_coverage / step)
+    values = pd.DataFrame({key: sum(frame[col] * scale for col, scale in parts)
+                           for key, parts in zip(("P", "S"), channels)}, index=frame.index)
+    values = values.where(np.isfinite(values))
+    values.loc[values.S < 0, "S"] = np.nan
+    if values.index.has_duplicates:
+        values = values.groupby(level=0).mean()
+    hours = values.groupby(values.index.floor("h"))
+    return hours.mean().where(hours.count() >= minimum).reindex(dates).to_numpy(dtype=float)
+
+
+def _weather_profiles(path, sites, dates, val_start):
+    import pyarrow.parquet as pq
+
+    weather = _parquet_window(pq.ParquetFile(path), dates, weather_stop=val_start)
+    # Wide tables have one column per feeder. Long tables share meteorological
+    # variables and identify each feeder or its weather station/grid cell.
+    if set(sites.index).issubset(weather.columns):
+        return weather[sites.index].T
+    weather.columns = [_field_name(name) for name in weather]
+    for key in ("feederid", "weatherstationid", "weathergridid", "stationid", "gridid"):
+        if key in weather and (key == "feederid" or key in sites):
+            ids = sites.index if key == "feederid" else sites[key]
+            labels = weather.pop(key).astype(str)
+            values = weather.filter(regex="^(?!.*id$)").select_dtypes(include="number")
+            if values.empty:
+                return pd.DataFrame()
+            return values.groupby(labels).agg(["mean", "std"]).reindex(ids)
+    return pd.DataFrame()
+
+
+def _feeder_graph(root, sites, dates, val_start):
+    from scipy.spatial.distance import cdist
+    from sensingcompress.v2.representation import _adjacency
+
+    weather = root / "weather_data.parquet"
+    profiles = _weather_profiles(weather, sites, dates, val_start) if weather.exists() else pd.DataFrame()
+    source = "train-window weather_data.parquet"
+    if profiles.empty or profiles.isna().all(axis=1).any() or not (profiles.nunique() > 1).any():
+        source = "pre-cutoff feeder_metadata.csv asset"
+        assets = sites.filter(regex="pv|photovoltaic|solar|battery|storage|hp|heatpump|ev|charg|"
+                                    "capacity|asset|customer|consumer|household|meter|connection|length")
+        profiles = assets.apply(pd.to_numeric, errors="coerce")
+    sd = profiles.std(ddof=0)
+    profiles = profiles.loc[:, sd > 0]
+    note = "Netze BW anonymizes feeder coordinates and electrical edges for GDPR. "
+    if profiles.empty:
+        return csr_matrix((len(sites), len(sites))), note + "No varying proxy features available."
+    z = ((profiles - profiles.mean()) / sd[sd > 0]).fillna(0.).to_numpy(dtype=float)
+    weights = np.exp(-.5 * cdist(z, z, "sqeuclidean") / z.shape[1])
+    return csr_matrix(_adjacency(weights)), note + f"Standardized {source} profiles, Gaussian k=8 proxy."
+
+
+def feederbw(args, manifest):
+    root = args.data_root / "feederbw"
+    sites = pd.read_csv(root / "feeder_metadata.csv", sep=None, engine="python", dtype=str)
+    sites.columns = [_field_name(name) for name in sites]
+    id_col = next((name for name in ("feederid", "feeder", "id") if name in sites), sites.columns[0])
+    sites = sites.set_index(id_col)
+    if not sites.index.is_unique:
+        raise ValueError("Expected one metadata row per feeder")
+    train, val = _calendar(args, "feederbw")
+    dates = train.append(val)
+    # Separate subset requests may extend the same signed/apparent comparison.
+    paired_ids = None
+    for other in (FEEDER_P, FEEDER_S):
+        key = f"{other}/meta.npz"
+        if other not in args.panels and key in manifest["sha256"]:
+            with np.load(args.splits_root / key, allow_pickle=False) as previous:
+                info = json.loads(previous["metadata_json"].item())
+                paired_ids = previous["site_ids"]
+            calendar = (info["train_start"], info["train_end"], info["val_end"])
+            if calendar != (train[0].isoformat(), train[-1].isoformat(), val[-1].isoformat()):
+                raise ValueError("FeederBW calendar changed. Materialize P and S together.")
+    readings = {}
+    for path in sorted(root.glob("feeder_measurement_data_*.zip")):
+        with zipfile.ZipFile(path) as archive:
+            for name in archive.namelist():
+                if not name.lower().endswith(".parquet"):
+                    continue
+                site = Path(name).stem
+                if site not in sites.index:
+                    site = re.sub(r"^feeder(?:_measurement_data)?[_-]", "", site, flags=re.I)
+                if site not in sites.index or site in readings:
+                    raise ValueError(f"Expected one metadata record and one Parquet member for {name}")
+                with archive.open(name) as stream:
+                    readings[site] = _hourly_power(stream, dates, val[0], args.min_hour_coverage)
+    if not readings:
+        raise ValueError(f"No feeder Parquet members in {root}")
+    ids = np.array(sorted(readings))
+    power = np.stack([readings[site] for site in ids], axis=1)
+    del readings
+    keep = eligible(power[:len(train), :, 0], args.min_train_coverage)
+    ids = ids[keep]
+    if paired_ids is not None and not np.array_equal(paired_ids, ids):
+        raise ValueError("FeederBW cohort changed. Materialize P and S together.")
+    sites = sites.loc[ids]
+    graph, description = _feeder_graph(root, sites, dates, val[0])
+    meta = dict(source="Netze BW, Zenodo 17831177", graph=description, timezone="UTC",
+                min_hour_coverage=args.min_hour_coverage, membership="Training active power (P)",
+                locked_length="Unknown, no locked observations decoded")
+    for key in ("groupid", "substationid", "transformerid", "electricalgridid"):
+        if key in sites and sites[key].notna().any():
+            meta.update(group_column=key, group_ids=sites[key].fillna(pd.Series(ids, index=ids)).tolist())
+            break
+    for i, (panel, unit) in enumerate(((FEEDER_P, "kW"), (FEEDER_S, "kVA"))):
+        if panel in args.panels:
+            y = power[:, keep, i]
+            _write_panel(args, panel, ids, graph, train, val, y[:len(train)], y[len(train):],
+                         dict(meta, variable=("active_power", "apparent_power")[i]),
+                         domain="power", unit=unit, nonnegative=(panel == FEEDER_S), n_test_locked=-1)
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--data-root", type=Path, default=Path("data_phase2b"))
+    parser.add_argument("--splits-root", type=Path, default=dl.SPLITS)
+    parser.add_argument("--panels", type=dl.parse_phase2b_panels, default=list(dl.PHASE2B))
+    parser.add_argument("--manifest-path", type=Path, help="Default: <splits-root>/manifest_phase2b.json")
+    for name, dates in CALENDARS.items():
+        for key, day in zip(("train-start", "train-end", "val-end"), dates):
+            parser.add_argument(f"--{name}-{key}", type=date.fromisoformat, default=day)
+    parser.add_argument("--min-train-coverage", type=float, default=.70)
+    parser.add_argument("--min-hour-coverage", type=float, default=.75)
+    args = parser.parse_args(argv)
+    path = dl.phase2b_manifest(args.splits_root, args.manifest_path)
+    if path.resolve().name.lower() in ("manifest.json", "manifest_phase2a.json"):
+        parser.error("Choose a separate Phase 2B manifest")
+    if args.usgs_val_end > date(2022, 12, 31):
+        parser.error("USGS validation must end by 2022-12-31")
+    for name in CALENDARS:
+        start, stop, end = (getattr(args, name + "_" + key)
+                            for key in ("train_start", "train_end", "val_end"))
+        if not start <= stop < end:
+            parser.error(f"{name}: require train_start <= train_end < val_end")
+    if not (0 <= args.min_train_coverage <= 1 and 0 < args.min_hour_coverage <= 1):
+        parser.error("Require 0 <= min_train_coverage <= 1 and 0 < min_hour_coverage <= 1")
+    manifest = load(path) if path.exists() else {"sha256": {}}
+    start_time = perf_counter()
+    audit = {}
+    if USGS in args.panels:
+        audit["usgs_validation_invalid"] = usgs(args)
+    if LAMAH in args.panels:
+        lamah(args)
+    if FEEDER_P in args.panels or FEEDER_S in args.panels:
+        feederbw(args, manifest)
+    for panel in args.panels:
+        files = ["meta.npz", "train.npz", "val.npz"]
+        if panel == USGS:
+            files.append("val_flags.npz")
+        for name in files:
+            key = f"{panel}/{name}"
+            manifest["sha256"][key] = digest(args.splits_root / key)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    write(path, manifest)
+    write(args.splits_root / "phase2b_materialization.json",
+          dict(panels=args.panels, seconds=perf_counter()-start_time, peak_rss_mb=peak_rss_mb(),
+               manifest_path=str(path), **audit))
+
+
+if __name__ == "__main__":
+    main()
