@@ -1,0 +1,60 @@
+{
+  "lamah_ce_L0_q": {
+    "domain": "hydrology",
+    "graph_nnz": 1654,
+    "meta_npz_sha256": "d88d2eadc45703176571c450fa1f60ddf470e1168c57ce0a1aafae5afd8cdd0e",
+    "metadata": {
+      "coords_crs": "EPSG:3035->EPSG:4326",
+      "degimpact_summary": {
+        "count": 874
+      },
+      "directed_edges": 827,
+      "drainage_area_km2_summary": {
+        "count": 874,
+        "max": 131247.215,
+        "min": 3.972,
+        "n_numeric": 852
+      },
+      "graph": "B_basins_intermediate_all/1_attributes/Gauge_hierarchy.csv NEXTDOWNID, exp(-km/50) WGS84 (converted from EPSG:3035)",
+      "is_dag": true,
+      "locked_length": "unknown, stopped at validation cutoff",
+      "min_train_coverage": 0.7,
+      "n_contracted_edges": 827,
+      "n_missing_distance": 0,
+      "n_raw_edges": 834,
+      "n_sites": 874,
+      "raw_sites": 882,
+      "source": "LamaH-CE daily, Zenodo 5153305",
+      "train_end": "2014-12-31T00:00:00",
+      "train_start": "2011-01-01T00:00:00",
+      "train_valid": 1275361,
+      "val_end": "2015-12-31T00:00:00",
+      "variable": "qobs"
+    },
+    "n_site_ids": 874,
+    "n_test_locked": -1,
+    "nonnegative": true,
+    "npz_keys": [
+      "W_phys_data",
+      "W_phys_directed_data",
+      "W_phys_directed_indices",
+      "W_phys_directed_indptr",
+      "W_phys_directed_shape",
+      "W_phys_indices",
+      "W_phys_indptr",
+      "W_phys_shape",
+      "W_phys_sym_data",
+      "W_phys_sym_indices",
+      "W_phys_sym_indptr",
+      "W_phys_sym_shape",
+      "coords",
+      "domain",
+      "metadata_json",
+      "n_test_locked",
+      "nonnegative",
+      "site_ids",
+      "unit"
+    ],
+    "unit": "m^3/s"
+  }
+}

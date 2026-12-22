@@ -1,0 +1,17 @@
+{
+ "panels": [
+  "usgs_huc05_L0_q"
+ ],
+ "manifest_sha256": "cf7ced210d7a17f5a5b12ce964d88fc4125b70a4e533dcd55118e65a1b9d8d20",
+ "config_sha256": "5fd10cd341d00c949de1ae591a4c092760e141cce44bb9d19a56a3dadfba976f",
+ "sha256": {
+  "chosen_parameters.json": "4a3f5af38f9bbf7af9dc5bf78ee955a6790e8df27f0de5cec4b8db52372f0272",
+  "placement_orders.json": "c4b65960d07b510795d971bf7911efa77f3d0f12526f58ce4f60c90dc94e02c5",
+  "forecast_arrays.json": "8bd093c107c662b2b4331797f85c11e74acdd8341e59daed205e7f44d79aead1",
+  "representation_metrics.json": "0180ef2a26cde92215a7ad45c52fd3e71f8c050c5840bf7d9a1ff51f15796040",
+  "fit_resources.json": "62b97c5e9de5265ee74b1e019837d83c4a3de3bd63eb76dd4a258c9cd431b868"
+ },
+ "states_sha256": {
+  "usgs_huc05_L0_q.pkl": "3a9c6b42a259fc57be70d26423f25a5df5e6d73a4aaeeb04ab0ffcee4e02e1eb"
+ }
+}

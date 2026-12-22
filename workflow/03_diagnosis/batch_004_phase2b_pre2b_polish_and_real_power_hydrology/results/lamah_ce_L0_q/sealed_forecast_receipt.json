@@ -1,0 +1,17 @@
+{
+ "panels": [
+  "lamah_ce_L0_q"
+ ],
+ "manifest_sha256": "b33524f24b49e744a8e16868f949309350d86d6be72922800fa0e22bb9fe380e",
+ "config_sha256": "85e1d194e7cf24c5f767abaa2ec8c0eac7cca5a9426802b1675c816417625638",
+ "sha256": {
+  "chosen_parameters.json": "0488c58598ecadfa04795e210a598edb3833dcb1785886dcf7f139dd4514b080",
+  "placement_orders.json": "043fabf0790fb3cecdac5bff042495272522c936d39f787595780f4b307d1c1a",
+  "forecast_arrays.json": "1e96e4c0bd1350dc0dfab7215f824c39e2b6f74382a682ffa90aa19a58292504",
+  "representation_metrics.json": "2e798339e3d005835bb962634cc7749f1d85a3057e49171ecd726cd185773a67",
+  "fit_resources.json": "f6a08b39629eecfe2069324d9aa3dd2a250e0a60aaaa6b84e111f5d7c729b6b6"
+ },
+ "states_sha256": {
+  "lamah_ce_L0_q.pkl": "8666d77ae47019662e2a71bd6c69dd612c08c820b19e5c48502e5ac48482595a"
+ }
+}

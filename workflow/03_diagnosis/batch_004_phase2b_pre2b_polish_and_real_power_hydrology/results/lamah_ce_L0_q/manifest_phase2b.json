@@ -1,0 +1,7 @@
+{
+ "sha256": {
+  "lamah_ce_L0_q/meta.npz": "d88d2eadc45703176571c450fa1f60ddf470e1168c57ce0a1aafae5afd8cdd0e",
+  "lamah_ce_L0_q/train.npz": "2e64eec828b2875cd4ebe8a9b3e31947e9c775f7b375d97805553a09c56c91fa",
+  "lamah_ce_L0_q/val.npz": "4a5e4044ff691738630d6612e35cc7995f2e1c258b333e4aea108220b8a8c520"
+ }
+}

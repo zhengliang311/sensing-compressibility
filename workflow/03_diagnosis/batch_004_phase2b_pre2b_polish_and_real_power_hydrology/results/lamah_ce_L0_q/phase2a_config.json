@@ -1,0 +1,72 @@
+{
+ "panels": [
+  "lamah_ce_L0_q"
+ ],
+ "threads": 1,
+ "device": "cpu",
+ "skip_d4": true,
+ "percent": [
+  5,
+  10,
+  20,
+  30,
+  50,
+  70
+ ],
+ "thresholds": [
+  0.1,
+  0.15,
+  0.2,
+  0.25,
+  0.3,
+  0.35,
+  0.4,
+  0.45,
+  0.5,
+  0.6,
+  0.75,
+  1.0
+ ],
+ "d4_percent": [
+  10,
+  20,
+  50
+ ],
+ "covariance_grid": [
+  {
+   "fusion": "lw",
+   "weight": 0.0,
+   "beta": 0.0
+  },
+  {
+   "fusion": "covariance",
+   "weight": 0.15,
+   "beta": 0.01
+  },
+  {
+   "fusion": "covariance",
+   "weight": 0.4,
+   "beta": 0.01
+  },
+  {
+   "fusion": "covariance",
+   "weight": 0.5,
+   "beta": 0.01
+  },
+  {
+   "fusion": "precision_raw",
+   "weight": 0.15,
+   "beta": 0.01
+  },
+  {
+   "fusion": "precision_raw",
+   "weight": 0.4,
+   "beta": 0.01
+  },
+  {
+   "fusion": "precision_corr",
+   "weight": 0.4,
+   "beta": 0.01
+  }
+ ]
+}

@@ -1,0 +1,10 @@
+{
+ "sha256": {
+  "feederbw_L0_p/meta.npz": "63c528b2a4c1c39450613ec6d1115504d18b0904ecee43e52495470f8eea205d",
+  "feederbw_L0_p/train.npz": "756c9327f2ba6b31fb2478b108907fb0b997a2a9fd5a74f55c7126398e4f33c1",
+  "feederbw_L0_p/val.npz": "b50c529d595536201ba43a8146c828c8b66785ffd7b743f4eb478440c8754c2b",
+  "feederbw_L0_s/meta.npz": "bc27444e5c8b6c41f3fd388ca168fdc1b1e9ea17b321721ccafcc7f062adf552",
+  "feederbw_L0_s/train.npz": "6853eaf0b1c49bc62685ca25e0f3360d738bc56897a7395104f70bd2fd26d3f3",
+  "feederbw_L0_s/val.npz": "e4a830aaa786b67c68c9693346a017ae0e0dedd1f007d232471c16eb3d812da2"
+ }
+}

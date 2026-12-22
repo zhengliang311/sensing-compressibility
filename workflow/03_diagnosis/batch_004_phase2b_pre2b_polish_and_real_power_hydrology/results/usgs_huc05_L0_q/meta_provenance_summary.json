@@ -1,0 +1,67 @@
+{
+  "usgs_huc05_L0_q": {
+    "domain": "hydrology",
+    "graph_nnz": 1218,
+    "meta_npz_sha256": "02d111e2e9dfeff418dea535731e0609330f496e1fbc4b8c783b81a9b468dc22",
+    "metadata": {
+      "coords_crs": "EPSG:4326",
+      "directed_edges": 609,
+      "drainage_area_km2_summary": {
+        "count": 617,
+        "max": 525767.5863982079,
+        "min": 2.4863885859225596,
+        "n_numeric": 614
+      },
+      "ft3_s_to_m3_s": 0.028316846592,
+      "graph": "NHDPlusV2 NLDI downstream mainstem, exp(-km/50), unit weight if unknown",
+      "huc8_summary": {
+        "count": 617
+      },
+      "is_dag": true,
+      "min_train_coverage": 0.7,
+      "n_contracted_edges": 609,
+      "n_missing_distance": 0,
+      "n_raw_edges": 708,
+      "n_sites": 617,
+      "raw_sites": 716,
+      "source": "USGS OGC HUC 05 Ohio River Basin, 00060/00003",
+      "state_name_summary": {
+        "count": 617
+      },
+      "train_end": "2021-12-31T00:00:00",
+      "train_invalid": {
+        "negative": 150,
+        "nonfinite": 0
+      },
+      "train_start": "2018-01-01T00:00:00",
+      "train_valid": 897329,
+      "val_end": "2022-12-31T00:00:00",
+      "variable": "daily_mean_discharge"
+    },
+    "n_site_ids": 617,
+    "n_test_locked": 731,
+    "nonnegative": true,
+    "npz_keys": [
+      "W_phys_data",
+      "W_phys_directed_data",
+      "W_phys_directed_indices",
+      "W_phys_directed_indptr",
+      "W_phys_directed_shape",
+      "W_phys_indices",
+      "W_phys_indptr",
+      "W_phys_shape",
+      "W_phys_sym_data",
+      "W_phys_sym_indices",
+      "W_phys_sym_indptr",
+      "W_phys_sym_shape",
+      "coords",
+      "domain",
+      "metadata_json",
+      "n_test_locked",
+      "nonnegative",
+      "site_ids",
+      "unit"
+    ],
+    "unit": "m^3/s"
+  }
+}

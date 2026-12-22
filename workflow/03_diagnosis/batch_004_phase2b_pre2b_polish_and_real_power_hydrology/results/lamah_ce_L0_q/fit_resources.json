@@ -1,0 +1,73 @@
+{
+ "lamah_ce_L0_q": [
+  {
+   "operation": "load_training",
+   "seconds": 0.014813833986409009,
+   "peak_rss_mb": 128.47265625
+  },
+  {
+   "operation": "chronological_cv",
+   "seconds": 9.553767612902448,
+   "peak_rss_mb": 241.828125
+  },
+  {
+   "operation": "calibration_origin",
+   "fit_end": 730,
+   "hold_end": 974,
+   "seconds": 1.5520208990201354,
+   "peak_rss_mb": 241.828125
+  },
+  {
+   "operation": "calibration_origin",
+   "fit_end": 974,
+   "hold_end": 1217,
+   "seconds": 1.9813767530722544,
+   "peak_rss_mb": 241.828125
+  },
+  {
+   "operation": "calibration_origin",
+   "fit_end": 1217,
+   "hold_end": 1461,
+   "seconds": 1.7671712130540982,
+   "peak_rss_mb": 241.828125
+  },
+  {
+   "operation": "representation_and_covariance",
+   "seconds": 2.0323302189353853,
+   "peak_rss_mb": 354.40234375
+  },
+  {
+   "operation": "placements",
+   "rotation": 0,
+   "seconds": 1.0351355889579281,
+   "peak_rss_mb": 354.40234375
+  },
+  {
+   "operation": "placements",
+   "rotation": 1,
+   "seconds": 1.0351854050531983,
+   "peak_rss_mb": 354.40234375
+  },
+  {
+   "operation": "placements",
+   "rotation": 2,
+   "seconds": 1.0355359480017796,
+   "peak_rss_mb": 354.40234375
+  },
+  {
+   "operation": "service_forecasts",
+   "seconds": 0.42999693006277084,
+   "peak_rss_mb": 354.40234375
+  },
+  {
+   "operation": "fit_domain_state",
+   "seconds": 0.7726480839774013,
+   "peak_rss_mb": 354.58984375
+  },
+  {
+   "operation": "checkpoint",
+   "seconds": 0.04055732302367687,
+   "peak_rss_mb": 354.58984375
+  }
+ ]
+}

@@ -1,0 +1,8 @@
+{
+ "sha256": {
+  "usgs_huc05_L0_q/meta.npz": "02d111e2e9dfeff418dea535731e0609330f496e1fbc4b8c783b81a9b468dc22",
+  "usgs_huc05_L0_q/train.npz": "8189b4a884859cad4b7f4b59b293bf6b539f869b94b9f83a8a460384a7a4b592",
+  "usgs_huc05_L0_q/val.npz": "9db0a98733164fdcfd97bc9fdd5a7dd29049268906ae4318b3171da17ffcc60e",
+  "usgs_huc05_L0_q/val_flags.npz": "37ef1a012f9017f5097540519fe93698777499048b473e1813c87ecbc5155501"
+ }
+}

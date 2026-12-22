@@ -1,0 +1,9 @@
+{
+ "panels": [
+  "feederbw_L0_p",
+  "feederbw_L0_s"
+ ],
+ "seconds": 385.6318879770115,
+ "peak_rss_mb": 851.6171875,
+ "manifest_path": "data/v2_splits_phase2b_feederbw/manifest_phase2b.json"
+}

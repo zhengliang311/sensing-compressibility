@@ -1,0 +1,19 @@
+{
+ "panels": [
+  "feederbw_L0_p",
+  "feederbw_L0_s"
+ ],
+ "manifest_sha256": "02eb2b26a9497faf3818577f6920f5c9d34f1a2cb1f2ec6e0b5024497cb9370d",
+ "config_sha256": "bdb2473117bcfc938a5e1313e38f963a127fc006634630c72f68d6c7e8f21b9d",
+ "sha256": {
+  "chosen_parameters.json": "ff0df5532ba96bb0488a0a0bb0ad422e07bf4d6c669fbdb913c3fa652a452c76",
+  "placement_orders.json": "fce2ece7eaf0a6146dd1883bc43788cc0acc712327dcd8d13e41ce4bf91f687a",
+  "forecast_arrays.json": "dd017d5819220a755d284aeb56732a17327c40712bebdd6c1ab6f193082e9671",
+  "representation_metrics.json": "b510e34954b009f0f15a023ac2271db286a840865945304bb4d12312da323c98",
+  "fit_resources.json": "0d4aa687ffc609ab46d03176a96ef3a541378bb9da14c86b1935ce04c028ea4f"
+ },
+ "states_sha256": {
+  "feederbw_L0_p.pkl": "f99beba59a2e7fc896406864cdac23f9a0ccf247e697194f0cc1829f1ee6a1c0",
+  "feederbw_L0_s.pkl": "b39f92feb8fe88f49d6a5db49ca39e6833de67a22802a4d3bfccdbf37440b323"
+ }
+}

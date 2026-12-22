@@ -1,0 +1,73 @@
+{
+ "usgs_huc05_L0_q": [
+  {
+   "operation": "load_training",
+   "seconds": 0.013373870984651148,
+   "peak_rss_mb": 125.515625
+  },
+  {
+   "operation": "chronological_cv",
+   "seconds": 3.2943641239544377,
+   "peak_rss_mb": 192.078125
+  },
+  {
+   "operation": "calibration_origin",
+   "fit_end": 730,
+   "hold_end": 974,
+   "seconds": 0.5643493430688977,
+   "peak_rss_mb": 192.078125
+  },
+  {
+   "operation": "calibration_origin",
+   "fit_end": 974,
+   "hold_end": 1217,
+   "seconds": 1.0384541179519147,
+   "peak_rss_mb": 192.58203125
+  },
+  {
+   "operation": "calibration_origin",
+   "fit_end": 1217,
+   "hold_end": 1461,
+   "seconds": 1.1634740440640599,
+   "peak_rss_mb": 200.765625
+  },
+  {
+   "operation": "representation_and_covariance",
+   "seconds": 1.0037373849190772,
+   "peak_rss_mb": 253.01171875
+  },
+  {
+   "operation": "placements",
+   "rotation": 0,
+   "seconds": 0.3905716370791197,
+   "peak_rss_mb": 253.21484375
+  },
+  {
+   "operation": "placements",
+   "rotation": 1,
+   "seconds": 0.37529209395870566,
+   "peak_rss_mb": 253.21484375
+  },
+  {
+   "operation": "placements",
+   "rotation": 2,
+   "seconds": 0.36085300194099545,
+   "peak_rss_mb": 253.21484375
+  },
+  {
+   "operation": "service_forecasts",
+   "seconds": 0.5960484909592196,
+   "peak_rss_mb": 253.40234375
+  },
+  {
+   "operation": "fit_domain_state",
+   "seconds": 0.5076044119196013,
+   "peak_rss_mb": 253.63671875
+  },
+  {
+   "operation": "checkpoint",
+   "seconds": 0.008078256039880216,
+   "peak_rss_mb": 253.63671875
+  }
+ ]
+}

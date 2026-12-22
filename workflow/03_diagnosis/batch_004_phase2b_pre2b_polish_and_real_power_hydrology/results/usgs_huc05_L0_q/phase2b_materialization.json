@@ -1,0 +1,12 @@
+{
+ "panels": [
+  "usgs_huc05_L0_q"
+ ],
+ "seconds": 27.360207797959447,
+ "peak_rss_mb": 178.3828125,
+ "manifest_path": "data/v2_splits_phase2b_usgs/manifest_phase2b.json",
+ "usgs_validation_invalid": {
+  "negative": 74,
+  "nonfinite": 0
+ }
+}
