@@ -1,0 +1,93 @@
+{
+  "job_id": "7fe73568bc3b47c6",
+  "kind": "send",
+  "site": "chatgpt",
+  "tab_id": 791078695,
+  "thread_url": "https://chatgpt.com/c/6b2a209d-203c-83ee-9fcf-c29c440df41d",
+  "client_id": "prof-mxo5lumx-kh5lvy58",
+  "expected_model": "6.3 Astra Pro",
+  "select_effort": "max",
+  "model_label": "6.3 Astra Pro",
+  "turn_model_slug": null,
+  "thinking_sec": null,
+  "downgrade_notice": null,
+  "model_downgrade_suspected": false,
+  "model_downgrade_severity": null,
+  "model_downgrade_reason": null,
+  "refusal_suspected": false,
+  "refusal_kind": null,
+  "refusal_reason": null,
+  "tab_hidden_at_submit": true,
+  "stream_stalled": false,
+  "stream_stall_reason": null,
+  "auto_failover_used": false,
+  "failover_from_client_id": null,
+  "failover_from_site": null,
+  "fallback_site": null,
+  "alternate_profiles": [],
+  "failover_recommended": false,
+  "attachment_download_failed": false,
+  "failed_downloads": [],
+  "backup_link_requested": false,
+  "repo_context": {
+    "repo_url": "https://github.com/zhengliang311/sensing-compressibility",
+    "branch": "main",
+    "commit": "7f393d9ced723721506155301c78021702508f23",
+    "commit_url": "https://github.com/zhengliang311/sensing-compressibility/commit/7f393d9ced723721506155301c78021702508f23",
+    "push_verified": true,
+    "unpushed_hint": false
+  },
+  "repo_context_injected": true,
+  "repo_context_warning": null,
+  "thread_limit_reached": false,
+  "suggested_new_thread_url": "https://chatgpt.com/",
+  "target": {
+    "alias": "sensing-compressibility-code-gpt",
+    "site": "chatgpt",
+    "tab_id": 791078695,
+    "client_id": "prof-mxo5lumx-kh5lvy58",
+    "thread_url": "https://chatgpt.com/c/6b2a209d-203c-83ee-9fcf-c29c440df41d",
+    "open_new_tab": false
+  },
+  "delivery_mode": "attach:file_input",
+  "attachment_paths": [
+    "D:\\FFFFFFFFFFFFFFF\\NaturePaper_SensorCompress\\sensing-compressibility\\workflow\\03_diagnosis\\batch_003_phase2a_real_canaries_and_decoupled_cv\\01_handoff.md",
+    "D:\\FFFFFFFFFFFFFFF\\NaturePaper_SensorCompress\\sensing-compressibility\\workflow\\03_diagnosis\\batch_003_phase2a_real_canaries_and_decoupled_cv\\05_plan_fidelity_and_integrity_audit.md",
+    "D:\\FFFFFFFFFFFFFFF\\NaturePaper_SensorCompress\\sensing-compressibility\\workflow\\03_diagnosis\\batch_003_phase2a_real_canaries_and_decoupled_cv\\phase2a_summary.md"
+  ],
+  "downloaded_attachments": [
+    {
+      "name": "Phase2A_release_probes.py",
+      "path": "D:\\FFFFFFFFFFFFFFF\\NaturePaper_SensorCompress\\sensing-compressibility\\workflow\\03_diagnosis\\batch_003_phase2a_real_canaries_and_decoupled_cv\\web_attachments\\Phase2A_release_probes.py",
+      "size_bytes": 7834,
+      "sha256": "d19fd37461f86a28c76dda104caf76c0883b3baa46f580a63a861548fd7b442c",
+      "mime": "text/x-python"
+    }
+  ],
+  "output_md": "D:\\FFFFFFFFFFFFFFF\\NaturePaper_SensorCompress\\sensing-compressibility\\workflow\\03_diagnosis\\batch_003_phase2a_real_canaries_and_decoupled_cv\\03_web_diagnosis.md",
+  "response_chars": 8108,
+  "response_sha256": "8c4f720a4dca4b2cef823ecf749a78dda558397b621bdfecef752ea4cacda242",
+  "duration_sec": 370.7,
+  "captured_at": "2026-12-22T18:19:50+0800",
+  "assistant_turns_count": 3,
+  "download_debug": [
+    {
+      "summary": {
+        "clicked": 1,
+        "directCount": 0,
+        "hookedCount": 1,
+        "interceptedCount": 0,
+        "sandboxLinksCount": 0,
+        "toastErrors": [],
+        "failedCount": 0
+      }
+    },
+    {
+      "source": "anchor_hook",
+      "url": "blob://https://chatgpt.com/aa626bdd-8b60-4582-9b01-4299a714423d",
+      "attempts": [
+        "tab(include):ok:7834B"
+      ]
+    }
+  ]
+}
