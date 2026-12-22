@@ -1,0 +1,209 @@
+"""Train-only multilayer spectra and out-of-window energy transfer (Q1–Q2)."""
+
+from dataclasses import dataclass
+
+import numpy as np
+from scipy import linalg, sparse
+from scipy.special import softmax, xlogy
+
+
+def _unit_columns(x):
+    # Centering a constant carry-forward block can leave roundoff in every row.
+    constant = np.ptp(x, axis=0) == 0
+    tolerance = 1e-12 * np.maximum(1.0, np.max(np.abs(x), axis=0))
+    centered = x - x.mean(axis=0)
+    norm = np.linalg.norm(centered, axis=0)
+    return np.divide(centered, norm, out=np.zeros_like(centered), where=~constant & (norm > tolerance))
+
+
+def _laplacian(w):
+    degree = w.sum(axis=1)
+    d = np.sqrt(np.where(degree > 0, degree, 1))
+    return np.eye(len(w)) - w / d[:, None] / d
+
+
+def _neighbors(scores, k):
+    k = min(k, len(scores) - 1)
+    np.fill_diagonal(scores, -np.inf)
+    idx = np.argpartition(scores, -k, axis=1)[:, -k:]
+    keep = np.zeros_like(scores, dtype=bool)
+    np.put_along_axis(keep, idx, True, axis=1)
+    return keep
+
+
+def _adjacency(scores):
+    keep = _neighbors(scores, 8)
+    w = np.where(keep & (scores > 0), scores, 0)
+    return np.maximum(w, w.T)
+
+
+def _mutual_information(z, screen):
+    """Histogram MI in nats. Ties stay together, even for zero-heavy counts."""
+    t, n = z.shape
+    cut = np.quantile(z, np.arange(1, 16) / 16, axis=0)
+    bins = np.array([np.searchsorted(q, x) for q, x in zip(cut.T, z.T)], dtype=np.uint8)
+    # Lookup tables turn each entropy calculation into sums over integer counts.
+    p = np.arange(t + 1) / t
+    entropy = -xlogy(p, p)
+    marginal = np.array([entropy[np.bincount(x)].sum() for x in bins])
+    mi = np.zeros((n, n))
+    for i, row in enumerate(np.triu(screen, 1)):
+        j = np.flatnonzero(row)
+        if j.size:
+            codes = (bins[i] << 4) + bins[j]
+            ids = codes + (np.arange(j.size) << 8)[:, None]
+            counts = np.bincount(ids.ravel(), minlength=j.size * 256)
+            joint = entropy[counts].reshape(-1, 256).sum(axis=1)
+            mi[i, j] = marginal[i] + marginal[j] - joint
+    return mi + mi.T
+
+
+def _lag_scores(z, screen):
+    """Partial R² for predicting i(t) from j(t-1) given i(t-1)."""
+    prev = _unit_columns(z[:-1])
+    lag = _unit_columns(z[1:]).T @ prev
+    auto = lag.diagonal()[:, None]
+    corr = prev.T @ prev
+    denom = (1 - auto**2) * (1 - corr**2)
+    num = (lag - auto * corr) ** 2
+    return np.divide(num, denom, out=np.zeros_like(num), where=screen & (denom > 1e-12))
+
+
+def layers(Z, W_phys):
+    """Five symmetric normalized Laplacians from a single fit window."""
+    physical = W_phys.toarray() if sparse.issparse(W_phys) else np.asarray(W_phys)
+    x = _unit_columns(Z)
+    corr = x.T @ x
+    screen = _neighbors(np.abs(corr), 64) | (physical > 0)
+    screen |= screen.T
+    pearson = _adjacency(corr)
+    nonlinear = _adjacency(_mutual_information(Z, screen))
+    lagged = _adjacency(_lag_scores(Z, screen))
+    stability = np.zeros_like(pearson)
+    for block in np.array_split(Z, 5):
+        b = _unit_columns(block)
+        stability += (_adjacency(b.T @ b) > 0) / 5
+    return [_laplacian(w) for w in (physical, pearson, nonlinear, lagged, stability)]
+
+
+def combine(Ls, w):
+    return sum(a * lap for a, lap in zip(w, Ls, strict=True))
+
+
+def choose_weights(inner_layers, Z_fit, Z_hold):
+    """Maximize inner holdout retention at the fit-only equal-weight bandwidth."""
+    equal_basis = _basis(np.mean(inner_layers, axis=0))
+    k = _k95(_energy(Z_fit.T @ Z_fit, equal_basis))
+    gram = Z_hold.T @ Z_hold
+    loss = np.array([np.einsum("ij,ij->", lap, gram) for lap in inner_layers]) / gram.trace()
+    singles = np.eye(len(loss))
+    equal = singles.mean(axis=0)
+
+    def retained(lap):
+        # For a wide passband, measure the smaller orthogonal complement.
+        n = len(lap)
+        if k == n:
+            return 1.
+        low = k <= n // 2
+        subset = (0, k - 1) if low else (k, n - 1)
+        u = linalg.eigh(lap, subset_by_index=subset, check_finite=False)[1]
+        fraction = _energy(gram, u).sum()
+        return fraction if low else 1 - fraction
+
+    scores = [retained(lap) for lap in inner_layers]
+    first, second = np.argsort(-np.array(scores), kind="stable")[:2]
+    blends = [softmax(-loss / tau) for tau in (.05, .15, .40)]
+    blends += [(singles[first] + singles[second]) / 2,
+               (singles[first] + equal) / 2, (singles[second] + equal) / 2]
+    candidates = np.vstack((singles, equal, blends))
+    scores.append(_energy(gram, equal_basis[:, :k]).sum())
+    scores.extend(retained(combine(inner_layers, w)) for w in blends)
+    entropy = -xlogy(candidates, candidates).sum(axis=1)
+    return candidates[np.argmax(scores + 1e-4 * entropy)], int(first)
+
+
+def _energy(gram, u):
+    power = np.einsum("ij,ij->j", u, gram @ u).clip(min=0)
+    return power / gram.trace()
+
+
+def _k95(p):
+    return int(np.searchsorted(p.cumsum(), .95) + 1)
+
+
+def _basis(lap):
+    return linalg.eigh(lap, driver="evd", check_finite=False)[1]
+
+
+@dataclass
+class Representation:
+    U_raw: np.ndarray
+    K_raw: int
+    U: np.ndarray
+    energy: np.ndarray
+    L: np.ndarray
+    metrics: dict
+    controls: dict
+
+
+def fit_representation(filled_train, W_phys, w, best_single):
+    raw = filled_train - filled_train.mean(axis=0)
+    std = raw.std(axis=0)
+    z = raw / np.where(std > 0, std, 1)
+    laps = layers(z, W_phys)
+    equal = np.mean(laps, axis=0)
+    equal_basis = _basis(equal)
+    if np.all(w == w[0]):
+        weighted, u = equal, equal_basis
+    else:
+        weighted = combine(laps, w)
+        u = _basis(weighted)
+    gram = z.T @ z
+    energy = _energy(gram, u)
+    p = linalg.eigvalsh(gram, driver="evd")[::-1].clip(min=0) / gram.trace()
+    k_raw = _k95(_energy(raw.T @ raw, equal_basis))
+    k = _k95(energy)
+    metrics = dict(K_raw=k_raw, K_std=_k95(_energy(gram, equal_basis)), K_optw=k,
+                   d_eff=float(np.exp(-xlogy(p, p).sum())), d95=_k95(p))
+    physical = _basis(laps[0])[:, :k]
+    if w[best_single] == 1:
+        single = u[:, :k]
+    else:
+        single = physical if best_single == 0 else _basis(laps[best_single])[:, :k]
+    controls = dict(physical_only=physical, best_train_single_layer=single,
+                    R1_std_eq=equal_basis[:, :k])
+    return Representation(equal_basis, k_raw, u, energy, weighted, metrics, controls)
+
+
+def retention(rep, Z_val):
+    """Ratio of projected energy to total validation energy at frozen K_optw."""
+    gram = Z_val.T @ Z_val
+    n, k = len(gram), rep.metrics["K_optw"]
+    bases = dict(R2_std_optw=rep.U[:, :k], **rep.controls)
+    result = {name: float(_energy(gram, u).sum()) for name, u in bases.items()}
+    rng = np.random.default_rng(20261222)
+    random = []
+    for _ in range(20):
+        # A Haar random subspace's orthogonal complement is also Haar.
+        q = linalg.qr(rng.normal(size=(n, min(k, n - k))), mode="economic")[0]
+        prop = _energy(gram, q).sum()
+        random.append(prop if k <= n / 2 else 1 - prop)
+    result["random_subspace_mean"] = float(np.mean(random))
+    return result
+
+
+def proposition_one():
+    """Measure the strong-coupling floor using independent white-noise signals."""
+    rng = np.random.default_rng(20261222)
+    n, count, omega = 60, 5, 10.0
+    laps = [_laplacian(_adjacency(rng.random((n, n)))) for _ in range(count)]
+    coupling = count * np.eye(count) - np.ones((count, count))
+    supra = linalg.block_diag(*laps) + omega * np.kron(coupling, np.eye(n))
+    x = rng.standard_normal((4096, n))
+    gram = x.T @ x
+    lifted = np.tile(gram, (count, count))
+    k_sup = _k95(_energy(lifted, _basis(supra)))
+    k_node = _k95(_energy(gram, _basis(np.mean(laps, axis=0))))
+    return dict(N=n, n_layers=count, omega=omega, K_supra=k_sup, K_collapsed=k_node,
+                rho_supra=1 - k_sup / (n * count), rho_collapsed=1 - k_node / n,
+                floor=1 - 1 / count)

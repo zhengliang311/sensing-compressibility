@@ -58,11 +58,26 @@ We preserve BOTH the original proposal's transformative ambition (*From Over-Sen
   2. **Tier-L Local Codex Read-Only Forensic Audit** (verify zero leakage, zero cheating, real mechanism activation, honest raw numbers).
   3. **Tier-W Push & ChatGPT Web `6.3 Astra Pro` (max) Milestone Review** (commit & push to `https://github.com/zhengliang311/sensing-compressibility.git`, pass repo URL + pushed SHA + `01_handoff.md` + `05_plan_fidelity_and_integrity_audit.md` + `pilot_summary.md`, get deep analytical critique and confirm readiness to scale).
 
-### Phase 2: Clean Scale-Out via `scheduleurm` (18 Scales + GPU Graph-Temporal Transformer + Fault Resilience)
-- Scale the verified, consolidated `sensingcompress/v2/` pipeline to all US/EU scales (PeMS L0–L2, WebTRIS L0–L2, EPA hourly L0–L2, EEA hourly L0–L2, TAMU, SimBench) as clean batch jobs on `node001–006` (CPU) and `node007` (GPU for `CausalGraphTemporalTransformer` budget curves).
+### Phase 2: Clean Scale-Out via `scheduleurm` (2-Continent × 4-Domain × 3-Scale Matrix + GPU Transformer)
+- Scale the verified, consolidated `sensingcompress/v2/` pipeline via `scheduleurm` (`node001–006` CPU + `node007` GPU for `CausalGraphTemporalTransformer` budget curves) across the **symmetrical US + EU × 4 Physical Domains × 3 Scales (L0 hundreds → L1 thousands → L2 continental)** matrix:
+  1. **Traffic (Real Operational)**: US PeMS (L0 ~673 → L1 ~2,291 → L2 ~5,295) | EU WebTRIS UK (L0 ~735 → L1 ~2,200 → L2 ~5,000+)
+  2. **Air Quality (Real Operational)**: US EPA AQS PM2.5 (L0 → L1 → L2) | EU EEA PM2.5 (L0 → L1 → L2)
+  3. **Power Grid (Synthetic Full-Scale + Real Operational DSO Validation)**:
+     - US Synthetic Transmission: TAMU ACTIVSg (L0 1,125 → L1 2,000 → L2 10,000; note NERC CIP restriction on raw US substation SCADA)
+     - EU Synthetic Distribution: SimBench (L0 → L1 → L2)
+     - **EU Real Operational Distribution Grid (NEW — Candidate 1)**: **UKPN** (*Primary Transformer Power Flow*, 270+ Grid/Primary substations, half-hourly SCADA, CC BY 4.0) + **NGED** (4 UK license areas, hundreds of primary substations, open SCADA) → real operational L0 (~270 UKPN) → L1 (~700–1,000 UKPN+NGED combined) [+ optional **FeederBW** (Netze BW/KIT, 200 real German LV feeders)].
+  4. **Hydrological River Networks (NEW 4th Physical Domain — Candidate 2, Exact Directed River Topology!)**:
+     - **US (USGS NWIS + NHDPlus, Public Domain, zero-auth)**: **L0** (~300–500 stations, single major HUC-2 basin e.g. Upper Mississippi/Ohio) → **L1** (~2,000–3,000 stations, full Mississippi–Missouri–Ohio drainage mega-basin) → **L2** (~7,000–9,500 stations, all eligible continuous CONUS USGS gauges with $\ge 80\%$ availability + NHDPlus DAG topology).
+     - **EU (Symmetrical European Hydrology, Open Zenodo/APIs)**: **L0** (~600–859 stations: **LamaH-CE**, 859 gauged basins across Upper Danube/Central Europe with explicit river network topology + hourly & daily discharge, Zenodo) → **L1** (~2,000–4,500 stations: **France Hub'Eau Hydrométrie** zero-auth API + **CAMELS-DE** 1,582 German stations / **UK EA Hydrology**) → **L2** (~6,000–10,000+ eligible stations across 41 European countries via **EStreams**, *Scientific Data* 2024, Zenodo + `estreams_catchments_hierarchy.csv` exact upstream→downstream river hierarchy).
 
-### Phase 3: Real Power Grid / Independent External Network (E1) Blind Confirmation & Locked Test Evaluation
-- Acquire user-selected E1 candidate(s) (e.g., UKPN/NGED real operational substations and/or USGS NWIS real river gauge network), freeze all models/forecasts strictly before touching evaluation windows, run single-shot blind confirmation + locked test windows on original panels.
+### Phase 3: Pre-Registered Third-Continent Blind Extrapolation (E1: Candidate 3 NOAA ISD) & Locked Test Evaluation
+- **Candidate 3 (`NOAA ISD / ASOS`, Public Domain AWS/Azure bulk CSV, 3rd Continent: East Asia / Australia / Canada)**: Strictly held out until **all v2 algorithms, hyperparameters, and US+EU mechanism laws are frozen** (SHA-pinned pre-registration commit BEFORE downloading/running E1!).
+- **Two-Level Scientific Blind Extrapolation Protocol**:
+  - **Level 1 — Frozen-Pipeline Protocol Generalization (Zero Retuning, Single-Shot Locked Future Evaluation)**: Run the exact frozen `v2` code (fixed L1–L5 layers, `R2_std_optw`, `P2/P4`, `D1/D3/D4`, `Q3` first-principles prior forecast, fixed 10% sentinel seed) fitting ONLY on E1 historical train window (2018–2021) and evaluating ONCE on locked future window (2022–2024, including extreme weather events). Pre-registered pass/fail gates: E1-G1 (representation retention), E1-G2 (placement dominance over random/degree/spatial/legacy QR), E1-G3 (zero-cross-regression Q3 curve forecast accuracy beating `cov_only` and `naive`), E1-G4 (P4 fault-resilience Pareto frontier under 10/20/30% outages).
+  - **Level 2 — Mechanism & Scaling-Law Zero-Shot Extrapolation (Co-Located Multi-Physics Natural Experiment)**:
+    1. **Same-Network Multi-Physics Regime Prediction**: On the *exact same* unseen 3rd-continent NOAA ISD station network (identical geometry & missingness), apply the US+EU-derived Regime Law to predict BEFORE evaluating decoders that smooth synoptic variables (**sea-level pressure / air temperature**) fall into the *high-compressibility / near-linear-ceiling regime*, while turbulent locally forced **wind speed** falls into the *higher-bandwidth / large nonlinear-temporal-gain regime*.
+    2. **Cross-Scale Power-Law Extrapolation**: Fit the scaling law $q^\ast(\epsilon; N)$ strictly on the 24 US+EU instances (L0–L2 across 4 domains), freeze its parameters, and predict E1's L0 (~300) → L1 (~1,000) → L2 (~3,000) retention–service curves completely blind.
+- Simultaneously unseal and evaluate the **locked future test windows** on all original US+EU systems ONCE.
 
 ### Phase 4: Paper Writing Handoff (`paper-writing-relay`)
 - Synthesize all verified tables, Nature-grade vector figures, Proposition 1 + theoretical bounds, and manuscript into submission package.
