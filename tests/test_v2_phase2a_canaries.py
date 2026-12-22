@@ -280,3 +280,40 @@ def test_three_stage_restart_on_synthetic_24_sites(synthetic_run):
     assert original == receipts.load(out / "restart" / run.RESULTS) == receipts.load(out / run.RESULTS)
     stats = receipts.load(out / "phase2a_resources.json")
     assert stats["aggregate"]["peak_rss_mb"] > 0 and stats["aggregate"]["seconds"] >= 0
+
+
+def test_observed_scale_and_min_coverage_prevent_sparse_support_z_explosion():
+    t, n = 2000, 3
+    y = np.full((t, n), np.nan)
+    # Column 0: only 5 late observations (0.25% coverage) with true observed std ~ 10.
+    y[-5:, 0] = [90., 95., 100., 105., 110.]
+    # Column 1: 20% coverage with true observed std ~ 20.
+    rng = np.random.default_rng(7)
+    y[:400, 1] = 200. + 20. * rng.normal(size=400)
+    # Column 2: completely unobserved.
+    mask = np.isfinite(y)
+    _, _, sd_filled = dl.fit_window(y, mask, observed_scale=False)
+    _, mu_obs, sd_obs = dl.fit_window(y, mask, observed_scale=True)
+    assert sd_filled[0] < 1.0 and sd_obs[0] == pytest.approx(np.std(y[-5:, 0]))
+    assert sd_obs[1] == pytest.approx(np.std(y[:400, 1]))
+    assert sd_obs[2] == 1.0 and mu_obs[2] == 0.0
+    np.testing.assert_array_equal(dl.supported_inputs(y, mask, min_coverage=0.05), [False, True, False])
+    np.testing.assert_array_equal(dl.supported_inputs(y, mask, min_coverage=0.0), [True, True, False])
+
+
+def test_choose_weights_ignores_unsupported_high_magnitude_holdout_columns():
+    rng = np.random.default_rng(19)
+    n = 12
+    z_fit = rng.normal(size=(80, n))
+    z_hold = rng.normal(size=(40, n))
+    support = np.array([True] * 8 + [False] * 4)
+    z_fit[:, ~support] = 0.0
+    w_phys = sparse.diags(np.ones(n - 1), 1, shape=(n, n), format="csr")
+    w_phys = w_phys + w_phys.T
+    laps = rep.layers(z_fit, w_phys)
+    w_clean, best_clean = rep.choose_weights(laps, z_fit, z_hold, supported_mask=support)
+    z_hold_hijack = z_hold.copy()
+    z_hold_hijack[:, ~support] = 500.0
+    w_hijack, best_hijack = rep.choose_weights(laps, z_fit, z_hold_hijack, supported_mask=support)
+    np.testing.assert_array_equal(w_clean, w_hijack)
+    assert best_clean == best_hijack

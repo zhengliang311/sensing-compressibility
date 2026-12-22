@@ -129,8 +129,14 @@ def combine(Ls, w):
     return sum(a * lap for a, lap in zip(w, Ls, strict=True))
 
 
-def choose_weights(inner_layers, Z_fit, Z_hold):
+def choose_weights(inner_layers, Z_fit, Z_hold, supported_mask=None):
     """Maximize inner holdout retention at the fit-only equal-weight bandwidth."""
+    if supported_mask is not None:
+        keep = np.asarray(supported_mask, dtype=bool)
+        if keep.shape != (Z_fit.shape[1],):
+            raise ValueError("Expected one support flag per site")
+        Z_fit = np.where(keep, Z_fit, 0.)
+        Z_hold = np.where(keep, Z_hold, 0.)
     equal_basis = _basis(np.mean(inner_layers, axis=0))
     k = _k95(_energy(Z_fit.T @ Z_fit, equal_basis))
     gram = Z_hold.T @ Z_hold
@@ -185,8 +191,9 @@ class Representation:
     controls: dict
 
 
-def fit_representation(filled_train, W_phys, w, best_single):
-    mu, sd = window_stats(filled_train)
+def fit_representation(filled_train, W_phys, w, best_single, *, mu=None, sd=None):
+    if mu is None or sd is None:
+        mu, sd = window_stats(filled_train)
     raw = filled_train - mu
     z = standardize_window(filled_train, mu, sd)
     graphs = _layer_adjacencies(z, W_phys)

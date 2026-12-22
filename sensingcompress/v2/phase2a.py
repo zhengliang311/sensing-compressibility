@@ -15,6 +15,7 @@ PERCENT = (5, 10, 20, 30, 50, 70)
 THRESHOLDS = (.15, .25, .35, .50)
 LAYOUTS = ("P2_phys", "MI", "random")
 D4_PERCENT = (10, 20, 50)
+MIN_SUPPORT_COVERAGE = .05
 
 
 @contextmanager
@@ -31,8 +32,8 @@ def pattern_count(mask):
 
 def _prefix(train, stop):
     y, mask = train.y[:stop], train.mask[:stop]
-    filled, mu, sd = dl.fit_window(y, mask)
-    support = dl.supported_inputs(y, mask)
+    filled, mu, sd = dl.fit_window(y, mask, observed_scale=True)
+    support = dl.supported_inputs(y, mask, min_coverage=MIN_SUPPORT_COVERAGE)
     z = rep.standardize_window(filled, mu, sd)
     return SimpleNamespace(filled=filled, mu=mu, sd=sd, z=z, support=support,
                            last=filled[-1].copy(), nonnegative=train.nonnegative)
@@ -50,7 +51,7 @@ def select_models(train, candidates, stops):
         return fit, hold, rep.layers(fit.z, train.W_phys)
 
     first, hold, layers = fold(*stops[:2])
-    weights, best = rep.choose_weights(layers, first.z, hold)
+    weights, best = rep.choose_weights(layers, first.z, hold, supported_mask=first.support)
     del first, hold, layers
 
     def arguments(start, end):
@@ -69,7 +70,8 @@ def _refit(train, stop, selection, final=False):
     f = _prefix(train, stop)
     w = selection["weights"]
     if final:
-        f.basis = rep.fit_representation(f.filled, train.W_phys, w, selection["best_single"])
+        f.basis = rep.fit_representation(f.filled, train.W_phys, w, selection["best_single"],
+                                         mu=f.mu, sd=f.sd)
         lap = f.basis.L
     else:
         lap = rep.combine(rep.layers(f.z, train.W_phys), w)
@@ -240,6 +242,7 @@ def fit_panel(panel, train, config, resources):
     with measured(resources, "service_forecasts"):
         forecast = _forecast(f, train.mask, held, first, history, records, kappa)
     params = dict(**selection, n=n, n_supported=int(f.support.sum()), support_fraction=f.support.mean(),
+                  min_support_coverage=MIN_SUPPORT_COVERAGE, observed_scale=True,
                   unit=train.unit, train_rows=t, train_end=train.dates[-1].isoformat(),
                   unique_missing_patterns=pattern_count(train.mask))
     f.decoder = f.cov.std

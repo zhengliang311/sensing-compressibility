@@ -82,17 +82,24 @@ def window_stats(filled):
     return filled.mean(axis=0), np.where(scale > 0, scale, 1.)
 
 
-def fit_window(Y, mask):
+def fit_window(Y, mask, *, observed_scale=False):
     counts = mask.sum(0)
     mean = np.where(mask, Y, 0.).sum(0) / counts.clip(min=1)
     filled = causal_fill(Y, mask, mean)
-    return filled, *window_stats(filled)
+    if not observed_scale:
+        return filled, *window_stats(filled)
+    diff = np.where(mask, Y - mean, 0.)
+    var = (diff * diff).sum(0) / counts.clip(min=1)
+    sd = np.sqrt(var)
+    sd = np.where((counts >= 2) & (sd > 1e-12), sd, 1.)
+    return filled, mean, sd
 
 
-def supported_inputs(Y_train, mask_train, min_obs=2, std_tol=1e-12) -> np.ndarray:
+def supported_inputs(Y_train, mask_train, min_obs=2, std_tol=1e-12, min_coverage=0.0) -> np.ndarray:
     """Identify sites with an estimable scale from actual training observations."""
     observed = mask_train & np.isfinite(Y_train)
-    supported = observed.sum(axis=0) >= min_obs
+    needed = max(int(min_obs), int(np.ceil(float(min_coverage) * len(Y_train))))
+    supported = observed.sum(axis=0) >= needed
     for j in np.flatnonzero(supported):
         supported[j] = Y_train[observed[:, j], j].std(dtype=float) > std_tol
     return supported
