@@ -31,6 +31,31 @@ def _laplacian(w):
     return np.eye(len(w)) - w / d[:, None] / d
 
 
+def directed_routing_laplacian(W_phys_directed):
+    """Chung normalized Laplacian for edges from upstream rows to downstream columns.
+
+    The walk follows routing weights with probability 0.85 and restarts uniformly
+    otherwise. Outlets always restart, giving every site positive stationary mass.
+    """
+    w = sparse.csr_matrix(W_phys_directed, dtype=float)
+    n = w.shape[0]
+    if not n or w.shape[1] != n or not np.isfinite(w.data).all() or (w.data < 0).any():
+        raise ValueError("Expected a nonempty square matrix of finite nonnegative routing weights")
+    damping = .85
+    degree = np.asarray(w.sum(axis=1)).ravel()
+    scale = np.divide(damping, degree, out=np.zeros(n), where=degree > 0)
+    routing = w.multiply(scale[:, None]).tocsr()
+
+    # The uniform restart term in the stationary equation is a scalar times ones.
+    # Solve for its direction on the sparse network before normalizing the mass.
+    mass = sparse.linalg.spsolve(sparse.eye(n, format="csc") - routing.T, np.ones(n))
+    root = np.sqrt(mass / mass.sum())
+    walk = routing.toarray()
+    walk += np.where(degree > 0, 1 - damping, 1.)[:, None] / n
+    balanced = root[:, None] * walk / root
+    return np.eye(n) - (balanced + balanced.T) / 2
+
+
 def _neighbors(scores, k):
     k = min(k, len(scores) - 1)
     np.fill_diagonal(scores, -np.inf)

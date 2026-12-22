@@ -1,6 +1,7 @@
 """Training-only selection, prospective service forecasts and held-site evaluation."""
 from collections import defaultdict
 from contextlib import contextmanager
+from copy import copy
 from time import perf_counter
 from types import SimpleNamespace
 
@@ -12,7 +13,7 @@ from .receipts import peak_rss_mb
 
 
 PERCENT = (5, 10, 20, 30, 50, 70)
-THRESHOLDS = (.15, .25, .35, .50)
+THRESHOLDS = (.10, .15, .20, .25, .30, .35, .40, .45, .50, .60, .75, 1.)
 LAYOUTS = ("P2_phys", "MI", "random")
 D4_PERCENT = (10, 20, 50)
 MIN_SUPPORT_COVERAGE = .05
@@ -32,15 +33,27 @@ def pattern_count(mask):
 
 def _prefix(train, stop):
     y, mask = train.y[:stop], train.mask[:stop]
-    filled, mu, sd = dl.fit_window(y, mask, observed_scale=True)
-    support = dl.supported_inputs(y, mask, min_coverage=MIN_SUPPORT_COVERAGE)
-    z = rep.standardize_window(filled, mu, sd)
-    return SimpleNamespace(filled=filled, mu=mu, sd=sd, z=z, support=support,
-                           last=filled[-1].copy(), nonnegative=train.nonnegative)
+    max_gap_steps = max(4, min(36, stop // 20))
+    filled, mu, sd = dl.fit_window(y, mask, observed_scale=True, max_gap_steps=max_gap_steps)
+    support = dl.supported_inputs(y, mask, min_coverage=MIN_SUPPORT_COVERAGE,
+                                  min_active_blocks=3 if stop >= 25 else 1)
+    target_var = np.where(support, sd**2, 0.)
+    sd[~support] = 1.
+    filled[:, ~support] = mu[~support]
+    # Carry-forward can shift the sample mean. Center covariance and layer
+    # inputs on the filled prefix, retaining the observed mean for service.
+    center = np.where(support, filled.mean(0), mu)
+    z = rep.standardize_window(filled, center, sd)
+    gap_age = dl.trailing_gaps(mask & np.isfinite(y), max_gap_steps)
+    return SimpleNamespace(filled=filled, mu=mu, center=center, sd=sd, z=z, support=support,
+                           target_var=target_var, last=filled[-1].copy(), gap_age=gap_age,
+                           max_gap_steps=max_gap_steps, nonnegative=train.nonnegative)
 
 
 def _later(fit, y, mask):
-    return rep.standardize_window(dl.causal_fill(y, mask, fit.last), fit.mu, fit.sd)
+    filled = dl.causal_fill(y, mask, fit.mu, fit.max_gap_steps,
+                            initial_last=fit.last, initial_gap_age=fit.gap_age)
+    return rep.standardize_window(filled, fit.mu, fit.sd)
 
 
 def select_models(train, candidates, stops):
@@ -54,11 +67,14 @@ def select_models(train, candidates, stops):
     weights, best = rep.choose_weights(layers, first.z, hold, supported_mask=first.support)
     del first, hold, layers
 
+    # Use the fixed sentinel draw before filtering the installation pool by support.
+    held = np.setdiff1d(np.arange(train.y.shape[1]), candidates)
+
     def arguments(start, end):
         fit, hold, graphs = fold(start, end)
-        pool = pl.eligible_candidates(candidates, fit.support)
-        return (fit.z, hold, train.mask[start:end], fit.sd, rep.combine(graphs, weights),
-                pool, fit.mu, train.nonnegative)
+        valid = train.mask[start:end] & np.isfinite(train.y[start:end])
+        return (fit.z, hold, valid, fit.sd, rep.combine(graphs, weights), candidates,
+                fit.mu, train.nonnegative, fit.support, fit.target_var, held if held.size else None)
 
     decoder, placement, rows = pl.tune_decoupled_covariance(
         *arguments(*stops[1:3]), extra_folds=[arguments(*stops[2:4])])
@@ -71,7 +87,7 @@ def _refit(train, stop, selection, final=False):
     w = selection["weights"]
     if final:
         f.basis = rep.fit_representation(f.filled, train.W_phys, w, selection["best_single"],
-                                         mu=f.mu, sd=f.sd)
+                                         mu=f.center, sd=f.sd)
         lap = f.basis.L
     else:
         lap = rep.combine(rep.layers(f.z, train.W_phys), w)
@@ -87,7 +103,7 @@ def _rank(fit, pool, requested, *, final=False):
     sizes = [pl.budget_record(req, len(candidates)) for req in requested]
     b = sizes[-1]["effective_b"]
     A = fit.placement
-    orders = dict(P2_phys=pl.a_optimal(A, candidates, max_budget=b, target_weights=fit.sd**2),
+    orders = dict(P2_phys=pl.a_optimal(A, candidates, max_budget=b, target_weights=fit.target_var),
                   MI=pl.mi_greedy(A, candidates, max_budget=b),
                   random=np.random.default_rng(20261223).permutation(candidates)[:b])
     if final:
@@ -106,10 +122,10 @@ def _hazards(train, fit, pool, rotation):
     failures = [[]] + [disk for _, _, disk in design]
     probabilities = [.5] + [.5 / len(design)] * len(design)
     orders["P5_block_a_opt"] = pl.block_a_optimal(
-        A, candidates, failures, probabilities, max_budget=b, target_weights=fit.sd**2)
+        A, candidates, failures, probabilities, max_budget=b, target_weights=fit.target_var)
     for rate in (.05, .20):
         orders[f"P4({rate:.2f})"] = pl.a_optimal(
-            A, candidates, rate, max_budget=b, target_weights=fit.sd**2)
+            A, candidates, rate, max_budget=b, target_weights=fit.target_var)
     distance = pl.distances(None, train.coords)
     orders["spatial_coverage"] = pl._coverage(distance, candidates)[:b]
     centers = [j for j, _, _ in design + evaluation]
@@ -119,17 +135,24 @@ def _hazards(train, fit, pool, rotation):
 
 
 def _service(f, y, mask, held, sites):
-    """Predict from live retained readings and pool only observed sentinel losses."""
-    live = mask[:, sites]
+    """Report physical loss and give each resolved site equal weight in standardized loss."""
+    live = mask[:, sites] & np.isfinite(y[:, sites])
     z = (y[:, sites] - f.mu[sites]) / f.sd[sites]
     pred = conditional_predict(f.decoder, sites, z, live, targets=held)
-    pred = pred * f.sd[held] + f.mu[held]
+    target_sd = np.sqrt(f.target_var[held])
+    pred = pred * target_sd + f.mu[held]
     if f.nonnegative:
         np.maximum(pred, 0., out=pred)
-    valid = mask[:, held]
-    err = (pred - y[:, held])[valid]
-    sse = float(err @ err)
-    return dict(sse=sse, cells=err.size, rmse=np.sqrt(sse / err.size) if err.size else None,
+    valid = mask[:, held] & np.isfinite(y[:, held])
+    err = np.where(valid, pred - y[:, held], 0.)
+    counts = valid.sum(0)
+    site_sse = np.einsum("ij,ij->j", err, err)
+    sse, cells = float(site_sse.sum()), int(counts.sum())
+    resolved = (counts > 0) & (target_sd > 0)
+    scaled = site_sse[resolved] / counts[resolved] / f.target_var[held][resolved]
+    return dict(sse=sse, cells=cells, rmse=np.sqrt(sse / cells) if cells else None,
+                equal_site_standardized_rmse=np.sqrt(scaled.mean()) if scaled.size else None,
+                standardized_sites=int(scaled.size),
                 unique_missing_patterns=pattern_count(live))
 
 
@@ -152,8 +175,9 @@ def _predict(f, mask, held, rotation, history):
         draws = np.arange(len(mask))
     budgets = _budgets(rotation)
     predictions = {}
+    target_sd = np.sqrt(f.target_var)
     for name in LAYOUTS:
-        curves = pf.risk_curves(f.cov, f.sd, mask, rotation["orders"][name], held, budgets, draws)
+        curves = pf.risk_curves(f.cov, target_sd, mask, rotation["orders"][name], held, budgets, draws)
         # Replay the policy at each request, including its historical capacity cap.
         sse = sum(np.array([score["sse"] for score in origin[name]]) for origin in history)
         cells = sum(origin[name][0]["cells"] for origin in history)
@@ -196,7 +220,7 @@ def _calibrate(train, stops, selection, pool, held, requested, resources):
 def _forecast(f, mask, held, rotation, history, records, kappa):
     raw, draws = _predict(f, mask, held, rotation, history)
     budgets = _budgets(rotation)
-    rms = np.sqrt(np.average(f.sd[held]**2, weights=mask[:, held].sum(axis=0)))
+    rms = np.sqrt(np.average(f.target_var[held], weights=mask[:, held].sum(axis=0)))
     decisions, layouts = [], []
     for predictor, factor in kappa.items():
         risks = {p: raw[p][predictor] * factor for p in LAYOUTS}
@@ -216,9 +240,12 @@ def _forecast(f, mask, held, rotation, history, records, kappa):
 
 def fit_panel(panel, train, config, resources):
     """Reserve the latter half of training for forward calibration before final refit."""
+    train = copy(train)
+    train.mask = train.mask & np.isfinite(train.y)
     t, n = train.y.shape
     requested = [(q * n + 99) // 100 for q in PERCENT]
-    rotations = pl.sentinel_rotations(train.site_ids, train.W_phys, train.coords, stratify_all=True)
+    rotations = pl.sentinel_rotations(train.site_ids, train.W_phys, train.coords, stratify_all=True,
+                                      group_ids=train.metadata.get("group_ids"))
     pool, held = rotations[0]
     # Entirely missing days in the observed-only tier carry no holdout information.
     active = np.flatnonzero(train.mask[:, held].any(1))
@@ -243,6 +270,7 @@ def fit_panel(panel, train, config, resources):
         forecast = _forecast(f, train.mask, held, first, history, records, kappa)
     params = dict(**selection, n=n, n_supported=int(f.support.sum()), support_fraction=f.support.mean(),
                   min_support_coverage=MIN_SUPPORT_COVERAGE, observed_scale=True,
+                  max_gap_steps=f.max_gap_steps, min_active_blocks=3 if t >= 25 else 1,
                   unit=train.unit, train_rows=t, train_end=train.dates[-1].isoformat(),
                   unique_missing_patterns=pattern_count(train.mask))
     f.decoder = f.cov.std
@@ -269,7 +297,8 @@ def _score_forecast(forecast, rotation, actual):
             mae, discrete = pf.curve_mean(budgets, errors)
             points.append(dict(placement=name, predictor=predictor, forecast=curve,
                                actual=truth[name], width_weighted_mae=mae, discrete_mae=discrete,
-                               width_weighted_abs_nrmse=mae / forecast["rms_train"]))
+                               width_weighted_abs_nrmse=mae / forecast["rms_train"]
+                               if forecast["rms_train"] else None))
     for call in forecast["calibrated_decisions"]:
         observed = truth[call["placement"]]
         eps, b = call["epsilon"], call["effective_b"]
@@ -309,6 +338,8 @@ def _score_hazards(f, val, design, actual):
 
 
 def score_panel(f, val, design, forecast, config, resources):
+    val = copy(val)
+    val.mask = val.mask & np.isfinite(val.y)
     with measured(resources, "validation_energy"):
         energy = rep.retention(f.basis, _later(f, val.y, val.mask), supported_mask=f.support)
     result = dict(retention=energy, validation_rows=len(val.y), rotations=[],
@@ -348,10 +379,17 @@ def score_panel(f, val, design, forecast, config, resources):
 
 
 def summarize_rotations(rows):
-    """Group by request so that capacity-limited draws retain their own achieved sizes."""
+    """Integrate over each draw's distinct achieved sizes, then weight draws equally."""
     groups = defaultdict(list)
+    curves = defaultdict(dict)
     for row in rows:
         groups[row["placement"], row["requested_b"]].append(row)
+        if row["cells"]:
+            curves[row["placement"], row["rotation"]][row["effective_b"]] = row["rmse"]
+    areas = defaultdict(list)
+    for (name, _), curve in curves.items():
+        sizes = sorted(curve)
+        areas[name].append(pf.curve_mean(sizes, [curve[b] for b in sizes])[0])
     results = []
     for (name, request), group in groups.items():
         scored = [x for x in group if x["cells"]]
@@ -361,6 +399,7 @@ def summarize_rotations(rows):
                             effective_b=[x["effective_b"] for x in group],
                             capacity_capped=any(x["capacity_capped"] for x in group),
                             rotations=len(group), scored_rotations=len(scored), cells=cells, sse=sse,
+                            achieved_width_rmse=np.mean(areas[name]) if areas[name] else None,
                             equal_weight_rmse=np.mean([x["rmse"] for x in scored]) if scored else None,
                             pooled_observed_cell_rmse=np.sqrt(sse / cells) if cells else None))
     return results

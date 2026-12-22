@@ -66,12 +66,33 @@ class DatasetSplit:
         return self.W_phys
 
 
-def causal_fill(Y_raw, mask, init_mean):
-    """Carry the last observed vector, using the fit mean before first sighting."""
+def trailing_gaps(valid, max_gap_steps):
+    """Count trailing missing steps up to the carry limit at a window boundary."""
+    missing = ~valid[::-1][:max_gap_steps]
+    return np.logical_and.accumulate(missing, axis=0).sum(0)
+
+
+def causal_fill(Y_raw, mask, init_mean, max_gap_steps: int | None = None, *,
+                initial_last=None, initial_gap_age=None):
+    """Carry finite readings for at most max_gap_steps, then use the fit mean.
+
+    Supply the last filled values and gap ages to continue across a window boundary.
+    With no limit the last reading persists until the next observation.
+    """
     out = np.empty(Y_raw.shape, dtype=float)
-    last = np.array(init_mean, dtype=float, copy=True)
-    for t, (row, valid) in enumerate(zip(Y_raw, mask, strict=True)):
+    last = np.array(init_mean if initial_last is None else initial_last, dtype=float, copy=True)
+    if max_gap_steps is not None:
+        if max_gap_steps < 0:
+            raise ValueError("max_gap_steps must be nonnegative")
+        gap_age = (np.zeros(last.shape, dtype=int) if initial_gap_age is None
+                   else np.array(initial_gap_age, dtype=int, copy=True))
+    observed = np.asarray(mask, dtype=bool) & np.isfinite(Y_raw)
+    for t, (row, valid) in enumerate(zip(Y_raw, observed, strict=True)):
         np.copyto(last, row, where=valid)
+        if max_gap_steps is not None:
+            gap_age += 1
+            gap_age[valid] = 0
+            np.copyto(last, init_mean, where=gap_age > max_gap_steps)
         out[t] = last
     return out
 
@@ -82,26 +103,38 @@ def window_stats(filled):
     return filled.mean(axis=0), np.where(scale > 0, scale, 1.)
 
 
-def fit_window(Y, mask, *, observed_scale=False):
-    counts = mask.sum(0)
-    mean = np.where(mask, Y, 0.).sum(0) / counts.clip(min=1)
-    filled = causal_fill(Y, mask, mean)
+def _observed_mean(Y, valid):
+    counts = valid.sum(0)
+    return counts, np.sum(Y, axis=0, dtype=float, where=valid) / counts.clip(min=1)
+
+
+def _observed_sd(Y, valid, counts, mean, std_tol=1e-12):
+    """Resolve variation above both std_tol in input units and 1e-12 of the mean."""
+    diff = np.where(valid, Y - mean, 0.)
+    sd = np.sqrt(np.einsum("ij,ij->j", diff, diff) / counts.clip(min=1))
+    return np.where(sd > np.maximum(std_tol, 1e-12 * np.abs(mean)), sd, 0.)
+
+
+def fit_window(Y, mask, *, observed_scale=False, max_gap_steps: int | None = None):
+    valid = np.asarray(mask, dtype=bool) & np.isfinite(Y)
+    counts, mean = _observed_mean(Y, valid)
+    filled = causal_fill(Y, valid, mean, max_gap_steps)
     if not observed_scale:
         return filled, *window_stats(filled)
-    diff = np.where(mask, Y - mean, 0.)
-    var = (diff * diff).sum(0) / counts.clip(min=1)
-    sd = np.sqrt(var)
-    sd = np.where((counts >= 2) & (sd > 1e-12), sd, 1.)
-    return filled, mean, sd
+    sd = _observed_sd(Y, valid, counts, mean)
+    return filled, mean, np.where(sd > 0., sd, 1.)
 
 
-def supported_inputs(Y_train, mask_train, min_obs=2, std_tol=1e-12, min_coverage=0.0) -> np.ndarray:
-    """Identify sites with an estimable scale from actual training observations."""
-    observed = mask_train & np.isfinite(Y_train)
+def supported_inputs(Y_train, mask_train, min_obs=2, std_tol=1e-12, min_coverage=0.0,
+                     min_active_blocks: int = 1, n_blocks: int = 5) -> np.ndarray:
+    """Require resolved variation, coverage and observations across time blocks."""
+    observed = np.asarray(mask_train, dtype=bool) & np.isfinite(Y_train)
+    counts, mean = _observed_mean(Y_train, observed)
     needed = max(int(min_obs), int(np.ceil(float(min_coverage) * len(Y_train))))
-    supported = observed.sum(axis=0) >= needed
-    for j in np.flatnonzero(supported):
-        supported[j] = Y_train[observed[:, j], j].std(dtype=float) > std_tol
+    supported = (counts >= needed) & (_observed_sd(Y_train, observed, counts, mean, std_tol) > 0.)
+    if min_active_blocks > 1:
+        active = sum(block.any(axis=0) for block in np.array_split(observed, n_blocks))
+        supported &= active >= min_active_blocks
     return supported
 
 

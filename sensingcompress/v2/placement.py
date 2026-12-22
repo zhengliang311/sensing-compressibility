@@ -144,72 +144,110 @@ def _cv_matrices(Zfit, L_inner):
             yield lw
 
 
-def _cv_error(Zhold, mask_hold, scale, mu, nonnegative, budgets):
-    target = Zhold * scale
-    observed = mask_hold.sum()
+@dataclass
+class _CVFold:
+    z: np.ndarray
+    hold: np.ndarray
+    mask: np.ndarray
+    sd: np.ndarray
+    lap: np.ndarray
+    pool: np.ndarray
+    mu: np.ndarray
+    nonnegative: bool
+    support_mask: np.ndarray | None = None
+    target_var: np.ndarray | None = None
+    eval_targets: np.ndarray | None = None
 
-    def mse(cov, order):
-        errors = []
+    def __post_init__(self):
+        self.mask = np.asarray(self.mask, dtype=bool) & np.isfinite(self.hold)
+        self.observed = self.mask.sum()
+        self.pool = np.asarray(self.pool, dtype=int)
+        if self.support_mask is None:
+            self.support_mask = np.ptp(self.z, axis=0) > 0
+        else:
+            self.support_mask = np.asarray(self.support_mask, dtype=bool)
+            self.pool = eligible_candidates(self.pool, self.support_mask)
+        if self.target_var is None:
+            self.target_var = np.where(self.support_mask, self.sd**2, 0.)
+        if self.eval_targets is not None:
+            self.eval_targets = np.unique(np.asarray(self.eval_targets, dtype=int))
+            self.pool = self.pool[~np.isin(self.pool, self.eval_targets)]
+            self.common_cells = self.mask[:, self.eval_targets].sum()
+            if not self.common_cells:
+                raise ValueError("Inner holdout has no observed common targets")
+
+    def losses(self, cov, order, budgets):
+        """Score the same predictions on unretained and fixed common targets."""
+        unretained, common = [], []
         for b in budgets:
             sensors = order[:b]
-            live = mask_hold[:, sensors]
-            count = observed - live.sum()
+            live = self.mask[:, sensors]
+            count = self.observed - live.sum()
             if not count:
                 raise ValueError("Inner holdout has no observed unretained targets")
-            pred = conditional_predict(cov, sensors, Zhold[:, sensors], live)
-            pred *= scale
-            if nonnegative:
-                np.maximum(pred, -mu, out=pred)
-            pred -= target
-            pred[~mask_hold] = 0.
+            pred = conditional_predict(cov, sensors, self.hold[:, sensors], live)
+            # Unsupported sites have only a fitted mean in physical units.
+            pred[:, ~self.support_mask] = 0.
+            if self.nonnegative:
+                np.maximum(pred, -self.mu / self.sd, out=pred)
+            pred -= self.hold
+            pred *= self.sd
+            pred[~self.mask] = 0.
             pred[:, sensors] = 0.
-            errors.append(np.einsum("ij,ij->", pred, pred) / count)
-        return float(np.mean(errors))
-
-    return mse
+            unretained.append(np.einsum("ij,ij->", pred, pred) / count)
+            if self.eval_targets is not None:
+                residual = pred[:, self.eval_targets]
+                common.append(np.einsum("ij,ij->", residual, residual) / self.common_cells)
+        return float(np.mean(unretained)), float(np.mean(common)) if common else None
 
 
 def tune_decoupled_covariance(Zfit, Zhold, mask_hold, scale, L_inner, candidate_idx,
-                              mu, nonnegative, *, fractions=(.05, .10), seed=20261224,
-                              extra_folds=()):
+                              mu, nonnegative, support_mask=None, target_var=None,
+                              eval_targets=None, *, fractions=(.05, .10), seed=20261224, extra_folds=()):
     """Select a decoder on shared random prefixes, then placements with that decoder.
 
-    Each additional chronological training fold supplies the same eight arguments.
-    Graphs, scales and eligible sites come from its earlier fit block. Average
-    observed unretained physical MSE equally across folds. The normalized
-    precision ablation is scored but excluded from both selections.
+    Each fold accepts the original eight arguments, optionally followed by its
+    support mask, physical variances and common target indices. The decoder
+    uses unretained MSE on shared layouts. Placement uses common targets when
+    supplied and retains unretained MSE for comparison. Folds have equal weight.
     """
     budgets = np.ceil(len(scale) * np.asarray(fractions)).astype(int)
     rows = [dict(**p, ablation=p["fusion"] == "precision_corr", folds=[]) for p in CV_GRID]
-    first = (Zfit, Zhold, mask_hold, scale, L_inner, candidate_idx, mu, nonnegative)
-    folds = [first, *extra_folds]
+    first = _CVFold(Zfit, Zhold, mask_hold, scale, L_inner, candidate_idx, mu, nonnegative,
+                    support_mask, target_var, eval_targets)
+    folds = [first, *(_CVFold(*args) for args in extra_folds)]
     placements = []
-    for z, hold, mask, sd, lap, pool, mean, clip in folds:
+    for fold in folds:
         rng = np.random.default_rng(seed)
-        shared = [rng.permutation(pool) for _ in range(2)]
-        mse = _cv_error(hold, mask, sd, mean, clip, budgets)
-        varying = (np.ptp(z, axis=0) > 0).astype(float)
+        shared = [rng.permutation(fold.pool) for _ in range(2)]
+        weights = dict(P2_phys=fold.target_var, P2_std=fold.support_mask.astype(float))
         orders = []
-        for matrix, row in zip(_cv_matrices(z, lap), rows, strict=True):
-            score = np.mean([mse(matrix, order) for order in shared])
-            row["folds"].append(dict(fit_rows=len(z), hold_rows=len(hold), decoder_mse=float(score)))
-            orders.append({name: a_optimal(matrix, pool, max_budget=max(budgets),
-                                           target_weights=weights)
-                           for name, weights in (("P2_phys", sd**2), ("P2_std", varying))})
+        for matrix, row in zip(_cv_matrices(fold.z, fold.lap), rows, strict=True):
+            score = np.mean([fold.losses(matrix, order, budgets)[0] for order in shared])
+            record = dict(fit_rows=len(fold.z), hold_rows=len(fold.hold), decoder_mse=float(score))
+            if fold.eval_targets is not None:
+                record.update(eval_targets=fold.eval_targets.tolist(), common_cells=int(fold.common_cells))
+            row["folds"].append(record)
+            orders.append({name: a_optimal(matrix, fold.pool, max_budget=max(budgets),
+                                           target_weights=w) for name, w in weights.items()})
         placements.append(orders)
 
     eligible = [i for i, row in enumerate(rows) if not row["ablation"]]
     for row in rows:
         row["decoder_mse"] = float(np.mean([f["decoder_mse"] for f in row["folds"]]))
     decoder_idx = min(eligible, key=lambda i: rows[i]["decoder_mse"])
-    for i, (z, hold, mask, sd, lap, _, mean, clip) in enumerate(folds):
-        decoder = fit_covariance(z, lap, CV_GRID[decoder_idx]).std
-        mse = _cv_error(hold, mask, sd, mean, clip, budgets)
+    for i, fold in enumerate(folds):
+        decoder = fit_covariance(fold.z, fold.lap, CV_GRID[decoder_idx]).std
         for row, layouts in zip(rows, placements[i], strict=True):
+            record = row["folds"][i]
             for name, order in layouts.items():
-                row["folds"][i][name + "_mse"] = mse(decoder, order)
+                unretained, common = fold.losses(decoder, order, budgets)
+                record[name + "_unretained_mse"] = unretained
+                record[name + "_mse"] = common if common is not None else unretained
+            record["unretained_mse"] = (record["P2_phys_unretained_mse"] +
+                                        record["P2_std_unretained_mse"]) / 2
     for row in rows:
-        for key in ("P2_phys_mse", "P2_std_mse"):
+        for key in ("P2_phys_mse", "P2_std_mse", "unretained_mse"):
             row[key] = float(np.mean([f[key] for f in row["folds"]]))
         row["placement_mse"] = (row["P2_phys_mse"] + row["P2_std_mse"]) / 2
     placement_idx = min(eligible, key=lambda i: rows[i]["placement_mse"])
@@ -244,7 +282,7 @@ def _coverage(distance, candidates):
     return order
 
 
-def sentinel_rotations(site_ids, W_phys, coords=None, *, stratify_all=False):
+def sentinel_rotations(site_ids, W_phys, coords=None, *, stratify_all=False, group_ids=None):
     """Keep the original ID draw and sample two disjoint spatially stratified sets.
 
     The historical panels were sorted by site ID. For the additional draws,
@@ -252,21 +290,34 @@ def sentinel_rotations(site_ids, W_phys, coords=None, *, stratify_all=False):
     to that centre (graph hops on the power grid). Each equal-count stratum
     supplies one site to each draw, without replacement. With stratify_all,
     use all sites in the strata and draw all three rotations in one pass.
+    For grouped sites, draw 10% of groups (rounded up), stratifying on the
+    lowest-ID site in each group. All members follow their representative.
     """
     ids = np.asarray(site_ids, dtype=str)
     canonical = np.argsort(ids)
     if len(np.unique(ids)) != len(ids):
         raise ValueError("Sentinel site IDs must be unique")
-    remaining, original = sentinels(len(ids))
+    units = canonical
+    if group_ids is not None:
+        group_ids = np.asarray(group_ids)
+        if group_ids.shape != ids.shape:
+            raise ValueError("Expected one group ID per site")
+        _, first = np.unique(group_ids[canonical], return_index=True)
+        units = canonical[np.sort(first)]
+        if len(units) < 3:
+            raise ValueError("Three disjoint rotations require at least three groups")
+    remaining, original = sentinels(len(units))
     distance = distances(W_phys, coords)
-    centers = _coverage(distance, canonical)[:12]
-    others = canonical if stratify_all else canonical[remaining]
+    centers = _coverage(distance, units)[:12]
+    others = units if stratify_all else units[remaining]
     d = distance[np.ix_(others, centers)]
     groups = np.lexsort((d.min(axis=1), d.argmin(axis=1)))
     rng = np.random.default_rng(20261223)
     samples = np.array([rng.choice(group, size=3 if stratify_all else 2, replace=False)
                         for group in np.array_split(others[groups], len(original))])
-    draws = samples.T if stratify_all else [canonical[original], *samples.T]
+    draws = samples.T if stratify_all else [units[original], *samples.T]
+    if group_ids is not None:
+        draws = [np.flatnonzero(np.isin(group_ids, group_ids[held])) for held in draws]
     return [(canonical[~np.isin(canonical, held)], np.sort(held)) for held in draws]
 
 
