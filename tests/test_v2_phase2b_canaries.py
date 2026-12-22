@@ -503,3 +503,51 @@ def test_lamah_multidir_b_basins_hierarchy_and_epsg3035_to_wgs84(tmp_path):
     assert train.metadata["coords_crs"] == "EPSG:3035->EPSG:4326"
     assert train.coords is not None and 47.0 < train.coords[0, 0] < 47.4
     assert train.W_phys_directed.nnz == 1 and 0 < train.W_phys_directed[1, 0] < 1
+
+
+def test_feederbw_string_utc_single_rowgroup_and_weather_feeder_col(tmp_path):
+    pa = pytest.importorskip("pyarrow")
+    pq = pytest.importorskip("pyarrow.parquet")
+
+    root = tmp_path / "feederbw"
+    root.mkdir()
+    (root / "feeder_metadata.csv").write_text(
+        "feeder,date,PV_systems_kW\n1,2023-04-01,10.0\n2,2023-04-01,25.0\n",
+        encoding="utf-8",
+    )
+    stamps = pd.date_range("2024-01-01", periods=72, freq="h")
+    ts_str = [t.strftime("%Y-%m-%d %H:%M:%S") for t in stamps]
+    # Long multi-feeder weather_data.parquet ordered by feeder in a SINGLE straddling row group
+    w_rows = {
+        "feeder": [1] * 72 + [2] * 72,
+        "timestamp_UTC": ts_str * 2,
+        "air_temperature_C": [5.0] * 24 + [999.0] * 48 + [12.0] * 24 + [-999.0] * 48,
+    }
+    pq.write_table(pa.table(w_rows), root / "weather_data.parquet")
+
+    with zipfile.ZipFile(root / "feeder_measurement_data_001-040.zip", "w") as zf:
+        for fid, sign in ((1, -4.0), (2, 6.0)):
+            p = [sign if i % 2 else 3.0 for i in range(48)] + [999999.0] * 24
+            s = [abs(x) + 1.0 for x in p]
+            buf = io.BytesIO()
+            pq.write_table(pa.table({
+                "feeder": [fid] * 72,
+                "timestamp_UTC": ts_str,
+                "active_power_kW": p,
+                "apparent_power_kVA": s,
+            }), buf)
+            zf.writestr(f"feeder_measurement_data_001-040/feeder_{fid:03d}.parquet", buf.getvalue())
+
+    args = _materialize(tmp_path, POWER, APPARENT) + [
+        "--feederbw-train-start", "2024-01-01", "--feederbw-train-end", "2024-01-01",
+        "--feederbw-val-end", "2024-01-02",
+    ]
+    with pytest.raises(ValueError, match="straddles the locked cutoff"):
+        prep.main(args)
+    prep.main(args + ["--allow-straddling-row-groups"])
+    tr_p = dl.load_training(POWER, tmp_path / "splits")
+    va_p = dl.load_validation(POWER, tmp_path / "splits")
+    assert list(tr_p.site_ids) == ["1", "2"]
+    assert "train-window weather_data.parquet" in tr_p.metadata["graph"]
+    assert tr_p.metadata["row_group_cutoff_isolation"] == "stream_filtered_before_aggregation_locked_discarded"
+    assert float(np.nanmax(va_p.y)) < 100.0  # Locked 999999.0 strictly excluded!

@@ -357,12 +357,23 @@ def _power_columns(names, symbol):
     raise ValueError(f"Expected total {symbol} or all three {symbol} phases. Found columns {names}")
 
 
-def _parquet_window(parquet, dates, columns=None, *, weather_stop=None):
-    """Select whole development groups before decoding. Unsafe weather is optional."""
+def _timestamp_column(schema):
     import pyarrow as pa
 
-    schema = parquet.schema_arrow
     stamp = next((f.name for f in schema if pa.types.is_timestamp(f.type)), None)
+    if stamp is not None:
+        return stamp
+    for pattern in (r"^timestamp_?utc$", r"utc", r"timestamp|date|time"):
+        stamp = next((f.name for f in schema if re.search(pattern, f.name, re.I)), None)
+        if stamp is not None:
+            return stamp
+    return None
+
+
+def _parquet_window(parquet, dates, columns=None, *, weather_stop=None, allow_straddling=False):
+    """Select development rows while sealing locked observations after dates[-1]."""
+    schema = parquet.schema_arrow
+    stamp = _timestamp_column(schema)
     if stamp is None:
         if weather_stop is not None:
             return pd.DataFrame()
@@ -370,36 +381,61 @@ def _parquet_window(parquet, dates, columns=None, *, weather_stop=None):
     start, locked = dates[0], dates[-1] + pd.Timedelta(hours=1)
     stop = locked if weather_stop is None else weather_stop
     groups = []
+    straddled = False
     for i in range(parquet.num_row_groups):
         stats = parquet.metadata.row_group(i).column(schema.get_field_index(stamp)).statistics
         if stats is None or not stats.has_min_max:
-            if weather_stop is not None:
+            if weather_stop is not None and not allow_straddling:
                 return pd.DataFrame()
-            raise ValueError(f"Missing timestamp statistics for row group {i}. Cannot isolate locked data")
-        first, last = pd.to_datetime([stats.min, stats.max], utc=True).tz_localize(None)
+            if not allow_straddling:
+                raise ValueError(f"Missing timestamp statistics for row group {i}. Cannot isolate locked data")
+            groups.append(i)
+            straddled = True
+            continue
+        lo, hi = (v.decode() if isinstance(v, (bytes, bytearray)) else v for v in (stats.min, stats.max))
+        first, last = pd.to_datetime([lo, hi], utc=True).tz_localize(None)
         if first >= stop or last < start:
             continue
         if last >= locked:
-            if weather_stop is not None:
-                return pd.DataFrame()
-            raise ValueError(f"Parquet row group {i} straddles the locked cutoff at {locked} UTC. "
-                             "Supply cutoff-aligned row groups")
+            if not allow_straddling:
+                if weather_stop is not None:
+                    return pd.DataFrame()
+                raise ValueError(f"Parquet row group {i} straddles the locked cutoff at {locked} UTC. "
+                                 "Supply cutoff-aligned row groups")
+            straddled = True
         groups.append(i)
     if not groups:
         return pd.DataFrame(index=pd.DatetimeIndex([]))
     fields = None if columns is None else [stamp, *columns]
+    if straddled:
+        # Stream batches and immediately discard rows >= stop (never aggregating locked rows).
+        # Do not break early because multi-feeder weather tables may be ordered by feeder, not time.
+        chunks = []
+        for batch in parquet.iter_batches(batch_size=65536, row_groups=groups, columns=fields,
+                                          use_threads=False):
+            part = batch.to_pandas(ignore_metadata=True)
+            ts = pd.to_datetime(part.pop(stamp), utc=True).dt.tz_localize(None)
+            keep = (ts >= start) & (ts < stop)
+            if keep.any():
+                kept = part.loc[keep].copy()
+                kept.index = ts[keep]
+                chunks.append(kept)
+        if not chunks:
+            return pd.DataFrame(index=pd.DatetimeIndex([]))
+        return pd.concat(chunks, axis=0).sort_index()
     frame = parquet.read_row_groups(groups, columns=fields, use_threads=False).to_pandas(
         ignore_metadata=True)
     frame.index = pd.to_datetime(frame.pop(stamp), utc=True).dt.tz_localize(None)
     return frame.loc[(frame.index >= start) & (frame.index < stop)].sort_index()
 
 
-def _hourly_power(stream, dates, val_start, min_coverage):
+def _hourly_power(stream, dates, val_start, min_coverage, *, allow_straddling=False):
     import pyarrow.parquet as pq
 
     parquet = pq.ParquetFile(stream)
     channels = [_power_columns(parquet.schema_arrow.names, symbol) for symbol in ("P", "S")]
-    frame = _parquet_window(parquet, dates, [col for parts in channels for col, _ in parts])
+    frame = _parquet_window(parquet, dates, [col for parts in channels for col, _ in parts],
+                            allow_straddling=allow_straddling)
     # Neither cadence nor hour validity for training can depend on validation.
     train = frame.index[frame.index < val_start].unique()
     if len(train) < 2:
@@ -416,19 +452,20 @@ def _hourly_power(stream, dates, val_start, min_coverage):
     return hours.mean().where(hours.count() >= minimum).reindex(dates).to_numpy(dtype=float)
 
 
-def _weather_profiles(path, sites, dates, val_start):
+def _weather_profiles(path, sites, dates, val_start, *, allow_straddling=False):
     import pyarrow.parquet as pq
 
-    weather = _parquet_window(pq.ParquetFile(path), dates, weather_stop=val_start)
+    weather = _parquet_window(pq.ParquetFile(path), dates, weather_stop=val_start,
+                              allow_straddling=allow_straddling)
     # Wide tables have one column per feeder. Long tables share meteorological
     # variables and identify each feeder or its weather station/grid cell.
     if set(sites.index).issubset(weather.columns):
         return weather[sites.index].T
     weather.columns = [_field_name(name) for name in weather]
-    for key in ("feederid", "weatherstationid", "weathergridid", "stationid", "gridid"):
-        if key in weather and (key == "feederid" or key in sites):
-            ids = sites.index if key == "feederid" else sites[key]
-            labels = weather.pop(key).astype(str)
+    for key in ("feeder", "feederid", "weatherstationid", "weathergridid", "stationid", "gridid"):
+        if key in weather and (key in ("feeder", "feederid") or key in sites):
+            ids = sites.index if key in ("feeder", "feederid") else sites[key]
+            labels = weather.pop(key).astype(str).str.strip().str.removesuffix(".0")
             values = weather.filter(regex="^(?!.*id$)").select_dtypes(include="number")
             if values.empty:
                 return pd.DataFrame()
@@ -436,12 +473,13 @@ def _weather_profiles(path, sites, dates, val_start):
     return pd.DataFrame()
 
 
-def _feeder_graph(root, sites, dates, val_start):
+def _feeder_graph(root, sites, dates, val_start, *, allow_straddling=False):
     from scipy.spatial.distance import cdist
     from sensingcompress.v2.representation import _adjacency
 
     weather = root / "weather_data.parquet"
-    profiles = _weather_profiles(weather, sites, dates, val_start) if weather.exists() else pd.DataFrame()
+    profiles = (_weather_profiles(weather, sites, dates, val_start, allow_straddling=allow_straddling)
+                if weather.exists() else pd.DataFrame())
     source = "train-window weather_data.parquet"
     if profiles.empty or profiles.isna().all(axis=1).any() or not (profiles.nunique() > 1).any():
         source = "pre-cutoff feeder_metadata.csv asset"
@@ -524,7 +562,10 @@ def feederbw(args, manifest):
                 if site not in sites.index or site in readings:
                     raise ValueError(f"Expected one metadata record and one Parquet member for {name}")
                 with archive.open(name) as stream:
-                    readings[site] = _hourly_power(stream, dates, val[0], args.min_hour_coverage)
+                    readings[site] = _hourly_power(
+                        stream, dates, val[0], args.min_hour_coverage,
+                        allow_straddling=getattr(args, "allow_straddling_row_groups", False),
+                    )
     if not readings:
         raise ValueError(f"No feeder Parquet members in {root}")
     ids = np.array(sorted(readings))
@@ -535,9 +576,17 @@ def feederbw(args, manifest):
     if paired_ids is not None and not np.array_equal(paired_ids, ids):
         raise ValueError("FeederBW cohort changed. Materialize P and S together.")
     sites = sites.loc[ids]
-    graph, description = _feeder_graph(root, sites, dates, val[0])
+    graph, description = _feeder_graph(
+        root, sites, dates, val[0],
+        allow_straddling=getattr(args, "allow_straddling_row_groups", False),
+    )
     meta = dict(source="Netze BW, Zenodo 17831177", graph=description, timezone="UTC",
                 min_hour_coverage=args.min_hour_coverage, membership="Training active power (P)",
+                row_group_cutoff_isolation=(
+                    "stream_filtered_before_aggregation_locked_discarded"
+                    if getattr(args, "allow_straddling_row_groups", False)
+                    else "strict_row_group_boundary"
+                ),
                 locked_length="Unknown, no locked observations decoded")
     for key in ("groupid", "substationid", "transformerid", "electricalgridid"):
         if key in sites and sites[key].notna().any():
@@ -562,6 +611,8 @@ def main(argv=None):
             parser.add_argument(f"--{name}-{key}", type=date.fromisoformat, default=day)
     parser.add_argument("--min-train-coverage", type=float, default=.70)
     parser.add_argument("--min-hour-coverage", type=float, default=.75)
+    parser.add_argument("--allow-straddling-row-groups", action="store_true",
+                        help="Stream-filter single-row-group FeederBW Parquets strictly at < locked cutoff")
     args = parser.parse_args(argv)
     path = dl.phase2b_manifest(args.splits_root, args.manifest_path)
     if path.resolve().name.lower() in ("manifest.json", "manifest_phase2a.json"):

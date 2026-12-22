@@ -186,6 +186,8 @@ def _sample(member, stream):
     names = schema.names
     timestamp = next((n for n in names if pa.types.is_timestamp(schema.field(n).type)), None)
     if timestamp is None:
+        timestamp = next((n for n in names if re.search(r"timestamp_?utc", n, re.I)), None)
+    if timestamp is None:
         timestamp = next((n for n in names if re.search(r"timestamp|date|time", n, re.I)), None)
     # Prefer the signed aggregate P. Never substitute reactive power or a single phase.
     power = _channel(names, "p", "(p|activepower)(tot|total|sum)?([km]?w)?")
@@ -238,7 +240,7 @@ def _sample(member, stream):
         "p_nan_fraction": missing / n if power and n else None,
         "has_reactive_power": bool(_channel(names, "(q|reactivepower)(total|l?[123])?([km]?var)?")),
         "has_apparent_power": bool(_channel(names, "(s|apparentpower)(total|l?[123])?([km]?va)?")),
-        "has_voltage": bool(_channel(names, "(u|v|voltage)(l?[123]|phase[123])?(k?v)?")),
+        "has_voltage": bool(_channel(names, "(u|v|voltage)(onephase|l?[123]|phase[123])?(k?v)?")),
     }
 
 
