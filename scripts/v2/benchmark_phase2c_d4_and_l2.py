@@ -62,19 +62,27 @@ def d4_canary(args):
         train = _training(args.splits_root / panel)
     train.mask = train.mask & np.isfinite(train.y)
     t, n = train.y.shape
+    fit = phase2a._prefix(train, t)
+    n_supported = int(fit.support.sum())
+    if n_supported < 2:
+        return dict(panel=panel, n=n, train_rows=t, n_supported=n_supported,
+                    status="unestimable_insufficient_supported_variation",
+                    reason="Fewer than two supported varying training sites")
     pool, held = placement.sentinel_rotations(
         train.site_ids, train.W_phys, train.coords, stratify_all=True,
         group_ids=train.metadata.get("voltage_group_ids", train.metadata.get("group_ids")))[0]
-    fit = phase2a._prefix(train, t)
+    candidates = placement.eligible_candidates(pool, fit.support)
+    capacity = len(candidates)
+    b = (n + 4) // 5
+    if capacity < b:
+        return dict(panel=panel, n=n, train_rows=t, n_supported=n_supported, capacity=capacity,
+                    status="unestimable_insufficient_supported_variation",
+                    reason="Too few supported non-sentinel sites for a 20% canary")
     lap = sparse.csgraph.laplacian(train.W_phys, normed=True).toarray()
     # Fixed settings from the project grids avoid timing model selection as training.
     d1_params = dict(fusion="precision_raw", weight=.15, beta=.01)
     d3_params = dict(alpha_rel=.25, gamma=.02)
     cov = placement.fit_covariance(fit.z, lap, d1_params).std
-    candidates = placement.eligible_candidates(pool, fit.support)
-    b = (n + 4) // 5
-    if len(candidates) < b:
-        raise ValueError("Too few supported non-sentinel sites for a 20% canary")
     sites = placement.a_optimal(cov, candidates, max_budget=b, target_weights=fit.target_var)
     common = fit.filled, fit.mu, fit.sd, cov, lap, train.nonnegative
     models = dict(D1=decoders.Decoder("D1", *common),
@@ -139,15 +147,33 @@ def _available_bytes():
             raise ct.WinError()
         return status.available
 
-    lines = Path("/proc/meminfo").read_text().splitlines()
+    return _linux_available_bytes(Path("/proc"), Path("/sys/fs/cgroup"))
+
+
+def _linux_available_bytes(proc, cgroup):
+    """Account for shared usage at every ancestor of the job's memory cgroup."""
+    lines = (proc / "meminfo").read_text().splitlines()
     available = 1024 * next(int(s.split()[1]) for s in lines if s.startswith("MemAvailable:"))
-    # On a scheduled Linux job the process may have less RAM than the host.
-    limit = Path("/sys/fs/cgroup/memory.max")
-    if limit.is_file():
-        value = limit.read_text().strip()
-        if value != "max":
-            available = min(available, int(value) - int(limit.with_name("memory.current").read_text()))
-    return available
+    for line in (proc / "self/cgroup").read_text().splitlines():
+        _, controllers, path = line.split(":", 2)
+        if not controllers:
+            root, limit, usage = cgroup, "memory.max", "memory.current"
+        elif "memory" in controllers.split(","):
+            root = cgroup / "memory"
+            limit, usage = "memory.limit_in_bytes", "memory.usage_in_bytes"
+        else:
+            continue
+        relative = Path(path.lstrip("/"))
+        for parent in (relative, *relative.parents):
+            bound = root / parent / limit
+            if not bound.is_file():
+                continue
+            value = bound.read_text().strip()
+            if value != "max":
+                current = bound.with_name(usage)
+                used = int(current.read_text()) if current.is_file() else 0
+                available = min(available, int(value) - used)
+    return max(0, available)
 
 
 def _profile_size(n, threads):
@@ -229,6 +255,8 @@ def main(argv=None):
     parser.add_argument("--sizes", default="1000,2000,5000,10000,17000")
     parser.add_argument("--max-ram-gb", type=float, default=12., help="L2 matrix budget in GiB")
     args = parser.parse_args(argv)
+    if args.epochs <= 0 or args.batch_size <= 0:
+        raise ValueError("epochs and batch_size must both be positive")
     sizes = [int(n) for n in args.sizes.split(",")]
     if min(sizes) < 2 or args.threads < 1 or (args.synthetic_n is not None and args.synthetic_n < 3):
         parser.error("Require N >= 2, synthetic N >= 3 and positive thread count")

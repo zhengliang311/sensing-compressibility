@@ -7,7 +7,7 @@ import numpy as np
 from scipy import linalg, sparse, stats
 from scipy.special import xlogy
 
-from . import phase2a as a, phase2b as b, placement as pl
+from . import data_loading as dl, phase2a as a, phase2b as b, placement as pl
 from . import prior_forecast as pf, representation as spectral
 from .decoders import conditional_predict
 
@@ -195,6 +195,12 @@ def _policy(method, predictor, budgets, rms_train, point, upper):
 
 def _forecast_policies(origins, raw, budgets, rms_train, activity, shrinkage_tau=2., alpha_upper=.10):
     """Pool distinct origin-budget pairs. Historical replay follows each requested policy's cap."""
+    records = origins
+    scored = np.flatnonzero([o["cells"] for o in records])
+    origins = [records[i] for i in scored]
+    if not origins:
+        return dict(status="unestimable_no_calibration_targets", origins=records,
+                    reason="No observed calibration targets after the replay warmup")
     layouts = tuple(raw)
     policies, calibration = [], {}
     keep = np.array([_distinct(o["budgets"]) for o in origins])
@@ -216,6 +222,7 @@ def _forecast_policies(origins, raw, budgets, rms_train, activity, shrinkage_tau
             points[name] = baseline * np.exp(mu)
             upper[name] = baseline * np.exp(mu + params[name]["q_upper"])
             group = regime_envelope(residuals[name], [o["activity"] for o in origins], activity)
+            group["origins"] = scored[group["origins"]]
             typical[name] = baseline * group["median"]
             envelope[name] = baseline * group["upper"]
             strata[name] = group
@@ -231,35 +238,54 @@ def _forecast_policies(origins, raw, budgets, rms_train, activity, shrinkage_tau
             fixed = {name: replay[name]}
             policies.append(_policy("fixed_" + name, pf.REPLAY, budgets, rms_train, fixed, fixed))
     return dict(budgets=budgets, rms_train=rms_train, activity=activity, raw=raw,
-                calibration=calibration, policies=policies, origins=origins)
+                calibration=calibration, policies=policies, origins=records)
 
 
 def _origin_stops(train, held, stops, n_origins):
     """Reserve the first interval for historical replay and use at most six scored intervals."""
     stops = list(map(int, stops))
-    if len(stops) < 2 or min(np.diff(stops)) <= 0 or stops[-1] > len(train.y):
+    if len(stops) < 2 or stops[0] < 1 or min(np.diff(stops)) <= 0 or stops[-1] > len(train.y):
         raise ValueError("Expected increasing calibration stops inside training")
     count = min(6, n_origins if n_origins is not None else max(2, len(stops) - 2))
     # Preserve the supplied chronological boundaries, splitting long blocks only
     # when additional origins are requested or the schedule lacks a warm-up.
     stops = stops[-(count + 2):]
-    active = np.flatnonzero(train.mask[:, held].any(1))
     while len(stops) < count + 2:
-        offsets = np.searchsorted(active, stops)
-        j = int(np.argmax(np.diff(offsets)))
-        if offsets[j + 1] - offsets[j] < 2:
+        j = int(np.argmax(np.diff(stops)))
+        if stops[j + 1] - stops[j] < 2:
             break
-        stops.insert(j + 1, int(active[(offsets[j] + offsets[j + 1]) // 2]))
+        stops.insert(j + 1, (stops[j] + stops[j + 1]) // 2)
     if len(stops) < 3:
         raise ValueError("Need reporting times for replay and a later calibration block")
     return stops
 
 
+def _support_issue(stop, support):
+    count = int(support.sum())
+    if count < 2:
+        return dict(status="unestimable_insufficient_supported_variation",
+                    fit_end=stop, n_supported=count,
+                    reason=f"Fewer than two supported varying sites in the first {stop} rows")
+
+
+def _variation_issue(train, offsets):
+    """Apply the same support rule as Phase 2A's prefix fit before any spectral work."""
+    for stop in offsets:
+        support = dl.supported_inputs(train.y[:stop], train.mask[:stop],
+                                      min_coverage=a.MIN_SUPPORT_COVERAGE,
+                                      min_active_blocks=3 if stop >= 25 else 1)
+        if issue := _support_issue(stop, support):
+            return issue
+
+
 def _rolling_history(train, stops, selection, pool, held, requested, layouts):
     history, origins = [], []
+    warmup = None
     weather = getattr(train, "origin_weather_graphs", None)
     if stops[0] < selection.get("selection_stops", [0])[-1]:
         raise ValueError("Selection must end before rolling calibration")
+    if weather and min(weather) > stops[0]:
+        raise ValueError("No weather graph available at the first replay origin")
     width = stops[1] - stops[0]
     for start, end in zip(stops[:-1], stops[1:], strict=True):
         prefix = copy(train)
@@ -281,7 +307,11 @@ def _rolling_history(train, stops, selection, pool, held, requested, layouts):
                                  rotation["orders"][name], sizes) for name in a.LAYOUTS}
         cells = scores["P2_phys"][0]["cells"]
         if not cells:
-            raise ValueError("Calibration block has no observed targets")
+            # A calendar block can be empty. Keep its ex-ante forecast, but it
+            # contributes neither a residual nor observations for later replay.
+            if history:
+                origins.append(dict(record, cells=0, actual=None))
+            continue
         observed = {name: np.array([s["rmse"] for s in scores[name]]) for name in layouts}
         record.update(actual=observed, cells=cells)
         if history:
@@ -304,6 +334,9 @@ def calibrate_q3_decision_aware(train, stops, selection, pool, held, requested_b
     held = np.asarray(held, int)
     requested = sorted(set(requested_budgets))
     stops = _origin_stops(train, held, stops, n_origins)
+    issue = _variation_issue(train, [len(train.y), *stops[:-1]])
+    if issue:
+        return issue
     final = a._refit(train, len(train.y), selection)
     rotation = a._rank(final, pool, requested)
     return _calibrate(train, stops, selection, pool, held, requested, layouts, final, rotation,
@@ -313,6 +346,9 @@ def calibrate_q3_decision_aware(train, stops, selection, pool, held, requested_b
 def _calibrate(train, stops, selection, pool, held, requested, layouts, final, rotation,
                shrinkage_tau=2., alpha_upper=.10):
     history, warmup, origins = _rolling_history(train, stops, selection, pool, held, requested, layouts)
+    if not history:
+        return dict(status="unestimable_no_calibration_targets", origins=origins,
+                    reason="No observed targets for the replay warmup")
     raw, draws = a._predict(final, train.mask, held, rotation, history)
     raw = {name: {p: raw[name][p] for p in PREDICTORS} for name in layouts}
     rms = np.sqrt(np.average(final.target_var[held], weights=train.mask[:, held].sum(0)))
@@ -552,6 +588,8 @@ def tune_independent_mi_covariance(train, candidates, selection):
     rows = [dict(**params, folds=[]) for params in pl.CV_GRID]
     for start, end in zip(stops[1:3], stops[2:4], strict=True):
         fit = a._prefix(train, start)
+        if issue := _support_issue(start, fit.support):
+            return issue
         lap = spectral.combine(spectral.layers(fit.z, train.W_phys), selection["weights"])
         decoder = pl.fit_covariance(fit.z, lap, selection["decoder_covariance"]).std
         valid = train.mask[start:end] & np.isfinite(train.y[start:end])
@@ -667,29 +705,52 @@ def _random_summary(curves, rotation, index):
     return rows
 
 
-def _training_plan(train, held, weather):
-    """Keep the Phase 2A folds unless an origin graph first becomes available later."""
-    active = np.flatnonzero(train.mask[:, held].any(1))
-    if len(active) < 24:
-        raise ValueError("Too few reporting times for chronological selection and calibration")
-    cv = [int(active[len(active) * i // 12]) for i in (3, 4, 5, 6)]
-    if weather and min(weather) > cv[0]:
-        start = int(np.searchsorted(active, min(weather)))
-        end = max(len(active) // 2, start + 3)
-        if end > len(active) - 3:
+def calendar_plan(t, first_weather_stop=None):
+    """Exclusive offsets shared by graph materialization, selection and replay."""
+    if t < 24:
+        raise ValueError("Too few calendar rows for chronological selection and calibration")
+    cv = [t * i // 12 for i in (3, 4, 5, 6)]
+    if first_weather_stop is not None and first_weather_stop > cv[0]:
+        start = int(first_weather_stop)
+        end = max(t // 2, start + 3)
+        if end > t - 3:
             raise ValueError("Insufficient history after the first weather cutoff")
-        cv = [int(active[i]) for i in np.linspace(start, end, 4, dtype=int)]
-    remaining = active[active >= cv[-1]]
-    intervals = min(7, max(3, len(remaining) // 4))
-    stops = [int(remaining[len(remaining) * i // intervals]) for i in range(intervals)]
-    return cv, stops + [len(train.y)]
+        cv = [start + (end - start) * i // 3 for i in range(4)]
+    remaining = t - cv[-1]
+    intervals = min(7, max(3, remaining // 4))
+    stops = [cv[-1] + remaining * i // intervals for i in range(intervals + 1)]
+    return cv, stops
 
 
-def fit_panel(train, *, n_random_seeds=10, origin_weather_graphs=None):
+def _training_plan(train, held, origin_weather_graphs):
+    return calendar_plan(len(train.y), min(origin_weather_graphs) if origin_weather_graphs else None)
+
+
+def fit_panel(train, *, n_random_seeds=10, origin_weather_graphs=None, panel=None,
+              allow_fixed_power_weather=False):
     """Fit once on training and seal every rotation, model and deployment decision."""
     train = copy(train)
     train.mask = train.mask & np.isfinite(train.y)
     train.origin_weather_graphs = origin_weather_graphs
+    t, n = train.y.shape
+    params = dict(n=n, unit=train.unit, domain=train.domain, train_rows=t,
+                  weather_stops=sorted(origin_weather_graphs or {}))
+    if train.domain == "power":
+        four_channel = (panel or "").startswith("feederbw_4ch_") or (
+            panel is None and "voltage_grouping_cutoff_utc" in train.metadata)
+        if four_channel and not origin_weather_graphs and not allow_fixed_power_weather:
+            raise ValueError("FeederBW 4-channel replay requires origin_weather_graphs.json "
+                             "or an explicit --allow-fixed-power-weather")
+        params["replay_graph_mode"] = ("origin_specific_strict" if origin_weather_graphs
+                                       else "fixed_training_graph_non_strict")
+
+    def unestimable(issue):
+        design = dict(site_ids=train.site_ids, rotations=[])
+        return dict(**params, **issue), design, issue, SimpleNamespace(**issue)
+
+    issue = _variation_issue(train, [t])
+    if issue:
+        return unestimable(issue)
     selection_train = copy(train)
     if origin_weather_graphs:
         selection_train.W_phys = origin_weather_graphs[min(origin_weather_graphs)]
@@ -698,11 +759,13 @@ def fit_panel(train, *, n_random_seeds=10, origin_weather_graphs=None):
                                   stratify_all=True, group_ids=groups)
     pool, held = pairs[0]
     cv_stops, stops = _training_plan(train, held, origin_weather_graphs)
+    issue = _variation_issue(train, [*cv_stops[:-1], *stops[:-1]])
+    if issue:
+        return unestimable(issue)
     selection = a.select_models(selection_train, pool, cv_stops)
     mi = tune_independent_mi_covariance(selection_train, pool, selection)
     choices = select_objective_specific_covariances(selection["cv"])
     choices.update({key: mi[key] for key in ("MI_indep_phys_cv", "MI_indep_std_cv")})
-    t, n = train.y.shape
     requested = [(q * n + 99) // 100 for q in a.PERCENT]
     fit = a._prefix(train, t)
     fit.basis = spectral.fit_representation(fit.filled, train.W_phys, selection["weights"],
@@ -723,16 +786,33 @@ def fit_panel(train, *, n_random_seeds=10, origin_weather_graphs=None):
     del fit.filled, fit.z
     forecast = _calibrate(train, stops, selection, pool, held, requested, a.LAYOUTS, fit, rotations[0])
     del fit.cov
-    params = dict(**selection, n=n, n_supported=int(fit.support.sum()), unit=train.unit,
-                  domain=train.domain, train_rows=t, variance_concentration=variance_concentration(
-                      fit.sd, fit.support), mi_cv=mi["cv"], covariance_choices=choices,
-                  weather_stops=sorted(origin_weather_graphs or {}))
+    params.update(**selection, n_supported=int(fit.support.sum()),
+                  variance_concentration=variance_concentration(fit.sd, fit.support),
+                  mi_cv=mi["cv"], covariance_choices=choices)
     return params, dict(site_ids=train.site_ids, rotations=rotations), forecast, fit
 
 
-def score_panel(state, val, design, forecast, *, n_rewire_seeds=25):
+def _placement_curves(state, val, mask, rotation, index, rows):
+    held = np.asarray(rotation["held"], int)
+    cache, curves = {}, {}
+    for name, order in rotation["orders"].items():
+        key = tuple(order)
+        if key not in cache:
+            cache[key] = a._curve(state, val.y, mask, held, order, a._budgets(rotation))
+        curves[name] = cache[key]
+        targeted = name in ("MI_target_sentinel", "P2_target_phys")
+        for size, score in zip(rotation["budgets"], curves[name], strict=True):
+            rows.append(dict(rotation=index, placement=name, **size, **score,
+                             covariance_cv=rotation["covariance_cv"].get(name),
+                             target_aware_upper_bound=targeted))
+    return curves
+
+
+def score_panel(state, val, design, forecast, *, n_rewire_seeds=25, qc_clean_mask=None):
     """Score sealed policies with validation readings and training-only normalization."""
     rotations = design["rotations"]
+    if not rotations:
+        return dict(**forecast, rotations=[])
     z = a._later(state, val.y, val.mask)
     result = dict(alpha_sweep=score_alpha_sweep(state, val, rotations, state.meta, state.q95),
                   matched_rewiring=matched_physical_rewiring_control(
@@ -740,22 +820,24 @@ def score_panel(state, val, design, forecast, *, n_rewire_seeds=25):
                   directed_operators=evaluate_directed_operators(state, val, rotations, z),
                   rotations=[], random_repeated=[])
     for i, rotation in enumerate(rotations):
-        held = np.asarray(rotation["held"], int)
-        cache, curves = {}, {}
-        for name, order in rotation["orders"].items():
-            key = tuple(order)
-            if key not in cache:
-                cache[key] = a._curve(state, val.y, val.mask, held, order, a._budgets(rotation))
-            curves[name] = cache[key]
-            targeted = name in ("MI_target_sentinel", "P2_target_phys")
-            for size, score in zip(rotation["budgets"], curves[name], strict=True):
-                result["rotations"].append(dict(rotation=i, placement=name, **size, **score,
-                                                covariance_cv=rotation["covariance_cv"].get(name),
-                                                target_aware_upper_bound=targeted))
+        curves = _placement_curves(state, val, val.mask, rotation, i, result["rotations"])
         result["random_repeated"].extend(_random_summary(curves, rotation, i))
         if i == 0:
+            if "status" in forecast:
+                result["q3"] = dict(status=forecast["status"], reason=forecast["reason"])
+                continue
             if not curves["P2_phys"][0]["cells"]:
                 raise ValueError("No validation cells on the Q3 sentinel draw")
             actual = {name: [score["rmse"] for score in curves[name]] for name in a.LAYOUTS}
             result["q3"] = score_q3_three_endpoints(forecast, actual)
+    if qc_clean_mask is not None:
+        if qc_clean_mask.shape != val.mask.shape:
+            raise ValueError("QC mask shape differs from validation")
+        clean = val.mask & qc_clean_mask
+        matched = result["rotations"]
+        if not np.array_equal(clean, val.mask):
+            matched = []
+            for i, rotation in enumerate(rotations):
+                _placement_curves(state, val, clean, rotation, i, matched)
+        result["matched_qc_clean_rotations"] = matched
     return result

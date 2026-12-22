@@ -123,10 +123,16 @@ def _es_mse(model, windows, target, scored, batch_size):
     return (sse / scored.sum()).item()
 
 
+def _check_training_sizes(epochs, batch_size):
+    if epochs <= 0 or batch_size <= 0:
+        raise ValueError("epochs and batch_size must both be positive")
+
+
 def fit_d4(y, mask, mu, scale, L, S, variant, epochs=18, *, device="cpu", seed=SEED,
            max_train_rows=128, batch_size=64, val_fraction=0.0, patience=6, lr=1e-3,
            weight_decay=0.0, k_hops=2, history=4, width=8):
     """Fit matched variants, optionally reserving a chronological suffix for early stopping."""
+    _check_training_sizes(epochs, batch_size)
     start = perf_counter()
     cuda = str(device).startswith("cuda") and torch.cuda.is_available()
     if cuda:
@@ -233,6 +239,7 @@ def fit_d4_suite(train, mu, scale, L, order, budgets, *, variants=D4_ALL_NAMES,
                  val_fraction=.15, patience=6, weight_decay=1e-4, k_hops=2,
                  max_train_rows=None, device="cpu", threads=None):
     """Return one CPU checkpoint and training record per budget, variant and seed."""
+    _check_training_sizes(epochs, batch_size)
     if threads is not None:
         torch.set_num_threads(threads)
     fits = []

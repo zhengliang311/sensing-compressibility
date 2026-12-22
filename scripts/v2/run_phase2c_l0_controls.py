@@ -23,6 +23,18 @@ from sensingcompress.v2 import placement, receipts as rc
 RESULTS = "phase2c_results.json"
 
 
+def _manifest(splits, manifest_path):
+    if manifest_path is not None:
+        return Path(manifest_path)
+    matches = sorted(splits.glob("manifest_phase2c_*.json"))
+    if not matches:
+        matches = [p for p in (dl.phase2b_manifest(splits), dl.phase2a_manifest(splits)) if p.is_file()]
+    if len(matches) != 1:
+        problem = "Ambiguous" if matches else "Missing"
+        raise ValueError(f"{problem} split manifest in {splits}. Specify --manifest-path")
+    return matches[0]
+
+
 def _training(panel, splits):
     if panel in dl.PHASE2B:
         return dl.load_training(panel, splits)
@@ -47,6 +59,22 @@ def _validation(panel, splits):
     with np.load(splits / panel / "val.npz") as val:
         return dl.Window(val["Y_val_raw"], val["mask_val"],
                          pd.DatetimeIndex(val["dates_val_ns"].view("datetime64[ns]")))
+
+
+def _clean_mask(panel, splits, hashes):
+    # Both LamaH arms share one cohort. The materializer stores its mask with the strict arm.
+    qc = f"{panel}/val_qc_mask.npz"
+    if panel == "lamah_ce_L0_q_aspub" and qc not in hashes:
+        qc = "lamah_ce_L0_q_qc_strict/val_qc_mask.npz"
+    flags = f"{panel}/val_flags.npz"
+    if qc in hashes:
+        rc.verify(splits / qc, hashes[qc])
+        with np.load(splits / qc) as data:
+            return data["qc_clean_mask"] if "qc_clean_mask" in data else data["val_qc_mask"]
+    if flags in hashes:
+        rc.verify(splits / flags, hashes[flags])
+        with np.load(splits / flags) as data:
+            return data["approved_clean_mask"]
 
 
 def _weather_graphs(source, panel, train):
@@ -88,26 +116,32 @@ def _weather_graphs(source, panel, train):
 
 
 def fit_and_seal(out, splits, cache, panels=None, *, manifest_path=None, threads=1,
-                 n_rewire_seeds=25, n_random_seeds=10, origin_weather_graphs=None):
+                 n_rewire_seeds=25, n_random_seeds=10, origin_weather_graphs=None,
+                 allow_fixed_power_weather=False):
     """Open only static metadata, training windows and optional origin graphs."""
-    manifest = dl.phase2b_manifest(splits, manifest_path)
-    available = [k.split("/")[0] for k in rc.load(manifest)["sha256"] if k.endswith("/train.npz")]
+    manifest = _manifest(splits, manifest_path)
+    hashes = rc.load(manifest)["sha256"]
+    available = [k.split("/")[0] for k in hashes if k.endswith("/train.npz")]
     panels = available if panels is None else list(panels)
     if not panels or len(set(panels)) != len(panels) or not set(panels) <= set(available):
         raise ValueError("Choose distinct panels from " + ", ".join(available))
     rc.verify_splits(splits, panels, ("meta", "train"), manifest)
+    expected = hashes.get("origin_weather_graphs.json")
+    if origin_weather_graphs is None and expected:
+        path = splits / "origin_weather_graphs.json"
+        if path.is_file() or not allow_fixed_power_weather:
+            origin_weather_graphs = path
+    if origin_weather_graphs is not None and not Path(origin_weather_graphs).is_file():
+        raise ValueError(f"Missing weather graphs at {origin_weather_graphs}")
     config = dict(panels=panels, threads=threads, n_rewire_seeds=n_rewire_seeds,
                   n_random_seeds=n_random_seeds, percent=phase2a.PERCENT,
                   thresholds=phase2a.THRESHOLDS, covariance_grid=placement.CV_GRID,
                   weather_sha256=rc.digest(origin_weather_graphs) if origin_weather_graphs else None)
-    if origin_weather_graphs:
-        expected = rc.load(manifest)["sha256"].get("origin_weather_graphs.json")
-        if expected and expected != config["weather_sha256"]:
-            raise ValueError("SHA-256 mismatch for origin_weather_graphs.json")
+    if origin_weather_graphs and expected and expected != config["weather_sha256"]:
+        raise ValueError("SHA-256 mismatch for origin_weather_graphs.json")
     weather = rc.load(origin_weather_graphs) if origin_weather_graphs else None
     out.mkdir(parents=True, exist_ok=True)
     cache.mkdir(parents=True, exist_ok=True)
-    rc.write(out / rc.CONFIG, config)
     parameters, designs, forecasts, representations, resources = {}, {}, {}, {}, {}
     states = []
     for panel in panels:
@@ -115,16 +149,19 @@ def fit_and_seal(out, splits, cache, panels=None, *, manifest_path=None, threads
         with phase2a.measured(operations, "fit_controls"):
             train = _training(panel, splits)
             params, designs[panel], forecasts[panel], state = controls.fit_panel(
-                train, n_random_seeds=n_random_seeds,
+                train, panel=panel, n_random_seeds=n_random_seeds,
+                allow_fixed_power_weather=allow_fixed_power_weather,
                 origin_weather_graphs=_weather_graphs(weather, panel, train))
         name = panel + ".pkl"
         with (cache / name).open("wb") as stream:
             pickle.dump(state, stream, protocol=5)
         states.append(name)
         parameters[panel] = dict(**params, states=[name])
-        representations[panel] = state.basis.metrics
+        representations[panel] = state.basis.metrics if designs[panel]["rotations"] else None
         del train, state
-        print(f"Fitted {panel}, supported {params['n_supported']}/{params['n']}", flush=True)
+        print(f"{panel} {params.get('status', 'fitted')}, supported {params['n_supported']}/{params['n']}",
+              flush=True)
+    rc.write(out / rc.CONFIG, config)
     for name, value in zip(rc.FIT_FILES, (parameters, designs, forecasts, representations, resources),
                            strict=True):
         rc.write(out / name, value)
@@ -134,9 +171,10 @@ def fit_and_seal(out, splits, cache, panels=None, *, manifest_path=None, threads
 def score_validation(out, splits, cache, *, manifest_path=None, panels=None, target=None):
     """Score validation using only the fitted checkpoint and sealed design and forecasts."""
     target = target or out
-    manifest = dl.phase2b_manifest(splits, manifest_path)
+    manifest = _manifest(splits, manifest_path)
     panels = _verify(out, splits, cache, manifest, panels)
     rc.verify_splits(splits, panels, ("val",), manifest)
+    hashes = rc.load(manifest)["sha256"]
     config = rc.load(out / rc.CONFIG)
     parameters = rc.load(out / "chosen_parameters.json")
     designs = rc.load(out / "placement_orders.json")
@@ -150,7 +188,7 @@ def score_validation(out, splits, cache, *, manifest_path=None, panels=None, tar
                 state = pickle.load(stream)
             scores[panel] = controls.score_panel(
                 state, _validation(panel, splits), designs[panel], forecasts[panel],
-                n_rewire_seeds=config["n_rewire_seeds"])
+                n_rewire_seeds=config["n_rewire_seeds"], qc_clean_mask=_clean_mask(panel, splits, hashes))
             del state
         print(f"Scored {panel}", flush=True)
     target.mkdir(parents=True, exist_ok=True)
@@ -158,11 +196,19 @@ def score_validation(out, splits, cache, *, manifest_path=None, panels=None, tar
     rc.seal_validation(out, target)
 
 
+def _rotation_summary(rows):
+    # On small panels several percentages request the same sensor count.
+    unique = {(r["rotation"], r["placement"], r["requested_b"]): r for r in rows}
+    targeted = {r["placement"]: r["target_aware_upper_bound"] for r in unique.values()}
+    return [dict(row, target_aware_upper_bound=targeted[row["placement"]])
+            for row in phase2a.summarize_rotations(unique.values())]
+
+
 def aggregate_and_summarize(out, splits, cache, *, manifest_path=None, panels=None, target=None):
     """Verify both receipts and keep runtime measurements separate from scientific fields."""
     start = perf_counter()
     target = target or out
-    panels = _verify(out, splits, cache, dl.phase2b_manifest(splits, manifest_path), panels)
+    panels = _verify(out, splits, cache, _manifest(splits, manifest_path), panels)
     rc.verify_validation(out, target)
     validated = rc.load(target / rc.SCORES)
     parameters = rc.load(out / "chosen_parameters.json")
@@ -171,7 +217,9 @@ def aggregate_and_summarize(out, splits, cache, *, manifest_path=None, panels=No
     for panel in panels:
         scores = validated["panels"][panel]
         result[panel] = dict(parameters=parameters[panel], representation=metrics[panel],
-                             **scores, rotation_summary=phase2a.summarize_rotations(scores["rotations"]))
+                             **scores, rotation_summary=_rotation_summary(scores["rotations"]))
+        if "matched_qc_clean_rotations" in scores:
+            result[panel]["matched_qc_clean_summary"] = _rotation_summary(scores["matched_qc_clean_rotations"])
     rc.write(target / RESULTS, result)
     rc.write(target / "phase2c_resources.json",
              dict(fit=rc.load(out / "fit_resources.json"), score=validated["resources"],
@@ -199,7 +247,7 @@ def restart_check(out, splits, cache, *, manifest_path=None, panels=None):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--splits-root", type=Path, default=dl.SPLITS)
-    parser.add_argument("--manifest-path", type=Path, help="Default <splits-root>/manifest_phase2b.json")
+    parser.add_argument("--manifest-path", type=Path, help="Override automatic Phase 2C/2B/2A discovery")
     parser.add_argument("--checkpoint-root", type=Path, help="Default <out-dir>/checkpoints")
     parser.add_argument("--out-dir", type=Path, default=ROOT / "output/phase2c")
     parser.add_argument("--panels", help="Comma-separated panel names, default all in manifest")
@@ -209,6 +257,8 @@ def main(argv=None):
     parser.add_argument("--n-rewire-seeds", type=int, help="Matched physical rewires (default 25)")
     parser.add_argument("--n-random-seeds", type=int, help="Random layouts (default 10)")
     parser.add_argument("--origin-weather-graphs", type=Path, help="FeederBW graphs by origin (JSON)")
+    parser.add_argument("--allow-fixed-power-weather", action="store_true",
+                        help="Allow non-strict FeederBW replay when origin graphs are unavailable")
     args = parser.parse_args(argv)
     out, stage = args.out_dir, args.stage
     paths = (out, args.splits_root, args.checkpoint_root or out / "checkpoints")
@@ -232,7 +282,8 @@ def main(argv=None):
         os.environ[key] = str(settings["threads"])
     with threadpool_limits(limits=settings["threads"]):
         if fitting:
-            fit_and_seal(*paths, **shared, **settings, origin_weather_graphs=args.origin_weather_graphs)
+            fit_and_seal(*paths, **shared, **settings, origin_weather_graphs=args.origin_weather_graphs,
+                         allow_fixed_power_weather=args.allow_fixed_power_weather)
         if stage in ("score", "all"):
             score_validation(*paths, **shared)
         if stage in ("aggregate", "all"):

@@ -35,7 +35,7 @@ def test_variance_descriptors_and_alpha_endpoints_in_both_units():
     cov = pl.ledoit_wolf(fit.z)[1]
     candidates = np.arange(18)
     descriptor = c.variance_concentration(sd, keep)
-    assert descriptor == c.variance_concentration(sd * 1000, keep)
+    assert descriptor == pytest.approx(c.variance_concentration(sd * 1000, keep), rel=1e-12)
     assert 0 < descriptor["h_sigma_entropy"] < 1
     assert descriptor["c_sigma"] == pytest.approx(1 - descriptor["h_sigma_entropy"])
     variance = sd[keep]**2
@@ -269,6 +269,70 @@ def test_three_endpoint_decision_denominators_and_widths():
     assert c._sufficiency(calls, sizes, truth)["avg_excess_sensors"] == 2
 
 
+def test_fit_panel_future_mask_cannot_change_selection_or_earlier_forecasts():
+    train = _network()
+    train.mask[[10, 90, 110, 117]] = False
+    weather = {stop: train.W_phys for stop in (30, 60, 67, 80, 100)}
+    initial, design, first, _ = c.fit_panel(train, origin_weather_graphs=weather)
+    train.mask[117] = True
+    restored, other, second, _ = c.fit_panel(train, origin_weather_graphs=weather)
+    assert initial["selection_stops"] == restored["selection_stops"] == [30, 40, 50, 60]
+    for key in ("weights", "best_single", "decoder_covariance", "placement_covariance",
+                "cv", "mi_cv", "covariance_choices"):
+        np.testing.assert_equal(initial[key], restored[key])
+    np.testing.assert_array_equal(design["rotations"][0]["held"], other["rotations"][0]["held"])
+    assert len(first["origins"]) == 6
+    for left, right in zip(first["origins"], second["origins"], strict=True):
+        assert left["fit_end"] == right["fit_end"] < 117
+        assert left["weather_stop"] == right["weather_stop"] <= left["fit_end"]
+        for layout in a.LAYOUTS:
+            for predictor in c.PREDICTORS:
+                assert left["raw"][layout][predictor].tobytes() == right["raw"][layout][predictor].tobytes()
+    assert second["origins"][-1]["cells"] > first["origins"][-1]["cells"]
+
+
+def test_empty_calendar_block_keeps_forecasts_and_contributes_no_residuals():
+    train = _network()
+    _, _, complete, _ = c.fit_panel(train)
+    train.mask[111:] = False
+    _, _, sparse, _ = c.fit_panel(train)
+    last = sparse["origins"][-1]
+    assert last["fit_end"] == 111 and last["cells"] == 0
+    np.testing.assert_equal(last["raw"], complete["origins"][-1]["raw"])
+    calibration = sparse["calibration"][pf.GRAPH]
+    assert calibration["partial_pool_layout"]["MI"]["n"] == 5 * len(a.PERCENT)
+    assert 5 not in calibration["regime_envelope"]["MI"]["origins"]
+
+    train.mask[68:] = False
+    _, design, forecast, state = c.fit_panel(train)
+    np.testing.assert_equal(forecast["origins"][0]["raw"], complete["origins"][0]["raw"])
+    assert c.score_panel(state, _network(), design, forecast, n_rewire_seeds=1)["q3"]["status"] == (
+        "unestimable_no_calibration_targets")
+
+
+@pytest.mark.parametrize("missing,stop", [(slice(0, 30), 30), (slice(30, 90), 77)])
+def test_fit_panel_checks_variation_in_selection_and_calibration_prefixes(missing, stop, monkeypatch):
+    train = _network()
+    train.mask[missing, 1:] = False
+    assert a._prefix(train, len(train.y)).support.all()
+    monkeypatch.setattr(a, "select_models", lambda *_: pytest.fail("Invalid prefix reached model selection"))
+    params, design, forecast, state = c.fit_panel(train)
+    assert params["status"] == state.status == "unestimable_insufficient_supported_variation"
+    assert params["fit_end"] == stop and params["n_supported"] == 1
+    assert c.score_panel(state, None, design, forecast)["status"] == state.status
+
+
+def test_standalone_mi_and_calibration_stop_on_constant_prefix():
+    train = _network()
+    train.y[:60] = 2.
+    pool, held = np.arange(18), np.array([18, 19])
+    selection = dict(selection_stops=[30, 40, 50, 60])
+    mi = c.tune_independent_mi_covariance(train, pool, selection)
+    q3 = c.calibrate_q3_decision_aware(train, [60, 80, 100, 120], selection, pool, held, [1])
+    assert mi["status"] == q3["status"] == "unestimable_insufficient_supported_variation"
+    assert (mi["fit_end"], q3["fit_end"]) == (40, 60)
+
+
 def test_origin_fits_and_replay_never_use_the_next_window():
     train = _network()
     pool, held = np.arange(18), np.array([18, 19])
@@ -299,7 +363,8 @@ def test_origin_fits_and_replay_never_use_the_next_window():
 def test_short_history_capped_budgets_and_oracle_ties():
     train = _network()
     short = c._origin_stops(train, np.array([19]), [90, 100, 120], None)
-    assert len(short) == 4 and 100 in short
+    train.mask[112:, 19] = False
+    assert short == c._origin_stops(train, np.array([19]), [90, 100, 120], None) == [90, 100, 110, 120]
     # Historical sizes can differ even where today's capacity is capped.
     sizes = [1, 3, 3]
     curves = {name: [.7, .5, .1] for name in ("MI", "P2_phys")}
@@ -370,6 +435,41 @@ def _materialize(splits, panels, weather):
     return manifest, flow
 
 
+def test_manifest_discovery_requires_an_unambiguous_choice(tmp_path):
+    with pytest.raises(ValueError, match="Missing"):
+        run._manifest(tmp_path, None)
+    legacy = tmp_path / "manifest_phase2b.json"
+    legacy.touch()
+    assert run._manifest(tmp_path, None) == legacy
+    current = tmp_path / "manifest_phase2c_feederbw4ch.json"
+    current.touch()
+    assert run._manifest(tmp_path, None) == current
+    (tmp_path / "manifest_phase2c_lamah_qc.json").touch()
+    with pytest.raises(ValueError, match="Ambiguous"):
+        run._manifest(tmp_path, None)
+    assert run._manifest(tmp_path, current) == current
+
+
+@pytest.mark.parametrize("panel", ["feederbw_4ch_p_mean", "feederbw_L0_p", "feederbw_L0_s"])
+def test_fixed_power_weather_is_explicit_for_four_channels(tmp_path, panel):
+    splits, out = tmp_path / "splits", tmp_path / "out"
+    weather = splits / "origin_weather_graphs.json"
+    manifest, _ = _materialize(splits, (dl.PHASE2B[0], panel), weather)
+    args = ["--splits-root", str(splits), "--manifest-path", str(manifest), "--out-dir", str(out),
+            "--panels", panel, "--stage", "fit", "--n-random-seeds", "1"]
+    source = rc.load(manifest)
+    del source["sha256"][weather.name]
+    rc.write(manifest, source)
+    weather.unlink()
+    if panel.startswith("feederbw_4ch_"):
+        with pytest.raises(ValueError, match="allow-fixed-power-weather"):
+            run.main(args)
+        args.append("--allow-fixed-power-weather")
+    run.main(args)
+    params = rc.load(out / "chosen_parameters.json")[panel]
+    assert params["replay_graph_mode"] == "fixed_training_graph_non_strict"
+
+
 def test_cold_four_stages_and_tamper_rejection(tmp_path):
     splits, out = tmp_path / "splits", tmp_path / "out"
     weather = splits / "origin_weather_graphs.json"
@@ -432,12 +532,16 @@ def test_cold_four_stages_and_tamper_rejection(tmp_path):
     assert result == rc.load(out / "restart" / run.RESULTS)
     hydro, power = (result[name] for name in panels)
     assert len(hydro["directed_operators"]) == 4 and not power["directed_operators"]
+    assert power["parameters"]["replay_graph_mode"] == "origin_specific_strict"
     for panel in (hydro, power):
         assert panel["matched_rewiring"]["n_seeds"] == 3
         assert {r["covariance_cv"] for r in panel["rotations"] if r["covariance_cv"]} == {
             "joint_cv", "P2_phys_only_cv", "P2_std_only_cv", "MI_indep_phys_cv", "MI_indep_std_cv"}
         assert {r["placement"] for r in panel["rotations"] if r["target_aware_upper_bound"]} == {
             "P2_target_phys", "MI_target_sentinel"}
+        for row in panel["rotation_summary"]:
+            targeted = row["placement"] in {"P2_target_phys", "MI_target_sentinel"}
+            assert row["target_aware_upper_bound"] is targeted
         assert len(panel["alpha_sweep"]) == 3 * 6 * 5
         assert len(panel["random_repeated"]) == 3 * 6
         assert len(panel["q3"]["layout_selection"]) == 5 * 3 + 3

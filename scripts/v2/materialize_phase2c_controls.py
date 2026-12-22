@@ -19,7 +19,7 @@ if __name__ == "__main__":
 
 from scripts.v2 import audit_phase2b_lamah_ce as lama
 from scripts.v2 import materialize_phase2b_canaries as base
-from sensingcompress.v2 import data_loading as dl
+from sensingcompress.v2 import data_loading as dl, phase2c_controls as controls
 from sensingcompress.v2.receipts import digest, write
 from sensingcompress.v2.representation import _adjacency
 
@@ -40,7 +40,7 @@ def _minutes(frame, dates, val_start, min_hour_coverage, sample):
     frame = frame.rename(columns={"active_power_kW": "P", "apparent_power_kVA": "S"})
     frame = frame.where(np.isfinite(frame))
     frame.index = frame.index.floor("min")
-    voltage = frame.loc[frame.index < val_start, VOLTAGE]
+    voltage = frame.loc[(frame.index < val_start) & (frame.index <= sample[-1]), VOLTAGE]
     power = frame.loc[frame.P.notna() & frame.S.ge(0)].drop(columns=VOLTAGE)
     if not frame.index.is_unique:
         voltage = voltage.groupby(level=0).mean()
@@ -106,11 +106,20 @@ def feederbw(args):
 
     root = args.data_root / "feederbw"
     train, val = base._calendar(args, "feederbw")
+    t = len(train)
+    if args.origin_stops:
+        stops = sorted(set(args.origin_stops))
+        if not 0 < stops[0] <= stops[-1] < t:
+            raise ValueError("Weather origins must be exclusive row offsets inside training")
+    else:
+        cv, replay = controls.calendar_plan(t)
+        stops = [cv[0], *replay[:-1]]
+    # Sentinel groups are fixed at the first selection origin, before any replay.
+    grouping_cutoff = train[stops[0]]
+    stride = 15 if stops[0] * 60 >= 500 * 15 else 1
+    sample = pd.date_range(train[0], grouping_cutoff, freq=f"{stride}min", inclusive="left")
     dates = train.append(val)
     sites = base._load_feeder_metadata(root / "feeder_metadata.csv", args.feederbw_train_end)
-    t = len(train)
-    stride = 15 if t * 60 >= 500 * 15 else 1
-    sample = pd.date_range(train[0], val[0], freq=f"{stride}min", inclusive="left")
     readings = {}
     for path in sorted(root.glob("feeder_measurement_data_*.zip")):
         with zipfile.ZipFile(path) as archive:
@@ -136,16 +145,8 @@ def feederbw(args):
     ids = ids[keep]
     groups, stats = voltage_groups(np.stack([readings[site][1] for site in ids]))
     graph = _weather_graph(root, ids, dates, val[0])
-    # Initial selection fold, then initial replay and up to six calibration
-    # origins on the reporting calendar. Explicit offsets allow irregular folds.
-    midpoint = t // 2
-    intervals = min(7, max(3, (t - midpoint) // 4))
-    stops = args.origin_stops or [t // 4] + [
-        midpoint + (t - midpoint) * i // intervals for i in range(intervals)]
     origins = {}
-    for end in sorted(set(stops)):
-        if not 0 < end < t:
-            raise ValueError("Weather origins must be exclusive row offsets inside training")
+    for end in stops:
         edges = _weather_graph(root, ids, dates, train[end]).tocoo()
         upper = edges.row < edges.col
         origins[str(end)] = dict(origin_stop=train[end].isoformat(),
@@ -158,6 +159,7 @@ def feederbw(args):
                 locked_length="Unknown, straddling batches filtered before aggregation at exclusive UTC cutoff",
                 exclusive_stop=(val[-1] + pd.Timedelta(hours=1)).isoformat(),
                 min_hour_coverage=args.min_hour_coverage, voltage_sample_minutes=stride,
+                voltage_grouping_cutoff_utc=grouping_cutoff.isoformat(),
                 voltage_group_ids=groups, group_ids=groups, group_column="voltage_group_ids", **stats,
                 reactive_intensity=[readings[site][2] for site in ids],
                 within_hour_cancellation=[readings[site][3] for site in ids])
@@ -239,18 +241,30 @@ def _gap_summary(path, stream, start, boundary, end):
         return result
     duration = next((k for k in ("hours", "durationh", "durationhours", "gaphours") if k in keys), None)
     finish = next((k for k in ("end", "enddate", "gapend", "dateend") if k in keys), None)
+    date_idx = [keys.index(k) for k in ("yyyy", "mm", "dd")] if ymd else [keys.index(stamp)]
+    date_fields = max(date_idx) + 1
+    has_tail = date_fields < len(keys)
+    multi_gauge = any(k in keys for k in ("id", "gauge", "gaugeid", "stationid"))
+    sep_bytes = sep.encode()
     counts = dict(before_train=0, train=0, val=0)
     first = last = None
     short = 0
-    for fields in csv.reader((line.decode("utf-8") for line in stream), delimiter=sep):
-        if not fields:
+    while prefix := (base._through(stream, sep_bytes, date_fields) if has_tail else stream.readline()):
+        if not prefix.strip():
             continue
-        row = dict(zip(keys, fields))
-        if ymd:
-            day = date(*(int(row[key]) for key in ("yyyy", "mm", "dd")))
-        else:
-            day = pd.Timestamp(row[stamp]).date()
-        if day > end or (finish and row.get(finish) and pd.Timestamp(row[finish]).date() > end):
+        fields = prefix.split(sep_bytes)
+        parts = [fields[i].strip().strip(b'"') for i in date_idx]
+        day = date(*map(int, parts)) if ymd else pd.Timestamp(parts[0].decode()).date()
+        if day > end:
+            if not multi_gauge:
+                break
+            # Dates can restart at the next gauge. Discard this tail as raw bytes.
+            if has_tail:
+                stream.readline()
+            continue
+        line = prefix + stream.readline() if has_tail else prefix
+        row = dict(zip(keys, next(csv.reader([line.decode().lstrip("\r\n")], delimiter=sep))))
+        if finish and row.get(finish) and pd.Timestamp(row[finish]).date() > end:
             continue
         counts["before_train" if day < start else "train" if day < boundary else "val"] += 1
         first = min(first or day, day)
@@ -260,7 +274,7 @@ def _gap_summary(path, stream, start, boundary, end):
             short += 1
     result.update(status="dated_records", counts=counts, n_records=sum(counts.values()),
                   first=first and first.isoformat(), last=last and last.isoformat(),
-                  n_at_most_6h=short if duration else None)
+                  n_at_most_6h=short if duration else None, post_cutoff_payload_parsed=False)
     return result
 
 
@@ -372,7 +386,7 @@ def main(argv=None):
         extras = feederbw(args)
     # Keep the split inventory compatible with receipts.verify_splits.
     files = [f"{panel}/{part}.npz" for panel in panels for part in ("meta", "train", "val")]
-    files.extend(key for key in extras if key.endswith(".npz"))
+    files.extend(key for key in extras if key.endswith(".npz") or key == "origin_weather_graphs.json")
     write(manifest, dict(panels=panels, auxiliary_files=extras,
                          sha256={key: digest(root / key) for key in files}))
 
