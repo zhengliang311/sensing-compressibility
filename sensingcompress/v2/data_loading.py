@@ -1,4 +1,4 @@
-"""Read the pilot's physically separate local training and validation files."""
+"""Load physically separate training and validation windows for the pilot and canaries."""
 from dataclasses import dataclass
 import json
 from pathlib import Path
@@ -11,6 +11,8 @@ DATA = Path(__file__).resolve().parents[2] / "data"
 SPLITS = DATA / "v2_splits"
 M25, TAMU, EPA, PEMS = ("webtris_m25_L0", "tamu_load_N1125",
                        "epa_us_multiyear_N689", "pems_d4_fwy101_L0")
+PHASE2A = ("webtris_m25_L0_cutoff_w6", "pems_d4_L1_cutoff_aspub",
+           "pems_d4_L1_cutoff_obs100")
 SPECS = (M25, TAMU, EPA, PEMS)
 PEMS_OBS100 = PEMS + "_obs100"
 EPA_PROSPECTIVE = "epa_us_cutoff2021_prospective"
@@ -96,14 +98,26 @@ def supported_inputs(Y_train, mask_train, min_obs=2, std_tol=1e-12) -> np.ndarra
     return supported
 
 
-def _panel(scale_id):
-    if scale_id not in (*SPECS, PEMS_OBS100, EPA_PROSPECTIVE):
+def parse_panels(text):
+    """Parse a nonempty, ordered subset of the Phase 2A panels."""
+    panels = [name.strip() for name in text.split(",")]
+    if len(set(panels)) != len(panels) or not set(panels).issubset(PHASE2A):
+        raise ValueError(f"Choose distinct panels from {', '.join(PHASE2A)}")
+    return panels
+
+
+def phase2a_manifest(splits_root, manifest_path=None):
+    return Path(manifest_path) if manifest_path is not None else Path(splits_root) / "manifest_phase2a.json"
+
+
+def _panel(scale_id, splits_root):
+    if scale_id not in (*SPECS, *PHASE2A, PEMS_OBS100, EPA_PROSPECTIVE):
         raise KeyError(scale_id)
-    return SPLITS / scale_id
+    return (SPLITS if splits_root is None else Path(splits_root)) / scale_id
 
 
-def load_training(scale_id):
-    root = _panel(scale_id)
+def load_training(scale_id, splits_root=None):
+    root = _panel(scale_id, splits_root)
     with np.load(root / "meta.npz", allow_pickle=False) as meta, \
             np.load(root / "train.npz", allow_pickle=False) as train:
         def physical(name):
@@ -120,8 +134,8 @@ def load_training(scale_id):
         )
 
 
-def load_validation(scale_id):
-    with np.load(_panel(scale_id) / "val.npz", allow_pickle=False) as val:
+def load_validation(scale_id, splits_root=None):
+    with np.load(_panel(scale_id, splits_root) / "val.npz", allow_pickle=False) as val:
         return Window(val["Y_val_raw"], val["mask_val"],
                       pd.DatetimeIndex(val["dates_val_ns"].view("datetime64[ns]")))
 

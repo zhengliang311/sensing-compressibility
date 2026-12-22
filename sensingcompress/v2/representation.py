@@ -219,20 +219,50 @@ def fit_representation(filled_train, W_phys, w, best_single):
     return Representation(equal_basis, k_raw, u, energy, weighted, metrics, controls)
 
 
-def retention(rep, Z_val):
-    """Ratio of projected energy to total validation energy at frozen K_optw."""
+def retention(rep, Z_val, supported_mask=None):
+    """Fraction of validation energy retained at the training bandwidth.
+
+    The sensitivity zeroes unsupported input columns before projection.
+    Restricting both factors to supported rows computes this ratio without
+    refitting any basis, changing the bandwidth or drawing new controls.
+    """
     gram = Z_val.T @ Z_val
+    if gram.trace() <= 0:
+        raise ValueError("No validation energy")
     n, k = len(gram), rep.metrics["K_optw"]
     bases = dict(R2_std_optw=rep.U[:, :k], **rep.controls)
     result = {name: float(_energy(gram, u).sum()) for name, u in bases.items()}
+    supported_gram = None
+    if supported_mask is not None:
+        keep = np.asarray(supported_mask, dtype=bool)
+        if keep.shape != (n,):
+            raise ValueError("Expected one support flag per site")
+        if not keep.all():
+            supported_gram = gram[np.ix_(keep, keep)]
+            if supported_gram.trace() <= 0:
+                raise ValueError("No validation energy on training-supported sites")
+        for name, basis in bases.items():
+            result[name + "_supported_only"] = (
+                result[name] if supported_gram is None
+                else float(_energy(supported_gram, basis[keep]).sum())
+            )
     rng = np.random.default_rng(20261222)
-    random = []
+    random, supported_random = [], []
     for _ in range(20):
         # A Haar random subspace's orthogonal complement is also Haar.
         q = linalg.qr(rng.normal(size=(n, min(k, n - k))), mode="economic")[0]
         prop = _energy(gram, q).sum()
         random.append(prop if k <= n / 2 else 1 - prop)
+        if supported_gram is not None:
+            prop = _energy(supported_gram, q[keep]).sum()
+            supported_random.append(prop if k <= n / 2 else 1 - prop)
     result["random_subspace_mean"] = float(np.mean(random))
+    if supported_mask is not None:
+        result["random_subspace_mean_supported_only"] = float(np.mean(supported_random or random))
+        for short, name in (("R2", "R2_std_optw"), ("R1", "R1_std_eq"),
+                            ("physical", "physical_only"), ("random", "random_subspace_mean")):
+            if name in result:
+                result[short + "_supported_only"] = result[name + "_supported_only"]
     return result
 
 

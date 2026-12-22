@@ -2,6 +2,9 @@
 import numpy as np
 from scipy.linalg import cholesky, solve_triangular
 
+# NumPy 1.26 has only trapz, while 2.4 removed it. Resolve the fallback lazily.
+_trapezoid = getattr(np, "trapezoid", None) or np.trapz
+
 VIEWS = ("sentinel", "full_network", "unretained")
 PRIORS = ("multilayer_graph_prior", "cov_only_prior", "naive_scale_baseline")
 
@@ -87,7 +90,7 @@ def forecast(cov, scale, mask_train, rankings, sentinel, budgets, kappa_graph, k
 def curve_errors(q, predicted, actual, train_rms):
     """Integrate |error|/training RMS over achieved retention fractions."""
     delta = np.asarray(predicted) - actual
-    area = np.trapezoid(np.abs(delta) / train_rms, x=q)
+    area = _trapezoid(np.abs(delta) / train_rms, x=q)
     return dict(integrated_abs_nrmse=float(area), mae=float(np.abs(delta).mean()),
                 rmse=float(np.sqrt(np.mean(delta**2))),
                 worst_underestimate=float(max(0., -delta.min())))
@@ -143,7 +146,7 @@ def risk_curves(cov, scale, train_mask, order, sentinel, budgets, draws):
     survey = order[:max(budgets)]
     groups, labels = np.unique(observed[:, survey], axis=0, return_inverse=True)
     target_counts = np.zeros((len(groups), len(scale)))
-    np.add.at(target_counts, labels, observed)
+    np.add.at(target_counts, labels.reshape(-1), observed)
     graph = posterior_variances(cov.std, scale, u, order, budgets)
     lw = graph if cov.std is cov.lw else posterior_variances(cov.lw, scale, u, order, budgets)
     full, masked = [], []
@@ -166,7 +169,7 @@ def curve_mean(q, values):
     q, values = q[distinct], values[distinct]
     if len(q) == 1:
         return float(values[0]), float(values[0])
-    return float(np.trapezoid(values, x=q) / (q[-1] - q[0])), float(values.mean())
+    return float(_trapezoid(values, x=q) / (q[-1] - q[0])), float(values.mean())
 
 
 def first_feasible(budgets, curve, epsilon):

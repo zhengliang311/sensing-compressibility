@@ -57,17 +57,19 @@ def _fused(lw, precision, graph, fusion, weight, beta, normalize=True):
     prior = graph + beta * np.eye(len(graph))
     if fusion == "covariance":
         return (1 - weight) * lw + weight * _corr(_inverse(prior))
-    if fusion == "precision":
+    if fusion in ("precision", "precision_raw", "precision_corr"):
         scale_match = np.trace(precision) / np.trace(prior)
         fused_prec = (1 - weight) * precision + weight * scale_match * prior
         covariance = _inverse(fused_prec)
+        if fusion != "precision":
+            normalize = fusion == "precision_corr"
         return _corr(covariance) if normalize else covariance
     raise ValueError(fusion)
 
 
 def fit_covariance(Z, L, params):
     sample, lw = ledoit_wolf(Z)
-    precision = _inverse(lw) if params["fusion"] == "precision" else None
+    precision = _inverse(lw) if params["fusion"].startswith("precision") else None
     return Covariance(sample, lw, _fused(lw, precision, L, **params))
 
 
@@ -115,6 +117,107 @@ def tune_covariance(Zfit, Zhold, mask_hold, scale, L_inner, candidate_idx, mu, n
     return grid[np.argmin([row["mse"] for row in scores])], scores
 
 
+CV_GRID = (
+    dict(fusion="lw", weight=0., beta=0.),
+    *(dict(fusion="covariance", weight=w, beta=.01) for w in (.15, .40, .50)),
+    *(dict(fusion="precision_raw", weight=w, beta=.01) for w in (.15, .40)),
+    dict(fusion="precision_corr", weight=.40, beta=.01),
+)
+
+
+def _cv_matrices(Zfit, L_inner):
+    """Share expensive inversions within a fold without retaining the whole grid."""
+    lw = ledoit_wolf(Zfit)[1]
+    precision = _inverse(lw)
+    graph_cov = _fused(lw, precision, L_inner, "covariance", 1., .01)
+    raw = {}
+    for params in CV_GRID:
+        fusion, w = params["fusion"], params["weight"]
+        if fusion == "covariance":
+            yield (1 - w) * lw + w * graph_cov
+        elif fusion == "precision_corr":
+            yield _corr(raw[w])
+        elif fusion == "precision_raw":
+            raw[w] = _fused(lw, precision, L_inner, **params)
+            yield raw[w]
+        else:
+            yield lw
+
+
+def _cv_error(Zhold, mask_hold, scale, mu, nonnegative, budgets):
+    target = Zhold * scale
+    observed = mask_hold.sum()
+
+    def mse(cov, order):
+        errors = []
+        for b in budgets:
+            sensors = order[:b]
+            live = mask_hold[:, sensors]
+            count = observed - live.sum()
+            if not count:
+                raise ValueError("Inner holdout has no observed unretained targets")
+            pred = conditional_predict(cov, sensors, Zhold[:, sensors], live)
+            pred *= scale
+            if nonnegative:
+                np.maximum(pred, -mu, out=pred)
+            pred -= target
+            pred[~mask_hold] = 0.
+            pred[:, sensors] = 0.
+            errors.append(np.einsum("ij,ij->", pred, pred) / count)
+        return float(np.mean(errors))
+
+    return mse
+
+
+def tune_decoupled_covariance(Zfit, Zhold, mask_hold, scale, L_inner, candidate_idx,
+                              mu, nonnegative, *, fractions=(.05, .10), seed=20261224,
+                              extra_folds=()):
+    """Select a decoder on shared random prefixes, then placements with that decoder.
+
+    Each additional chronological training fold supplies the same eight arguments.
+    Graphs, scales and eligible sites come from its earlier fit block. Average
+    observed unretained physical MSE equally across folds. The normalized
+    precision ablation is scored but excluded from both selections.
+    """
+    budgets = np.ceil(len(scale) * np.asarray(fractions)).astype(int)
+    rows = [dict(**p, ablation=p["fusion"] == "precision_corr", folds=[]) for p in CV_GRID]
+    first = (Zfit, Zhold, mask_hold, scale, L_inner, candidate_idx, mu, nonnegative)
+    folds = [first, *extra_folds]
+    placements = []
+    for z, hold, mask, sd, lap, pool, mean, clip in folds:
+        rng = np.random.default_rng(seed)
+        shared = [rng.permutation(pool) for _ in range(2)]
+        mse = _cv_error(hold, mask, sd, mean, clip, budgets)
+        varying = (np.ptp(z, axis=0) > 0).astype(float)
+        orders = []
+        for matrix, row in zip(_cv_matrices(z, lap), rows, strict=True):
+            score = np.mean([mse(matrix, order) for order in shared])
+            row["folds"].append(dict(fit_rows=len(z), hold_rows=len(hold), decoder_mse=float(score)))
+            orders.append({name: a_optimal(matrix, pool, max_budget=max(budgets),
+                                           target_weights=weights)
+                           for name, weights in (("P2_phys", sd**2), ("P2_std", varying))})
+        placements.append(orders)
+
+    eligible = [i for i, row in enumerate(rows) if not row["ablation"]]
+    for row in rows:
+        row["decoder_mse"] = float(np.mean([f["decoder_mse"] for f in row["folds"]]))
+    decoder_idx = min(eligible, key=lambda i: rows[i]["decoder_mse"])
+    for i, (z, hold, mask, sd, lap, _, mean, clip) in enumerate(folds):
+        decoder = fit_covariance(z, lap, CV_GRID[decoder_idx]).std
+        mse = _cv_error(hold, mask, sd, mean, clip, budgets)
+        for row, layouts in zip(rows, placements[i], strict=True):
+            for name, order in layouts.items():
+                row["folds"][i][name + "_mse"] = mse(decoder, order)
+    for row in rows:
+        for key in ("P2_phys_mse", "P2_std_mse"):
+            row[key] = float(np.mean([f[key] for f in row["folds"]]))
+        row["placement_mse"] = (row["P2_phys_mse"] + row["P2_std_mse"]) / 2
+    placement_idx = min(eligible, key=lambda i: rows[i]["placement_mse"])
+    for i, row in enumerate(rows):
+        row.update(decoder_selected=i == decoder_idx, placement_selected=i == placement_idx)
+    return CV_GRID[decoder_idx].copy(), CV_GRID[placement_idx].copy(), rows
+
+
 def distances(W_phys, coords):
     """Great-circle km from lat/lon, or graph hop distances without coordinates."""
     if coords is None:
@@ -141,13 +244,14 @@ def _coverage(distance, candidates):
     return order
 
 
-def sentinel_rotations(site_ids, W_phys, coords=None):
+def sentinel_rotations(site_ids, W_phys, coords=None, *, stratify_all=False):
     """Keep the original ID draw and sample two disjoint spatially stratified sets.
 
     The historical panels were sorted by site ID. For the additional draws,
     order the remaining sites by their nearest coverage centre and distance
     to that centre (graph hops on the power grid). Each equal-count stratum
-    supplies one site to each draw, without replacement.
+    supplies one site to each draw, without replacement. With stratify_all,
+    use all sites in the strata and draw all three rotations in one pass.
     """
     ids = np.asarray(site_ids, dtype=str)
     canonical = np.argsort(ids)
@@ -156,13 +260,13 @@ def sentinel_rotations(site_ids, W_phys, coords=None):
     remaining, original = sentinels(len(ids))
     distance = distances(W_phys, coords)
     centers = _coverage(distance, canonical)[:12]
-    others = canonical[remaining]
+    others = canonical if stratify_all else canonical[remaining]
     d = distance[np.ix_(others, centers)]
     groups = np.lexsort((d.min(axis=1), d.argmin(axis=1)))
     rng = np.random.default_rng(20261223)
-    pairs = np.array([rng.choice(group, size=2, replace=False)
-                      for group in np.array_split(others[groups], len(original))])
-    draws = [canonical[original], *pairs.T]
+    samples = np.array([rng.choice(group, size=3 if stratify_all else 2, replace=False)
+                        for group in np.array_split(others[groups], len(original))])
+    draws = samples.T if stratify_all else [canonical[original], *samples.T]
     return [(canonical[~np.isin(canonical, held)], np.sort(held)) for held in draws]
 
 
@@ -183,37 +287,49 @@ def geographic_hazards(coords, site_ids):
     return footprints(centers[:6]), footprints(centers[6:])
 
 
+def disjoint_hazards(coords, site_ids):
+    """Alternate 8 km design and evaluation disks, independent of placement.
+
+    Start at the most distant pair so even a small panel has separate disks
+    whenever possible. If the entire network spans at most 16 km, retain that
+    pair as the least-overlapping comparison and add no further disks.
+    """
+    sites = np.argsort(np.asarray(site_ids, dtype=str))
+    d = distances(None, np.asarray(coords)[sites])
+    i, j = np.unravel_index(d.argmax(), d.shape)
+    centers = [i, j if i != j else 1]
+    nearest = d[centers].min(axis=0)
+    while len(centers) < 12 and nearest.max() > 16:
+        centers.append(nearest.argmax())
+        np.minimum(nearest, d[centers[-1]], out=nearest)
+    disks = [(int(sites[c]), 8, np.sort(sites[d[c] <= 8])) for c in centers]
+    return disks[::2], disks[1::2]
+
+
 def _legacy_qr(basis, candidates):
-    """Row QR with the original index tie rule and fixed-seed D-optimal tail."""
-    B = np.ascontiguousarray(basis[candidates])
-    m, k = B.shape
-    rank = min(k, m)
-    Q = np.empty((rank, k))
-    scores = np.einsum("ij,ij->i", B, B)
-    order = np.empty(m, dtype=int)
-    tol = 256 * np.finfo(float).eps
-    for t in range(rank):
-        best = scores.max()
-        v = np.argmax(scores >= best - tol * (1 + abs(best)))
-        order[t] = v
-        r = B[v].copy()
-        for _ in range(2):
-            r -= (Q[:t] @ r) @ Q[:t]
-        Q[t] = r / np.linalg.norm(r)
-        scores -= (B @ Q[t]) ** 2
-        scores[v] = -np.inf
-    if rank < m:
-        seed = B[order[:rank]]
-        factor = linalg.cholesky(seed.T @ seed, lower=True)
-        whitened = linalg.solve_triangular(factor, B.T, lower=True)
-        gains = np.log1p(np.einsum("ij,ij->j", whitened, whitened))
-        gains[~np.isfinite(scores)] = -np.inf
-        for t in range(rank, m):
-            best = gains.max()
-            v = np.argmax(gains >= best - tol * (1 + abs(best)))
-            order[t] = v
-            gains[v] = -np.inf
-    return candidates[order]
+    """Pivot on the eligible rows and freeze the seed at their numerical rank."""
+    candidates = np.sort(np.asarray(candidates, dtype=int))
+    B = np.asarray(basis[candidates], dtype=float)
+    if not B.size:
+        return candidates
+    R, pivots = linalg.qr(B.T, mode="r", pivoting=True)
+    tol = np.finfo(float).eps * max(B.shape) * abs(R[0, 0])
+    eff_rank = np.count_nonzero(np.abs(R.diagonal()) > tol)
+    if not eff_rank:
+        return candidates
+    order = candidates[pivots]
+    if eff_rank == len(order):
+        return order
+    # In row-basis notation R[:r] = Q[:r] @ B[pivots].T. The triangular
+    # seed gives the frozen D-optimal gains without forming a Gram matrix
+    # in the original, possibly rank-deficient, mode space.
+    projected = R[:eff_rank]
+    tail = projected[:, eff_rank:]
+    whitened = linalg.solve_triangular(projected[:, :eff_rank], tail)
+    gains = np.log1p(np.einsum("ij,ij->j", whitened, whitened))
+    gains[np.linalg.norm(tail, axis=0) <= tol] = 0.
+    remaining = order[eff_rank:]
+    return np.concatenate((order[:eff_rank], remaining[np.lexsort((remaining, -gains))]))
 
 
 def eligible_candidates(candidates, input_supported):
