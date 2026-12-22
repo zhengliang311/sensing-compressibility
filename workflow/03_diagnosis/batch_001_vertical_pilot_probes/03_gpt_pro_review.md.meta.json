@@ -1,0 +1,102 @@
+{
+  "job_id": "1c951355c0e84bf1",
+  "kind": "read_last",
+  "site": "chatgpt",
+  "tab_id": 791078695,
+  "thread_url": "https://chatgpt.com/c/6b2a209d-203c-83ee-9fcf-c29c440df41d",
+  "client_id": "prof-mxo5lumx-kh5lvy58",
+  "expected_model": "6.3 Astra Pro",
+  "select_effort": "max",
+  "model_label": "6.3 Astra Pro",
+  "turn_model_slug": null,
+  "thinking_sec": null,
+  "downgrade_notice": null,
+  "model_downgrade_suspected": false,
+  "model_downgrade_severity": null,
+  "model_downgrade_reason": null,
+  "refusal_suspected": false,
+  "refusal_kind": null,
+  "refusal_reason": null,
+  "tab_hidden_at_submit": null,
+  "stream_stalled": false,
+  "stream_stall_reason": null,
+  "auto_failover_used": false,
+  "failover_from_client_id": null,
+  "failover_from_site": null,
+  "fallback_site": null,
+  "alternate_profiles": [],
+  "failover_recommended": false,
+  "attachment_download_failed": false,
+  "failed_downloads": [],
+  "backup_link_requested": false,
+  "repo_context": null,
+  "repo_context_injected": false,
+  "thread_limit_reached": false,
+  "suggested_new_thread_url": "https://chatgpt.com/",
+  "target": {
+    "alias": "sensing-compressibility-code-gpt",
+    "site": "chatgpt",
+    "tab_id": 791078695,
+    "client_id": "prof-mxo5lumx-kh5lvy58",
+    "thread_url": "https://chatgpt.com/",
+    "open_new_tab": false
+  },
+  "delivery_mode": "read_last",
+  "attachment_paths": [],
+  "downloaded_attachments": [
+    {
+      "name": "Sensing_R1_Referee_Review.md",
+      "path": "D:\\FFFFFFFFFFFFFFF\\NaturePaper_SensorCompress\\sensing-compressibility\\workflow\\03_diagnosis\\batch_001_vertical_pilot_probes\\web_attachments\\Sensing_R1_Referee_Review.md",
+      "size_bytes": 53114,
+      "sha256": "d2dc79518ae74aa98352cec0d0615ab676b22e6fe7596e5b8358d253cea9e6a7",
+      "mime": "text/markdown"
+    },
+    {
+      "name": "Sensing_R1_checks.py",
+      "path": "D:\\FFFFFFFFFFFFFFF\\NaturePaper_SensorCompress\\sensing-compressibility\\workflow\\03_diagnosis\\batch_001_vertical_pilot_probes\\web_attachments\\Sensing_R1_checks.py",
+      "size_bytes": 12602,
+      "sha256": "f60371fe7b587f59106779c566d85b42cf81b2b8ef0756a65a8f59d46a11fbbd",
+      "mime": "text/x-python"
+    }
+  ],
+  "output_md": "D:\\FFFFFFFFFFFFFFF\\NaturePaper_SensorCompress\\sensing-compressibility\\workflow\\03_diagnosis\\batch_001_vertical_pilot_probes\\03_gpt_pro_review.md",
+  "response_chars": 21187,
+  "response_sha256": "ed65be027f3827318137c3ec86c86bda16b3e383cecf2da924c33d86b19ec22b",
+  "duration_sec": 5.2,
+  "captured_at": "2026-12-22T15:25:36+0800",
+  "turns_count": 1,
+  "assistant_turns_count": 1,
+  "scroll_debug": {
+    "scrollerTag": "div",
+    "scrollHeight": 12728,
+    "scrollTop": 11963,
+    "clickedBtn": false
+  },
+  "download_debug": [
+    {
+      "summary": {
+        "clicked": 2,
+        "directCount": 0,
+        "hookedCount": 2,
+        "interceptedCount": 0,
+        "sandboxLinksCount": 0,
+        "toastErrors": [],
+        "failedCount": 0
+      }
+    },
+    {
+      "source": "anchor_hook",
+      "url": "blob://https://chatgpt.com/c81ef822-6386-49d9-9fac-5ab0713d9d10",
+      "attempts": [
+        "tab(include):ok:53114B"
+      ]
+    },
+    {
+      "source": "anchor_hook",
+      "url": "blob://https://chatgpt.com/dd7593eb-ee8d-4256-8529-6f0381265468",
+      "attempts": [
+        "tab(include):ok:12602B"
+      ]
+    }
+  ]
+}
