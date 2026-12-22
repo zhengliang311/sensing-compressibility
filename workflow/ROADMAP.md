@@ -8,11 +8,30 @@
 
 ---
 
-## 1. Preserved Original Vision & Upgraded Scientific Spine
+## 1. Verbatim Project Anchors, Original Vision & Upgraded Scientific Spine
 
+### Anti-Compaction Verbatim Anchors
+- **Repository & Active Branch**: `https://github.com/zhengliang311/sensing-compressibility.git` | Active branch: `main` (clean repository excluding large raw/cache binaries, ephemeral logs, and secrets; full historical archive preserved locally on `revision-ncomms-final-contract-20260827` @ `ba1be7db` and `archive/phase5-m28` @ `15d5dc29`).
+- **Original Conception & Genesis Docs**:
+  - Original Proposal ("From Over-Sensing to Smart-Sensing"): `imported_history_and_designs/original_designs_and_logs/感知可压缩性研究立项书.md` (+ `.pdf`) and `执行方案_v1.md`
+  - Prior Scientific Backbone (Q1–Q6): `docs/sensing_compressibility_research_plan_20261213.md` and `docs/sensing_v3_bandwidth_identifiability_20261213.md`
+  - Sanitized Historical Codex Threads & Research Logs Index: `imported_history_and_designs/INDEX.md` (2,017 historical turns + 17 phase logs)
+  - Initial Audit & Redesign Report: `scientific_audit_and_redesign_report.md` (artifact)
+- **External Data & Benchmark URLs (Verified Publicly Accessible Sources)**:
+  - **Traffic**: Caltrans PeMS (`https://pems.dot.ca.gov/`); National Highways WebTRIS UK (`https://webtris.nationalhighways.co.uk/`)
+  - **Air Quality**: US EPA AQS Data API (`https://aqs.epa.gov/aqsweb/documents/data_api.html`); European Environment Agency (EEA) Air Quality Portal
+  - **Power Grid**: TAMU ACTIVSg Synthetic Grids (`https://electricgrids.engr.tamu.edu/activsg-time-series-data/`); SimBench EU (`https://simbench.de/`); **Real Operational EU DSOs**: UK Power Networks Open Data (`https://ukpowernetworks.opendatasoft.com/explore/dataset/ukpn-primary-transformer-power-flow-historic-half-hourly-epn/information/`, CC BY 4.0) & National Grid Electricity Distribution Connected Data (`https://dso.nationalgrid.co.uk/resource-centre/data-centre`, NGED Open Data Licence); optional FeederBW (`https://github.com/KIT-IAI/FeederBW`)
+  - **Hydrology (4th Domain, Exact Directed River Topology)**: US USGS NWIS Water Data API (`https://api.waterdata.usgs.gov/`) + NHDPlus (`https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-flowline-value`, Public Domain); EU **LamaH-CE** (`https://zenodo.org/records/5153305`), France **Hub'Eau Hydrométrie** (`https://hubeau.eaufrance.fr/page/api-hydrometrie`), UK EA Hydrology (`https://environment.data.gov.uk/hydrology/`), and **EStreams** (*Scientific Data* 2024, `https://doi.org/10.1038/s41597-024-03706-1`, hierarchy `https://zenodo.org/records/15756335`)
+  - **Third-Continent Blind Extrapolation (E1 — Sealed)**: NOAA Global Historical Climatology Network hourly (**GHCNh**, official successor to ISD, `https://www.ncei.noaa.gov/products/global-historical-climatology-network-hourly`, Public Domain) — East Asia or Australia ONLY.
+- **Key Prior-Work / Baseline Anchors**:
+  - **Krause, Singh & Guestrin (JMLR 2008)** (`https://www.jmlr.org/papers/v9/krause08a.html`): Submodular Gaussian mutual-information greedy sensor placement (`MI`). Scale-invariant across nodes, but maximizes mutual information between selected and remaining candidate sites rather than physical-unit MSE or target-weighted/fault-resilient service risk; directly implemented as `mi_greedy` and `MI_target` comparators.
+  - **Alexanderian et al. (SIAM J. Sci. Comput. 2014)** (`https://doi.org/10.1137/130933381`): A-optimal Bayesian experimental design minimizing posterior covariance trace. Assumes correctly specified noise/covariance without multilayer graph structure, missing-data mask adaptation, or prospective covariance-mismatch risk calibration; extended here via `P2_phys`, `P2_std`, `P2_target`, `P4`, and `P5_block_a_opt`.
+  - **Esnaola, Tulino & Poor (IEEE TSP 2016)** (`https://iris.unina.it/handle/11588/675508`): Linear estimation risk under covariance mismatch. Provides the analytical basis for our Q3 mismatched-risk decomposition $R_M(B_A)=R_M(B_M)+\|Q^{1/2}(B_A-B_M)(H_S M H_S^\top)^{1/2}\|_F^2$, extended operationally here to real incomplete masks, nonnegativity clipping, and prospective budget feasibility/abstention decisions.
+  - **Legacy v1 Pipeline Baseline (`revision-ncomms-final-contract-20260827` @ `ba1be7db`)**: Supra-Laplacian $1-1/L$ layer-division metric (`F-01`), unstandardized graph bandwidth (`F-02`), unweighted full-$K_{\mathrm{op}}$ pivoted QR (`legacy_unweighted_uk_qr`, `F-03`), unbounded `log1p/expm1` LMMSE (`D0_legacy_log_lmmse`, `F-04`), and 3-family 8-param V3 ridge (`F-05`); retained strictly as historical ablation/failure baselines.
+
+### Preserved Vision & Core Research Question (Q1–Q6 Chain)
 We preserve BOTH the original proposal's transformative ambition (*From Over-Sensing to Smart-Sensing* across heterogeneous infrastructure domains) AND the 2026-12-13 six-question scientific backbone (**Q1–Q6**), while **surgically upgrading the mathematical operators, placement algorithms, decoders, pre-deployment forecasting mechanism, and execution architecture** so the framework delivers genuine positive breakthroughs alongside rigorous mechanism boundaries.
 
-### Core Research Question (Q1–Q6 Chain)
 > **When does an infrastructure network's historical sensing compressibility prospectively predict how many sensors can be retired at a declared service standard — and when does that inference fail (requiring principled abstention)?**
 >
 > Our framework explicitly disentangles four quantities that can diverge substantially in real-world systems: **(1) signal compressibility**, **(2) sensor observability**, **(3) reconstruction accuracy**, and **(4) prospective decision risk under realistic availability and failure processes**.

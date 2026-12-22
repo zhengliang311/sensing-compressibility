@@ -6,6 +6,15 @@ import numpy as np
 from scipy import linalg, sparse
 from scipy.special import softmax, xlogy
 
+from .data_loading import window_stats
+
+
+def standardize_window(filled, mu=None, sd=None):
+    """Use the fit window's scale before centering, including on later windows."""
+    if mu is None:
+        mu, sd = window_stats(filled)
+    return (filled - mu) / sd
+
 
 def _unit_columns(x):
     # Centering a constant carry-forward block can leave roundoff in every row.
@@ -69,8 +78,7 @@ def _lag_scores(z, screen):
     return np.divide(num, denom, out=np.zeros_like(num), where=screen & (denom > 1e-12))
 
 
-def layers(Z, W_phys):
-    """Five symmetric normalized Laplacians from a single fit window."""
+def _layer_adjacencies(Z, W_phys):
     physical = W_phys.toarray() if sparse.issparse(W_phys) else np.asarray(W_phys)
     x = _unit_columns(Z)
     corr = x.T @ x
@@ -83,10 +91,41 @@ def layers(Z, W_phys):
     for block in np.array_split(Z, 5):
         b = _unit_columns(block)
         stability += (_adjacency(b.T @ b) > 0) / 5
-    return [_laplacian(w) for w in (physical, pearson, nonlinear, lagged, stability)]
+    return physical, pearson, nonlinear, lagged, stability
+
+
+def layers(Z, W_phys):
+    """Five symmetric normalized Laplacians from a single fit window."""
+    return [_laplacian(w) for w in _layer_adjacencies(Z, W_phys)]
+
+
+def rewire_degree_preserving(w, rng):
+    """Double-edge switches preserve undirected degrees and the edge-weight multiset.
+
+    The null preserves counts of incident edges, not weighted node strengths.
+    Use a fixed number of attempts, including rejected swaps on dense graphs.
+    """
+    out = w.toarray() if sparse.issparse(w) else np.array(w, copy=True)
+    a, b = np.nonzero(np.triu(out, 1))
+    m = len(a)
+    if m < 2 or 2 * m == len(out) * (len(out) - 1):
+        return out
+    for i, j, flip in rng.integers((m, m, 2), size=(3 * m, 3)):
+        u, v, x, y = a[i], b[i], a[j], b[j]
+        if flip:
+            x, y = y, x
+        if u == x or v == y or u == y or v == x or out[u, y] or out[x, v]:
+            continue
+        out[u, y] = out[y, u] = out[u, v]
+        out[x, v] = out[v, x] = out[x, y]
+        out[u, v] = out[v, u] = out[x, y] = out[y, x] = 0
+        b[i], a[j], b[j] = y, x, v
+    return out
 
 
 def combine(Ls, w):
+    if np.all(np.asarray(w) == 1 / len(Ls)):
+        return np.mean(Ls, axis=0)
     return sum(a * lap for a, lap in zip(w, Ls, strict=True))
 
 
@@ -147,10 +186,11 @@ class Representation:
 
 
 def fit_representation(filled_train, W_phys, w, best_single):
-    raw = filled_train - filled_train.mean(axis=0)
-    std = raw.std(axis=0)
-    z = raw / np.where(std > 0, std, 1)
-    laps = layers(z, W_phys)
+    mu, sd = window_stats(filled_train)
+    raw = filled_train - mu
+    z = standardize_window(filled_train, mu, sd)
+    graphs = _layer_adjacencies(z, W_phys)
+    laps = [_laplacian(g) for g in graphs]
     equal = np.mean(laps, axis=0)
     equal_basis = _basis(equal)
     if np.all(w == w[0]):
@@ -160,7 +200,8 @@ def fit_representation(filled_train, W_phys, w, best_single):
         u = _basis(weighted)
     gram = z.T @ z
     energy = _energy(gram, u)
-    p = linalg.eigvalsh(gram, driver="evd")[::-1].clip(min=0) / gram.trace()
+    eigenvalues, pca = linalg.eigh(gram, driver="evd", check_finite=False)
+    p = eigenvalues[::-1].clip(min=0) / gram.trace()
     k_raw = _k95(_energy(raw.T @ raw, equal_basis))
     k = _k95(energy)
     metrics = dict(K_raw=k_raw, K_std=_k95(_energy(gram, equal_basis)), K_optw=k,
@@ -170,8 +211,11 @@ def fit_representation(filled_train, W_phys, w, best_single):
         single = u[:, :k]
     else:
         single = physical if best_single == 0 else _basis(laps[best_single])[:, :k]
+    rng = np.random.default_rng(20261222)
+    rewired = combine([_laplacian(rewire_degree_preserving(g, rng)) for g in graphs], w)
     controls = dict(physical_only=physical, best_train_single_layer=single,
-                    R1_std_eq=equal_basis[:, :k])
+                    R1_std_eq=equal_basis[:, :k], train_pca=pca[:, ::-1][:, :k],
+                    degree_rewired=_basis(rewired)[:, :k])
     return Representation(equal_basis, k_raw, u, energy, weighted, metrics, controls)
 
 

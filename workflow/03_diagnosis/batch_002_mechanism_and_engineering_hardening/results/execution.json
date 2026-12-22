@@ -1,0 +1,83 @@
+{
+  "environment": {
+    "platform": "Windows",
+    "python": "3.13.12",
+    "torch": "2.11.0+cpu",
+    "device": "CPU",
+    "PYTHONDONTWRITEBYTECODE": "1"
+  },
+  "materialization": {
+    "command": "python scripts/v2/materialize_dev_splits.py",
+    "exit_code": 0,
+    "wall_seconds": 93.373567,
+    "panels": 6,
+    "split_files_checked": 18,
+    "sha256_mismatches": 0
+  },
+  "end_to_end": {
+    "command": "python scripts/v2/run_round2_hardening.py",
+    "exit_code": 0,
+    "wall_seconds": 380.99289,
+    "runner_seconds": 380.10552,
+    "fit_seconds": 336.8039889000356,
+    "score_seconds": 41.55961679993197,
+    "d4_train_and_score_seconds": 15.501508700661361,
+    "l1_peak_rss_mib": 933.04296875,
+    "materialization_included": false
+  },
+  "independent_restart": {
+    "refit": false,
+    "score_wall_seconds": 66.813845,
+    "score_exit_code": 0,
+    "score_runner_seconds": 66.284498,
+    "aggregate_wall_seconds": 3.239492,
+    "aggregate_exit_code": 0,
+    "aggregate_runner_seconds": 2.868724,
+    "tables_compared": 28,
+    "fields_compared": 101647,
+    "changed_scientific_fields": 0,
+    "excluded_d4_runtime_fields": [
+      "latency_ms",
+      "peak_rss_mb",
+      "score_high_water_mb",
+      "score_seconds"
+    ],
+    "d4_train_and_rescore_seconds": 14.78037429973483
+  },
+  "final_aggregation": {
+    "reason": "Clarify the EPA cohort comparison, PeMS refit weights and decoder rankings in the summary.",
+    "exit_code": 0,
+    "wall_seconds": 2.912882,
+    "runner_seconds": 2.621664,
+    "changed_table_fields": 0
+  },
+  "tests": {
+    "command": "python -m pytest -v tests/test_v2_vertical_pilot.py tests/test_v2_round2_hardening.py -p no:cacheprovider",
+    "exit_code": 0,
+    "round1_passed": 41,
+    "round2_passed": 42,
+    "failed": 0,
+    "pytest_seconds": 7.84
+  },
+  "export": {
+    "csv_files": 28,
+    "csv_rows": 6581,
+    "fields_compared": 101695,
+    "discrepancies": 0,
+    "nonfinite_numbers": 0,
+    "undefined_fields": 1607,
+    "sealed_files": 168,
+    "receipt_mismatches": 0,
+    "checkpoint_root": "data/v2_splits/round2",
+    "undefined_metrics": "Null means a decision was absent, a target was unattainable, or a rate had a zero denominator."
+  },
+  "checks": {
+    "epa_directed_edges_verified": 9280,
+    "epa_historical_laplacian_max_abs_difference": 0,
+    "pems_sentinel_sets_unchanged": 3,
+    "pems_original_diagnostic_rows": 18,
+    "pems_original_rmse_max_abs_difference": 5.684341886080802e-14,
+    "pems_suppression_only_rmse_max_abs_difference": 2.4868995751603507e-14
+  },
+  "scope": "Local development windows only. The prospective EPA cohort uses a 20% training coverage criterion. Historical membership is retained for the four original panels. The L1 profile uses a 2291-site synthetic corridor. Final tables include independent rescoring."
+}

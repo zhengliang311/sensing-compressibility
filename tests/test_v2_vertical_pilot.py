@@ -57,6 +57,9 @@ def test_split_contents_and_exclusive_calendar(scale_id, n, start, cut, locked, 
         assert set(meta.files) == {
             "W_phys_data", "W_phys_indices", "W_phys_indptr", "W_phys_shape", "domain",
             "unit", "nonnegative", "n_test_locked", "metadata_json",
+            "site_ids",
+            *(f"W_phys_{kind}_{field}" for kind in ("sym", "directed")
+              for field in ("data", "indices", "indptr", "shape")),
             "has_coords" if scale_id == dl.TAMU else "coords",
         }
         assert tuple(meta["W_phys_shape"]) == (n, n)
@@ -233,11 +236,12 @@ def test_decoder_mask_and_future_mutation_invariance(name):
     s = np.array([4, 1, 2])
     y = rng.lognormal(size=(8, 3))
     mask = np.array([[1, 0, 1], [1, 1, 1], [0, 0, 0], [0, 1, 1]] * 2, bool)
-    pred = model.predict(s, y, mask)
+    # Check the unconstrained operator before exact measurement restoration.
+    pred = model.predict(s, y, mask, preserve_measured=False)
     changed = y.copy()
     changed[~mask] = np.nan
     changed[5:] = 1e4
-    np.testing.assert_allclose(model.predict(s, changed, mask)[:5], pred[:5])
+    np.testing.assert_allclose(model.predict(s, changed, mask, preserve_measured=False)[:5], pred[:5])
     history = list(z[-4:, s])
     for t, valid in enumerate(mask):
         idx = s[valid]

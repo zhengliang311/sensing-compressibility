@@ -1,0 +1,6 @@
+panel,legacy_sites,train_ever,train_ge80,train_ge90
+webtris_m25_L0,735,735,724,720
+tamu_load_N1125,1125,1125,1125,1125
+pems_d4_fwy101_L0,673,673,673,673
+pems_d4_fwy101_L0_obs100,673,350,0,0
+epa_us_multiyear_N689,689,689,492,456

@@ -12,6 +12,8 @@ SPLITS = DATA / "v2_splits"
 M25, TAMU, EPA, PEMS = ("webtris_m25_L0", "tamu_load_N1125",
                        "epa_us_multiyear_N689", "pems_d4_fwy101_L0")
 SPECS = (M25, TAMU, EPA, PEMS)
+PEMS_OBS100 = PEMS + "_obs100"
+EPA_PROSPECTIVE = "epa_us_cutoff2021_prospective"
 
 
 @dataclass
@@ -30,6 +32,12 @@ class Training(Window):
     nonnegative: bool
     n_test_locked: int
     metadata: dict
+    W_phys_directed: csr_matrix
+    site_ids: np.ndarray
+
+    @property
+    def W_phys_sym(self):
+        return self.W_phys
 
 
 @dataclass
@@ -48,6 +56,12 @@ class DatasetSplit:
     dates_train: pd.DatetimeIndex
     dates_val: pd.DatetimeIndex
     metadata: dict
+    W_phys_directed: csr_matrix
+    site_ids: np.ndarray
+
+    @property
+    def W_phys_sym(self):
+        return self.W_phys
 
 
 def causal_fill(Y_raw, mask, init_mean):
@@ -60,16 +74,30 @@ def causal_fill(Y_raw, mask, init_mean):
     return out
 
 
+def window_stats(filled):
+    """Return the training mean and scale, using unit scale for constant sites."""
+    scale = filled.std(axis=0)
+    return filled.mean(axis=0), np.where(scale > 0, scale, 1.)
+
+
 def fit_window(Y, mask):
     counts = mask.sum(0)
     mean = np.where(mask, Y, 0.).sum(0) / counts.clip(min=1)
     filled = causal_fill(Y, mask, mean)
-    scale = filled.std(axis=0)
-    return filled, filled.mean(axis=0), np.where(scale > 0, scale, 1.)
+    return filled, *window_stats(filled)
+
+
+def supported_inputs(Y_train, mask_train, min_obs=2, std_tol=1e-12) -> np.ndarray:
+    """Identify sites with an estimable scale from actual training observations."""
+    observed = mask_train & np.isfinite(Y_train)
+    supported = observed.sum(axis=0) >= min_obs
+    for j in np.flatnonzero(supported):
+        supported[j] = Y_train[observed[:, j], j].std(dtype=float) > std_tol
+    return supported
 
 
 def _panel(scale_id):
-    if scale_id not in SPECS:
+    if scale_id not in (*SPECS, PEMS_OBS100, EPA_PROSPECTIVE):
         raise KeyError(scale_id)
     return SPLITS / scale_id
 
@@ -78,14 +106,17 @@ def load_training(scale_id):
     root = _panel(scale_id)
     with np.load(root / "meta.npz", allow_pickle=False) as meta, \
             np.load(root / "train.npz", allow_pickle=False) as train:
-        W = csr_matrix((meta["W_phys_data"], meta["W_phys_indices"], meta["W_phys_indptr"]),
-                       shape=tuple(meta["W_phys_shape"]))
+        def physical(name):
+            return csr_matrix((meta[name + "_data"], meta[name + "_indices"],
+                               meta[name + "_indptr"]), shape=tuple(meta[name + "_shape"]))
+
         return Training(
             train["Y_train_raw"], train["mask_train"],
             pd.DatetimeIndex(train["dates_train_ns"].view("datetime64[ns]")),
-            W, meta["coords"] if "coords" in meta else None,
+            physical("W_phys_sym"), meta["coords"] if "coords" in meta else None,
             meta["domain"].item(), meta["unit"].item(), meta["nonnegative"].item(),
             meta["n_test_locked"].item(), json.loads(meta["metadata_json"].item()),
+            physical("W_phys_directed"), meta["site_ids"],
         )
 
 
@@ -100,4 +131,5 @@ def load_dataset(scale_id, training):
     val = load_validation(scale_id)
     return DatasetSplit(scale_id, training.domain, training.unit, training.nonnegative,
                         training.y, training.mask, val.y, val.mask, training.n_test_locked,
-                        training.W_phys, training.coords, training.dates, val.dates, training.metadata)
+                        training.W_phys, training.coords, training.dates, val.dates, training.metadata,
+                        training.W_phys_directed, training.site_ids)
