@@ -1,0 +1,12 @@
+{
+ "panels": [
+  "webtris_m25_L0_cutoff_w6",
+  "pems_d4_L1_cutoff_aspub",
+  "pems_d4_L1_cutoff_obs100"
+ ],
+ "webtris_seconds": 25.769382530008443,
+ "pems_seconds": 31.497861043957528,
+ "seconds": 57.978892313025426,
+ "peak_rss_mb": 493.3203125,
+ "manifest_path": "data/v2_splits_phase2a/manifest_phase2a.json"
+}

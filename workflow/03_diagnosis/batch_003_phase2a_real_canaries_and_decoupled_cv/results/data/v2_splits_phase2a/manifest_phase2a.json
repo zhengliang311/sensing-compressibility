@@ -1,0 +1,13 @@
+{
+ "sha256": {
+  "webtris_m25_L0_cutoff_w6/meta.npz": "d385362368471dcfd1371e3be418ac0022a83e9cecaccdd7ca1e49443a50d941",
+  "webtris_m25_L0_cutoff_w6/train.npz": "5ee60591d2bccb952ba77d85d159f9ae5c4f2fece6f3c43ad2ad8566df44fe98",
+  "webtris_m25_L0_cutoff_w6/val.npz": "a72f175b1995fcc035a5b39a117e964ab2de4e5acfaa81d1a60b8e7ab6a34fb3",
+  "pems_d4_L1_cutoff_aspub/meta.npz": "68d1bfc047c0bc72c7db1c3c4678d059f3d332fa5d6a42a5e84bd4775a855bd7",
+  "pems_d4_L1_cutoff_aspub/train.npz": "a80fd3dbb38c31665c1320d2cff4935a1cc9afa7494aa680ba4aabad9d442726",
+  "pems_d4_L1_cutoff_aspub/val.npz": "80b5c8f49e9d7623244c397c707f72c0cca9497294ce5b46df1ac3d1eb93f784",
+  "pems_d4_L1_cutoff_obs100/meta.npz": "f235725437048c5e6eb67e4ed74595621aa01f5e5434790c98c7912d8c3d3381",
+  "pems_d4_L1_cutoff_obs100/train.npz": "aadf2b5ca59b1facf1e9f0b0dc44ed7eea7b2569d806eda67ad1447c81a590de",
+  "pems_d4_L1_cutoff_obs100/val.npz": "df894d20cc4c8a1118fc5320ee5b1dd158990f22ccbfdfe3db240b4bf140f4d5"
+ }
+}
