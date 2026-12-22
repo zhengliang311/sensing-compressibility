@@ -1,5 +1,6 @@
 """Matched CPU and CUDA attention models with a spatial readout from retained sites."""
 
+from copy import deepcopy
 from time import perf_counter
 
 import numpy as np
@@ -13,6 +14,8 @@ from .receipts import peak_rss_mb
 SPATIAL_ONLY = "D4_spatial_only_no_history"
 D4_NAMES = ("D4_full", "D4_graph_free", "D4_shuffled_graph", "D4_temporal_only", SPATIAL_ONLY)
 SEED = 20261222
+TOPOLOGY_CONSTRAINED = "D4_topology_constrained"
+D4_ALL_NAMES = D4_NAMES + (TOPOLOGY_CONSTRAINED,)
 
 
 class CausalGraphTemporalTransformer(nn.Module):
@@ -23,16 +26,33 @@ class CausalGraphTemporalTransformer(nn.Module):
     Temporal-only replaces attention with an unconstrained linear readout.
     """
 
-    def __init__(self, L, S, variant="D4_full", history=4, width=8):
+    def __init__(self, L, S, variant="D4_full", history=4, width=8, k_hops=2, seed=SEED):
         super().__init__()
-        if variant not in D4_NAMES:
+        if variant not in D4_ALL_NAMES:
             raise ValueError(variant)
         self.history, self.variant = history, variant
         self.register_buffer("sites", torch.as_tensor(S, dtype=torch.long))
         adjacency = (-torch.as_tensor(L, dtype=torch.float32)).clamp_min_(0)
         if variant == "D4_shuffled_graph":
-            order = torch.randperm(len(L), generator=torch.Generator().manual_seed(SEED))
+            order = torch.randperm(len(L), generator=torch.Generator().manual_seed(seed))
             adjacency = adjacency[order][:, order]
+        self.constrained_target_fraction = 0.
+        self.mean_allowed_fraction = 1.
+        if variant == TOPOLOGY_CONSTRAINED:
+            if k_hops < 0:
+                raise ValueError("k_hops must be nonnegative")
+            # Propagate only the retained columns of (I + A_bin)^k through all nodes.
+            step = (adjacency > 0).float().fill_diagonal_(1.)
+            if k_hops == 0:
+                mask_s = torch.arange(len(L), device=self.sites.device)[:, None] == self.sites
+            else:
+                mask_s = step[:, self.sites].bool()
+                for _ in range(1, k_hops):
+                    mask_s = (step @ mask_s.float()) > 0
+            mask_s[~mask_s.any(dim=1)] = True
+            self.register_buffer("support_mask", mask_s)
+            self.constrained_target_fraction = (~mask_s.all(dim=1)).sum().item() / len(L)
+            self.mean_allowed_fraction = mask_s.sum().item() / mask_s.numel()
         edges = adjacency[:, self.sites]
         bias = 2 * edges / edges.amax(1, keepdim=True).clamp_min(1e-6)
         if variant in ("D4_graph_free", "D4_temporal_only"):
@@ -78,7 +98,10 @@ class CausalGraphTemporalTransformer(nn.Module):
         signal = windows[:, :, -1, 0] + history
         w = self.spatial
         if self.variant != "D4_temporal_only":
-            w = (len(self.sites) * w + self.bias).softmax(-1)
+            logits = len(self.sites) * w + self.bias
+            if self.variant == TOPOLOGY_CONSTRAINED:
+                logits = logits.masked_fill(~self.support_mask, float("-inf"))
+            w = logits.softmax(-1)
         return F.linear(signal, w)
 
     def forward(self, z, mask):
@@ -89,42 +112,99 @@ def _standardize(y, mask, mu, scale):
     return torch.as_tensor(np.where(mask, (y - mu) / scale, 0.), dtype=torch.float32)
 
 
-def fit_d4(y, mask, mu, scale, L, S, variant, epochs=18, *, device="cpu"):
-    """Fit on matched rows with the same initialization and minibatches across variants."""
+@torch.no_grad()
+def _es_mse(model, windows, target, scored, batch_size):
+    """Average over observed, unretained cells, including the final partial batch."""
+    sse = target.new_zeros(())
+    for i in range(0, len(target), batch_size):
+        rows = slice(i, i + batch_size)
+        residual = model.decode(windows[rows]) - target[rows]
+        sse += (residual.square() * scored[rows]).sum()
+    return (sse / scored.sum()).item()
+
+
+def fit_d4(y, mask, mu, scale, L, S, variant, epochs=18, *, device="cpu", seed=SEED,
+           max_train_rows=128, batch_size=64, val_fraction=0.0, patience=6, lr=1e-3,
+           weight_decay=0.0, k_hops=2, history=4, width=8):
+    """Fit matched variants, optionally reserving a chronological suffix for early stopping."""
     start = perf_counter()
-    torch.manual_seed(SEED)
-    model = CausalGraphTemporalTransformer(L, S, variant).to(device)
-    opt = torch.optim.AdamW(model.parameters(), lr=.001)
+    cuda = str(device).startswith("cuda") and torch.cuda.is_available()
+    if cuda:
+        torch.cuda.reset_peak_memory_stats(device)
+    torch.manual_seed(seed)
+    model = CausalGraphTemporalTransformer(L, S, variant, history, width, k_hops, seed).to(device)
+    gen = torch.Generator().manual_seed(seed)
+    # The original smoke fit used AdamW's implicit 0.01 decay and shuffled
+    # from the CPU RNG state immediately after initializing the model.
+    legacy = (max_train_rows == 128 and val_fraction == 0 and seed == SEED
+              and weight_decay == 0 and batch_size == 64 and lr == .001
+              and history == 4 and width == 8 and k_hops == 2)
+    if legacy:
+        gen.set_state(torch.get_rng_state())
+    opt = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=.01 if legacy else weight_decay)
     z = _standardize(y, mask, mu, scale).to(device)
     valid = torch.as_tensor(mask, dtype=torch.bool, device=device)
     h = model.history
-    idx = torch.linspace(h, len(y)-1, min(128, len(y)-h)).round().long().to(device)
+    if max_train_rows is None:
+        idx = torch.arange(h, len(y), device=device)
+    else:
+        idx = torch.linspace(h, len(y)-1, min(max_train_rows, len(y)-h)).round().long().to(device)
+    split = len(idx)
+    if val_fraction:
+        if not 0 < val_fraction < 1 or len(idx) < 2 or patience < 1:
+            raise ValueError("Early stopping needs a fraction in (0, 1), two rows and positive patience")
+        split = max(1, min(len(idx)-1, int(len(idx) * (1. - val_fraction))))
+    train_idx, es_idx = idx[:split], idx[split:]
+    # Cache windows in time order. Only positions in the training prefix are shuffled.
     windows = model.windows(z, valid, idx)
     target = z[idx]
     scored = valid[idx]
     scored[:, model.sites] = False
-    for _ in range(epochs):
-        for rows in torch.randperm(len(idx)).to(device).split(64):
+    if len(es_idx) and not scored[split:].any():
+        raise ValueError("No observed unretained cells for early stopping")
+    best_epoch = best_es_loss = best_weights = None
+    epoch = 0
+    for epoch in range(1, epochs + 1):
+        model.train()
+        for rows in torch.randperm(len(train_idx), generator=gen).to(device).split(batch_size):
             residual = model.decode(windows[rows]) - target[rows]
             m = scored[rows]
             loss = (residual.square() * m).sum() / m.sum().clamp_min(1)
             opt.zero_grad(set_to_none=True)
             loss.backward()
             opt.step()
+        if len(es_idx):
+            model.eval()
+            mse = _es_mse(model, windows[split:], target[split:], scored[split:], batch_size)
+            if best_es_loss is None or mse < best_es_loss:
+                best_epoch, best_es_loss = epoch, mse
+                best_weights = deepcopy(model.state_dict())
+            elif epoch - best_epoch >= patience:
+                break
+    if best_weights is not None:
+        model.load_state_dict(best_weights)
     # CPU checkpoints synchronize the final update and can be read on either device.
     start_tail = len(z) if variant == SPATIAL_ONLY else len(z) - h
     state = dict(tail=z[start_tail:, model.sites].cpu(),
                  tail_mask=valid[start_tail:, model.sites].cpu(),
-                 weights=model.cpu().state_dict())
-    return state, dict(parameters=sum(p.numel() for p in model.parameters()), epochs=epochs,
-                       seed=SEED, training_rows=len(idx), train_seconds=perf_counter()-start,
+                 weights=model.cpu().state_dict(), history=history, width=width,
+                 k_hops=k_hops, seed=seed)
+    return state, dict(parameters=sum(p.numel() for p in model.parameters()), epochs=epoch,
+                       seed=seed, training_rows=len(train_idx), es_rows=len(es_idx),
+                       best_epoch=best_epoch, best_es_loss=best_es_loss,
+                       constrained_target_fraction=model.constrained_target_fraction,
+                       mean_allowed_fraction=model.mean_allowed_fraction,
+                       cuda_peak_mb=torch.cuda.max_memory_allocated(device) / 2**20 if cuda else 0.,
+                       train_seconds=perf_counter()-start,
                        peak_rss_mb=peak_rss_mb())
 
 
 @torch.inference_mode()
 def score_d4(state_dict, y_val, mask_val, mu, scale, L, S, variant, nonnegative=True, *, device="cpu"):
     """Batched inference. Latency is amortized over validation timestamps."""
-    model = CausalGraphTemporalTransformer(L, S, variant)
+    model = CausalGraphTemporalTransformer(
+        L, S, variant, history=state_dict.get("history", 4), width=state_dict.get("width", 8),
+        k_hops=state_dict.get("k_hops", 2), seed=state_dict.get("seed", SEED))
     model.load_state_dict(state_dict["weights"])
     model.to(device).eval()
     start = perf_counter()
@@ -143,6 +223,16 @@ def score_d4(state_dict, y_val, mask_val, mu, scale, L, S, variant, nonnegative=
 
 def fit_smoke(train, mu, scale, L, order, budgets=(74, 368), epochs=18, *, device="cpu", threads=None):
     """Fit all five variants on matched retained prefixes and training rows."""
+    return fit_d4_suite(train, mu, scale, L, order, budgets, variants=D4_NAMES, seeds=(SEED,),
+                        epochs=epochs, max_train_rows=128, val_fraction=0., weight_decay=0.,
+                        device=device, threads=threads)
+
+
+def fit_d4_suite(train, mu, scale, L, order, budgets, *, variants=D4_ALL_NAMES,
+                 seeds=(20261222, 20261223, 20261224), epochs=40, batch_size=64,
+                 val_fraction=.15, patience=6, weight_decay=1e-4, k_hops=2,
+                 max_train_rows=None, device="cpu", threads=None):
+    """Return one CPU checkpoint and training record per budget, variant and seed."""
     if threads is not None:
         torch.set_num_threads(threads)
     fits = []
@@ -150,10 +240,15 @@ def fit_smoke(train, mu, scale, L, order, budgets=(74, 368), epochs=18, *, devic
         sites = np.asarray(order[:b])
         if b <= 0 or len(sites) != b:
             raise ValueError(f"D4 requires a positive budget within placement capacity, got {b}")
-        for model in D4_NAMES:
-            state, meta = fit_d4(train.y, train.mask, mu, scale, L, sites, model, epochs, device=device)
-            fits.append(dict(b=int(b), model=model, state=state,
-                             train_high_water_mb=meta.pop("peak_rss_mb"), **meta))
+        for model in variants:
+            for seed in seeds:
+                state, meta = fit_d4(
+                    train.y, train.mask, mu, scale, L, sites, model, epochs, device=device,
+                    seed=seed, max_train_rows=max_train_rows, batch_size=batch_size,
+                    val_fraction=val_fraction, patience=patience, weight_decay=weight_decay,
+                    k_hops=k_hops)
+                fits.append(dict(b=int(b), model=model, state=state,
+                                 train_high_water_mb=meta.pop("peak_rss_mb"), **meta))
     return fits
 
 
@@ -177,3 +272,23 @@ def score_smoke(fits, val, mu, scale, L, order, H, *, nonnegative=True, device="
                          sse=sse, n_cells=target.size,
                          score_high_water_mb=cost.pop("peak_rss_mb"), **cost))
     return rows
+
+
+def score_d4_suite(fits, val, mu, scale, L, order, H, *, nonnegative=True, device="cpu", threads=None):
+    """Report common-cell scores and population variation across matched seeds."""
+    rows = score_smoke(fits, val, mu, scale, L, order, H, nonnegative=nonnegative,
+                       device=device, threads=threads)
+    groups = {}
+    for row in rows:
+        groups.setdefault((row["b"], row["model"]), []).append(row)
+    summary = []
+    for (b, model), group in groups.items():
+        rmses = [r["rmse"] for r in group if r["rmse"] is not None]
+        summary.append(dict(
+            b=b, model=model, n_seeds=len(group), n_cells=group[0]["n_cells"],
+            mean_rmse=float(np.mean(rmses)) if rmses else None,
+            std_rmse=float(np.std(rmses)) if rmses else None,
+            mean_train_seconds=float(np.mean([r["train_seconds"] for r in group])),
+            mean_latency_ms=float(np.mean([r["latency_ms"] for r in group])),
+            max_cuda_peak_mb=max(r["cuda_peak_mb"] for r in group)))
+    return dict(per_seed=rows, summary=summary)

@@ -1,0 +1,248 @@
+"""Fit, seal, score and independently replay Phase 2C L0 mechanistic controls."""
+import argparse
+import json
+import os
+from pathlib import Path
+import pickle
+import sys
+from time import perf_counter
+
+import numpy as np
+import pandas as pd
+from scipy.sparse import csr_matrix
+
+ROOT = Path(__file__).resolve().parents[2]
+if __name__ == "__main__":
+    sys.dont_write_bytecode = True
+    sys.path.insert(0, str(ROOT))
+
+from scripts.v2.run_phase2a_canaries import _changes, _verify, threadpool_limits
+from sensingcompress.v2 import data_loading as dl, phase2a, phase2c_controls as controls
+from sensingcompress.v2 import placement, receipts as rc
+
+RESULTS = "phase2c_results.json"
+
+
+def _training(panel, splits):
+    if panel in dl.PHASE2B:
+        return dl.load_training(panel, splits)
+    # The frozen loader's panel registry predates the Phase 2C split manifests.
+    root = splits / panel
+    with np.load(root / "meta.npz") as meta, np.load(root / "train.npz") as train:
+        def graph(key):
+            return csr_matrix((meta[key + "_data"], meta[key + "_indices"],
+                               meta[key + "_indptr"]), shape=tuple(meta[key + "_shape"]))
+
+        return dl.Training(
+            train["Y_train_raw"], train["mask_train"],
+            pd.DatetimeIndex(train["dates_train_ns"].view("datetime64[ns]")),
+            graph("W_phys_sym"), meta.get("coords"), meta["domain"].item(), meta["unit"].item(),
+            meta["nonnegative"].item(), meta["n_test_locked"].item(),
+            json.loads(meta["metadata_json"].item()), graph("W_phys_directed"), meta["site_ids"])
+
+
+def _validation(panel, splits):
+    if panel in dl.PHASE2B:
+        return dl.load_validation(panel, splits)
+    with np.load(splits / panel / "val.npz") as val:
+        return dl.Window(val["Y_val_raw"], val["mask_val"],
+                         pd.DatetimeIndex(val["dates_val_ns"].view("datetime64[ns]")))
+
+
+def _weather_graphs(source, panel, train):
+    """Map exclusive row stops or ISO UTC cutoffs to graphs in training site order.
+
+    JSON maps each stop to a dense matrix or {"edges": [[i, j, weight], ...]}
+    with zero-based endpoints. A shared mapping may also be keyed by panel.
+    """
+    if source is None or train.domain != "power":
+        return None
+    source = source.get(panel, source)
+    if "site_ids" in source and not np.array_equal(np.asarray(source["site_ids"], str), train.site_ids):
+        raise ValueError(f"Weather site order differs from {panel}")
+    graphs = {}
+    for key, item in source.get("origins", source).items():
+        if key.isdecimal():
+            stop = int(key)
+        else:
+            cutoff = pd.to_datetime(key, utc=True).tz_localize(None)
+            stop = int(train.dates.searchsorted(cutoff))
+        if not 0 < stop < len(train.y) or stop in graphs:
+            raise ValueError(f"Invalid or duplicate weather graph cutoff {key}")
+        if isinstance(item, dict):
+            if "origin_stop" in item:
+                cutoff = pd.to_datetime(item["origin_stop"], utc=True).tz_localize(None)
+                if cutoff != train.dates[stop]:
+                    raise ValueError(f"Weather cutoff differs from training row {stop}")
+            u, v, weights = np.asarray(item["edges"], float).reshape(-1, 3).T
+            graph = csr_matrix((weights, (u, v)), shape=train.W_phys.shape)
+        else:
+            graph = csr_matrix(item, dtype=float)
+        if (graph.shape != train.W_phys.shape or not np.isfinite(graph.data).all()
+                or (graph.data < 0).any()):
+            raise ValueError(f"Invalid weather graph for {panel} at {key}")
+        graphs[stop] = graph.maximum(graph.T).tocsr()
+    if not graphs:
+        raise ValueError(f"No origin graphs for {panel}")
+    return graphs
+
+
+def fit_and_seal(out, splits, cache, panels=None, *, manifest_path=None, threads=1,
+                 n_rewire_seeds=25, n_random_seeds=10, origin_weather_graphs=None):
+    """Open only static metadata, training windows and optional origin graphs."""
+    manifest = dl.phase2b_manifest(splits, manifest_path)
+    available = [k.split("/")[0] for k in rc.load(manifest)["sha256"] if k.endswith("/train.npz")]
+    panels = available if panels is None else list(panels)
+    if not panels or len(set(panels)) != len(panels) or not set(panels) <= set(available):
+        raise ValueError("Choose distinct panels from " + ", ".join(available))
+    rc.verify_splits(splits, panels, ("meta", "train"), manifest)
+    config = dict(panels=panels, threads=threads, n_rewire_seeds=n_rewire_seeds,
+                  n_random_seeds=n_random_seeds, percent=phase2a.PERCENT,
+                  thresholds=phase2a.THRESHOLDS, covariance_grid=placement.CV_GRID,
+                  weather_sha256=rc.digest(origin_weather_graphs) if origin_weather_graphs else None)
+    if origin_weather_graphs:
+        expected = rc.load(manifest)["sha256"].get("origin_weather_graphs.json")
+        if expected and expected != config["weather_sha256"]:
+            raise ValueError("SHA-256 mismatch for origin_weather_graphs.json")
+    weather = rc.load(origin_weather_graphs) if origin_weather_graphs else None
+    out.mkdir(parents=True, exist_ok=True)
+    cache.mkdir(parents=True, exist_ok=True)
+    rc.write(out / rc.CONFIG, config)
+    parameters, designs, forecasts, representations, resources = {}, {}, {}, {}, {}
+    states = []
+    for panel in panels:
+        operations = resources[panel] = []
+        with phase2a.measured(operations, "fit_controls"):
+            train = _training(panel, splits)
+            params, designs[panel], forecasts[panel], state = controls.fit_panel(
+                train, n_random_seeds=n_random_seeds,
+                origin_weather_graphs=_weather_graphs(weather, panel, train))
+        name = panel + ".pkl"
+        with (cache / name).open("wb") as stream:
+            pickle.dump(state, stream, protocol=5)
+        states.append(name)
+        parameters[panel] = dict(**params, states=[name])
+        representations[panel] = state.basis.metrics
+        del train, state
+        print(f"Fitted {panel}, supported {params['n_supported']}/{params['n']}", flush=True)
+    for name, value in zip(rc.FIT_FILES, (parameters, designs, forecasts, representations, resources),
+                           strict=True):
+        rc.write(out / name, value)
+    rc.seal(out, splits, cache, panels, states, manifest)
+
+
+def score_validation(out, splits, cache, *, manifest_path=None, panels=None, target=None):
+    """Score validation using only the fitted checkpoint and sealed design and forecasts."""
+    target = target or out
+    manifest = dl.phase2b_manifest(splits, manifest_path)
+    panels = _verify(out, splits, cache, manifest, panels)
+    rc.verify_splits(splits, panels, ("val",), manifest)
+    config = rc.load(out / rc.CONFIG)
+    parameters = rc.load(out / "chosen_parameters.json")
+    designs = rc.load(out / "placement_orders.json")
+    forecasts = rc.load(out / "forecast_arrays.json")
+    scores, resources = {}, {}
+    for panel in panels:
+        operations = resources[panel] = []
+        with phase2a.measured(operations, "score_controls"):
+            name, = parameters[panel]["states"]
+            with (cache / name).open("rb") as stream:
+                state = pickle.load(stream)
+            scores[panel] = controls.score_panel(
+                state, _validation(panel, splits), designs[panel], forecasts[panel],
+                n_rewire_seeds=config["n_rewire_seeds"])
+            del state
+        print(f"Scored {panel}", flush=True)
+    target.mkdir(parents=True, exist_ok=True)
+    rc.write(target / rc.SCORES, dict(panels=scores, resources=resources))
+    rc.seal_validation(out, target)
+
+
+def aggregate_and_summarize(out, splits, cache, *, manifest_path=None, panels=None, target=None):
+    """Verify both receipts and keep runtime measurements separate from scientific fields."""
+    start = perf_counter()
+    target = target or out
+    panels = _verify(out, splits, cache, dl.phase2b_manifest(splits, manifest_path), panels)
+    rc.verify_validation(out, target)
+    validated = rc.load(target / rc.SCORES)
+    parameters = rc.load(out / "chosen_parameters.json")
+    metrics = rc.load(out / "representation_metrics.json")
+    result = {}
+    for panel in panels:
+        scores = validated["panels"][panel]
+        result[panel] = dict(parameters=parameters[panel], representation=metrics[panel],
+                             **scores, rotation_summary=phase2a.summarize_rotations(scores["rotations"]))
+    rc.write(target / RESULTS, result)
+    rc.write(target / "phase2c_resources.json",
+             dict(fit=rc.load(out / "fit_resources.json"), score=validated["resources"],
+                  aggregate=dict(seconds=perf_counter() - start, peak_rss_mb=rc.peak_rss_mb())))
+    print(f"Exported {target / RESULTS}", flush=True)
+    return result
+
+
+def restart_check(out, splits, cache, *, manifest_path=None, panels=None):
+    """Replay scoring and aggregation in a separate directory from sealed fit files."""
+    rc.verify_validation(out, out)
+    original = rc.load(out / RESULTS)
+    replay = out / "restart"
+    args = dict(manifest_path=manifest_path, panels=panels, target=replay)
+    score_validation(out, splits, cache, **args)
+    aggregate_and_summarize(out, splits, cache, **args)
+    changes = _changes(original, rc.load(replay / RESULTS))
+    rc.write(replay / "restart_check.json", dict(changed_scientific_fields=changes))
+    print(f"Restart changed {changes} scientific fields", flush=True)
+    if changes:
+        raise ValueError(f"Restart changed {changes} scientific fields")
+    return changes
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--splits-root", type=Path, default=dl.SPLITS)
+    parser.add_argument("--manifest-path", type=Path, help="Default <splits-root>/manifest_phase2b.json")
+    parser.add_argument("--checkpoint-root", type=Path, help="Default <out-dir>/checkpoints")
+    parser.add_argument("--out-dir", type=Path, default=ROOT / "output/phase2c")
+    parser.add_argument("--panels", help="Comma-separated panel names, default all in manifest")
+    parser.add_argument("--stage", choices=("all", "fit", "score", "aggregate", "restart-check"),
+                        default="all")
+    parser.add_argument("--threads", type=int, help="BLAS and OpenMP threads (default 1)")
+    parser.add_argument("--n-rewire-seeds", type=int, help="Matched physical rewires (default 25)")
+    parser.add_argument("--n-random-seeds", type=int, help="Random layouts (default 10)")
+    parser.add_argument("--origin-weather-graphs", type=Path, help="FeederBW graphs by origin (JSON)")
+    args = parser.parse_args(argv)
+    out, stage = args.out_dir, args.stage
+    paths = (out, args.splits_root, args.checkpoint_root or out / "checkpoints")
+    panels = [p.strip() for p in args.panels.split(",")] if args.panels is not None else None
+    shared = dict(manifest_path=args.manifest_path, panels=panels)
+    fitting = stage in ("fit", "all")
+    settings = dict(threads=1, n_rewire_seeds=25, n_random_seeds=10)
+    if not fitting:
+        rc.verify(out / rc.CONFIG, rc.load(out / rc.FORECAST)["config_sha256"])
+        config = rc.load(out / rc.CONFIG)
+        if args.origin_weather_graphs:
+            rc.verify(args.origin_weather_graphs, config["weather_sha256"])
+        settings = {key: config[key] for key in settings}
+    for key, value in settings.items():
+        requested = getattr(args, key)
+        if requested is not None:
+            if requested < 1 or (not fitting and requested != value):
+                parser.error(f"--{key.replace('_', '-')} must be positive and match the sealed fit")
+            settings[key] = requested
+    for key in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS", "BLIS_NUM_THREADS"):
+        os.environ[key] = str(settings["threads"])
+    with threadpool_limits(limits=settings["threads"]):
+        if fitting:
+            fit_and_seal(*paths, **shared, **settings, origin_weather_graphs=args.origin_weather_graphs)
+        if stage in ("score", "all"):
+            score_validation(*paths, **shared)
+        if stage in ("aggregate", "all"):
+            result = aggregate_and_summarize(*paths, **shared)
+            if stage == "all":
+                restart_check(*paths, **shared)
+            return result
+        if stage == "restart-check":
+            return restart_check(*paths, **shared)
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,761 @@
+"""Phase 2C controls. Fit all policies and calibration rules before opening validation."""
+from copy import copy
+from types import SimpleNamespace
+
+import networkx as nx
+import numpy as np
+from scipy import linalg, sparse, stats
+from scipy.special import xlogy
+
+from . import phase2a as a, phase2b as b, placement as pl
+from . import prior_forecast as pf, representation as spectral
+from .decoders import conditional_predict
+
+
+ALPHAS = (0., .25, .5, .75, 1.)
+PREDICTORS = (pf.GRAPH, pf.LW, pf.MISMATCH, pf.MASKED, pf.REPLAY)
+
+
+def variance_concentration(scale, supported_mask):
+    """Dimensionless training descriptors. The upper decile includes ceil(n/10) sites."""
+    sd = np.sort(np.asarray(scale, float)[np.asarray(supported_mask, bool)])
+    n = len(sd)
+    if not n or sd[-1] == 0:
+        return dict(n_supported=n, h_sigma_entropy=None, c_sigma=None, gini_var=None,
+                    top10_var_share=None, sd_log10_iqr=None, sd_p95_p05_ratio=None)
+    sd = sd / sd[-1]
+    p = sd**2 / (sd @ sd)
+    entropy = -xlogy(p, p).sum() / np.log(n) if n > 1 else 0.
+    gini = (2 * np.arange(1, n + 1) - n - 1) @ p / n
+    lo, hi = np.percentile(sd, [5, 95])
+    # Suppress unit-conversion roundoff in the reported dimensionless statistics.
+    h = round(float(np.clip(entropy, 0., 1.)), 14)
+    return dict(n_supported=n, h_sigma_entropy=h, c_sigma=round(1 - h, 14),
+                gini_var=round(float(max(0., gini)), 14),
+                top10_var_share=round(float(p[-((n + 9) // 10):].sum()), 14),
+                sd_log10_iqr=round(float(stats.iqr(np.log10(sd[sd > 0]))), 14),
+                sd_p95_p05_ratio=float(f"{hi / lo:.14g}") if lo else None)
+
+
+def alpha_objective_sweep(cov_std, scale, supported_mask, candidate_idx, max_budget, alphas=ALPHAS):
+    """Greedy trace reduction with relative SD raised to 2 alpha on supported sites."""
+    keep = np.asarray(supported_mask, bool)
+    candidates = pl.eligible_candidates(candidate_idx, keep)
+    sd = np.asarray(scale, float)[keep]
+    ref = (np.median(sd) if sd.size else 0.) or 1.
+    orders = {}
+    for alpha in alphas:
+        weights = np.zeros(len(keep))
+        weights[keep] = (sd / ref) ** (2 * alpha)
+        orders[alpha] = pl.a_optimal(cov_std, candidates, p_fail=0., max_budget=max_budget,
+                                     target_weights=weights)
+    return orders
+
+
+def _area_stats(area, eligible, sites):
+    """Percentiles within the installation pool, with all unselected sites tied last."""
+    known = eligible[np.isfinite(area[eligible]) & (area[eligible] > 0)]
+    priority = np.zeros(len(area))
+    priority[sites] = np.arange(len(sites), 0, -1)
+    retained = priority[known] > 0
+    ranks = stats.rankdata(area[known])
+    mean = ranks[retained].mean() / len(known) if retained.any() else None
+    rho = None
+    if len(known) > 1 and np.ptp(ranks) and np.ptp(priority[known]):
+        rho = stats.spearmanr(priority[known], ranks).statistic
+    return dict(mean_area_percentile=mean, area_priority_spearman=rho)
+
+
+def _alpha_service(fit, val, valid, held, sites, q95, area):
+    truth, observed = val.y[:, held], valid[:, held]
+    pred = b._predict(fit, val.y, valid, held, sites)
+    if fit.nonnegative:
+        np.maximum(pred, 0., out=pred)
+    error = pred - truth
+    scaled = observed & fit.support[held]
+    result = dict(cells=int(observed.sum()), sse=np.sum(error[observed]**2),
+                  rmse=b._rmse(error, observed),
+                  equal_site_standardized_rmse=b._equal_site_rmse(error / fit.sd[held], scaled))
+    if area is not None:
+        known = np.isfinite(area[held]) & (area[held] > 0)
+        mask = observed[:, known]
+        specific = 86.4 * error[:, known] / area[held][known]
+        result.update(specific_discharge_cells=int(mask.sum()),
+                      specific_discharge_rmse_mm_day=b._rmse(specific, mask),
+                      equal_site_specific_discharge_rmse_mm_day=b._equal_site_rmse(specific, mask))
+    if q95 is not None:
+        tail = observed & (truth >= q95[held])
+        result.update(flood_cells=int(tail.sum()), flood_rmse=b._rmse(error, tail))
+    if not fit.nonnegative:
+        export = observed & (truth < 0)
+        result.update(reverse_export_cells=int(export.sum()), reverse_export_rmse=b._rmse(error, export))
+    return result
+
+
+def score_alpha_sweep(fit, val, rotations, meta=None, train_q95=None):
+    """Score sealed alpha prefixes. Integrate over distinct achieved sizes per rotation."""
+    area = (meta or {}).get("drainage_area_km2")
+    if area is not None:
+        area = np.asarray(area, float)
+    valid = val.mask & np.isfinite(val.y)
+    rows = []
+    for i, rotation in enumerate(rotations):
+        held = np.asarray(rotation["held"], int)
+        eligible = np.setdiff1d(np.flatnonzero(fit.support), held)
+        orders = {float(k): np.asarray(v, int) for k, v in rotation["alpha_orders"].items()}
+        for alpha, order in orders.items():
+            curve = []
+            for size in rotation["budgets"]:
+                count = size["effective_b"]
+                sites = order[:count]
+
+                def overlap(endpoint):
+                    common = np.intersect1d(sites, orders[endpoint][:count]).size
+                    return common / (2 * count - common) if count else 1.
+
+                result = _alpha_service(fit, val, valid, held, sites, train_q95, area)
+                if area is not None:
+                    result.update(_area_stats(area, eligible, sites))
+                curve.append(dict(rotation=i, alpha=alpha, **size, **result,
+                                  jaccard_std=overlap(0.), jaccard_phys=overlap(1.)))
+            width = None
+            if curve[0]["cells"]:
+                width = pf.curve_mean(a._budgets(rotation), [r["rmse"] for r in curve])[0]
+            rows.extend(dict(**r, achieved_width_rmse=width) for r in curve)
+    return rows
+
+
+def _activity(train, stop, width):
+    """Ratio of recent observed RMS to cumulative RMS, available at the forecast origin."""
+    def rms(start):
+        values = train.y[start:stop][train.mask[start:stop]]
+        return np.sqrt(np.mean(np.square(values))) if len(values) else 0.
+
+    return rms(max(0, stop - width)) / (rms(0) or 1.)
+
+
+def _distinct(budgets):
+    return np.r_[True, np.diff(budgets) != 0]
+
+
+def partial_pool_layout(residuals, shrinkage_tau=2., alpha_upper=.10):
+    """Shrink both location and a one-sided centered residual quantile for one predictor."""
+    pooled = np.mean(np.concatenate(list(residuals.values())))
+    estimates, centered = {}, {}
+    for name, r in residuals.items():
+        weight = len(r) / (len(r) + shrinkage_tau)
+        mu = weight * np.mean(r) + (1 - weight) * pooled
+        estimates[name] = dict(n=len(r), weight=weight, mu=mu)
+        centered[name] = np.asarray(r) - mu
+    global_q = np.quantile(np.concatenate(list(centered.values())), 1 - alpha_upper)
+    for name, params in estimates.items():
+        local_q = np.quantile(centered[name], 1 - alpha_upper)
+        weight = params["weight"]
+        params["q_upper"] = max(0., weight * local_q + (1 - weight) * global_q)
+    return estimates
+
+
+def regime_envelope(log_ratios, activity, current):
+    """Per-budget empirical median and upper multiplier in the pre-origin activity stratum."""
+    activity = np.asarray(activity)
+    selected = np.ones(len(activity), bool)
+    regime = "all"
+    if len(activity) >= 4:
+        split = np.median(activity)
+        high = activity > split
+        if high.any() and not high.all():
+            selected = high if current > split else ~high
+            regime = "high" if current > split else "baseline"
+    ratios = np.exp(np.asarray(log_ratios)[selected])
+    return dict(stratum=regime, origins=np.flatnonzero(selected),
+                median=np.median(ratios, axis=0), upper=np.max(ratios, axis=0))
+
+
+def _policy(method, predictor, budgets, rms_train, point, upper):
+    """Seal point choices and threshold decisions independently of realized service."""
+    layouts = [name for name in a.LAYOUTS if name in point]
+    choices = [min(layouts, key=lambda name: point[name][i]) for i in range(len(budgets))]
+    calls = []
+    keep = _distinct(budgets)
+    sizes = np.asarray(budgets)[keep]
+    for name, curve in point.items():
+        nominal_curve = np.asarray(curve)[keep]
+        bound = np.asarray(upper[name])[keep]
+        for ratio in a.THRESHOLDS:
+            eps = rms_train * ratio
+            nominal = pf.first_feasible(sizes, nominal_curve, eps)
+            chosen = pf.first_feasible(sizes, bound, eps)
+            # For the envelope upper >= point everywhere, so a later crossing is escalation.
+            calls.append(dict(placement=name, ratio=ratio, epsilon=eps, nominal_b=nominal,
+                              effective_b=chosen, escalated=bool(nominal is not None and
+                                                                chosen is not None and chosen > nominal)))
+    return dict(method=method, predictor=predictor, point=point, upper=upper,
+                chosen_layouts=choices, decisions=calls)
+
+
+def _forecast_policies(origins, raw, budgets, rms_train, activity, shrinkage_tau=2., alpha_upper=.10):
+    """Pool distinct origin-budget pairs. Historical replay follows each requested policy's cap."""
+    layouts = tuple(raw)
+    policies, calibration = [], {}
+    keep = np.array([_distinct(o["budgets"]) for o in origins])
+    observed = sum(o["cells"] * pf.curve_mean(o["budgets"], np.square(o["actual"][name]))[0]
+                   for o in origins for name in layouts)
+    for predictor in PREDICTORS:
+        residuals = {name: np.array([o["log_ratio"][name][predictor] for o in origins])
+                     for name in layouts}
+        params = partial_pool_layout({name: r[keep] for name, r in residuals.items()},
+                                     shrinkage_tau, alpha_upper)
+        theory = sum(o["cells"] * pf.curve_mean(o["budgets"], np.square(o["raw"][name][predictor]))[0]
+                     for o in origins for name in layouts)
+        kappa = np.sqrt(observed / theory) if theory else 1.
+        pooled, points, upper, typical, envelope, strata = {}, {}, {}, {}, {}, {}
+        for name in layouts:
+            baseline = np.asarray(raw[name][predictor])
+            pooled[name] = baseline * kappa
+            mu = params[name]["mu"]
+            points[name] = baseline * np.exp(mu)
+            upper[name] = baseline * np.exp(mu + params[name]["q_upper"])
+            group = regime_envelope(residuals[name], [o["activity"] for o in origins], activity)
+            typical[name] = baseline * group["median"]
+            envelope[name] = baseline * group["upper"]
+            strata[name] = group
+        calibration[predictor] = dict(kappa=kappa, partial_pool_layout=params, regime_envelope=strata)
+        for method, point, bound in (("pooled_legacy", pooled, pooled),
+                                     ("option_a_partial_pool", points, upper),
+                                     ("option_b_regime_envelope", typical, envelope)):
+            policies.append(_policy(method, predictor, budgets, rms_train, point, bound))
+    replay = {name: raw[name][pf.REPLAY] for name in layouts}
+    policies.append(_policy(pf.REPLAY, pf.REPLAY, budgets, rms_train, replay, replay))
+    for name in ("P2_phys", "MI"):
+        if name in replay:
+            fixed = {name: replay[name]}
+            policies.append(_policy("fixed_" + name, pf.REPLAY, budgets, rms_train, fixed, fixed))
+    return dict(budgets=budgets, rms_train=rms_train, activity=activity, raw=raw,
+                calibration=calibration, policies=policies, origins=origins)
+
+
+def _origin_stops(train, held, stops, n_origins):
+    """Reserve the first interval for historical replay and use at most six scored intervals."""
+    stops = list(map(int, stops))
+    if len(stops) < 2 or min(np.diff(stops)) <= 0 or stops[-1] > len(train.y):
+        raise ValueError("Expected increasing calibration stops inside training")
+    count = min(6, n_origins if n_origins is not None else max(2, len(stops) - 2))
+    # Preserve the supplied chronological boundaries, splitting long blocks only
+    # when additional origins are requested or the schedule lacks a warm-up.
+    stops = stops[-(count + 2):]
+    active = np.flatnonzero(train.mask[:, held].any(1))
+    while len(stops) < count + 2:
+        offsets = np.searchsorted(active, stops)
+        j = int(np.argmax(np.diff(offsets)))
+        if offsets[j + 1] - offsets[j] < 2:
+            break
+        stops.insert(j + 1, int(active[(offsets[j] + offsets[j + 1]) // 2]))
+    if len(stops) < 3:
+        raise ValueError("Need reporting times for replay and a later calibration block")
+    return stops
+
+
+def _rolling_history(train, stops, selection, pool, held, requested, layouts):
+    history, origins = [], []
+    weather = getattr(train, "origin_weather_graphs", None)
+    if stops[0] < selection.get("selection_stops", [0])[-1]:
+        raise ValueError("Selection must end before rolling calibration")
+    width = stops[1] - stops[0]
+    for start, end in zip(stops[:-1], stops[1:], strict=True):
+        prefix = copy(train)
+        weather_stop = None
+        if weather:
+            weather_stop = max(s for s in weather if s <= start)
+            prefix.W_phys = weather[weather_stop]
+        fit = a._refit(prefix, start, selection)
+        fit.decoder = fit.cov.std
+        rotation = a._rank(fit, pool, requested)
+        sizes = a._budgets(rotation)
+        record = dict(fit_end=start, hold_end=end, weather_stop=weather_stop, budgets=sizes,
+                      activity=_activity(train, start, width))
+        if history:
+            raw, draws = a._predict(fit, train.mask[:start], held, rotation, history)
+            record.update(raw={name: {p: raw[name][p] for p in PREDICTORS} for name in layouts},
+                          mask_draws=draws)
+        scores = {name: a._curve(fit, train.y[start:end], train.mask[start:end], held,
+                                 rotation["orders"][name], sizes) for name in a.LAYOUTS}
+        cells = scores["P2_phys"][0]["cells"]
+        if not cells:
+            raise ValueError("Calibration block has no observed targets")
+        observed = {name: np.array([s["rmse"] for s in scores[name]]) for name in layouts}
+        record.update(actual=observed, cells=cells)
+        if history:
+            record["log_ratio"] = {
+                name: {p: np.log((observed[name] + 1e-12) / (raw[name][p] + 1e-12)) for p in PREDICTORS}
+                for name in layouts}
+            origins.append(record)
+        else:
+            warmup = record
+        history.append(scores)
+    return history, warmup, origins
+
+
+def calibrate_q3_decision_aware(train, stops, selection, pool, held, requested_budgets, *,
+                                n_origins=None, shrinkage_tau=2.0, alpha_upper=.10,
+                                layouts=a.LAYOUTS):
+    """Learn all actions from expanding training prefixes, with a separate initial replay block."""
+    train = copy(train)
+    train.mask = train.mask & np.isfinite(train.y)
+    held = np.asarray(held, int)
+    requested = sorted(set(requested_budgets))
+    stops = _origin_stops(train, held, stops, n_origins)
+    final = a._refit(train, len(train.y), selection)
+    rotation = a._rank(final, pool, requested)
+    return _calibrate(train, stops, selection, pool, held, requested, layouts, final, rotation,
+                      shrinkage_tau, alpha_upper)
+
+
+def _calibrate(train, stops, selection, pool, held, requested, layouts, final, rotation,
+               shrinkage_tau=2., alpha_upper=.10):
+    history, warmup, origins = _rolling_history(train, stops, selection, pool, held, requested, layouts)
+    raw, draws = a._predict(final, train.mask, held, rotation, history)
+    raw = {name: {p: raw[name][p] for p in PREDICTORS} for name in layouts}
+    rms = np.sqrt(np.average(final.target_var[held], weights=train.mask[:, held].sum(0)))
+    activity = _activity(train, len(train.y), stops[1] - stops[0])
+    forecast = _forecast_policies(origins, raw, a._budgets(rotation), rms, activity,
+                                  shrinkage_tau, alpha_upper)
+    forecast.update(warmup=warmup, requested_budgets=requested, mask_draws=draws,
+                    shrinkage_tau=shrinkage_tau, alpha_upper=alpha_upper)
+    return forecast
+
+
+def _sufficiency(calls, budgets, truth):
+    declarations = achievable = ff = fa = abstentions = 0
+    boundary = boundary_declared = boundary_ff = 0
+    excess = []
+    for call in calls:
+        curve = truth[call["placement"]]
+        eps, chosen = call["epsilon"], call["effective_b"]
+        needed = pf.first_feasible(budgets, curve, eps)
+        inside = bool(min(curve) < eps < max(curve))
+        boundary += inside
+        achievable += needed is not None
+        if chosen is None:
+            fa += needed is not None
+            abstentions += needed is None
+        else:
+            declarations += 1
+            boundary_declared += inside
+            if curve[budgets.index(chosen)] > eps:
+                ff += 1
+                boundary_ff += inside
+            else:
+                excess.append(chosen - needed)
+    return dict(queries=len(calls), declarations=declarations, achievable=achievable,
+                false_feasible=ff, ff_rate_given_declared=ff / declarations if declarations else None,
+                false_abstain=fa, fa_rate_given_achievable=fa / achievable if achievable else None,
+                correct_abstention=abstentions, avg_excess_sensors=np.mean(excess) if excess else None,
+                boundary_queries=boundary, boundary_declarations=boundary_declared,
+                boundary_false_feasible=boundary_ff,
+                boundary_ff_rate=boundary_ff / boundary_declared if boundary_declared else None)
+
+
+def score_q3_three_endpoints(forecast, actual):
+    """Compare point errors, layout regret per achieved budget, and layout-threshold queries."""
+    budgets = list(forecast["budgets"])
+    rms = forecast["rms_train"]
+    truth = {name: np.asarray(actual[name], float) for name in a.LAYOUTS if name in forecast["raw"]}
+    distinct = np.flatnonzero(_distinct(budgets))
+    oracle = [min(truth, key=lambda name: truth[name][i]) for i in distinct]
+    points, choices, sufficiency = [], [], []
+    for policy in forecast["policies"]:
+        key = dict(method=policy["method"], predictor=policy["predictor"])
+        for name, curve in policy["point"].items():
+            error = np.abs(np.asarray(curve) - truth[name])
+            width, discrete = pf.curve_mean(budgets, error)
+            points.append(dict(**key, placement=name, wMAE=width, discrete_mae=discrete,
+                               wNRMSE=width / rms if rms else None, forecast=curve, actual=truth[name]))
+        chosen = [policy["chosen_layouts"][i] for i in distinct]
+        realized = np.array([truth[name][i] for i, name in zip(distinct, chosen, strict=True)])
+        best = np.array([truth[name][i] for i, name in zip(distinct, oracle, strict=True)])
+        row = dict(**key, budgets=len(distinct), chosen=chosen, oracle=oracle,
+                   exact_oracle=sum(x == y for x, y in zip(chosen, oracle, strict=True)),
+                   mean_regret=np.mean(realized - best))
+        for name in ("P2_phys", "MI"):
+            row["regret_vs_fixed_" + name] = (np.mean(realized - truth[name][distinct])
+                                              if name in truth else None)
+        choices.append(row)
+        calls = policy["decisions"]
+        by_layout = {name: _sufficiency([c for c in calls if c["placement"] == name], budgets, truth)
+                     for name in policy["point"]}
+        sufficiency.append(dict(**key, **_sufficiency(calls, budgets, truth), by_layout=by_layout))
+    return dict(point_forecasts=points, layout_selection=choices, budget_sufficiency=sufficiency)
+
+
+def rewire_physical_preserving_components(W_sym, rng, swaps_per_edge=10):
+    """Attempt a fixed number of double-edge switches per component, keeping edge weights."""
+    out = W_sym.toarray() if sparse.issparse(W_sym) else np.array(W_sym, copy=True)
+    if not np.array_equal(out, out.T) or np.any(out < 0):
+        raise ValueError("Expected a symmetric nonnegative physical layer")
+    np.fill_diagonal(out, 0)
+    graph = nx.from_numpy_array(out)
+    for nodes in list(nx.connected_components(graph)):
+        edges = list(graph.subgraph(nodes).edges())
+        m = len(edges)
+        if m < 2 or 2 * m == len(nodes) * (len(nodes) - 1):
+            continue
+        for i, j, flip in rng.integers((m, m, 2), size=(swaps_per_edge * m, 3)):
+            u, v = edges[i]
+            x, y = edges[j]
+            if flip:
+                x, y = y, x
+            if len({u, v, x, y}) < 4 or out[u, y] or out[x, v]:
+                continue
+            new = [(u, y), (x, v)]
+            graph.remove_edges_from([edges[i], edges[j]])
+            graph.add_edges_from(new)
+            # The two new links connect all four endpoints iff u still reaches v.
+            if not nx.has_path(graph, u, v):
+                graph.remove_edges_from(new)
+                graph.add_edges_from([edges[i], edges[j]])
+                continue
+            out[u, y] = out[y, u] = out[u, v]
+            out[x, v] = out[v, x] = out[x, y]
+            out[u, v] = out[v, u] = out[x, y] = out[y, x] = 0
+            edges[i], edges[j] = new
+    return out
+
+
+def _validation_grams(Z_val, supported_mask):
+    """Use Phase 2A's primary Q1 definition and retain its supported-only sensitivity."""
+    gram = Z_val.T @ Z_val
+    grams = [gram]
+    keep = np.asarray(supported_mask, bool)
+    if not keep.all():
+        grams.append(np.where(keep[:, None] & keep, gram, 0.))
+    if grams[-1].trace() <= 0:
+        raise ValueError("No validation energy on training-supported sites")
+    return grams
+
+
+def matched_physical_rewiring_control(rep, W_sym, Z_val, supported_mask, n_seeds=25, seed=20261223):
+    """Compare only the physical layer, using the same null draws at both training bandwidths."""
+    if n_seeds < 1:
+        raise ValueError("At least one rewiring is required")
+    grams = _validation_grams(Z_val, supported_mask)
+    k, k_phys = (rep.metrics[key] for key in ("K_optw", "K_std"))
+
+    def retention(w):
+        basis = spectral._basis(spectral._laplacian(w))
+        return np.array([spectral._energy(g, basis[:, :max(k, k_phys)]).cumsum() for g in grams])
+
+    original = retention(W_sym.toarray() if sparse.issparse(W_sym) else W_sym)
+    draws = np.array([retention(rewire_physical_preserving_components(W_sym, np.random.default_rng(s)))
+                      for s in np.random.SeedSequence(seed).spawn(n_seeds)])
+
+    def summary(width, view):
+        observed, null = original[view, width - 1], draws[:, view, width - 1]
+        if width == len(grams[view]):
+            observed, null = 1., np.ones(n_seeds)
+        return dict(K=width, physical_only_retention=observed, rewired_1layer_mean=null.mean(),
+                    rewired_1layer_std=null.std(), rewired_1layer_q05=np.quantile(null, .05),
+                    rewired_1layer_q95=np.quantile(null, .95), delta_mean=observed - null.mean(),
+                    empirical_p_value=(1 + np.count_nonzero(null >= observed)) / (n_seeds + 1),
+                    n_seeds=n_seeds, component_preserved=True)
+
+    def both_widths(view):
+        result = dict(K_optw=k, K_phys=k_phys, **summary(k, view))
+        if k_phys != k:
+            result["at_K_phys"] = summary(k_phys, view)
+        return result
+
+    result = both_widths(0)
+    if len(grams) > 1:
+        result["supported_only"] = both_widths(1)
+    return result
+
+
+def directed_operator_laplacians(W_phys_directed, W_phys_sym):
+    """Chung walks cancel weights at single outlets. Global scaling retains relative travel weights."""
+    w = sparse.csr_matrix(W_phys_directed, dtype=float).toarray()
+    sym = W_phys_sym.toarray() if sparse.issparse(W_phys_sym) else np.asarray(W_phys_sym)
+    positive = w[w > 0]
+    if positive.size:
+        w /= np.median(positive)
+    total = w + w.T
+    lap = np.diag(total.sum(1)) - total
+    n = len(w)
+    if positive.size:
+        lap /= linalg.eigvalsh(lap, subset_by_index=(n - 1, n - 1))[0]
+    residual = np.eye(n) - w / (w.sum(1).max() or 1.)
+    travel = .5 * (lap + residual.T @ residual)
+    return dict(symmetric=spectral._laplacian(sym),
+                forward_directed=spectral.directed_routing_laplacian(W_phys_directed),
+                reversed_directed=spectral.directed_routing_laplacian(W_phys_directed.T),
+                travel_time_weighted_directed=travel)
+
+
+def _fit_directed(train, fit, selection, rotations):
+    """Use each physical operator directly as the graph prior at the two frozen fusion settings."""
+    controls = {}
+    k = fit.basis.metrics["K_optw"]
+    for name, lap in directed_operator_laplacians(train.W_phys_directed, train.W_phys).items():
+        decoder = pl.fit_covariance(fit.z, lap, selection["decoder_covariance"]).std
+        placement = decoder
+        if selection["placement_covariance"] != selection["decoder_covariance"]:
+            placement = pl.fit_covariance(fit.z, lap, selection["placement_covariance"]).std
+        controls[name] = dict(decoder=decoder, basis=spectral._basis(lap)[:, :k])
+        for rotation in rotations:
+            candidates = np.setdiff1d(np.flatnonzero(fit.support), rotation["held"])
+            rotation["directed_orders"][name] = {
+                layout: pl.a_optimal(placement, candidates, max_budget=max(a._budgets(rotation)),
+                                     target_weights=weights)
+                for layout, weights in (("P2_phys", fit.target_var), ("P2_std", fit.support.astype(float)))}
+    return controls
+
+
+def evaluate_directed_operators(fit, val, rotations, Z_val=None):
+    """Q1 and D1 validation for all pre-fitted physical operators and sentinel draws."""
+    if Z_val is None:
+        Z_val = a._later(fit, val.y, val.mask)
+    grams = _validation_grams(Z_val, fit.support)
+    results = {}
+    for name, op in fit.directed.items():
+        model = copy(fit)
+        model.decoder = op["decoder"]
+        rows = []
+        for i, rotation in enumerate(rotations):
+            for layout, order in rotation["directed_orders"][name].items():
+                curve = a._curve(model, val.y, val.mask, np.asarray(rotation["held"]), order,
+                                 a._budgets(rotation))
+                rows.extend(dict(rotation=i, placement=layout, **size, **score)
+                            for size, score in zip(rotation["budgets"], curve, strict=True))
+        energy = [spectral._energy(gram, op["basis"]).sum() for gram in grams]
+        results[name] = dict(K_optw=op["basis"].shape[1], retention=energy[0],
+                             retention_supported_only=energy[-1], rotations=rows)
+    return results
+
+
+def _params(row):
+    return {k: row[k] for k in ("fusion", "weight", "beta")}
+
+
+def select_objective_specific_covariances(cv_records):
+    """Preserve Phase 2A's common-target loss for each placement and its joint criterion."""
+    eligible = [row for row in cv_records if not row.get("ablation", False)]
+    return {name: _params(min(eligible, key=lambda row: row[metric]))
+            for name, metric in (("P2_phys_only_cv", "P2_phys_mse"),
+                                 ("P2_std_only_cv", "P2_std_mse"), ("joint_cv", "placement_mse"))}
+
+
+def tune_independent_mi_covariance(train, candidates, selection):
+    """Search the non-ablation grid with MI layouts, holding the Phase 2A D1 decoder fixed."""
+    stops = selection["selection_stops"]
+    n = train.y.shape[1]
+    held = np.setdiff1d(np.arange(n), candidates)
+    budgets = np.ceil(n * np.array([.05, .10])).astype(int)
+    rows = [dict(**params, folds=[]) for params in pl.CV_GRID]
+    for start, end in zip(stops[1:3], stops[2:4], strict=True):
+        fit = a._prefix(train, start)
+        lap = spectral.combine(spectral.layers(fit.z, train.W_phys), selection["weights"])
+        decoder = pl.fit_covariance(fit.z, lap, selection["decoder_covariance"]).std
+        valid = train.mask[start:end] & np.isfinite(train.y[start:end])
+        hold = a._later(fit, train.y[start:end], valid)
+        pool = pl.eligible_candidates(candidates, fit.support)
+        observed = valid[:, held]
+        scaled = observed & fit.support[held]
+        for matrix, row, cv in zip(pl._cv_matrices(fit.z, lap), rows, selection["cv"], strict=True):
+            if cv["ablation"]:
+                continue
+            order = pl.mi_greedy(matrix, pool, max_budget=max(budgets))
+            physical, standard = [], []
+            for size in budgets:
+                sites = order[:size]
+                pred = conditional_predict(decoder, sites, hold[:, sites], valid[:, sites], targets=held)
+                pred[:, ~fit.support[held]] = 0.
+                if train.nonnegative:
+                    np.maximum(pred, -fit.mu[held] / fit.sd[held], out=pred)
+                error = pred - hold[:, held]
+                physical.append(np.mean((error * fit.sd[held])[observed]**2))
+                if scaled.any():
+                    standard.append(b._equal_site_rmse(error, scaled)**2)
+            row["folds"].append(dict(fit_rows=start, hold_rows=end - start,
+                                     eval_targets=held.tolist(), common_cells=int(observed.sum()),
+                                     MI_phys_mse=np.mean(physical),
+                                     MI_std_mse=np.mean(standard) if standard else None))
+    rows = [row for row in rows if row["folds"]]
+    result = dict(cv=rows)
+    for objective in ("phys", "std"):
+        key = f"MI_{objective}_mse"
+        for row in rows:
+            losses = [f[key] for f in row["folds"] if f[key] is not None]
+            row[key] = np.mean(losses) if losses else None
+        result[f"MI_indep_{objective}_cv"] = (_params(min(rows, key=lambda r: r[key]))
+                                              if rows[0][key] is not None else None)
+    return result
+
+
+def fair_placement_orders(cov_std, scale, supported_mask, candidate_idx, held, max_budget, meta,
+                          *, n_random_seeds=10, seed=20261223):
+    """Two declared-H upper bounds and train-only heuristics on the eligible pool."""
+    eligible = pl.eligible_candidates(candidate_idx, supported_mask)
+    eligible = eligible[~np.isin(eligible, held)]
+    limit = min(max_budget, len(eligible))
+    weights = np.zeros(len(scale))
+    weights[held] = np.square(scale[held]) * supported_mask[held]
+
+    def descending(values):
+        scores = np.asarray(values, float)[eligible]
+        return eligible[np.lexsort((eligible, -scores))[:limit]]
+
+    orders = dict(MI_target_sentinel=pl.mi_greedy(cov_std, eligible, limit, target_idx=held),
+                  P2_target_phys=pl.a_optimal(cov_std, eligible, max_budget=limit, target_weights=weights),
+                  top_var=descending(np.square(scale)))
+    if "drainage_area_km2" in meta:
+        orders["top_area"] = descending(meta["drainage_area_km2"])
+    for i in range(n_random_seeds):
+        orders[f"random_repeated_{i}"] = np.random.default_rng(seed + i).permutation(eligible)[:limit]
+    return orders
+
+
+def _fit_rotations(train, fit, pairs, requested, choices, n_random_seeds):
+    """Cross both P2 objectives with each covariance choice using one decoder throughout."""
+    rotations = []
+    matrices, cache = {}, {}
+    for key, params in choices.items():
+        if params is None:
+            continue
+        identity = tuple(params[k] for k in ("fusion", "weight", "beta"))
+        if identity not in cache:
+            cache[identity] = pl.fit_covariance(fit.z, fit.basis.L, params).std
+        matrices[key] = cache[identity]
+    joint = matrices["joint_cv"]
+    for pool, held in pairs:
+        eligible = pl.eligible_candidates(pool, fit.support)
+        sizes = [pl.budget_record(req, len(eligible)) for req in requested]
+        limit = sizes[-1]["effective_b"]
+        alpha = alpha_objective_sweep(joint, fit.sd, fit.support, pool, limit)
+        orders = fair_placement_orders(joint, fit.sd, fit.support, pool, held, limit,
+                                       train.metadata, n_random_seeds=n_random_seeds)
+        orders.update(P2_phys=alpha[1.], P2_std=alpha[0.],
+                      MI=pl.mi_greedy(joint, eligible, limit), random=orders["random_repeated_0"])
+        cv = {name: "joint_cv" for name in ("P2_phys", "P2_std", "MI", "MI_target_sentinel",
+                                            "P2_target_phys")}
+        for objective in ("phys", "std"):
+            mi = f"MI_indep_{objective}"
+            if mi + "_cv" in matrices:
+                cv[mi] = mi + "_cv"
+                matrix = matrices[cv[mi]]
+                orders[mi] = orders["MI"] if matrix is joint else pl.mi_greedy(matrix, eligible, limit)
+            key = f"P2_{objective}_only_cv"
+            for layout, w in (("P2_phys", fit.target_var), ("P2_std", fit.support.astype(float))):
+                name = f"{layout}__{key}"
+                cv[name] = key
+                orders[name] = (orders[layout] if matrices[key] is joint else
+                                pl.a_optimal(matrices[key], eligible, max_budget=limit, target_weights=w))
+        rotations.append(dict(held=held, capacity=len(eligible), budgets=sizes, orders=orders,
+                              covariance_cv=cv, alpha_orders={str(k): v for k, v in alpha.items()},
+                              directed_orders={}))
+    return rotations
+
+
+def _random_summary(curves, rotation, index):
+    trials = [scores for name, scores in curves.items() if name.startswith("random_repeated_")]
+    rows = []
+    for j, size in enumerate(rotation["budgets"]):
+        row = dict(rotation=index, **size, n_random_seeds=len(trials))
+        for metric in ("rmse", "equal_site_standardized_rmse"):
+            values = [trial[j][metric] for trial in trials if trial[j][metric] is not None]
+            row[metric] = (dict(mean=np.mean(values), std=np.std(values), min=min(values), max=max(values))
+                           if values else None)
+        rows.append(row)
+    return rows
+
+
+def _training_plan(train, held, weather):
+    """Keep the Phase 2A folds unless an origin graph first becomes available later."""
+    active = np.flatnonzero(train.mask[:, held].any(1))
+    if len(active) < 24:
+        raise ValueError("Too few reporting times for chronological selection and calibration")
+    cv = [int(active[len(active) * i // 12]) for i in (3, 4, 5, 6)]
+    if weather and min(weather) > cv[0]:
+        start = int(np.searchsorted(active, min(weather)))
+        end = max(len(active) // 2, start + 3)
+        if end > len(active) - 3:
+            raise ValueError("Insufficient history after the first weather cutoff")
+        cv = [int(active[i]) for i in np.linspace(start, end, 4, dtype=int)]
+    remaining = active[active >= cv[-1]]
+    intervals = min(7, max(3, len(remaining) // 4))
+    stops = [int(remaining[len(remaining) * i // intervals]) for i in range(intervals)]
+    return cv, stops + [len(train.y)]
+
+
+def fit_panel(train, *, n_random_seeds=10, origin_weather_graphs=None):
+    """Fit once on training and seal every rotation, model and deployment decision."""
+    train = copy(train)
+    train.mask = train.mask & np.isfinite(train.y)
+    train.origin_weather_graphs = origin_weather_graphs
+    selection_train = copy(train)
+    if origin_weather_graphs:
+        selection_train.W_phys = origin_weather_graphs[min(origin_weather_graphs)]
+    groups = train.metadata.get("voltage_group_ids", train.metadata.get("group_ids"))
+    pairs = pl.sentinel_rotations(train.site_ids, selection_train.W_phys, train.coords,
+                                  stratify_all=True, group_ids=groups)
+    pool, held = pairs[0]
+    cv_stops, stops = _training_plan(train, held, origin_weather_graphs)
+    selection = a.select_models(selection_train, pool, cv_stops)
+    mi = tune_independent_mi_covariance(selection_train, pool, selection)
+    choices = select_objective_specific_covariances(selection["cv"])
+    choices.update({key: mi[key] for key in ("MI_indep_phys_cv", "MI_indep_std_cv")})
+    t, n = train.y.shape
+    requested = [(q * n + 99) // 100 for q in a.PERCENT]
+    fit = a._prefix(train, t)
+    fit.basis = spectral.fit_representation(fit.filled, train.W_phys, selection["weights"],
+                                            selection["best_single"], mu=fit.center, sd=fit.sd)
+    fit.cov = pl.fit_covariance(fit.z, fit.basis.L, selection["decoder_covariance"])
+    fit.decoder = fit.cov.std
+    rotations = _fit_rotations(train, fit, pairs, requested, choices, n_random_seeds)
+    fit.directed = {}
+    fit.q95 = None
+    fit.meta = {}
+    if train.domain == "hydrology":
+        fit.directed = _fit_directed(train, fit, selection, rotations)
+        fit.q95 = np.nanpercentile(np.where(train.mask, train.y, np.nan), 95, axis=0)
+        if "drainage_area_km2" in train.metadata:
+            fit.meta["drainage_area_km2"] = train.metadata["drainage_area_km2"]
+    fit.W_sym = train.W_phys
+    fit.basis = SimpleNamespace(metrics=fit.basis.metrics)
+    del fit.filled, fit.z
+    forecast = _calibrate(train, stops, selection, pool, held, requested, a.LAYOUTS, fit, rotations[0])
+    del fit.cov
+    params = dict(**selection, n=n, n_supported=int(fit.support.sum()), unit=train.unit,
+                  domain=train.domain, train_rows=t, variance_concentration=variance_concentration(
+                      fit.sd, fit.support), mi_cv=mi["cv"], covariance_choices=choices,
+                  weather_stops=sorted(origin_weather_graphs or {}))
+    return params, dict(site_ids=train.site_ids, rotations=rotations), forecast, fit
+
+
+def score_panel(state, val, design, forecast, *, n_rewire_seeds=25):
+    """Score sealed policies with validation readings and training-only normalization."""
+    rotations = design["rotations"]
+    z = a._later(state, val.y, val.mask)
+    result = dict(alpha_sweep=score_alpha_sweep(state, val, rotations, state.meta, state.q95),
+                  matched_rewiring=matched_physical_rewiring_control(
+                      state.basis, state.W_sym, z, state.support, n_seeds=n_rewire_seeds),
+                  directed_operators=evaluate_directed_operators(state, val, rotations, z),
+                  rotations=[], random_repeated=[])
+    for i, rotation in enumerate(rotations):
+        held = np.asarray(rotation["held"], int)
+        cache, curves = {}, {}
+        for name, order in rotation["orders"].items():
+            key = tuple(order)
+            if key not in cache:
+                cache[key] = a._curve(state, val.y, val.mask, held, order, a._budgets(rotation))
+            curves[name] = cache[key]
+            targeted = name in ("MI_target_sentinel", "P2_target_phys")
+            for size, score in zip(rotation["budgets"], curves[name], strict=True):
+                result["rotations"].append(dict(rotation=i, placement=name, **size, **score,
+                                                covariance_cv=rotation["covariance_cv"].get(name),
+                                                target_aware_upper_bound=targeted))
+        result["random_repeated"].extend(_random_summary(curves, rotation, i))
+        if i == 0:
+            if not curves["P2_phys"][0]["cells"]:
+                raise ValueError("No validation cells on the Q3 sentinel draw")
+            actual = {name: [score["rmse"] for score in curves[name]] for name in a.LAYOUTS}
+            result["q3"] = score_q3_three_endpoints(forecast, actual)
+    return result
