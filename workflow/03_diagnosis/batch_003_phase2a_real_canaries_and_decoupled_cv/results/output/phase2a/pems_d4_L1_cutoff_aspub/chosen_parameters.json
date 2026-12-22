@@ -1,0 +1,238 @@
+{
+ "pems_d4_L1_cutoff_aspub": {
+  "weights": [
+   0.1,
+   0.1,
+   0.1,
+   0.1,
+   0.6
+  ],
+  "best_single": 4,
+  "decoder_covariance": {
+   "fusion": "covariance",
+   "weight": 0.15,
+   "beta": 0.01
+  },
+  "placement_covariance": {
+   "fusion": "lw",
+   "weight": 0.0,
+   "beta": 0.0
+  },
+  "cv": [
+   {
+    "fusion": "lw",
+    "weight": 0.0,
+    "beta": 0.0,
+    "ablation": false,
+    "folds": [
+     {
+      "fit_rows": 1344,
+      "hold_rows": 336,
+      "decoder_mse": 1543.5501478247957,
+      "P2_phys_mse": 931.6425872694048,
+      "P2_std_mse": 1087.4808940094354
+     },
+     {
+      "fit_rows": 1680,
+      "hold_rows": 336,
+      "decoder_mse": 1027.550785856542,
+      "P2_phys_mse": 636.855213376848,
+      "P2_std_mse": 692.195777143707
+     }
+    ],
+    "decoder_mse": 1285.5504668406688,
+    "P2_phys_mse": 784.2489003231265,
+    "P2_std_mse": 889.8383355765711,
+    "placement_mse": 837.0436179498488,
+    "decoder_selected": false,
+    "placement_selected": true
+   },
+   {
+    "fusion": "covariance",
+    "weight": 0.15,
+    "beta": 0.01,
+    "ablation": false,
+    "folds": [
+     {
+      "fit_rows": 1344,
+      "hold_rows": 336,
+      "decoder_mse": 1309.6748213679625,
+      "P2_phys_mse": 953.826124765933,
+      "P2_std_mse": 1098.9289290636918
+     },
+     {
+      "fit_rows": 1680,
+      "hold_rows": 336,
+      "decoder_mse": 862.5973296541872,
+      "P2_phys_mse": 645.3610259566253,
+      "P2_std_mse": 687.5803791757378
+     }
+    ],
+    "decoder_mse": 1086.136075511075,
+    "P2_phys_mse": 799.5935753612791,
+    "P2_std_mse": 893.2546541197148,
+    "placement_mse": 846.424114740497,
+    "decoder_selected": true,
+    "placement_selected": false
+   },
+   {
+    "fusion": "covariance",
+    "weight": 0.4,
+    "beta": 0.01,
+    "ablation": false,
+    "folds": [
+     {
+      "fit_rows": 1344,
+      "hold_rows": 336,
+      "decoder_mse": 1379.5431008728585,
+      "P2_phys_mse": 977.1457805989301,
+      "P2_std_mse": 1084.985083109973
+     },
+     {
+      "fit_rows": 1680,
+      "hold_rows": 336,
+      "decoder_mse": 921.4955925259228,
+      "P2_phys_mse": 681.8864891300202,
+      "P2_std_mse": 682.0524135321629
+     }
+    ],
+    "decoder_mse": 1150.5193466993906,
+    "P2_phys_mse": 829.5161348644751,
+    "P2_std_mse": 883.518748321068,
+    "placement_mse": 856.5174415927715,
+    "decoder_selected": false,
+    "placement_selected": false
+   },
+   {
+    "fusion": "covariance",
+    "weight": 0.5,
+    "beta": 0.01,
+    "ablation": false,
+    "folds": [
+     {
+      "fit_rows": 1344,
+      "hold_rows": 336,
+      "decoder_mse": 1413.2485120215097,
+      "P2_phys_mse": 998.4424921507762,
+      "P2_std_mse": 1083.0494968171752
+     },
+     {
+      "fit_rows": 1680,
+      "hold_rows": 336,
+      "decoder_mse": 953.5248420333397,
+      "P2_phys_mse": 698.3962867436558,
+      "P2_std_mse": 682.0908689797352
+     }
+    ],
+    "decoder_mse": 1183.3866770274246,
+    "P2_phys_mse": 848.419389447216,
+    "P2_std_mse": 882.5701828984552,
+    "placement_mse": 865.4947861728356,
+    "decoder_selected": false,
+    "placement_selected": false
+   },
+   {
+    "fusion": "precision_raw",
+    "weight": 0.15,
+    "beta": 0.01,
+    "ablation": false,
+    "folds": [
+     {
+      "fit_rows": 1344,
+      "hold_rows": 336,
+      "decoder_mse": 1876.6595868425586,
+      "P2_phys_mse": 973.1114271378088,
+      "P2_std_mse": 1173.7652840909552
+     },
+     {
+      "fit_rows": 1680,
+      "hold_rows": 336,
+      "decoder_mse": 1540.3503592566935,
+      "P2_phys_mse": 675.9680592881339,
+      "P2_std_mse": 746.5647324724459
+     }
+    ],
+    "decoder_mse": 1708.5049730496262,
+    "P2_phys_mse": 824.5397432129714,
+    "P2_std_mse": 960.1650082817006,
+    "placement_mse": 892.352375747336,
+    "decoder_selected": false,
+    "placement_selected": false
+   },
+   {
+    "fusion": "precision_raw",
+    "weight": 0.4,
+    "beta": 0.01,
+    "ablation": false,
+    "folds": [
+     {
+      "fit_rows": 1344,
+      "hold_rows": 336,
+      "decoder_mse": 2236.8382014324143,
+      "P2_phys_mse": 1002.2301452955649,
+      "P2_std_mse": 1215.5507622648738
+     },
+     {
+      "fit_rows": 1680,
+      "hold_rows": 336,
+      "decoder_mse": 1860.1873121124083,
+      "P2_phys_mse": 710.1880018382939,
+      "P2_std_mse": 775.6684823975837
+     }
+    ],
+    "decoder_mse": 2048.512756772411,
+    "P2_phys_mse": 856.2090735669294,
+    "P2_std_mse": 995.6096223312288,
+    "placement_mse": 925.9093479490791,
+    "decoder_selected": false,
+    "placement_selected": false
+   },
+   {
+    "fusion": "precision_corr",
+    "weight": 0.4,
+    "beta": 0.01,
+    "ablation": true,
+    "folds": [
+     {
+      "fit_rows": 1344,
+      "hold_rows": 336,
+      "decoder_mse": 2599.4658055053515,
+      "P2_phys_mse": 1060.1577637910714,
+      "P2_std_mse": 1203.5696292282857
+     },
+     {
+      "fit_rows": 1680,
+      "hold_rows": 336,
+      "decoder_mse": 2286.0728162832675,
+      "P2_phys_mse": 739.2819395870886,
+      "P2_std_mse": 758.4743356752789
+     }
+    ],
+    "decoder_mse": 2442.7693108943095,
+    "P2_phys_mse": 899.71985168908,
+    "P2_std_mse": 981.0219824517824,
+    "placement_mse": 940.3709170704312,
+    "decoder_selected": false,
+    "placement_selected": false
+   }
+  ],
+  "selection_stops": [
+   1008,
+   1344,
+   1680,
+   2016
+  ],
+  "n": 2291,
+  "n_supported": 2291,
+  "support_fraction": 1.0,
+  "min_support_coverage": 0.05,
+  "observed_scale": true,
+  "unit": "veh/5min",
+  "train_rows": 4032,
+  "train_end": "2026-04-26T23:55:00",
+  "unique_missing_patterns": 1,
+  "states": [
+   "pems_d4_L1_cutoff_aspub.pkl"
+  ]
+ }
+}

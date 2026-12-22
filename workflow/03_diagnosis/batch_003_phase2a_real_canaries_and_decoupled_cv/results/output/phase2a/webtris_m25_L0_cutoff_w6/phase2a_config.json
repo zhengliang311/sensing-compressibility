@@ -1,0 +1,64 @@
+{
+ "panels": [
+  "webtris_m25_L0_cutoff_w6"
+ ],
+ "threads": 8,
+ "device": "cpu",
+ "skip_d4": false,
+ "percent": [
+  5,
+  10,
+  20,
+  30,
+  50,
+  70
+ ],
+ "thresholds": [
+  0.15,
+  0.25,
+  0.35,
+  0.5
+ ],
+ "d4_percent": [
+  10,
+  20,
+  50
+ ],
+ "covariance_grid": [
+  {
+   "fusion": "lw",
+   "weight": 0.0,
+   "beta": 0.0
+  },
+  {
+   "fusion": "covariance",
+   "weight": 0.15,
+   "beta": 0.01
+  },
+  {
+   "fusion": "covariance",
+   "weight": 0.4,
+   "beta": 0.01
+  },
+  {
+   "fusion": "covariance",
+   "weight": 0.5,
+   "beta": 0.01
+  },
+  {
+   "fusion": "precision_raw",
+   "weight": 0.15,
+   "beta": 0.01
+  },
+  {
+   "fusion": "precision_raw",
+   "weight": 0.4,
+   "beta": 0.01
+  },
+  {
+   "fusion": "precision_corr",
+   "weight": 0.4,
+   "beta": 0.01
+  }
+ ]
+}

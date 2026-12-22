@@ -1,0 +1,78 @@
+{
+ "webtris_m25_L0_cutoff_w6": [
+  {
+   "operation": "load_training",
+   "seconds": 0.03915759501978755,
+   "peak_rss_mb": 114.59375
+  },
+  {
+   "operation": "chronological_cv",
+   "seconds": 4.591485598997679,
+   "peak_rss_mb": 236.78515625
+  },
+  {
+   "operation": "calibration_origin",
+   "fit_end": 2016,
+   "hold_end": 2688,
+   "seconds": 1.170539673010353,
+   "peak_rss_mb": 243.7421875
+  },
+  {
+   "operation": "calibration_origin",
+   "fit_end": 2688,
+   "hold_end": 3360,
+   "seconds": 1.821141583030112,
+   "peak_rss_mb": 266.765625
+  },
+  {
+   "operation": "calibration_origin",
+   "fit_end": 3360,
+   "hold_end": 4032,
+   "seconds": 1.9239851629827172,
+   "peak_rss_mb": 308.9921875
+  },
+  {
+   "operation": "representation_and_covariance",
+   "seconds": 1.9929911670042202,
+   "peak_rss_mb": 381.3828125
+  },
+  {
+   "operation": "placements",
+   "rotation": 0,
+   "seconds": 0.6144594539655373,
+   "peak_rss_mb": 381.3828125
+  },
+  {
+   "operation": "placements",
+   "rotation": 1,
+   "seconds": 0.5740690380334854,
+   "peak_rss_mb": 381.3828125
+  },
+  {
+   "operation": "placements",
+   "rotation": 2,
+   "seconds": 0.5708998029585928,
+   "peak_rss_mb": 381.3828125
+  },
+  {
+   "operation": "geographic_placements",
+   "seconds": 2.0264342409791425,
+   "peak_rss_mb": 381.3828125
+  },
+  {
+   "operation": "service_forecasts",
+   "seconds": 0.5405257969978265,
+   "peak_rss_mb": 381.3828125
+  },
+  {
+   "operation": "d4_fit",
+   "seconds": 5.259645496029407,
+   "peak_rss_mb": 653.9296875
+  },
+  {
+   "operation": "checkpoint",
+   "seconds": 0.14944144897162914,
+   "peak_rss_mb": 653.9296875
+  }
+ ]
+}

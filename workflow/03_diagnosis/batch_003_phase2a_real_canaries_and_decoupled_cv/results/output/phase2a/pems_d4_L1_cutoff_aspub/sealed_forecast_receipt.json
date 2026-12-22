@@ -1,0 +1,17 @@
+{
+ "panels": [
+  "pems_d4_L1_cutoff_aspub"
+ ],
+ "manifest_sha256": "ecb953c1f9cd302fd04de39ec36f079067c1cb1bda3de5916d69855d94afb6bb",
+ "config_sha256": "c0292e63dd2d9a91ba0387266c9157f857bd8015f18873bbe25cb0b46e3f3927",
+ "sha256": {
+  "chosen_parameters.json": "2710dd13f77ae6baa59a3fd494b30c390ced69ba2fe7b976135490fa2183cc99",
+  "placement_orders.json": "3a7546febfd9855a8bfdb0785e1823197160737a36ad78b02f4482fffd8d4b52",
+  "forecast_arrays.json": "2dcc99b58701548bd529331906fd501be2b2fea9fc61d39881d8e679bc3a5b44",
+  "representation_metrics.json": "18b9b75bff3bff0d3005297999c19acc9eb024b2c81fc7b94898868b80c2c858",
+  "fit_resources.json": "6254551c29bd05cc1d9d644fe3297ff7a4ed75146baa66e8a18f05100bf61284"
+ },
+ "states_sha256": {
+  "pems_d4_L1_cutoff_aspub.pkl": "267f8b56f1450b941b307aea85f08fc2fff51bbab757e64f7f0f310db90e93f3"
+ }
+}

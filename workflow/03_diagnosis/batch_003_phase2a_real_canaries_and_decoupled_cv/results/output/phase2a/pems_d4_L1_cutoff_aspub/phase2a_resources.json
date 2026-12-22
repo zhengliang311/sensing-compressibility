@@ -1,0 +1,193 @@
+{
+ "fit": {
+  "pems_d4_L1_cutoff_aspub": [
+   {
+    "operation": "load_training",
+    "seconds": 0.0624707110109739,
+    "peak_rss_mb": 205.9453125
+   },
+   {
+    "operation": "chronological_cv",
+    "seconds": 84.23156857199501,
+    "peak_rss_mb": 892.61328125
+   },
+   {
+    "operation": "calibration_origin",
+    "fit_end": 2016,
+    "hold_end": 2688,
+    "seconds": 12.675011360028293,
+    "peak_rss_mb": 892.61328125
+   },
+   {
+    "operation": "calibration_origin",
+    "fit_end": 2688,
+    "hold_end": 3360,
+    "seconds": 18.334781103010755,
+    "peak_rss_mb": 892.61328125
+   },
+   {
+    "operation": "calibration_origin",
+    "fit_end": 3360,
+    "hold_end": 4032,
+    "seconds": 19.038933726027608,
+    "peak_rss_mb": 911.046875
+   },
+   {
+    "operation": "representation_and_covariance",
+    "seconds": 15.788844996015541,
+    "peak_rss_mb": 1629.57421875
+   },
+   {
+    "operation": "placements",
+    "rotation": 0,
+    "seconds": 15.83605715498561,
+    "peak_rss_mb": 1629.57421875
+   },
+   {
+    "operation": "placements",
+    "rotation": 1,
+    "seconds": 15.860640100028832,
+    "peak_rss_mb": 1629.57421875
+   },
+   {
+    "operation": "placements",
+    "rotation": 2,
+    "seconds": 15.637966834998224,
+    "peak_rss_mb": 1629.57421875
+   },
+   {
+    "operation": "service_forecasts",
+    "seconds": 2.4725925709935836,
+    "peak_rss_mb": 1629.57421875
+   },
+   {
+    "operation": "checkpoint",
+    "seconds": 0.5710330880247056,
+    "peak_rss_mb": 1629.57421875
+   }
+  ]
+ },
+ "score": {
+  "pems_d4_L1_cutoff_aspub": [
+   {
+    "operation": "load_checkpoint_and_validation",
+    "seconds": 0.22896434605354443,
+    "peak_rss_mb": 308.55078125
+   },
+   {
+    "operation": "validation_energy",
+    "seconds": 1.8805206019897014,
+    "peak_rss_mb": 417.9140625
+   },
+   {
+    "operation": "d1_score",
+    "rotation": 0,
+    "placement": "P2_phys",
+    "seconds": 0.6120114090153947,
+    "peak_rss_mb": 417.9140625
+   },
+   {
+    "operation": "d1_score",
+    "rotation": 0,
+    "placement": "MI",
+    "seconds": 0.683226116001606,
+    "peak_rss_mb": 417.9140625
+   },
+   {
+    "operation": "d1_score",
+    "rotation": 0,
+    "placement": "random",
+    "seconds": 0.7610001260181889,
+    "peak_rss_mb": 417.9140625
+   },
+   {
+    "operation": "d1_score",
+    "rotation": 0,
+    "placement": "P2_std",
+    "seconds": 0.7679111349862069,
+    "peak_rss_mb": 417.9140625
+   },
+   {
+    "operation": "d1_score",
+    "rotation": 0,
+    "placement": "legacy_qr",
+    "seconds": 0.5641682210261934,
+    "peak_rss_mb": 417.9140625
+   },
+   {
+    "operation": "d1_score",
+    "rotation": 1,
+    "placement": "P2_phys",
+    "seconds": 0.5482460609637201,
+    "peak_rss_mb": 417.9140625
+   },
+   {
+    "operation": "d1_score",
+    "rotation": 1,
+    "placement": "MI",
+    "seconds": 0.5533526220242493,
+    "peak_rss_mb": 417.9140625
+   },
+   {
+    "operation": "d1_score",
+    "rotation": 1,
+    "placement": "random",
+    "seconds": 0.7310422779992223,
+    "peak_rss_mb": 417.9140625
+   },
+   {
+    "operation": "d1_score",
+    "rotation": 1,
+    "placement": "P2_std",
+    "seconds": 0.754730198008474,
+    "peak_rss_mb": 417.9140625
+   },
+   {
+    "operation": "d1_score",
+    "rotation": 1,
+    "placement": "legacy_qr",
+    "seconds": 0.7339592140051536,
+    "peak_rss_mb": 417.9140625
+   },
+   {
+    "operation": "d1_score",
+    "rotation": 2,
+    "placement": "P2_phys",
+    "seconds": 0.7181244689854793,
+    "peak_rss_mb": 417.9140625
+   },
+   {
+    "operation": "d1_score",
+    "rotation": 2,
+    "placement": "MI",
+    "seconds": 0.7327503840206191,
+    "peak_rss_mb": 417.9140625
+   },
+   {
+    "operation": "d1_score",
+    "rotation": 2,
+    "placement": "random",
+    "seconds": 0.6842658740351908,
+    "peak_rss_mb": 417.9140625
+   },
+   {
+    "operation": "d1_score",
+    "rotation": 2,
+    "placement": "P2_std",
+    "seconds": 0.7064100810093805,
+    "peak_rss_mb": 417.9140625
+   },
+   {
+    "operation": "d1_score",
+    "rotation": 2,
+    "placement": "legacy_qr",
+    "seconds": 0.6951673320145346,
+    "peak_rss_mb": 417.9140625
+   }
+  ]
+ },
+ "aggregate": {
+  "seconds": 0.4493769620312378,
+  "peak_rss_mb": 89.6171875
+ }
+}

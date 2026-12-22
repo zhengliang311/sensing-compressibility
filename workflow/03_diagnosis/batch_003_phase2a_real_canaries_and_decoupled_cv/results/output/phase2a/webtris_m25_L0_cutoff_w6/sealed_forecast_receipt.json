@@ -1,0 +1,17 @@
+{
+ "panels": [
+  "webtris_m25_L0_cutoff_w6"
+ ],
+ "manifest_sha256": "ecb953c1f9cd302fd04de39ec36f079067c1cb1bda3de5916d69855d94afb6bb",
+ "config_sha256": "2077f0b083dbfeedf041dba6cb589ea810c1628836d862723653b2b27ca40754",
+ "sha256": {
+  "chosen_parameters.json": "47ec67fc40d355988fe65f2e0992c9c7a55a061f225fce44ad010c80de483368",
+  "placement_orders.json": "85e9a63cf18b3072bf445fa6265358ae25c06784fc827ad95b80e7fc15e9c1c6",
+  "forecast_arrays.json": "bd5b7dad81dde231d1d23746cd3f4c1e0595901b7d7e78b38e41dd73352a3b45",
+  "representation_metrics.json": "f86cc56116c0252a672837b8f0ce5f97acdc077ed479d707173bea4b0c98fad2",
+  "fit_resources.json": "60ebbdcafecdecd4c012273e29bfb3d0525a3f1cb6eaa17f2590362a2d622fed"
+ },
+ "states_sha256": {
+  "webtris_m25_L0_cutoff_w6.pkl": "f4a01eb1347deca3c4a54711ebc1ac3b62f7ce1f4f8ac15154edf6c18d96e95e"
+ }
+}

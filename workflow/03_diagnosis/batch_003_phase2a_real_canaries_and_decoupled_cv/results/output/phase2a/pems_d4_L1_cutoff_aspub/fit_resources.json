@@ -1,0 +1,68 @@
+{
+ "pems_d4_L1_cutoff_aspub": [
+  {
+   "operation": "load_training",
+   "seconds": 0.0624707110109739,
+   "peak_rss_mb": 205.9453125
+  },
+  {
+   "operation": "chronological_cv",
+   "seconds": 84.23156857199501,
+   "peak_rss_mb": 892.61328125
+  },
+  {
+   "operation": "calibration_origin",
+   "fit_end": 2016,
+   "hold_end": 2688,
+   "seconds": 12.675011360028293,
+   "peak_rss_mb": 892.61328125
+  },
+  {
+   "operation": "calibration_origin",
+   "fit_end": 2688,
+   "hold_end": 3360,
+   "seconds": 18.334781103010755,
+   "peak_rss_mb": 892.61328125
+  },
+  {
+   "operation": "calibration_origin",
+   "fit_end": 3360,
+   "hold_end": 4032,
+   "seconds": 19.038933726027608,
+   "peak_rss_mb": 911.046875
+  },
+  {
+   "operation": "representation_and_covariance",
+   "seconds": 15.788844996015541,
+   "peak_rss_mb": 1629.57421875
+  },
+  {
+   "operation": "placements",
+   "rotation": 0,
+   "seconds": 15.83605715498561,
+   "peak_rss_mb": 1629.57421875
+  },
+  {
+   "operation": "placements",
+   "rotation": 1,
+   "seconds": 15.860640100028832,
+   "peak_rss_mb": 1629.57421875
+  },
+  {
+   "operation": "placements",
+   "rotation": 2,
+   "seconds": 15.637966834998224,
+   "peak_rss_mb": 1629.57421875
+  },
+  {
+   "operation": "service_forecasts",
+   "seconds": 2.4725925709935836,
+   "peak_rss_mb": 1629.57421875
+  },
+  {
+   "operation": "checkpoint",
+   "seconds": 0.5710330880247056,
+   "peak_rss_mb": 1629.57421875
+  }
+ ]
+}
