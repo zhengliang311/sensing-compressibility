@@ -328,3 +328,31 @@ def test_lamah_extracted_routing_and_missing_gauge(tmp_path):
     assert report["n_gauges_without_daily"] == 1 and report["area_calc"]["median"] == 30
     assert report["daily"]["coverage_by_gauge"] == {"1": 0, "2": None}
     assert report["daily"]["negative_sentinel_counts"] == {"-99": 1}
+
+
+def test_usgs_gzip_csv_batch_prefetch_and_qualifiers(tmp_path, monkeypatch):
+    locations = [{"id": s, "site_type_code": "ST", "drainage_area": 100.0} for s in ("USGS-A", "USGS-B")]
+    monkeypatch.setattr(usgs, "_metadata",
+                        lambda *a: (locations, [_series(s, end="2022-01-01") for s in ("USGS-A", "USGS-B")]))
+    monkeypatch.setattr(usgs, "_ssl_context", object)
+    csv_body = (
+        "monitoring_location_id,parameter_code,statistic_id,time,value,unit_of_measure,approval_status,qualifier\r\n"
+        "USGS-A,00060,00003,2021-12-31,43.8,ft^3/s,Approved,\"['ESTIMATED', 'ICE']\"\r\n"
+        "USGS-B,00060,00003,2022-01-01,12.0,ft^3/s,Provisional,\r\n"
+    ).encode("utf-8")
+    payload = gzip.compress(csv_body)
+    seen = []
+
+    def mock_open(request, **kwargs):
+        seen.append((request.full_url, request.headers.get("Accept-encoding")))
+        buf = io.BytesIO(payload)
+        buf.headers = {"Content-Encoding": "gzip"}
+        return buf
+
+    monkeypatch.setattr(usgs, "urlopen", mock_open)
+    report = usgs.main(["--out-dir", str(tmp_path), "--train-start", "2021-12-31", "--val-end", "2022-01-01",
+                        "--batch-size", "2", "--skip-nldi"])
+    assert len(seen) == 1 and "f=csv" in seen[0][0] and seen[0][1] == "gzip"
+    assert report["n_daily_downloaded"] == 2 and report["n_daily_failed"] == 0
+    assert report["train"]["counts"]["ICE"] == 1 and report["train"]["counts"]["ESTIMATED"] == 1
+    assert report["dev_val"]["counts"]["Provisional"] == 1

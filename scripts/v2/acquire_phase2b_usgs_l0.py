@@ -4,8 +4,11 @@ Run on the acquisition host. Re-run with the same arguments to resume, or use
 --audit-only to reconstruct the summaries exclusively from matching local caches.
 """
 import argparse
+import ast
+import csv
 import gzip
 import hashlib
+import io
 import json
 import math
 import os
@@ -39,20 +42,35 @@ def _ssl_context():
     return ssl.create_default_context(cafile=ca)
 
 
-def _get_json(url, context, *, fallback_on_500=False):
-    request = Request(url, headers={"User-Agent": "sensing-compressibility/2.0"})
+def _get_bytes(url, context, *, fallback_on_500=False):
+    headers = {"User-Agent": "sensing-compressibility/2.0", "Accept-Encoding": "gzip"}
+    request = Request(url, headers=headers)
     for attempt in range(7):
         try:
             with urlopen(request, timeout=60, context=context) as response:
-                return json.load(response)
+                raw = response.read()
+                enc = (getattr(response, "headers", None) or {}).get("Content-Encoding", "")
+                if enc == "gzip" or raw[:2] == b"\x1f\x8b":
+                    return gzip.decompress(raw)
+                return raw
         except HTTPError as exc:
             transient = exc.code == 429 or 500 <= exc.code < 600
             if not transient or (exc.code == 500 and fallback_on_500) or attempt == 6:
                 raise
-        except (URLError, TimeoutError, ConnectionError, IncompleteRead, json.JSONDecodeError):
+        except (URLError, TimeoutError, ConnectionError, IncompleteRead, gzip.BadGzipFile, OSError):
             if attempt == 6:
                 raise
         time.sleep(2 ** attempt)
+
+
+def _get_json(url, context, *, fallback_on_500=False):
+    for attempt in range(7):
+        try:
+            return json.loads(_get_bytes(url, context, fallback_on_500=fallback_on_500).decode("utf-8"))
+        except json.JSONDecodeError:
+            if attempt == 6:
+                raise
+            time.sleep(2 ** attempt)
 
 
 def _features(collection, query, context):
@@ -81,7 +99,7 @@ def _features(collection, query, context):
 
 def _write_json(path, data):
     path.parent.mkdir(parents=True, exist_ok=True)
-    part = path.with_name(path.name + ".part")
+    part = path.with_name(f"{path.name}.{os.getpid()}.part")
     opener = gzip.open if path.suffix == ".gz" else open
     with opener(part, "wt", encoding="utf-8") as stream:
         json.dump(data, stream, allow_nan=False, separators=(",", ":"), sort_keys=True)
@@ -146,6 +164,43 @@ def _metadata(root, huc2, context):
     series = collect("time-series-metadata", "time_series_metadata.json.gz",
                      DISCHARGE, lambda f: f["properties"])
     return locations, series
+
+
+def _parse_qualifiers(raw):
+    text = (raw or "").strip()
+    if not text:
+        return []
+    if text.startswith("["):
+        try:
+            parsed = ast.literal_eval(text)
+            if isinstance(parsed, list):
+                return [str(x) for x in parsed if str(x)]
+        except (SyntaxError, ValueError):
+            pass
+    return [text]
+
+
+def _daily_batch_csv(sites, start, end, context, limit=10000):
+    query = dict(f="csv", limit=limit, monitoring_location_id=",".join(sites),
+                 time=f"{start}/{end}", **DISCHARGE)
+    url = f"{OGC}/daily/items?" + urlencode(query, safe="/,")
+    text = _get_bytes(url, context).decode("utf-8-sig")
+    rows = list(csv.DictReader(io.StringIO(text)))
+    if len(rows) >= limit:
+        return None
+    grouped = {site: [] for site in sites}
+    for row in rows:
+        site = row.get("monitoring_location_id")
+        day = (row.get("time") or "")[:10]
+        if (site not in grouped or not start <= day <= end
+                or any(row.get(k, v) != v for k, v in DISCHARGE.items())):
+            raise ValueError("Daily CSV batch outside requested sites, series or time window")
+        val = (row.get("value") or "").strip()
+        grouped[site].append([
+            day, None if val == "" else val, row.get("unit_of_measure") or None,
+            row.get("approval_status") or None, _parse_qualifiers(row.get("qualifier") or row.get("qualifiers")),
+        ])
+    return grouped
 
 
 def _daily(query, context):
@@ -345,6 +400,7 @@ def parse_args(argv=None):
     parser.add_argument("--val-end", "--end-date", default=DEV_END)
     parser.add_argument("--allow-unseal-locked", action="store_true")
     parser.add_argument("--workers", type=int, default=4)
+    parser.add_argument("--batch-size", type=int, default=1)
     parser.add_argument("--nldi-distance-km", type=int, default=1000)
     parser.add_argument("--skip-daily", action="store_true")
     parser.add_argument("--skip-nldi", action="store_true")
@@ -356,8 +412,8 @@ def parse_args(argv=None):
         raise ValueError(f"Dates after {DEV_END} require --allow-unseal-locked")
     if not args.train_start <= args.train_end <= args.val_end:
         raise ValueError("Require train_start <= train_end <= val_end")
-    if args.workers < 1 or args.nldi_distance_km < 1:
-        raise ValueError("Workers and navigation distance must be positive")
+    if args.workers < 1 or args.batch_size < 1 or args.nldi_distance_km < 1:
+        raise ValueError("Workers, batch size and navigation distance must be positive")
     return args
 
 
@@ -371,13 +427,45 @@ def main(argv=None):
     _write_json(root / "cutoff_cohort.json", cohort)
     print(f"HUC {args.huc2}: {len(cohort)} training gauges from {len(streams)} streams", flush=True)
 
+    def _daily_query(site):
+        return dict(f="json", limit=2500, monitoring_location_id=site,
+                    time=f"{args.train_start}/{args.val_end}", **DISCHARGE)
+
     def daily(site):
-        query = dict(f="json", limit=2500, monitoring_location_id=site,
-                     time=f"{args.train_start}/{args.val_end}", **DISCHARGE)
+        query = _daily_query(site)
         download = not (args.audit_only or args.skip_daily)
         data = _cached(root / "daily_by_site" / f"{site}.json.gz", query,
                        (lambda: _daily(query, context)) if download else None)
         return _site_counts(data, args.train_end) if data is not None else None
+
+    if args.batch_size > 1 and not (args.audit_only or args.skip_daily):
+        missing = [s for s in cohort if _cached(root / "daily_by_site" / f"{s}.json.gz", _daily_query(s), None) is None]
+        batches = [missing[i:i + args.batch_size] for i in range(0, len(missing), args.batch_size)]
+        if batches:
+            print(f"daily batch CSV prefetch: {len(missing)} uncached sites in {len(batches)} batches (size={args.batch_size})",
+                  flush=True)
+
+            def _fetch_batch(chunk):
+                try:
+                    grouped = _daily_batch_csv(chunk, args.train_start, args.val_end, context)
+                except (OSError, IncompleteRead, ValueError, KeyError) as exc:
+                    print(f"daily batch {chunk[0]}..{chunk[-1]} fallback: {exc}", flush=True)
+                    return 0
+                if grouped is None:
+                    return 0
+                for site, rows in grouped.items():
+                    _write_json(root / "daily_by_site" / f"{site}.json.gz",
+                                {"request": _daily_query(site), "data": rows})
+                return len(grouped)
+
+            done_sites = 0
+            with ThreadPoolExecutor(max_workers=args.workers) as pool:
+                pending = [pool.submit(_fetch_batch, chunk) for chunk in batches]
+                for idx, fut in enumerate(as_completed(pending), 1):
+                    done_sites += fut.result()
+                    if idx % 10 == 0 or idx == len(batches):
+                        print(f"daily CSV batches {idx}/{len(batches)}, prefetched_sites={done_sites}/{len(missing)}",
+                              flush=True)
 
     def nldi(site):
         query = dict(site=site, distance=args.nldi_distance_km)
