@@ -73,7 +73,10 @@ def _verify(path, entry):
             and verify_file_md5(path, entry["checksum"]))
 
 
-def download_file(out_dir, entry):
+TRANSIENT_CURL_CODES = frozenset({18, 28, 35, 52, 55, 56, 92})
+
+
+def download_file(out_dir, entry, max_resume_attempts=120):
     """Return a verification receipt. Incomplete transfers keep their resumable prefix."""
     final = Path(out_dir) / entry["key"]
     part = final.with_name(final.name + ".part")
@@ -85,12 +88,27 @@ def download_file(out_dir, entry):
             if part.exists() and part.stat().st_size >= entry["size"]:
                 part.unlink()
             ca = _ca_file()
-            subprocess.run([
+            cmd = [
                 "curl", "-C", "-", "-L", "--fail", "--retry", "8", "--retry-delay", "5",
-                "--retry-all-errors", "--connect-timeout", "30", "-A", AGENT,
+                "--retry-all-errors", "--connect-timeout", "30",
+                "--speed-limit", "1024", "--speed-time", "90", "-A", AGENT,
                 "--silent", "--show-error", *(["--cacert", ca] if ca else []),
                 "-o", str(part), entry["links"]["self"],
-            ], check=True)
+            ]
+            for attempt in range(1, max(1, int(max_resume_attempts)) + 1):
+                try:
+                    subprocess.run(cmd, check=True)
+                    break
+                except subprocess.CalledProcessError as exc:
+                    if exc.returncode not in TRANSIENT_CURL_CODES or attempt >= max_resume_attempts:
+                        raise
+                    have = part.stat().st_size if part.is_file() else 0
+                    print(
+                        f"{entry['key']} resume {attempt}/{max_resume_attempts} "
+                        f"(rc={exc.returncode}, bytes={have}/{entry['size']})",
+                        flush=True,
+                    )
+                    time.sleep(5)
             if not _verify(part, entry):
                 raise ValueError(f"Zenodo size or MD5 mismatch for {part}")
         part.replace(final)
@@ -268,10 +286,11 @@ def main(argv=None):
     parser.add_argument("--record-id", type=int, default=17831177)
     parser.add_argument("--files", default="all", help="all, metadata or comma-separated exact names")
     parser.add_argument("--workers", type=int, default=3)
+    parser.add_argument("--max-resume-attempts", type=int, default=120)
     parser.add_argument("--audit-only", action="store_true")
     args = parser.parse_args(argv)
-    if args.workers < 1:
-        parser.error("--workers must be positive")
+    if args.workers < 1 or args.max_resume_attempts < 1:
+        parser.error("--workers and --max-resume-attempts must be positive")
     root = args.out_dir
     root.mkdir(parents=True, exist_ok=True)
     receipts = {}
@@ -288,7 +307,10 @@ def main(argv=None):
         if unknown:
             parser.error(f"Files absent from Zenodo record: {sorted(unknown)}")
         with ThreadPoolExecutor(max_workers=args.workers) as pool:
-            tasks = {pool.submit(download_file, root, entries[k]): k for k in sorted(selected)}
+            tasks = {
+                pool.submit(download_file, root, entries[k], args.max_resume_attempts): k
+                for k in sorted(selected)
+            }
             for task in as_completed(tasks):
                 name = tasks[task]
                 try:

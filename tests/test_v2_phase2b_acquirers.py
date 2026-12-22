@@ -356,3 +356,51 @@ def test_usgs_gzip_csv_batch_prefetch_and_qualifiers(tmp_path, monkeypatch):
     assert report["n_daily_downloaded"] == 2 and report["n_daily_failed"] == 0
     assert report["train"]["counts"]["ICE"] == 1 and report["train"]["counts"]["ESTIMATED"] == 1
     assert report["dev_val"]["counts"]["Provisional"] == 1
+
+
+def test_feeder_auto_resumes_on_curl_18_and_28(tmp_path, monkeypatch):
+    payload = b"0123456789abcdef"
+    entry = _entry("feeder_measurement_data_001-040.zip", payload)
+    part = tmp_path / (entry["key"] + ".part")
+    sleeps = []
+    monkeypatch.setattr(feeder, "time", SimpleNamespace(sleep=sleeps.append))
+    attempts = {"n": 0}
+
+    def fake_curl(cmd, check):
+        attempts["n"] += 1
+        assert check and "--speed-limit" in cmd and "--speed-time" in cmd
+        if attempts["n"] == 1:
+            part.write_bytes(payload[:6])
+            raise subprocess.CalledProcessError(18, cmd)
+        if attempts["n"] == 2:
+            with part.open("ab") as s:
+                s.write(payload[6:12])
+            raise subprocess.CalledProcessError(28, cmd)
+        with part.open("ab") as s:
+            s.write(payload[12:])
+
+    monkeypatch.setattr(feeder.subprocess, "run", fake_curl)
+    receipt = feeder.download_file(tmp_path, entry, max_resume_attempts=5)
+    assert receipt["status"] == "downloaded" and receipt["verified"] is True
+    assert attempts["n"] == 3 and sleeps == [5, 5]
+    assert (tmp_path / entry["key"]).read_bytes() == payload
+
+
+def test_usgs_fast_nldi_and_retry_after_header(tmp_path, monkeypatch):
+    monkeypatch.setenv("API_USGS_PAT", "secret-token")
+    sleeps = []
+    monkeypatch.setattr(usgs, "time", SimpleNamespace(sleep=sleeps.append))
+    urls, keys = [], []
+
+    def mock_open(request, timeout, context):
+        urls.append(request.full_url)
+        keys.append(request.headers.get("X-api-key"))
+        if len(urls) == 1:
+            raise HTTPError(request.full_url, 429, "busy", {"Retry-After": "17"}, None)
+        return _response([{"properties": {"identifier": "USGS-B"}}])
+
+    monkeypatch.setattr(usgs, "urlopen", mock_open)
+    rec = usgs._navigation("USGS-A", 1000, None, fast=True)
+    assert rec["status"] == "ok" and rec["downstream"] == ["USGS-B"]
+    assert len(urls) == 2 and all("/navigation/DM/nwissite" in u for u in urls)
+    assert sleeps == [17.0] and keys == ["secret-token", "secret-token"]

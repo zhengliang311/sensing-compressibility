@@ -44,8 +44,12 @@ def _ssl_context():
 
 def _get_bytes(url, context, *, fallback_on_500=False):
     headers = {"User-Agent": "sensing-compressibility/2.0", "Accept-Encoding": "gzip"}
+    api_key = os.environ.get("API_USGS_PAT")
+    if api_key:
+        headers["X-Api-Key"] = api_key
     request = Request(url, headers=headers)
     for attempt in range(7):
+        delay = 2 ** attempt
         try:
             with urlopen(request, timeout=60, context=context) as response:
                 raw = response.read()
@@ -57,10 +61,19 @@ def _get_bytes(url, context, *, fallback_on_500=False):
             transient = exc.code == 429 or 500 <= exc.code < 600
             if not transient or (exc.code == 500 and fallback_on_500) or attempt == 6:
                 raise
+            if exc.code == 429 and exc.headers:
+                raw_after = exc.headers.get("Retry-After")
+                if raw_after is not None:
+                    try:
+                        parsed = float(raw_after)
+                        if math.isfinite(parsed) and parsed > 0:
+                            delay = min(max(parsed, 1.0), 120.0)
+                    except ValueError:
+                        pass
         except (URLError, TimeoutError, ConnectionError, IncompleteRead, gzip.BadGzipFile, OSError):
             if attempt == 6:
                 raise
-        time.sleep(2 ** attempt)
+        time.sleep(delay)
 
 
 def _get_json(url, context, *, fallback_on_500=False):
@@ -221,15 +234,16 @@ def _daily(query, context):
     return records
 
 
-def _navigation(site, distance, context):
+def _navigation(site, distance, context, *, fast=False):
     url = f"{NLDI}/{site}"
     result = {"status": "not_found", "downstream": [], "distance_km": distance}
     try:
-        features = _get_json(url + "?f=json", context)["features"]
-        if not features:
-            return result
-        props = features[0]["properties"]
-        result.update({k: props.get(k) for k in ("comid", "reachcode", "measure", "mainstem")})
+        if not fast:
+            features = _get_json(url + "?f=json", context)["features"]
+            if not features:
+                return result
+            props = features[0]["properties"]
+            result.update({k: props.get(k) for k in ("comid", "reachcode", "measure", "mainstem")})
         dm = url + "/navigation/DM/nwissite?f=json&distance="
         try:
             page = _get_json(dm + str(distance), context, fallback_on_500=distance != 500)
@@ -402,6 +416,7 @@ def parse_args(argv=None):
     parser.add_argument("--workers", type=int, default=4)
     parser.add_argument("--batch-size", type=int, default=1)
     parser.add_argument("--nldi-distance-km", type=int, default=1000)
+    parser.add_argument("--fast-nldi", action="store_true")
     parser.add_argument("--skip-daily", action="store_true")
     parser.add_argument("--skip-nldi", action="store_true")
     parser.add_argument("--audit-only", action="store_true")
@@ -471,7 +486,8 @@ def main(argv=None):
         query = dict(site=site, distance=args.nldi_distance_km)
         download = not (args.audit_only or args.skip_nldi)
         return _cached(root / "nldi_by_site" / f"{site}.json.gz", query,
-                       (lambda: _navigation(site, args.nldi_distance_km, context)) if download else None)
+                       (lambda: _navigation(site, args.nldi_distance_km, context, fast=args.fast_nldi))
+                       if download else None)
 
     daily_stats, daily_errors = _per_site("daily", cohort, daily, args.workers)
     navigation, nav_errors = _per_site("NLDI", cohort, nldi, args.workers)
