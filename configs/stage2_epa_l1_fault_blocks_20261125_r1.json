@@ -1,0 +1,384 @@
+{
+  "schema": "stage2_epa_l1_fault_blocks_20261125_r1",
+  "case": "L1__full_training",
+  "root": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2",
+  "python": "/home/zhengliang01/scheduleurm_work/conda_envs/scomp-py310/bin/python",
+  "snapshot": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/code_snapshots/stage2_epa_l1_fault_blocks_20261125_r1",
+  "output": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_persistent_fault_panel_20261125_r2/L1__full_training/blocks",
+  "frozen_panel_source": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/code_snapshots/stage2_epa_persistent_fault_panel_20261125_r2/stage2_epa_persistent_fault_panel_20261125_r2.py",
+  "owner_plan": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_persistent_fault_panel_20261125_r2/L1__full_training/owner_plan",
+  "owner_plan_task": "t38233",
+  "required_plan_acceptance": "main_and_independent_before_any_block_dispatch",
+  "actual_plan_summary": {
+    "nominal_coordinates": 8800,
+    "unique_owner_coordinates": 5888,
+    "accepted_pilot_owner_coordinates": 16,
+    "new_owner_coordinates": 5872,
+    "logical_alias_coordinates": 2912,
+    "new_owners_by_block": {
+      "base": 136,
+      "random01_11": 746,
+      "random12_22": 672,
+      "random23_33": 652,
+      "random34_44": 658,
+      "random45_55": 630,
+      "random56_66": 610,
+      "random67_77": 586,
+      "random78_88": 628,
+      "random89_98": 554
+    }
+  },
+  "blocks": {
+    "base": {
+      "block": "base",
+      "case": "L1__full_training",
+      "output": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_persistent_fault_panel_20261125_r2/L1__full_training/blocks/base",
+      "complete": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_persistent_fault_panel_20261125_r2/L1__full_training/blocks/base/complete.json",
+      "resources": {
+        "cpu_cores": 1,
+        "ram_mib": 4096,
+        "timeout_seconds": 14400
+      },
+      "expected_complete": {
+        "schema": "stage2_epa_l1_fault_blocks_20261125_r1",
+        "state": "L1_FAULT_BLOCK_DIRECT_OWNERS_PUBLISHED_PENDING_PANEL_JOIN",
+        "case": "L1__full_training",
+        "block": "base",
+        "owner_plan_task": "t38233",
+        "nominal_fault_coordinates": 176,
+        "computed_owner_coordinates": 136,
+        "daily_columns": 272,
+        "original_calibration_task": "t30696",
+        "normal_daily_task": "t30919",
+        "accepted_pilot_task": "t38209",
+        "accepted_pilot_recomputed": false,
+        "normal_prediction_recomputed": false,
+        "peer_results_read": false,
+        "truth_counts_exactly_equal_to_original_daily": true,
+        "future_read": false,
+        "formal_inference_or_selection": false,
+        "full_panel_assembled": false
+      }
+    },
+    "random01_11": {
+      "block": "random01_11",
+      "case": "L1__full_training",
+      "output": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_persistent_fault_panel_20261125_r2/L1__full_training/blocks/random01_11",
+      "complete": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_persistent_fault_panel_20261125_r2/L1__full_training/blocks/random01_11/complete.json",
+      "resources": {
+        "cpu_cores": 1,
+        "ram_mib": 4096,
+        "timeout_seconds": 14400
+      },
+      "expected_complete": {
+        "schema": "stage2_epa_l1_fault_blocks_20261125_r1",
+        "state": "L1_FAULT_BLOCK_DIRECT_OWNERS_PUBLISHED_PENDING_PANEL_JOIN",
+        "case": "L1__full_training",
+        "block": "random01_11",
+        "owner_plan_task": "t38233",
+        "nominal_fault_coordinates": 968,
+        "computed_owner_coordinates": 746,
+        "daily_columns": 1492,
+        "original_calibration_task": "t30696",
+        "normal_daily_task": "t30919",
+        "accepted_pilot_task": "t38209",
+        "accepted_pilot_recomputed": false,
+        "normal_prediction_recomputed": false,
+        "peer_results_read": false,
+        "truth_counts_exactly_equal_to_original_daily": true,
+        "future_read": false,
+        "formal_inference_or_selection": false,
+        "full_panel_assembled": false
+      }
+    },
+    "random12_22": {
+      "block": "random12_22",
+      "case": "L1__full_training",
+      "output": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_persistent_fault_panel_20261125_r2/L1__full_training/blocks/random12_22",
+      "complete": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_persistent_fault_panel_20261125_r2/L1__full_training/blocks/random12_22/complete.json",
+      "resources": {
+        "cpu_cores": 1,
+        "ram_mib": 4096,
+        "timeout_seconds": 14400
+      },
+      "expected_complete": {
+        "schema": "stage2_epa_l1_fault_blocks_20261125_r1",
+        "state": "L1_FAULT_BLOCK_DIRECT_OWNERS_PUBLISHED_PENDING_PANEL_JOIN",
+        "case": "L1__full_training",
+        "block": "random12_22",
+        "owner_plan_task": "t38233",
+        "nominal_fault_coordinates": 968,
+        "computed_owner_coordinates": 672,
+        "daily_columns": 1344,
+        "original_calibration_task": "t30696",
+        "normal_daily_task": "t30919",
+        "accepted_pilot_task": "t38209",
+        "accepted_pilot_recomputed": false,
+        "normal_prediction_recomputed": false,
+        "peer_results_read": false,
+        "truth_counts_exactly_equal_to_original_daily": true,
+        "future_read": false,
+        "formal_inference_or_selection": false,
+        "full_panel_assembled": false
+      }
+    },
+    "random23_33": {
+      "block": "random23_33",
+      "case": "L1__full_training",
+      "output": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_persistent_fault_panel_20261125_r2/L1__full_training/blocks/random23_33",
+      "complete": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_persistent_fault_panel_20261125_r2/L1__full_training/blocks/random23_33/complete.json",
+      "resources": {
+        "cpu_cores": 1,
+        "ram_mib": 4096,
+        "timeout_seconds": 14400
+      },
+      "expected_complete": {
+        "schema": "stage2_epa_l1_fault_blocks_20261125_r1",
+        "state": "L1_FAULT_BLOCK_DIRECT_OWNERS_PUBLISHED_PENDING_PANEL_JOIN",
+        "case": "L1__full_training",
+        "block": "random23_33",
+        "owner_plan_task": "t38233",
+        "nominal_fault_coordinates": 968,
+        "computed_owner_coordinates": 652,
+        "daily_columns": 1304,
+        "original_calibration_task": "t30696",
+        "normal_daily_task": "t30919",
+        "accepted_pilot_task": "t38209",
+        "accepted_pilot_recomputed": false,
+        "normal_prediction_recomputed": false,
+        "peer_results_read": false,
+        "truth_counts_exactly_equal_to_original_daily": true,
+        "future_read": false,
+        "formal_inference_or_selection": false,
+        "full_panel_assembled": false
+      }
+    },
+    "random34_44": {
+      "block": "random34_44",
+      "case": "L1__full_training",
+      "output": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_persistent_fault_panel_20261125_r2/L1__full_training/blocks/random34_44",
+      "complete": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_persistent_fault_panel_20261125_r2/L1__full_training/blocks/random34_44/complete.json",
+      "resources": {
+        "cpu_cores": 1,
+        "ram_mib": 4096,
+        "timeout_seconds": 14400
+      },
+      "expected_complete": {
+        "schema": "stage2_epa_l1_fault_blocks_20261125_r1",
+        "state": "L1_FAULT_BLOCK_DIRECT_OWNERS_PUBLISHED_PENDING_PANEL_JOIN",
+        "case": "L1__full_training",
+        "block": "random34_44",
+        "owner_plan_task": "t38233",
+        "nominal_fault_coordinates": 968,
+        "computed_owner_coordinates": 658,
+        "daily_columns": 1316,
+        "original_calibration_task": "t30696",
+        "normal_daily_task": "t30919",
+        "accepted_pilot_task": "t38209",
+        "accepted_pilot_recomputed": false,
+        "normal_prediction_recomputed": false,
+        "peer_results_read": false,
+        "truth_counts_exactly_equal_to_original_daily": true,
+        "future_read": false,
+        "formal_inference_or_selection": false,
+        "full_panel_assembled": false
+      }
+    },
+    "random45_55": {
+      "block": "random45_55",
+      "case": "L1__full_training",
+      "output": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_persistent_fault_panel_20261125_r2/L1__full_training/blocks/random45_55",
+      "complete": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_persistent_fault_panel_20261125_r2/L1__full_training/blocks/random45_55/complete.json",
+      "resources": {
+        "cpu_cores": 1,
+        "ram_mib": 4096,
+        "timeout_seconds": 14400
+      },
+      "expected_complete": {
+        "schema": "stage2_epa_l1_fault_blocks_20261125_r1",
+        "state": "L1_FAULT_BLOCK_DIRECT_OWNERS_PUBLISHED_PENDING_PANEL_JOIN",
+        "case": "L1__full_training",
+        "block": "random45_55",
+        "owner_plan_task": "t38233",
+        "nominal_fault_coordinates": 968,
+        "computed_owner_coordinates": 630,
+        "daily_columns": 1260,
+        "original_calibration_task": "t30696",
+        "normal_daily_task": "t30919",
+        "accepted_pilot_task": "t38209",
+        "accepted_pilot_recomputed": false,
+        "normal_prediction_recomputed": false,
+        "peer_results_read": false,
+        "truth_counts_exactly_equal_to_original_daily": true,
+        "future_read": false,
+        "formal_inference_or_selection": false,
+        "full_panel_assembled": false
+      }
+    },
+    "random56_66": {
+      "block": "random56_66",
+      "case": "L1__full_training",
+      "output": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_persistent_fault_panel_20261125_r2/L1__full_training/blocks/random56_66",
+      "complete": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_persistent_fault_panel_20261125_r2/L1__full_training/blocks/random56_66/complete.json",
+      "resources": {
+        "cpu_cores": 1,
+        "ram_mib": 4096,
+        "timeout_seconds": 14400
+      },
+      "expected_complete": {
+        "schema": "stage2_epa_l1_fault_blocks_20261125_r1",
+        "state": "L1_FAULT_BLOCK_DIRECT_OWNERS_PUBLISHED_PENDING_PANEL_JOIN",
+        "case": "L1__full_training",
+        "block": "random56_66",
+        "owner_plan_task": "t38233",
+        "nominal_fault_coordinates": 968,
+        "computed_owner_coordinates": 610,
+        "daily_columns": 1220,
+        "original_calibration_task": "t30696",
+        "normal_daily_task": "t30919",
+        "accepted_pilot_task": "t38209",
+        "accepted_pilot_recomputed": false,
+        "normal_prediction_recomputed": false,
+        "peer_results_read": false,
+        "truth_counts_exactly_equal_to_original_daily": true,
+        "future_read": false,
+        "formal_inference_or_selection": false,
+        "full_panel_assembled": false
+      }
+    },
+    "random67_77": {
+      "block": "random67_77",
+      "case": "L1__full_training",
+      "output": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_persistent_fault_panel_20261125_r2/L1__full_training/blocks/random67_77",
+      "complete": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_persistent_fault_panel_20261125_r2/L1__full_training/blocks/random67_77/complete.json",
+      "resources": {
+        "cpu_cores": 1,
+        "ram_mib": 4096,
+        "timeout_seconds": 14400
+      },
+      "expected_complete": {
+        "schema": "stage2_epa_l1_fault_blocks_20261125_r1",
+        "state": "L1_FAULT_BLOCK_DIRECT_OWNERS_PUBLISHED_PENDING_PANEL_JOIN",
+        "case": "L1__full_training",
+        "block": "random67_77",
+        "owner_plan_task": "t38233",
+        "nominal_fault_coordinates": 968,
+        "computed_owner_coordinates": 586,
+        "daily_columns": 1172,
+        "original_calibration_task": "t30696",
+        "normal_daily_task": "t30919",
+        "accepted_pilot_task": "t38209",
+        "accepted_pilot_recomputed": false,
+        "normal_prediction_recomputed": false,
+        "peer_results_read": false,
+        "truth_counts_exactly_equal_to_original_daily": true,
+        "future_read": false,
+        "formal_inference_or_selection": false,
+        "full_panel_assembled": false
+      }
+    },
+    "random78_88": {
+      "block": "random78_88",
+      "case": "L1__full_training",
+      "output": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_persistent_fault_panel_20261125_r2/L1__full_training/blocks/random78_88",
+      "complete": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_persistent_fault_panel_20261125_r2/L1__full_training/blocks/random78_88/complete.json",
+      "resources": {
+        "cpu_cores": 1,
+        "ram_mib": 4096,
+        "timeout_seconds": 14400
+      },
+      "expected_complete": {
+        "schema": "stage2_epa_l1_fault_blocks_20261125_r1",
+        "state": "L1_FAULT_BLOCK_DIRECT_OWNERS_PUBLISHED_PENDING_PANEL_JOIN",
+        "case": "L1__full_training",
+        "block": "random78_88",
+        "owner_plan_task": "t38233",
+        "nominal_fault_coordinates": 968,
+        "computed_owner_coordinates": 628,
+        "daily_columns": 1256,
+        "original_calibration_task": "t30696",
+        "normal_daily_task": "t30919",
+        "accepted_pilot_task": "t38209",
+        "accepted_pilot_recomputed": false,
+        "normal_prediction_recomputed": false,
+        "peer_results_read": false,
+        "truth_counts_exactly_equal_to_original_daily": true,
+        "future_read": false,
+        "formal_inference_or_selection": false,
+        "full_panel_assembled": false
+      }
+    },
+    "random89_98": {
+      "block": "random89_98",
+      "case": "L1__full_training",
+      "output": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_persistent_fault_panel_20261125_r2/L1__full_training/blocks/random89_98",
+      "complete": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_persistent_fault_panel_20261125_r2/L1__full_training/blocks/random89_98/complete.json",
+      "resources": {
+        "cpu_cores": 1,
+        "ram_mib": 4096,
+        "timeout_seconds": 14400
+      },
+      "expected_complete": {
+        "schema": "stage2_epa_l1_fault_blocks_20261125_r1",
+        "state": "L1_FAULT_BLOCK_DIRECT_OWNERS_PUBLISHED_PENDING_PANEL_JOIN",
+        "case": "L1__full_training",
+        "block": "random89_98",
+        "owner_plan_task": "t38233",
+        "nominal_fault_coordinates": 880,
+        "computed_owner_coordinates": 554,
+        "daily_columns": 1108,
+        "original_calibration_task": "t30696",
+        "normal_daily_task": "t30919",
+        "accepted_pilot_task": "t38209",
+        "accepted_pilot_recomputed": false,
+        "normal_prediction_recomputed": false,
+        "peer_results_read": false,
+        "truth_counts_exactly_equal_to_original_daily": true,
+        "future_read": false,
+        "formal_inference_or_selection": false,
+        "full_panel_assembled": false
+      }
+    }
+  },
+  "original_budgets": [
+    2,
+    4,
+    8,
+    11,
+    15,
+    23,
+    32,
+    38,
+    47,
+    53,
+    63
+  ],
+  "methods": [
+    "sample_lmmse",
+    "tikhonov"
+  ],
+  "views": [
+    "all_network",
+    "fixed_sentinel"
+  ],
+  "owner_rule": "Only actual accepted plan.blocks[block].owner_keys; no other numerical coordinates",
+  "alias_rule": "Keep every nominal row and its original weight; external owners are references only until final join",
+  "prior_results": "Reuse t38209 owners and t30919 normal daily statistics without recomputing predictions",
+  "resource_scope": {
+    "allowed_nodes": [
+      "node001",
+      "node002",
+      "node003",
+      "node004",
+      "node005",
+      "node006"
+    ],
+    "blas_threads": 1,
+    "virtual_limit_bytes": 4294967296,
+    "max_auto_retry": 0,
+    "result_sync": false
+  },
+  "new_environment": false,
+  "retraining": false,
+  "future_read": false
+}

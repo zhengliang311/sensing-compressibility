@@ -1,0 +1,25 @@
+{
+  "schema": "stage1_v10k_seq8_inner_true_residual_synthetic_interface_20261108_r1",
+  "case": "interface",
+  "accepted_build_task": "t30790",
+  "new_slepc_library": "/home/zhengliang01/scheduleurm_work/third_party/slepc-3.14.2-seq8-inner-true-residual-20261108-r1/src/test/lib/libslepc.so.3.14.2",
+  "original_petsc_library": "/cm/shared/apps/petsc-3.14.0/test/lib/libpetsc.so.3.14.0",
+  "PETSC_DIR": "/cm/shared/apps/petsc-3.14.0",
+  "PETSC_ARCH": "test",
+  "SLEPC_DIR": "/home/zhengliang01/scheduleurm_work/third_party/slepc-3.14.2-seq8-inner-true-residual-20261108-r1/src",
+  "synthetic": {
+    "matrix_type": "AIJ", "matrix_shape": [64, 64], "diagonal": "1..64", "interval": [20.5, 24.5],
+    "expected_eigenvalues": [21.0, 22.0, 23.0, 24.0], "eigenvalue_atol": 1e-8, "residual_gate": 1e-7,
+    "fixed_call_sequence": ["setUp", "solve"], "comm": "COMM_SELF", "problem": "HEP", "solver": "KRYLOVSCHUR",
+    "which": "ALL", "transform": "SINVERT", "ksp": "PREONLY", "pc": "CHOLESKY", "tol": 1e-9, "max_it": 100000,
+    "true_residual_after_options": true, "factor_solver_override": null
+  },
+  "marker": "SCOMP_SEQ8_INNER_TRUE_RESIDUAL_20261108_R1",
+  "execution": {
+    "cpu_cores": 1, "ram_mib": 4096, "address_space_bytes": 4294967296, "timeout_seconds": 300,
+    "probe_timeout_seconds": 240, "timeout_kill_after_seconds": 30, "BLAS_threads": 1, "max_auto_retry": 0, "result_sync": false
+  },
+  "scientific_arrays_read": false,
+  "scientific_solve_released": false,
+  "scope": "One fixed synthetic interface unit test only; its inner marker cannot replace the marker in a later scientific solve."
+}

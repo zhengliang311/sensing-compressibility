@@ -1,0 +1,54 @@
+{
+  "schema": "stage2_epa_l2_fault_join_20261205_r1",
+  "specification": {
+    "case": "L2__full_training",
+    "output": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_l2_fault_join_20261205_r1/L2__full_training",
+    "complete": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_l2_fault_join_20261205_r1/L2__full_training/complete.json",
+    "resources": {"cpu_cores": 1, "ram_mib": 4096, "timeout_seconds": 900},
+    "expected_complete": {
+      "schema": "stage2_epa_l2_fault_join_20261205_r1",
+      "state": "L2_NOMINAL_FAULT_PANEL_DESCRIPTIVE_JOIN_PUBLISHED_NOT_INFERRED",
+      "case": "L2__full_training",
+      "owner_plan_task": "t39085",
+      "accepted_batch_count": 245,
+      "new_direct_owners": 7782,
+      "accepted_pilot_owners_reused": 16,
+      "unique_owner_coordinates": 7798,
+      "logical_alias_coordinates": 1002,
+      "nominal_fault_coordinates": 8800,
+      "random_replicates": 99,
+      "fault_summary_coordinates": 352,
+      "normal_reference_coordinates": 44,
+      "combined_condition_coordinates": 396,
+      "future_read": false,
+      "formal_inference_or_selection": false,
+      "prediction_or_training_recomputed": false
+    }
+  },
+  "acceptance": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/code_snapshots/stage2_epa_l2_fault_join_20261205_r1/accepted_batches.json",
+  "acceptance_limit": 65536,
+  "acceptance_state": "ALL_245_ORIGINAL_L2_BATCHES_ACCEPTED_FOR_JOIN",
+  "plan": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_l2_fault_plan_20261126_r1/L2__full_training/owner_plan",
+  "pilot": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_persistent_fault_panel_20261125_r2/L2__full_training/pilot_k0272",
+  "normal": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_88101_validation_daily_statistics_20261110_r2/two_cases",
+  "original_budgets": [6, 16, 31, 47, 62, 94, 136, 156, 204, 218, 272],
+  "methods": ["sample_lmmse", "tikhonov"],
+  "views": ["all_network", "fixed_sentinel"],
+  "percentages": [5, 10, 20, 30],
+  "reuse": {
+    "helper": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/code_snapshots/stage2_epa_l1_fault_join_20261126_r1/stage2_epa_l1_fault_join_20261126_r1.py",
+    "functions": ["read_json", "write_json", "load_arrays"],
+    "old_run_or_stored_verifier_called": false
+  },
+  "weights": "Every nominal random reference has1/99 weight; leverage is separate with weight1.",
+  "normal_rule": "44 original t30919 columns are referenced once and not republished.",
+  "execution": {
+    "allowed_nodes": ["node001", "node002", "node003", "node004", "node005", "node006"],
+    "blas_threads": 1,
+    "virtual_limit_bytes": 4294967296,
+    "max_auto_retry": 0,
+    "result_sync": false
+  },
+  "joint_L1_L2_792_inference": false,
+  "future_read": false
+}

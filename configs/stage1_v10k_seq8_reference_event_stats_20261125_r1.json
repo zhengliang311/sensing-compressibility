@@ -1,0 +1,28 @@
+{
+  "schema": "stage1_v10k_seq8_reference_event_stats_20261125_r1",
+  "node": "node003",
+  "source_files": [
+    "src/mat/interface/dlregismat.c",
+    "src/ksp/ksp/interface/dlregisksp.c",
+    "src/ksp/pc/interface/dlregispc.c"
+  ],
+  "empty_event": "SCOMP_Seq8_EmptyStats_20261125_R1",
+  "original_python": "/home/zhengliang01/scheduleurm_work/conda_envs/scomp-py310/bin/python",
+  "original_petsc": "/cm/shared/apps/petsc-3.14.0/test/lib/libpetsc.so.3.14.0",
+  "limits": {
+    "request_seconds": 300,
+    "child_seconds": 240,
+    "kill_after_seconds": 10,
+    "address_space_bytes": 4294967296,
+    "threads": 1,
+    "source_bytes_per_file": 262144,
+    "result_bytes": 65536
+  },
+  "purpose": "Observe missing registered event names and actual empty-event statistics plus acknowledged pre-exit flush.",
+  "no_matrix_or_solver": true,
+  "no_build_or_environment_modification": true,
+  "inertia_body_and_interface_existence_queries_retired": true,
+  "long_call_interruption_flush": "UNRESOLVED_NOT_TESTED",
+  "independent_inertia_timing": "UNRESOLVED_NOT_TESTED",
+  "reference_255dim_32_modes": "NOT_RUN_NOT_RELEASED_BY_THIS_QUERY"
+}

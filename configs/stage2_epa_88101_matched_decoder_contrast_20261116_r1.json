@@ -1,0 +1,20 @@
+{
+  "schema": "stage2_epa_88101_matched_decoder_contrast_20261116_r1",
+  "design": "FROZEN_COMPARISON_AFTER_PRIOR_VALIDATION_RESULTS_NOT_PREREGISTERED",
+  "source_task": "t30919",
+  "source_acceptance": "logs/stage2_epa_88101_validation_daily_statistics_terminal_acceptance_20261110_r2.json",
+  "positions": "same original training-prefix physical sites for both decoders at each case and budget; fixed sentinels",
+  "methods": ["sample_lmmse", "tikhonov"],
+  "budgets": {"L1__full_training": [2,4,8,11,15,23,32,38,47,53,63], "L2__full_training": [6,16,31,47,62,94,136,156,204,218,272]},
+  "views": ["all_network", "fixed_sentinel"],
+  "validation_GMT": ["2022-01-01T00:00:00", "2023-01-01T00:00:00"],
+  "contrast": "sample_LMMSE_minus_Tikhonov_hourly_MSE_in_(ug/m3)^2",
+  "point": "sum_paired_daily_SSE_differences_divided_by_sum_original_common_raw_valid_counts",
+  "scope": {"contrasts": 44, "input_columns": 88, "strict_bandlimited_outside_family_unavailable_view_coordinates": 44},
+  "resampling": {"replicates": 9999, "seed": 20261109, "quarter_day_counts": [90,91,92,92], "block_days": [28,21,21,35], "common_day_draw": true},
+  "interval": {"level": 0.95, "sides": "two-sided", "family": "all estimable case-budget-view contrasts jointly", "critical": "9500th ordered max absolute centered replicate deviation divided by coordinate bootstrap SD", "undefined": "retain point when defined; no interval for undefined draws or nonpositive bootstrap SD"},
+  "execution": {"cpus": 1, "ram_mib": 4096, "virtual_limit_bytes": 4294967296, "timeout_seconds": 3600, "max_auto_retry": 0, "result_sync": false},
+  "output": "single exclusive complete JSON at most 32768 bytes; replicate estimates memory only",
+  "future_read": false,
+  "deployment_selection": false
+}

@@ -1,0 +1,211 @@
+{
+  "schema": "stage1_v10k_seq20_replacement_tree_scalar_20261103_r1",
+  "root": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007",
+  "sequence": 20,
+  "sources": {
+    "first": {
+      "kind": "accepted",
+      "task_id": "t18093",
+      "prefix": "all4_w10_10000000_10062500_recert_r2",
+      "interval": [
+        1.0,
+        1.00625
+      ],
+      "count": 191,
+      "eigenvalue_min": 1.0000014067544718,
+      "eigenvalue_max": 1.0062419726425251,
+      "relative_residual_max": 6.91403914519394e-08
+    },
+    "outer_lower": {
+      "kind": "accepted",
+      "task_id": "t23150",
+      "prefix": "all4_w10_10062500_10093750_recert_r3",
+      "interval": [
+        1.00625,
+        1.009375
+      ],
+      "count": 95,
+      "eigenvalue_min": 1.0062685238093287,
+      "eigenvalue_max": 1.009332228729279,
+      "relative_residual_max": 1.455311877147041e-09
+    },
+    "inner_lower": {
+      "kind": "accepted",
+      "task_id": "t26107",
+      "prefix": "all4_w10_10093750_10109375_recert_r3",
+      "interval": [
+        1.009375,
+        1.0109375
+      ],
+      "count": 46,
+      "eigenvalue_min": 1.0093976698040044,
+      "eigenvalue_max": 1.0108673283946012,
+      "relative_residual_max": 3.5604020820402133e-09
+    },
+    "inner_upper": {
+      "kind": "accepted",
+      "task_id": "t26965",
+      "prefix": "all4_w10_10109375_10125000_recert_r3",
+      "interval": [
+        1.0109375,
+        1.0125
+      ],
+      "count": 49,
+      "eigenvalue_min": 1.0109434486280962,
+      "eigenvalue_max": 1.0124817190073736,
+      "relative_residual_max": 4.6472475363853825e-08
+    },
+    "failed_parent": {
+      "kind": "failed",
+      "task_id": "t24653",
+      "prefix": "all4_w10_10093750_10125000_recert_r3",
+      "run_id": "seq20_upper1_verifiedfirst_10093750_10125000_r3_scheduleurm_20261031T090646Z",
+      "interval": [
+        1.009375,
+        1.0125
+      ],
+      "count": 95,
+      "relative_residual_max": 1.1981402390501624e-07
+    },
+    "failed_ancestor": {
+      "kind": "failed",
+      "task_id": "t22203",
+      "prefix": "all4_w10_10062500_10125000_recert_r2",
+      "run_id": "seq20_right_verifiedfirst_10062500_10125000_r2_scheduleurm_20261029T020009Z",
+      "interval": [
+        1.00625,
+        1.0125
+      ],
+      "count": 190,
+      "relative_residual_max": 1.1981402390501624e-07
+    },
+    "history": {
+      "kind": "historical",
+      "prefix": "all4_w10_10000_10125",
+      "interval": [
+        1.0,
+        1.0125
+      ]
+    }
+  },
+  "files": {
+    "first_json": {
+      "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/figures/revision/stage1_parseval_v2/tamu_resolution_20260714/v10k_slepc_slices_r2/all4_w10_10000000_10062500_recert_r2.json",
+      "max_bytes": 65536
+    },
+    "outer_lower_json": {
+      "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/figures/revision/stage1_parseval_v2/tamu_resolution_20260714/v10k_slepc_slices_r2/all4_w10_10062500_10093750_recert_r3.json",
+      "max_bytes": 65536
+    },
+    "outer_lower_npz": {
+      "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/figures/revision/stage1_parseval_v2/tamu_resolution_20260714/v10k_slepc_slices_r2/all4_w10_10062500_10093750_recert_r3.npz",
+      "max_bytes": 262144
+    },
+    "inner_lower_json": {
+      "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/figures/revision/stage1_parseval_v2/tamu_resolution_20260714/v10k_slepc_slices_r2/all4_w10_10093750_10109375_recert_r3.json",
+      "max_bytes": 65536
+    },
+    "inner_lower_npz": {
+      "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/figures/revision/stage1_parseval_v2/tamu_resolution_20260714/v10k_slepc_slices_r2/all4_w10_10093750_10109375_recert_r3.npz",
+      "max_bytes": 262144
+    },
+    "inner_upper_json": {
+      "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/figures/revision/stage1_parseval_v2/tamu_resolution_20260714/v10k_slepc_slices_r2/all4_w10_10109375_10125000_recert_r3.json",
+      "max_bytes": 65536
+    },
+    "inner_upper_npz": {
+      "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/figures/revision/stage1_parseval_v2/tamu_resolution_20260714/v10k_slepc_slices_r2/all4_w10_10109375_10125000_recert_r3.npz",
+      "max_bytes": 262144
+    },
+    "failed_parent_json": {
+      "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/.scheduleurm_runs/stage1_v10k/seq20_upper1_verifiedfirst_10093750_10125000_r3_scheduleurm_20261031T090646Z/staging/all4_w10_10093750_10125000_recert_r3.json",
+      "max_bytes": 65536
+    },
+    "failed_parent_npz": {
+      "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/.scheduleurm_runs/stage1_v10k/seq20_upper1_verifiedfirst_10093750_10125000_r3_scheduleurm_20261031T090646Z/staging/all4_w10_10093750_10125000_recert_r3.npz",
+      "max_bytes": 262144
+    },
+    "failed_ancestor_json": {
+      "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/.scheduleurm_runs/stage1_v10k/seq20_right_verifiedfirst_10062500_10125000_r2_scheduleurm_20261029T020009Z/staging/all4_w10_10062500_10125000_recert_r2.json",
+      "max_bytes": 65536
+    },
+    "failed_ancestor_npz": {
+      "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/.scheduleurm_runs/stage1_v10k/seq20_right_verifiedfirst_10062500_10125000_r2_scheduleurm_20261029T020009Z/staging/all4_w10_10062500_10125000_recert_r2.npz",
+      "max_bytes": 262144
+    },
+    "history_json": {
+      "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/figures/revision/stage1_parseval_v2/tamu_resolution_20260714/v10k_slepc_slices/all4_w10_10000_10125.json",
+      "max_bytes": 65536
+    },
+    "history_npz": {
+      "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/figures/revision/stage1_parseval_v2/tamu_resolution_20260714/v10k_slepc_slices/all4_w10_10000_10125.npz",
+      "max_bytes": 262144
+    }
+  },
+  "settled": {
+    "inner_lower": {
+      "task_id": "t26956",
+      "spectral": 4.696509847690322e-11,
+      "modal": 1.5849969514647455e-07,
+      "boundary": 1.0109375,
+      "accepted_count": 46
+    },
+    "outer_lower": {
+      "task_id": "t24650",
+      "spectral": 2.460209813648362e-11,
+      "modal": 2.341725180432519e-07,
+      "boundary": 1.009375,
+      "accepted_count": 95
+    },
+    "first": {
+      "task_id": "t19724",
+      "spectral": 1.871969246280969e-11,
+      "modal": 1.8853172467636625e-07,
+      "boundary": 1.00625,
+      "accepted_count": 191
+    }
+  },
+  "rules": {
+    "boundary_exclusion": 1e-08,
+    "spectral_atol": 1e-08,
+    "modal_atol": 1e-06,
+    "residual_gate_unchanged_not_recomputed": 1e-07
+  },
+  "parseval_total_energy": 15915.344416774478,
+  "common_identity": {
+    "scale_id": "tamu_voltage_N10000",
+    "subset": "L1+L2+L3+L4",
+    "omega": 10.0,
+    "matrix_sha256": "ce40e2cc6a0d160bc7f79b32b43a1d9abeedb91327c813589c4d7cbbfc7a28c1",
+    "spectral_contract": "parseval_full_lifted_projector_v2",
+    "tol": 1e-09
+  },
+  "runtime": {
+    "python_executable": "/home/zhengliang01/scheduleurm_work/conda_envs/scomp-py310/bin/python",
+    "python_version": "3.10.14",
+    "numpy_version": "2.1.3"
+  },
+  "helpers": {
+    "comparator": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/code_snapshots/stage1_v10k_parent_reconciliation_scheduleurm_20261020_r1/stage1_v10k_postpilot_parent_comparison_20261007.py",
+    "tree": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/code_snapshots/stage1_v10k_seq17_replacement_tree_scalar_20261020_r3/stage1_v10k_seq17_replacement_tree_scalar_20261020_r3.py",
+    "tree_existing_observed_bytes": 18217
+  },
+  "execution": {
+    "cpu_cores": 1,
+    "ram_mib": 1024,
+    "timeout_seconds": 300,
+    "blas_threads": 1,
+    "allowed_nodes": [
+      "node001",
+      "node002",
+      "node003",
+      "node004",
+      "node005",
+      "node006"
+    ],
+    "max_auto_retry": 0,
+    "result_sync": false
+  },
+  "expected_count": null,
+  "independent_completeness_witness": false
+}

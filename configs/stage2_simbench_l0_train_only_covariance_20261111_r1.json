@@ -1,0 +1,31 @@
+{
+  "schema": "stage2_simbench_l0_train_only_covariance_20261111_r1",
+  "target": {
+    "case": "simbench_l0", "scale_id": "simbench_power_L0", "N": 1942, "K_op": 81, "rows": 21082,
+    "source_unit": "voltage_pu", "model_coordinate": "original_training_standardized_voltage_pu_z",
+    "first_timestamp_us": 1451606400000000, "last_timestamp_us": 1470579300000000, "sampling_seconds": 900,
+    "inverse_transform": "model_times_saved_training_scale_voltage_pu_plus_saved_training_center_voltage_pu",
+    "training_path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_simbench_power_l0_boundary_v1/training_graph_input",
+    "output": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_simbench_l0_train_only_covariance_20261111_r1"
+  },
+  "training_manifest_identity": "700da34467c1e281ec17514dcc3ac05bc91b822e369752f53e121898758139a8",
+  "preprocessing": {
+    "fit_partition": "training_only", "source_signal": "bus_voltage_magnitude_pu",
+    "location": "per_bus_training_mean", "scale": "max(per_bus_training_population_std,1e-6)",
+    "transform": "(voltage_pu-location)/scale", "missing_value_imputation": "none_all_source_values_finite"
+  },
+  "numerical_source": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/code_snapshots/stage2_epa_88101_train_only_shrinkage_covariance_20261104_r1/stage2_epa_88101_train_only_shrinkage_covariance_20261104_r1.py",
+  "numerical_function": "fit_training_covariance", "shrinkage_policy": "analytic_ledoit_wolf_spherical_tau_normalized_v1",
+  "covariance_rcond_lower_bound_min": 1e-10, "precision": "float64",
+  "fitting_population": "all21082_rows_of_own_saved_standardized_training_voltage",
+  "observation_semantics": "original_all_finite_no_powerflow_failure_no_imputation_no_synthetic_mask_file",
+  "fitted_mean_role": "mean_of_own_saved_model_coordinate_not_raw_voltage_center_or_graph_analysis_center",
+  "execution": {
+    "cpu_cores": 1, "ram_mib": 4096, "virtual_limit_bytes": 4294967296, "timeout_seconds": 3600,
+    "blas_threads": 1, "allowed_nodes": ["node001", "node002", "node003", "node004", "node005", "node006"],
+    "max_auto_retry": 0, "result_sync": false
+  },
+  "validation_or_future_read": false, "graph_basis_or_ranking_arrays_read": false,
+  "preprocessing_or_graph_or_ranking_refit": false, "sentinel_or_placement_or_budget_selection": false,
+  "output_policy": "own_fit_arrays_server_only_complete_json_at_most32768B"
+}

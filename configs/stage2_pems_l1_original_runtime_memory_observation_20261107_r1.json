@@ -1,0 +1,32 @@
+{
+  "case": {
+    "case": "observation",
+    "original_soft_as_bytes": 171798691840,
+    "output": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_pems_l1_original_runtime_memory_observation_20261107_r1/observation"
+  },
+  "execution": {
+    "allowed_nodes": [
+      "node001",
+      "node002",
+      "node003",
+      "node004",
+      "node005",
+      "node006"
+    ],
+    "blas_threads": 12,
+    "cpu_cores": 1,
+    "max_auto_retry": 0,
+    "ram_mib": 1024,
+    "result_sync": false,
+    "timeout_seconds": 300,
+    "virtual_limit_bytes": 171798691840,
+    "virtual_limit_meaning": "Reproduce original160GiB soft AS, not a1GiB observer AS limit"
+  },
+  "original_blas_threads": 12,
+  "production_176GiB_request_or_numerical_implementation_changed": false,
+  "schema": "stage2_pems_l1_original_runtime_memory_observation_20261107_r1",
+  "scientific_arrays_statistics_predictions_or_future_read": false,
+  "scope": "Actual statistics interpreter/NumPy and stdlib only; no ordinary production source installation or scientific inputs",
+  "setter": "Same fixed soft160GiB/inherited-hard semantics; not a call to an assumed installed ordinary module",
+  "setter_source_reference": "scripts/revision/stage2_pems_l1_validation_resample_file_worker.py:891-900"
+}

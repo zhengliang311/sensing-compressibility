@@ -1,0 +1,76 @@
+{
+  "archives": [
+    {
+      "bytes": 62926845,
+      "member": "hourly_88101_2021/hourly_88101_2021.csv",
+      "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/data/epa/hourly_pm25_2018_2024/raw/hourly_88101_2021.zip",
+      "year": 2021
+    },
+    {
+      "bytes": 69310648,
+      "member": "hourly_88101_2022/hourly_88101_2022.csv",
+      "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/data/epa/hourly_pm25_2018_2024/raw/hourly_88101_2022.zip",
+      "year": 2022
+    }
+  ],
+  "cases": {
+    "L1__full_training": {
+      "K_op": 63,
+      "N": 76,
+      "boundary_task": "t26116",
+      "scale": "L1",
+      "scale_id": "epa_hourly_pm25_west_us_L1"
+    },
+    "L2__full_training": {
+      "K_op": 272,
+      "N": 312,
+      "boundary_task": "t26120",
+      "scale": "L2",
+      "scale_id": "epa_hourly_pm25_us_L2"
+    }
+  },
+  "decoder_or_service_selection": false,
+  "duplicate_policy": "NO_STREAM_HOUR_OVERWRITE_OR_AVERAGING",
+  "execution": {
+    "allowed_nodes": [
+      "node001",
+      "node002",
+      "node003",
+      "node004",
+      "node005",
+      "node006"
+    ],
+    "blas_threads": 1,
+    "cpu_cores": 1,
+    "max_auto_retry": 0,
+    "ram_mib": 8192,
+    "result_sync": false,
+    "timeout_seconds": 7200
+  },
+  "fixed_stream_key_fields": [
+    "state_code",
+    "county_code",
+    "site_num",
+    "parameter_code",
+    "poc",
+    "units_of_measure"
+  ],
+  "future_archives_opened": false,
+  "graph_K_basis_ranking_refit": false,
+  "output": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_88101_2022_fixed_cohort_inputs_20261104_r1",
+  "preprocessing": "saved own full-training center/scale and last filled training state; original causal forward_fill",
+  "primary_parameter": "88101",
+  "schema": "stage2_epa_88101_2022_fixed_cohort_inputs_20261104_r1",
+  "scope": "fixed_training_cohort_2022_input_boundary_only",
+  "shared_training_source": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage1b_epa_88101_shared_training_source_20261031_r1",
+  "source_metadata": "logs/stage2_epa_88101_2022_validation_zip_metadata_20261103_r1.disposition.json",
+  "source_task": "t24652",
+  "target_gmt": [
+    "2022-01-01T00:00:00",
+    "2023-01-01T00:00:00"
+  ],
+  "target_rows": 8760,
+  "unit": "Micrograms/cubic meter (LC)",
+  "validation_used_for_station_or_POC_selection": false,
+  "workorder": "logs/stage2_epa_88101_2022_fixed_cohort_validation_input_workorder_20261103_r1.json"
+}

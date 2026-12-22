@@ -1,0 +1,37 @@
+{
+  "schema": "stage1_v10k_parent_reconciliation_scheduleurm_20261020_r1",
+  "sequences": [2, 4],
+  "runtime": {"python_executable": "/home/zhengliang01/scheduleurm_work/conda_envs/scomp-py310/bin/python", "python_version": "3.10.14", "numpy_version": "2.1.3"},
+  "runtime_evidence": "logs/stage1_t4124_shared_boundary_scalar_independent_qualification_20261019_r1.json",
+  "settled_release_reference": "code_snapshots/stage1_v10k_postpilot_seq2_20261006/logs/stage1_v10k_post_pilot_sequence2_release_20261006_r1.json",
+  "settled_release_recorded_sha256": "deb16f439b91e3dec2f39ed4730ff78108383b3c146a53e66daf133623078039",
+  "upper_original_copy_inventory": "logs/sensing_new_terminals_20261007_0433_r1/copy_inventory.json",
+  "targets": {
+    "2": {
+      "accepted_upper_job": "19254",
+      "files": {
+        "lower_summary": {"path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/figures/revision/stage1_parseval_v2/tamu_resolution_20260714/v10k_slepc_slices_r2/all4_w10_10437500_10468750_recert_r2.json", "size": 1260, "sha256": "e62331333e4ac6100a8a57339924da9d60879fa7a621b88d41eb667f9cdb7042"},
+        "upper_publication": {"path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/.slurm_runs/stage1_v10k/seq2_10468750_10500000_r2_slurm_20261006T074837Z/published.json", "size": 3261, "sha256": "db1d7fd657debc3259d8cfe5a77c207f447b649c0bb29513c3900ff6d2d08a70"},
+        "upper_summary": {"path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/figures/revision/stage1_parseval_v2/tamu_resolution_20260714/v10k_slepc_slices_r2/all4_w10_10468750_10500000_recert_r2.json", "size": 1256, "sha256": "570f7caa2d98fa7c9becd77df2464c39783829af4394456a5615ce5a595a6633"},
+        "upper_npz": {"path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/figures/revision/stage1_parseval_v2/tamu_resolution_20260714/v10k_slepc_slices_r2/all4_w10_10468750_10500000_recert_r2.npz", "size": 5526, "sha256": "9990d2f9d03e3b9b024f2c0394a6c8164cc250bad51020db4e24a3b6dc1ccb9f"},
+        "parent_summary": {"path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/figures/revision/stage1_parseval_v2/tamu_resolution_20260714/v10k_slepc_slices/all4_w10_104375_105000.json", "size": 1028, "sha256": "fc5e00ae7996c82ff18f7eb1728bfeb31bd47c1bfb8855f6c5ab9823f2fd5e69"},
+        "parent_npz": {"path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/figures/revision/stage1_parseval_v2/tamu_resolution_20260714/v10k_slepc_slices/all4_w10_104375_105000.npz", "size": 9462, "sha256": "052eeea9e455bfcd6981546b6fca90e87f7592e1c2e177dfd1d467e23957e172"}
+      },
+      "settled_lower_comparison": {"sequence": 1, "parent_prefix": "all4_w10_104375_105000", "boundary": 1.046875, "accepted_leaf_prefixes": ["all4_w10_10437500_10468750_recert_r2"], "accepted_count": 164, "parent_diagnostic_count": 361, "diagnostic_lower_count": 164, "boundary_review_passed": true, "left_max": 1.0468640654760497, "right_min": 1.0468760786900073, "gap": 1.2013213957606794e-5, "spectral_match_max_abs": 5.779199341304775e-11, "modal_match_max_abs": 2.1276498152200674e-7}
+    },
+    "4": {
+      "accepted_upper_job": "19261",
+      "files": {
+        "lower_summary": {"path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/figures/revision/stage1_parseval_v2/tamu_resolution_20260714/v10k_slepc_slices_r2/all4_w10_10500000_10531250_recert_r3.json", "size": 1256, "sha256": "1f30bca9f498ba35e820db8c76e1407ee9f482f3705f9435663022711055e768"},
+        "upper_publication": {"path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/.slurm_runs/stage1_v10k/seq4_10531250_10562500_r2_slurm_20261006T080942Z/published.json", "size": 3655, "sha256": "eafe6b8ef5bf61c6e73870758a29f06c96ae497b121f7884e3eac9705d280ce4"},
+        "upper_summary": {"path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/figures/revision/stage1_parseval_v2/tamu_resolution_20260714/v10k_slepc_slices_r2/all4_w10_10531250_10562500_recert_r2.json", "size": 1261, "sha256": "e94c4049594ca46c86f5095a9679c5e1b7708e9a675d7fe06387988b140d7d51"},
+        "upper_npz": {"path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/figures/revision/stage1_parseval_v2/tamu_resolution_20260714/v10k_slepc_slices_r2/all4_w10_10531250_10562500_recert_r2.npz", "size": 4998, "sha256": "e97283d1b1549e1331360a5a80d3c46e7cddcd2d6b77ffbd082b3de19d33b6a6"},
+        "parent_summary": {"path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/figures/revision/stage1_parseval_v2/tamu_resolution_20260714/v10k_slepc_slices/all4_w10_105000_105625.json", "size": 1026, "sha256": "ed1249ca742fe150ad97f116d6e7ad94b2e6008a2e235f10cc9582fd1038ffa8"},
+        "parent_npz": {"path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/figures/revision/stage1_parseval_v2/tamu_resolution_20260714/v10k_slepc_slices/all4_w10_105000_105625.npz", "size": 9390, "sha256": "9d2fbd475d780618ae493df2b5710b8d0cccfc86faa140326d66a3cd61efd9f2"}
+      },
+      "settled_lower_comparison": {"sequence": 3, "parent_prefix": "all4_w10_105000_105625", "boundary": 1.053125, "accepted_leaf_prefixes": ["all4_w10_10500000_10531250_recert_r3"], "accepted_count": 183, "parent_diagnostic_count": 358, "diagnostic_lower_count": 183, "boundary_review_passed": true, "left_max": 1.053108073677681, "right_min": 1.0531289998135203, "gap": 2.092613583926095e-5, "spectral_match_max_abs": 1.3638734586152168e-10, "modal_match_max_abs": 3.69666981803185e-7}
+    }
+  },
+  "held_other_targets": {"sequence6": "No target-aware comparator/source binding in this fixed entry; retain separately for next actual binding.", "sequence17": "Reconcile [0.95625,0.9625] first, then [0.95,0.9625]; failed references are diagnostic, not accepted parents. This entry does not dispatch either nested comparison or sequence18."},
+  "scientific_acceptance": false
+}

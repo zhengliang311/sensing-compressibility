@@ -1,0 +1,5 @@
+system,scale_id,N,T,epsilon,best_subset,best_subset_size,best_omega,best_rho,best_k_star,best_single_rho,best_single_subset,delta_rho
+traffic,webtris_all_active_L2,6521,8064,0.05,L1+L2+L3+L4,4,1.0,0.9926775034503911,47.75,0.984971630118,L4,0.00770587333231
+traffic,webtris_all_active_L2,6521,8064,0.1,L1+L2+L3+L4,4,1.0,0.9980447784082196,12.75,0.995859530747,L4,0.0021852476614
+traffic,webtris_all_active_L2,6521,8064,0.2,L2+L3+L4,3,1.0,0.9999488830956397,0.3333333333333333,0.999846649287,L4,0.000102233808721
+traffic,webtris_all_active_L2,6521,8064,0.5,L1+L2+L3+L4,4,1.0,0.9999616623217298,0.25,0.999846649287,L4,0.000115013034811

@@ -1,0 +1,113 @@
+{
+  "schema": "stage2_pems_l1_transformer_graph_restore_diagnostic_config_v1",
+  "attempt_id": "stage2_pems_l1_transformer_graph_restore_diagnostic_20260924_r1",
+  "purpose": "minimal_checkpoint_restore_diagnostic_after_19157_failure",
+  "diagnostic_only": true,
+  "scientific_result": false,
+  "eligible_for_scientific_evidence": false,
+  "remote_root": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2",
+  "python": "/home/zhengliang01/scheduleurm_work/conda_envs/scomp-py310/bin/python",
+  "runtime": {
+    "torch": "2.5.1+cu121",
+    "cuda": "12.1",
+    "weights_only": true
+  },
+  "snapshot_relative": "code_snapshots/stage2_pems_l1_transformer_graph_restore_diagnostic_20260924_r1",
+  "code": {
+    "entrypoint": "scripts/revision/stage2_transformer_graph_restore_diagnostic.py",
+    "worker": "scripts/revision/stage2_train_only_transformer_file_worker.py",
+    "files": {
+      "scripts/revision/stage2_actionable_node_bandwidth.py": "40481f21cceba680bf7ee585b60c7594efcb5cec9fc69c01da9d9d9e01d122c7",
+      "scripts/revision/stage2_retention_service_validation.py": "2db0a86ef16ff97c7a68db98ed81b3c7db6b2ecd0bf95ecd42dc52f556359730",
+      "scripts/revision/stage2_stage1_guided_complete_ranking.py": "3227c0732aa94139c8f9913142e813381929f9ac9bad028819eb1ed568178b1d",
+      "scripts/revision/stage2_train_only_sample_lmmse_file_worker.py": "f9fc34bab7ddc1c6dd82c98e63cddf7c7d0f1a71b099c7ff762d5b831447b969",
+      "scripts/revision/stage2_train_only_sample_lmmse_validation.py": "3155021828cf1c014eeceb6744f42e7578c65f53e2c2c02936e03a1102bc51bd",
+      "scripts/revision/stage2_train_only_transformer_file_worker.py": "075735aabf8fe73bb28bac833ed3c3aa1ad4565a4e1c4a25a701ae9a720bc0db",
+      "scripts/revision/stage2_transformer_graph_restore_diagnostic.py": "e1ee8fb0695ca1239fd9c4447bfdc481b231418daa5e260aeaf10bc5630b7435",
+      "scripts/revision/stage2_transformer_validation_contract.py": "8ebe50d309d796d523212b398566ea9a9f35055b46001eed68c1bb106d97beaf",
+      "scripts/revision/stage2_validation_curve_resample_bundle.py": "f6750d102d2f00c10b0ef674ba71e05d0c4b999ae5a4c37aeba006bfffc302bc",
+      "sensingcompress/__init__.py": "64a164971cf9c982ad4d8d46620885e139c3851bafe6af093052dda85f1e8f3b",
+      "sensingcompress/nn/__init__.py": "cfe18e5be8196a6c51cc2758fcdf9d237caad04951bf7f1d57ff511a8159d938",
+      "sensingcompress/nn/causal_graph_temporal_transformer.py": "73dc6968161516d19ce0ecbc305119ba7b86d50ec71b2fd95552e41b06426a18"
+    }
+  },
+  "inputs": {
+    "training_graph_input": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_pems_l1_raw_boundary_v1/training_graph_input",
+    "validation_visible": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_pems_l1_raw_boundary_v1/validation_visible",
+    "guidance_npz": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_train_only_guidance_pems_l1_deployment_dense_audit_r3/guidance.npz",
+    "guidance_manifest": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_train_only_guidance_pems_l1_deployment_dense_audit_r3/manifest.json",
+    "normalized_laplacian": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_train_only_guidance_pems_l1_deployment_dense_audit_r3/normalized_laplacian.npz",
+    "service_binding": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_pems_l1_stage1_guided_service_py310_r1/service_binding.json"
+  },
+  "input_identity_files": {
+    "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_pems_l1_raw_boundary_v1/training_graph_input/manifest.json": {
+      "size_bytes": 11503,
+      "sha256": "670973a71bb7026d504254b56f6aadc32b578839af7d733f641f0c4627971269"
+    },
+    "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_pems_l1_raw_boundary_v1/validation_visible/manifest.json": {
+      "size_bytes": 14746,
+      "sha256": "badec8773d4aa92b4e57b0d3a197d6aa671d765802c948fcb7472e1b6ef5d4a6"
+    },
+    "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_train_only_guidance_pems_l1_deployment_dense_audit_r3/guidance.npz": {
+      "size_bytes": 1046727,
+      "sha256": "f3cf566af825bf00455271e960652e0ba31fe59beb38dcbd8b0693da793da307"
+    },
+    "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_train_only_guidance_pems_l1_deployment_dense_audit_r3/manifest.json": {
+      "size_bytes": 6551,
+      "sha256": "538dac37cfbbe01df88e3e61f8b065b22f2d23e175a5a938fe2b73fa9dbf1177"
+    },
+    "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_train_only_guidance_pems_l1_deployment_dense_audit_r3/normalized_laplacian.npz": {
+      "size_bytes": 243042,
+      "sha256": "7039a896efdb16955322979cbd82a97dd15a318503e890f01ea5468c08d228ae"
+    },
+    "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_pems_l1_stage1_guided_service_py310_r1/service_binding.json": {
+      "size_bytes": 397,
+      "sha256": "a5139ef5c6ff5347a24890443cf5cf00e489a731d975e74b842dcfd69191f398"
+    }
+  },
+  "coordinate": {
+    "decoder_id": "train_only_graph_support",
+    "model_seed": 0,
+    "budget_selection": "first_formal_dual_grid_budget",
+    "expected_k": 19,
+    "device_index_under_slurm_isolation": 0
+  },
+  "restore_comparison": {
+    "float_dtype": "float32",
+    "roundoff_multiplier": 64.0,
+    "scaled_tolerance": 7.62939453125e-06,
+    "scale_floor_original_units": 1.0,
+    "state_dict_requirement": "exact_per_tensor_after_strict_load"
+  },
+  "output_directory": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_pems_l1_transformer_graph_restore_diagnostic_seed0_k00019_20260924_r1",
+  "expected_output_files": [
+    "graph_seed0_first_budget.restore_diagnostic.checkpoint.pt",
+    "diagnostic.json"
+  ],
+  "forbidden_output_files": [
+    "inventory.json",
+    "*.metadata.json",
+    "*.payload.npz"
+  ],
+  "slurm": {
+    "job_name": "s2-pems-grestore-d1",
+    "conflicting_job_names": [
+      "s2-pems-tf-r1",
+      "s2-pems-gs-r1",
+      "s2-pems-grestore-d1"
+    ],
+    "consumed_job_ids": [
+      "19157",
+      "19158"
+    ],
+    "partition": "gpu",
+    "nodelist": "node007",
+    "nodes": 1,
+    "tasks": 1,
+    "cpus_per_task": 12,
+    "memory_gib": 32,
+    "gpus_per_task": 1,
+    "walltime": "06:00:00"
+  },
+  "submission_status": "NOT_SUBMITTED"
+}

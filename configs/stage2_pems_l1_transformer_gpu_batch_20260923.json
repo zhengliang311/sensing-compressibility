@@ -1,0 +1,69 @@
+{
+  "schema": "stage2_pems_l1_transformer_gpu_batch_v1",
+  "attempt_id": "stage2_pems_l1_transformer_gpu_batch_20260923_r1",
+  "remote_root": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2",
+  "python": "/home/zhengliang01/scheduleurm_work/conda_envs/scomp-py310/bin/python",
+  "worker": {
+    "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/code_snapshots/stage2_formal_20260913_r3/scripts/revision/stage2_train_only_transformer_file_worker.py",
+    "sha256": "d0b5315ab5e919926c73ecc8daefcf6adbc486c528ead451020b48bf204028a0"
+  },
+  "inputs": {
+    "training_graph_input": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_pems_l1_raw_boundary_v1/training_graph_input",
+    "validation_visible": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_pems_l1_raw_boundary_v1/validation_visible",
+    "guidance_npz": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_train_only_guidance_pems_l1_deployment_dense_audit_r3/guidance.npz",
+    "guidance_manifest": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_train_only_guidance_pems_l1_deployment_dense_audit_r3/manifest.json",
+    "normalized_laplacian": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_train_only_guidance_pems_l1_deployment_dense_audit_r3/normalized_laplacian.npz",
+    "service_binding": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_pems_l1_stage1_guided_service_py310_r1/service_binding.json"
+  },
+  "slurm": {
+    "job_name": "s2-pems-tf-r1",
+    "array": "0-3%4",
+    "partition": "gpu",
+    "nodelist": "node007",
+    "nodes": 1,
+    "tasks": 1,
+    "cpus_per_task": 12,
+    "memory_gib": 32,
+    "gpus_per_task": 1,
+    "walltime": "2-00:00:00"
+  },
+  "device_contract": {
+    "slurm_visible_gpu_count": 1,
+    "worker_device_index": 0,
+    "manual_cuda_visible_devices_override": false
+  },
+  "shards": [
+    {
+      "array_index": 0,
+      "decoder_id": "true_none",
+      "model_seed": 0,
+      "budget_mode": "all",
+      "reuse_from_coarse_directory": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_pems_l1_transformer_coarse_q_true_none_seed0_formal_20260913_r1",
+      "output_directory": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_pems_l1_transformer_all_true_none_seed0_formal_20260923_r1"
+    },
+    {
+      "array_index": 1,
+      "decoder_id": "spectral_only",
+      "model_seed": 0,
+      "budget_mode": "all",
+      "reuse_from_coarse_directory": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_pems_l1_transformer_coarse_q_spectral_only_seed0_formal_20260913_r1",
+      "output_directory": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_pems_l1_transformer_all_spectral_only_seed0_formal_20260923_r1"
+    },
+    {
+      "array_index": 2,
+      "decoder_id": "train_only_graph_support",
+      "model_seed": 0,
+      "budget_mode": "all",
+      "reuse_from_coarse_directory": null,
+      "output_directory": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_pems_l1_transformer_all_train_only_graph_support_seed0_formal_20260923_r1"
+    },
+    {
+      "array_index": 3,
+      "decoder_id": "train_only_graph_support",
+      "model_seed": 1,
+      "budget_mode": "all",
+      "reuse_from_coarse_directory": null,
+      "output_directory": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_pems_l1_transformer_all_train_only_graph_support_seed1_formal_20260923_r1"
+    }
+  ]
+}

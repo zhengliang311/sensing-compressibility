@@ -1,0 +1,35 @@
+{
+  "schema": "stage2_pems_l1_validation_resample_hpc_entry_v1",
+  "attempt_id": "stage2_pems_l1_validation_resample_hpc_20261001",
+  "remote_root": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2",
+  "python": "/home/zhengliang01/scheduleurm_work/conda_envs/scomp-py310/bin/python",
+  "preparation_plan_relative": "configs/stage2_pems_l1_validation_resample_plan_20260930.json",
+  "snapshot_relative": "code_snapshots/stage2_pems_l1_validation_resample_hpc_20261001",
+  "worker_module": "scripts.revision.stage2_pems_l1_validation_resample_file_worker",
+  "slurm": {
+    "job_name": "s2-pems-l1-paired639",
+    "partition": "cpu",
+    "nodelist": "node004",
+    "nodes": 1,
+    "tasks": 1,
+    "cpus_per_task": 12,
+    "memory_gib": 176,
+    "walltime": "2-00:00:00",
+    "requeue": false
+  },
+  "process_memory_limit_bytes": 171798691840,
+  "node_admission": {
+    "minimum_available_memory_bytes": 188978561024,
+    "maximum_load_1m": 12.0,
+    "required_slurm_state": "idle",
+    "required_node_queue_empty": true
+  },
+  "source_files": {
+    "scripts/revision/stage2_pems_l1_validation_resample_file_worker.py": "432346e7bc9c7d0ec2bbdbc01ae261eedc9da1b91b6948c8e1d0d2d679b34cbf",
+    "scripts/revision/stage2_validation_curve_resample_bundle.py": "f6750d102d2f00c10b0ef674ba71e05d0c4b999ae5a4c37aeba006bfffc302bc",
+    "scripts/revision/stage2_retention_service_validation.py": "2db0a86ef16ff97c7a68db98ed81b3c7db6b2ecd0bf95ecd42dc52f556359730",
+    "scripts/revision/stage2_stage1_guided_complete_ranking.py": "3227c0732aa94139c8f9913142e813381929f9ac9bad028819eb1ed568178b1d",
+    "scripts/revision/hpc_compute_guard.py": "dc1156abc0d37deae3a570a960a000b54a189998d6014a3fca474800ba8f5ba2"
+  },
+  "preparation_status": "PREPARED_NOT_SUBMITTED"
+}

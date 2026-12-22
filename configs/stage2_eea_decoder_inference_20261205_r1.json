@@ -1,0 +1,192 @@
+{
+  "schema": "stage2_eea_decoder_inference_20261205_r1",
+  "case": "eea_l0",
+  "state": "FROZEN_ORIGINAL_24_DECODER_DESIGN_BOUND_TO_ACCEPTED_DAILY_PAIRS",
+  "frozen_design": "configs/stage2_eea_decoder_comparison_20261126_r1.json",
+  "budgets": [
+    3,
+    7,
+    15,
+    22,
+    29,
+    44,
+    52,
+    73,
+    77,
+    102,
+    103,
+    129
+  ],
+  "views": [
+    "all_network",
+    "fixed_sentinel"
+  ],
+  "targets": [
+    {
+      "budget": 3,
+      "task_id": "t39083",
+      "node": "node002",
+      "calibration_task": "t38208",
+      "output": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_eea_tikhonov_validation_20261126_r1/k0003",
+      "sample_daily_columns": {
+        "all_network": 0,
+        "fixed_sentinel": 1
+      }
+    },
+    {
+      "budget": 7,
+      "task_id": "t42173",
+      "node": "node002",
+      "calibration_task": "t38234",
+      "output": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_eea_tikhonov_validation_20261126_r1/k0007",
+      "sample_daily_columns": {
+        "all_network": 2,
+        "fixed_sentinel": 3
+      }
+    },
+    {
+      "budget": 15,
+      "task_id": "t42174",
+      "node": "node005",
+      "calibration_task": "t38235",
+      "output": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_eea_tikhonov_validation_20261126_r1/k0015",
+      "sample_daily_columns": {
+        "all_network": 4,
+        "fixed_sentinel": 5
+      }
+    },
+    {
+      "budget": 22,
+      "task_id": "t42175",
+      "node": "node002",
+      "calibration_task": "t38236",
+      "output": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_eea_tikhonov_validation_20261126_r1/k0022",
+      "sample_daily_columns": {
+        "all_network": 6,
+        "fixed_sentinel": 7
+      }
+    },
+    {
+      "budget": 29,
+      "task_id": "t42176",
+      "node": "node005",
+      "calibration_task": "t38237",
+      "output": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_eea_tikhonov_validation_20261126_r1/k0029",
+      "sample_daily_columns": {
+        "all_network": 8,
+        "fixed_sentinel": 9
+      }
+    },
+    {
+      "budget": 44,
+      "task_id": "t42177",
+      "node": "node002",
+      "calibration_task": "t38403",
+      "output": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_eea_tikhonov_validation_20261126_r1/k0044",
+      "sample_daily_columns": {
+        "all_network": 10,
+        "fixed_sentinel": 11
+      }
+    },
+    {
+      "budget": 52,
+      "task_id": "t42178",
+      "node": "node005",
+      "calibration_task": "t38393",
+      "output": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_eea_tikhonov_validation_20261126_r1/k0052",
+      "sample_daily_columns": {
+        "all_network": 12,
+        "fixed_sentinel": 13
+      }
+    },
+    {
+      "budget": 73,
+      "task_id": "t42179",
+      "node": "node002",
+      "calibration_task": "t38404",
+      "output": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_eea_tikhonov_validation_20261126_r1/k0073",
+      "sample_daily_columns": {
+        "all_network": 14,
+        "fixed_sentinel": 15
+      }
+    },
+    {
+      "budget": 77,
+      "task_id": "t42180",
+      "node": "node005",
+      "calibration_task": "t38405",
+      "output": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_eea_tikhonov_validation_20261126_r1/k0077",
+      "sample_daily_columns": {
+        "all_network": 16,
+        "fixed_sentinel": 17
+      }
+    },
+    {
+      "budget": 102,
+      "task_id": "t42181",
+      "node": "node002",
+      "calibration_task": "t38406",
+      "output": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_eea_tikhonov_validation_20261126_r1/k0102",
+      "sample_daily_columns": {
+        "all_network": 18,
+        "fixed_sentinel": 19
+      }
+    },
+    {
+      "budget": 103,
+      "task_id": "t42182",
+      "node": "node005",
+      "calibration_task": "t38407",
+      "output": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_eea_tikhonov_validation_20261126_r1/k0103",
+      "sample_daily_columns": {
+        "all_network": 20,
+        "fixed_sentinel": 21
+      }
+    },
+    {
+      "budget": 129,
+      "task_id": "t42183",
+      "node": "node005",
+      "calibration_task": "t38408",
+      "output": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_eea_tikhonov_validation_20261126_r1/k0129",
+      "sample_daily_columns": {
+        "all_network": 22,
+        "fixed_sentinel": 23
+      }
+    }
+  ],
+  "sample_source": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_eea_webtris_matched_placement_scoring_20261117_r1/eea_l0/deterministic",
+  "sample_task": "t30981",
+  "calendar_days": 365,
+  "expected_valid_counts": [
+    1259446,
+    129892
+  ],
+  "quarter_day_counts": [
+    90,
+    91,
+    92,
+    92
+  ],
+  "block_days": 14,
+  "replicates": 9999,
+  "seed": 20261120,
+  "critical_order_one_based": 9500,
+  "confidence_two_sided": 0.95,
+  "contrast_count": 24,
+  "contrast": "sample_lmmse_minus_tikhonov_hourly_mse",
+  "raw_truth_read": false,
+  "prediction_recomputed": false,
+  "future_read": false,
+  "deployment_selection": false,
+  "execution": {
+    "cpu_cores": 1,
+    "ram_mib": 4096,
+    "virtual_limit_bytes": 4294967296,
+    "timeout_seconds": 3600,
+    "blas_threads": 1,
+    "max_auto_retry": 0,
+    "result_sync": false
+  },
+  "limitations": "Conditional on the fixed EEA network, original fitted models, physical placement, common validation mask and2022 seasonal mix. Within-quarter circular approximation does not capture cross-quarter or multiyear dependence. The sample-LMMSE and placement outcomes were already inspected, so this lock is not prior to all data generation. Training calibration is not independent cross-validation; these comparisons are not future or independent-network confirmation, business compliance or a sufficient detector count."
+}

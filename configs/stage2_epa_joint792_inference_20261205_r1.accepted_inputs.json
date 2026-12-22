@@ -1,0 +1,22 @@
+{
+  "schema": "stage2_epa_joint792_inference_20261205_r1_inputs",
+  "coverage_main_record": "logs/stage2_epa_joint792_three_inputs_main_20261206_r1.json",
+  "coverage_independent_record": "logs/stage2_epa_joint792_three_inputs_independent_20261206_r1.json",
+  "inputs": {
+    "normal": {
+      "task_id": "t30919",
+      "source_directory": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_88101_validation_daily_statistics_20261110_r2/two_cases",
+      "acceptance_record": "logs/stage2_epa_88101_validation_daily_statistics_terminal_acceptance_20261110_r2.json"
+    },
+    "l1_fault": {
+      "task_id": "t39084",
+      "source_directory": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_l1_fault_join_20261126_r1/L1__full_training",
+      "acceptance_record": "logs/sensing_three_successors_result_acceptance_20261127_r1.json"
+    },
+    "l2_fault": {
+      "task_id": "t44730",
+      "source_directory": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_l2_fault_join_20261205_r1/L2__full_training",
+      "acceptance_record": "logs/stage2_epa_l2_join_t44730_main_acceptance_20261206_r1.json"
+    }
+  }
+}

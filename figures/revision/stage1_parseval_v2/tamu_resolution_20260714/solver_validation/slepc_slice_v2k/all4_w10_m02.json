@@ -1,0 +1,38 @@
+{
+  "backend": "slepc-3.14.2-krylovschur-spectrum-slicing",
+  "cache_path": "data/path_b_cache_fullscale/tamu_voltage_full2016_N2000.pkl",
+  "captured_energy_fraction": 0.6732405488526088,
+  "eigenvalue_max": 0.08081291119364585,
+  "eigenvalue_min": 0.08081291119364585,
+  "interval": [
+    -1e-08,
+    0.2
+  ],
+  "layer_count": 4,
+  "matrix_nnz": 2782796,
+  "matrix_sha256": "7ed4e7a74d6fa9870cb8bc46ddbf6addf6aa4fddff3bc978d19ff1e77b11c364",
+  "matrix_shape": [
+    8000,
+    8000
+  ],
+  "modal_energy_sum": 9474.712207846598,
+  "n_eigenpairs": 1,
+  "omega": 10.0,
+  "parseval_total_energy": 14073.294046227864,
+  "relative_residual_max": 3.235181923636016e-10,
+  "relative_residual_median": 3.235181923636016e-10,
+  "scale_id": "tamu_voltage_N2000",
+  "solve_time_s": 256.99783539772034,
+  "spectral_contract": "parseval_full_lifted_projector_v2",
+  "status": "complete",
+  "subset": "L1+L2+L3+L4",
+  "system": "power",
+  "tol": 1e-09,
+  "validation": {
+    "eigenvalue_abs_diff_max": 1.1457779169887772e-12,
+    "eigenvalue_abs_diff_median": 1.1457779169887772e-12,
+    "modal_energy_sum_relative_diff": 2.243328421348146e-11,
+    "performed": true,
+    "time_s": 0.533900260925293
+  }
+}

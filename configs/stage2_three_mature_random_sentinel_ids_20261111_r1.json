@@ -1,0 +1,23 @@
+{
+  "schema": "stage2_three_mature_random_sentinel_ids_20261111_r1",
+  "case": "three_cases",
+  "cohorts": {
+    "eea_l0": {"N":146,"K_op":103,"sentinel_count":15,"case_index":101,"physical_dtype":"<U7","ranking_case":"eea_l0","ranking_task":"t11468","graph_task":"t7273","scale_id":"eea_hourly_pm25_germany_L0","graph":"stage1b_eea_air_graph_20261017_r1__full_training","boundary":"stage1b_eea_germany_calendar_boundary_20261017_r1","budgets":[3,7,15,22,29,44,52,73,77,102,103,129],"original_above_capacity_requests":4},
+    "webtris_l0": {"N":743,"K_op":123,"sentinel_count":75,"case_index":102,"physical_dtype":"<U5","ranking_case":"webtris_l0","ranking_task":"t11469","graph_task":"t8397","scale_id":"webtris_m25_L0","graph":"stage1b_webtris_traffic_graph_20261018_r1__full_training","boundary":"stage1b_webtris_m25_training_boundary_20261017_r1","budgets":[15,37,62,74,92,111,123,149,154,185,223,246,369,372,492,520],"original_above_capacity_requests":0},
+    "tamu_load_l0": {"N":1125,"K_op":951,"sentinel_count":113,"case_index":103,"physical_dtype":"int64","ranking_case":"tamu_load","ranking_task":"t11470","graph_task":"t10578","scale_id":"tamu_load_N1125","graph":"stage1b_tamu_load_training_graph_20261018_r1__full_training","boundary":"stage1b_tamu_load_calendar_boundary_20261018_r1","budgets":[23,56,113,169,225,338,476,563,713,788,951],"original_above_capacity_requests":5}
+  },
+  "adoption": "logs/stage2_three_mature_random_sentinel_policy_adopted_20261111_r1.json",
+  "root_seed": 20261111,
+  "seed_fields": ["root_seed","case_index",0],
+  "rng": "Generator(PCG64(SeedSequence(seed_fields)))",
+  "sample": "choice(N,size=ceil(N/10),replace=False); one draw, then ascending original row order for sentinel storage",
+  "baseline_extra_mandatory_physical_ids": [],
+  "candidate_order": "original_ranking_with_sampled_sentinels_removed",
+  "constrained_full_order": "candidate_order_followed_by_sentinels_in_original_ranking_order",
+  "output": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_three_mature_random_sentinel_ids_20261111_r1/three_cases",
+  "execution": {"cpu_cores":1,"ram_mib":1024,"virtual_limit_bytes":1073741824,"timeout_seconds":300,"blas_threads":1,"allowed_nodes":["node001","node002","node003","node004","node005","node006"],"max_auto_retry":0,"result_sync":false},
+  "validation_or_future_read": false,
+  "graph_K_ranking_or_model_refit": false,
+  "old_EPA_policy_changed": false,
+  "output_policy": "all_arrays_server_only; summary_at_most32768B_contains203_sentinel_IDs_not_all_candidate_IDs"
+}

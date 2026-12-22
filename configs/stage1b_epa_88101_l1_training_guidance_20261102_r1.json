@@ -1,0 +1,39 @@
+{
+  "schema": "stage1b_epa_88101_l1_training_guidance_20261102_r1",
+  "source_definition": {
+    "schema": "stage1b_epa_88101_l1_training_guidance_20261102_r1", "case": "L1__full_training", "scale_id": "epa_hourly_pm25_west_us_L1", "view": "full_training", "N": 76, "K_op": 63, "deployable_capacity": 76,
+    "graph_task": "t26934", "boundary_task": "t26116", "shared_source_task": "t24652", "source_unit": "Micrograms/cubic meter (LC)", "physical_id_dtype": "<U11", "row_coordinate": "zero_based_row_index_into_original_physical_node_axis",
+    "source_records": {
+      "graph": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage1b_epa_88101_l1_full_training_graph_20261101_r1/complete.json",
+      "boundary": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage1b_epa_88101_boundaries_20261101_r2__L1__full_training/manifest.json"
+    },
+    "arrays": {
+      "physical_node_ids": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage1b_epa_88101_l1_full_training_graph_20261101_r1/node_ids.npy",
+      "boundary_node_ids": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage1b_epa_88101_boundaries_20261101_r2__L1__full_training/node_ids.npy",
+      "full_node_basis": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage1b_epa_88101_l1_full_training_graph_20261101_r1/node_basis.npy", "basis_columns": [0, 63],
+      "normalized_node_operator": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage1b_epa_88101_l1_full_training_graph_20261101_r1/normalized_node_operator.npz",
+      "analysis_center": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage1b_epa_88101_l1_full_training_graph_20261101_r1/analysis_center_z.npy",
+      "complete_ranking": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage1b_epa_88101_l1_training_guidance_20261102_r1/ranking.npy",
+      "ranked_physical_node_ids": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage1b_epa_88101_l1_training_guidance_20261102_r1/ranked_node_ids.npy"
+    },
+    "preprocessing": {
+      "graph_coordinate": "filled_pm25_z", "boundary_coordinate": "filled_pm25_z", "boundary_to_graph": "identity", "filling": "causal_forward_fill_initialized_by_this_fitting_view_observed_mean",
+      "fitted_parameter_files": {
+        "center": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage1b_epa_88101_boundaries_20261101_r2__L1__full_training/train_center_pm25.npy",
+        "scale": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage1b_epa_88101_boundaries_20261101_r2__L1__full_training/train_scale_pm25.npy"
+      },
+      "analysis_center_operation": "subtract_original_fitting_analysis_center_only_never_held_recenter"
+    },
+    "mandatory_nodes": [], "reserved_nodes": [], "all_budgets_use_one_saved_ranking_prefix": true, "observation_or_held_or_future_arrays_required": false, "legacy_digest_schema_claimed": false
+  },
+  "acceptance_records": {
+    "main": "logs/stage1b_epa_88101_l1_graph_t26934_training_precursor_main_acceptance_20261102_r1.json",
+    "independent": "logs/stage1b_epa_88101_l1_graph_t26934_training_precursor_independent_acceptance_20261102_r1.json"
+  },
+  "original_math": {
+    "ranking_publisher": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/code_snapshots/stage1b_full_training_complete_ranking_20261020_r1/stage1b_full_training_complete_ranking_20261020_r1.py",
+    "ranking_core": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/code_snapshots/stage1b_full_training_complete_ranking_20261020_r1/stage2_stage1_guided_complete_ranking.py",
+    "guidance_source": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/code_snapshots/stage1b_source_bound_train_only_guidance_20261020_r2/stage1b_source_bound_train_only_guidance_20261020_r2.py"
+  },
+  "execution": {"cpu_cores": 1, "ram_mib": 4096, "timeout_seconds": 600, "blas_threads": 1, "allowed_nodes": ["node001", "node002", "node003", "node004", "node005", "node006"], "max_auto_retry": 0, "result_sync": false}
+}

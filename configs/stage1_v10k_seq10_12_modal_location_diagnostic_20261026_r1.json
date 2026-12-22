@@ -1,0 +1,136 @@
+{
+  "schema": "stage1_v10k_seq10_12_modal_location_diagnostic_20261026_r1",
+  "root": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007",
+  "common_identity": {
+    "scale_id": "tamu_voltage_N10000",
+    "subset": "L1+L2+L3+L4",
+    "omega": 10,
+    "spectral_contract": "parseval_full_lifted_projector_v2",
+    "tol": 1e-9,
+    "matrix_sha256": "ce40e2cc6a0d160bc7f79b32b43a1d9abeedb91327c813589c4d7cbbfc7a28c1"
+  },
+  "runtime": {
+    "python_executable": "/home/zhengliang01/scheduleurm_work/conda_envs/scomp-py310/bin/python",
+    "python_version": "3.10.14",
+    "numpy_version": "2.1.3"
+  },
+  "helpers": {
+    "comparator": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/code_snapshots/stage1_v10k_parent_reconciliation_scheduleurm_20261020_r1/stage1_v10k_postpilot_parent_comparison_20261007.py",
+    "tree": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/code_snapshots/stage1_v10k_seq17_replacement_tree_scalar_20261020_r3/stage1_v10k_seq17_replacement_tree_scalar_20261020_r3.py",
+    "tree_recorded_bytes": 18217
+  },
+  "rules": {
+    "modal_atol": 0.000001,
+    "spectral_atol_unchanged": 1e-8,
+    "boundary_exclusion_unchanged": 1e-8,
+    "residual_gate_unchanged_not_recomputed": 1e-7
+  },
+  "cases": {
+    "10": {
+      "accepted_left": {
+        "sequence": 9,
+        "original_id": "19347",
+        "run_id": "seq9_10125000_10187500_r2_slurm_20261009T113448Z",
+        "prefix": "all4_w10_10125000_10187500_recert_r2",
+        "interval": [
+          1.0125,
+          1.01875
+        ],
+        "n_eigenpairs": 202,
+        "eigenvalue_min": 1.012534713680751,
+        "eigenvalue_max": 1.0187479148360024,
+        "state": "SCIENTIFICALLY_ACCEPTED_CHILD_ONLY",
+        "acceptance_record": "logs/stage1_v10k_remaining_seq9_19347_terminal_20261010_r1/terminal_acceptance.json"
+      },
+      "parent_interval": [
+        1.0125,
+        1.025
+      ],
+      "files": {
+        "left_json": {
+          "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/figures/revision/stage1_parseval_v2/tamu_resolution_20260714/v10k_slepc_slices_r2/all4_w10_10125000_10187500_recert_r2.json",
+          "max_bytes": 65536,
+          "existing_observed_size": 1256
+        },
+        "left_npz": {
+          "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/figures/revision/stage1_parseval_v2/tamu_resolution_20260714/v10k_slepc_slices_r2/all4_w10_10125000_10187500_recert_r2.npz",
+          "max_bytes": 262144
+        },
+        "parent_json": {
+          "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/figures/revision/stage1_parseval_v2/tamu_resolution_20260714/v10k_slepc_slices/all4_w10_10125_10250.json",
+          "max_bytes": 65536,
+          "existing_observed_size": 1025
+        },
+        "parent_npz": {
+          "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/figures/revision/stage1_parseval_v2/tamu_resolution_20260714/v10k_slepc_slices/all4_w10_10125_10250.npz",
+          "max_bytes": 262144,
+          "existing_observed_size": 10950
+        }
+      },
+      "original_comparison": {
+        "task_id": "t19720",
+        "comparison_passed": false,
+        "main_disposition": "ADVERSE_MODAL_COMPARISON_HOLD_RIGHT",
+        "independent_disposition": "ADVERSE_MODAL_DISAGREEMENT_HOLD",
+        "recorded_modal_max": 0.0000014509664816308998,
+        "original_complete_local": "logs/stage1_v10k_five_parent_scalar_t19720_24_originals_20261025_r1/seq10.complete.json",
+        "original_complete_remote": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/logs/stage1_v10k_five_parent_scalar_comparisons_20261025_r1__seq10/complete.json"
+      }
+    },
+    "12": {
+      "accepted_left": {
+        "sequence": 11,
+        "original_id": "19372",
+        "run_id": "seq11_10250000_10312500_r2_slurm_20261010T005910Z",
+        "prefix": "all4_w10_10250000_10312500_recert_r2",
+        "interval": [
+          1.025,
+          1.03125
+        ],
+        "n_eigenpairs": 246,
+        "eigenvalue_min": 1.025001271339265,
+        "eigenvalue_max": 1.0312483840855275,
+        "state": "SCIENTIFICALLY_ACCEPTED_CHILD_ONLY",
+        "acceptance_record": "logs/stage1_v10k_seq11_19372_scientific_child_acceptance_20261011_0005_r1.json"
+      },
+      "parent_interval": [
+        1.025,
+        1.0375
+      ],
+      "files": {
+        "left_json": {
+          "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/figures/revision/stage1_parseval_v2/tamu_resolution_20260714/v10k_slepc_slices_r2/all4_w10_10250000_10312500_recert_r2.json",
+          "max_bytes": 65536,
+          "existing_observed_size": 1253
+        },
+        "left_npz": {
+          "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/figures/revision/stage1_parseval_v2/tamu_resolution_20260714/v10k_slepc_slices_r2/all4_w10_10250000_10312500_recert_r2.npz",
+          "max_bytes": 262144
+        },
+        "parent_json": {
+          "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/figures/revision/stage1_parseval_v2/tamu_resolution_20260714/v10k_slepc_slices/all4_w10_10250_10375.json",
+          "max_bytes": 65536,
+          "existing_observed_size": 1024
+        },
+        "parent_npz": {
+          "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/figures/revision/stage1_parseval_v2/tamu_resolution_20260714/v10k_slepc_slices/all4_w10_10250_10375.npz",
+          "max_bytes": 262144,
+          "existing_observed_size": 13374
+        }
+      },
+      "original_comparison": {
+        "task_id": "t19721",
+        "comparison_passed": false,
+        "main_disposition": "ADVERSE_MODAL_COMPARISON_HOLD_RIGHT",
+        "independent_disposition": "ADVERSE_MODAL_DISAGREEMENT_HOLD",
+        "recorded_modal_max": 0.0000011865298037427863,
+        "original_complete_local": "logs/stage1_v10k_five_parent_scalar_t19720_24_originals_20261025_r1/seq12.complete.json",
+        "original_complete_remote": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/logs/stage1_v10k_five_parent_scalar_comparisons_20261025_r1__seq12/complete.json"
+      }
+    }
+  },
+  "original_source_binding": "configs/stage1_v10k_five_parent_scalar_comparisons_20261025_r1.json",
+  "main_hold_record": "logs/stage1_v10k_five_parent_scalar_main_disposition_20261025_r1.json",
+  "independent_hold_record": "logs/stage1_v10k_five_parent_scalar_independent_disposition_20261025_r1.json",
+  "scope": "New signed modal difference locations and neighboring eigenvalue gaps only; residual summaries from JSON are descriptive. No residual arrays, vectors, block grouping, eigensolve, reacceptance, cause assumption or right-child release."
+}

@@ -1,0 +1,91 @@
+{
+  "schema": "stage1b_two_actual_mask_sampling_stability_20261106_r1",
+  "cases": {
+    "eea_l0": {
+      "case": "eea_l0",
+      "N": 146,
+      "K": 103,
+      "rows": 8760,
+      "axis_dtype": "<U7",
+      "input_task": "t28704",
+      "sampling_task": "t28570",
+      "input_name": "stage1b_eea_l0_fixed_validation_inputs_20261104_r1",
+      "input_suffix": "",
+      "graph": "stage1b_eea_air_graph_20261017_r1__full_training",
+      "graph_task": "t7273",
+      "ranking_task": "t11468",
+      "observed_count": 1259446,
+      "time_basis": "UTC",
+      "view": "full_training",
+      "physical_ranking_capacity": 146,
+      "final_service_or_sentinel_policy_frozen": false,
+      "output": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage1b_two_actual_mask_sampling_stability_20261106_r1/eea_l0"
+    },
+    "webtris_l0": {
+      "case": "webtris_l0",
+      "N": 743,
+      "K": 123,
+      "rows": 2016,
+      "axis_dtype": "<U5",
+      "input_task": "t28705",
+      "sampling_task": "t28571",
+      "input_name": "stage1b_webtris_tamu_fixed_validation_inputs_20261104_r1",
+      "input_suffix": "webtris_l0",
+      "graph": "stage1b_webtris_traffic_graph_20261018_r1__full_training",
+      "graph_task": "t8397",
+      "ranking_task": "t11469",
+      "observed_count": 1326638,
+      "time_basis": "original_report_calendar_no_timezone_conversion",
+      "view": "full_training",
+      "physical_ranking_capacity": 743,
+      "final_service_or_sentinel_policy_frozen": false,
+      "output": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage1b_two_actual_mask_sampling_stability_20261106_r1/webtris_l0"
+    }
+  },
+  "original_math": {
+    "input_identity_calendar": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/code_snapshots/stage1b_three_saved_cohort_fixed_validation_transfer_20261104_r1/stage1b_three_saved_cohort_fixed_validation_transfer_20261104_r1.py",
+    "fixed_grid_and_singular_value_mapping": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/code_snapshots/stage1b_four_saved_sampling_stability_20261103_r1/stage1b_four_saved_sampling_stability_20261103_r1.py"
+  },
+  "matrix": "U_K[observed original physical row positions,:], where observed rows are ranking[:m] intersect raw mask",
+  "deduplication": "(case,sorted tuple of actual physical row positions), reused across all time and budget coordinates; no digest",
+  "accepted_complete_prefix": "reuse exact singular metrics whenever the actual row set equals a saved original prefix",
+  "PSD_prefix_bound": "If accepted full-rank prefix is contained, s=saved sigma_min, M=Frobenius norm(U_K) once per case; sigma_min>=s, sigma_max<=M, rcond>=s/M, condition<=M/s, noise_gain<=1/s",
+  "numerical_thresholds": {
+    "sigma_min_strictly_greater_than": 1e-12,
+    "rcond_at_least": 1e-10
+  },
+  "insufficient_bound": "unconfirmed, never failure; new SVD only if count>=K and no exact or sufficient bound witness",
+  "result_types": [
+    "count_below_K",
+    "accepted_complete_prefix_exact",
+    "accepted_prefix_bounds_pass",
+    "new_unique_pattern_SVD_pass",
+    "new_unique_pattern_SVD_numerical_hold"
+  ],
+  "context": {
+    "original_three_case_unique_budgets": 39,
+    "these_two_cases_unique_budgets": 28,
+    "tamu_existing_budgets_referenced_not_recomputed": 11,
+    "requests_above_capacity": "retained unavailable, never clipped"
+  },
+  "execution": {
+    "cpu_cores": 1,
+    "ram_mib": 4096,
+    "virtual_limit_bytes": 4294967296,
+    "timeout_seconds": 7200,
+    "blas_threads": 1,
+    "allowed_nodes": [
+      "node001",
+      "node002",
+      "node003",
+      "node004",
+      "node005",
+      "node006"
+    ],
+    "max_auto_retry": 0,
+    "result_sync": false
+  },
+  "validation_numeric_values_raw_archives_or_future_read": false,
+  "main_graph_K_ranking_or_accepted_static_SVD_repeated": false,
+  "decoder_service_fault_noise_injection_or_formal_stage2_result": false
+}

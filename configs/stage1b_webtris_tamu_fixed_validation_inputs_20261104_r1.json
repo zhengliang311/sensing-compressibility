@@ -1,0 +1,75 @@
+{
+  "cases": {
+    "tamu_load_l0": {
+      "N": 1125,
+      "boundary": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage1b_tamu_load_calendar_boundary_20261018_r1/full_training",
+      "boundary_name": "stage1b_tamu_load_calendar_boundary_20261018_r1",
+      "case": "tamu_load_l0",
+      "center": "train_center_mw.npy",
+      "fitting_rows": 4368,
+      "model": "validation_model_input_centered_mw.npy",
+      "output": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage1b_webtris_tamu_fixed_validation_inputs_20261104_r1/tamu_load_l0",
+      "raw": "validation_load_mw.npy",
+      "rows": 2208,
+      "scale_id": "tamu_load_N1125",
+      "source": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage1b_tamu_load_raw_20261018_r1",
+      "source_name": "stage1b_tamu_load_raw_20261018_r1",
+      "start": "2016-07-01T00:00:00",
+      "step_minutes": 60,
+      "stop": "2016-10-01T00:00:00",
+      "time_basis": "source_unspecified_preserved_calendar_labels",
+      "train_model": "train_model_input_centered_mw.npy",
+      "unit": "MW"
+    },
+    "webtris_l0": {
+      "N": 743,
+      "boundary": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage1b_webtris_m25_training_boundary_20261017_r1/full_training",
+      "boundary_name": "stage1b_webtris_m25_training_boundary_20261017_r1",
+      "case": "webtris_l0",
+      "center": "train_center_log1p_volume.npy",
+      "fitting_rows": 4032,
+      "model": "validation_model_input_centered_log1p.npy",
+      "output": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage1b_webtris_tamu_fixed_validation_inputs_20261104_r1/webtris_l0",
+      "raw": "validation_volume.npy",
+      "rows": 2016,
+      "scale_id": "webtris_m25_L0",
+      "source": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage1b_webtris_m25_raw_20261017_r1",
+      "source_name": "stage1b_webtris_m25_raw_20261017_r1",
+      "start": "2024-02-12T00:00:00",
+      "step_minutes": 15,
+      "stop": "2024-03-04T00:00:00",
+      "time_basis": "original_report_calendar_no_timezone_conversion",
+      "train_model": "train_model_input_centered_log1p.npy",
+      "unit": "vehicles_per_15_minute_reporting_interval"
+    }
+  },
+  "decoder_or_service_or_future_selection": false,
+  "dynamic_dependencies": "WebTRIS worker derives its743 report paths from saved IDs and the adopted989-file manifest; static roles do not pretend to enumerate those report paths",
+  "execution": {
+    "allowed_nodes": [
+      "node001",
+      "node002",
+      "node003",
+      "node004",
+      "node005",
+      "node006"
+    ],
+    "blas_threads": 1,
+    "cpu_cores": 1,
+    "max_auto_retry": 0,
+    "ram_mib": 4096,
+    "result_sync": false,
+    "timeout_seconds": 3600
+  },
+  "original_math": {
+    "causal_fill": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/code_snapshots/stage1b_epa_calendar_boundary_20261017_r1/stage1b_epa_calendar_boundary_core_20261017.py",
+    "tamu_complete_contribution_sum": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/code_snapshots/stage1b_tamu_load_training_boundary_20261018_r1/stage1b_tamu_load_training_boundary_adapter_20261018.py"
+  },
+  "schema": "stage1b_webtris_tamu_fixed_validation_inputs_20261104_r1",
+  "semantics": {
+    "tamu": "all1350 original named MW contributions; bus-hour observed only if every contribution finite; no scale",
+    "webtris": "finite duplicate Total Volume sum_min_count_1; log1p causal carry; no scale"
+  },
+  "training_cohort_parameters_graph_or_ranking_refit": false,
+  "workorder": "logs/stage1b_three_saved_cohort_validation_input_workorder_20261104_r1.json"
+}

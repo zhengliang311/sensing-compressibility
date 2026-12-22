@@ -1,0 +1,13 @@
+system,scale_id,N,T,epsilon,best_subset,best_subset_size,best_omega,best_rho,best_k_star,spectral_contract,resolved,best_single_rho,best_single_subset,delta_rho,best_certified,max_unresolved_rho_upper_bound
+air,epa_hourly_pm25_california_L0,67,61368,0.05,L1+L2+L3+L4,4,10.0,0.7873134328358209,14.25,parseval_full_lifted_projector_v2,True,0.134328358209,L2,0.652985074627,True,nan
+air,epa_hourly_pm25_california_L0,67,61368,0.1,L1+L2+L3+L4,4,5.0,0.8171641791044776,12.25,parseval_full_lifted_projector_v2,True,0.268656716418,L3,0.548507462687,True,nan
+air,epa_hourly_pm25_california_L0,67,61368,0.2,L1+L2+L3+L4,4,5.0,0.8917910447761194,7.25,parseval_full_lifted_projector_v2,True,0.55223880597,L2,0.339552238806,True,nan
+air,epa_hourly_pm25_california_L0,67,61368,0.5,L1+L2+L3+L4,4,1.0,0.9850746268656716,1.0,parseval_full_lifted_projector_v2,True,0.940298507463,L2,0.044776119403,True,nan
+air,epa_hourly_pm25_us_L2,460,61368,0.05,L1+L2+L3+L4,4,10.0,0.7940217391304347,94.75,parseval_full_lifted_projector_v2,True,0.15652173913,L3,0.6375,True,nan
+air,epa_hourly_pm25_us_L2,460,61368,0.1,L1+L2+L3+L4,4,10.0,0.8347826086956522,76.0,parseval_full_lifted_projector_v2,True,0.302173913043,L3,0.532608695652,True,nan
+air,epa_hourly_pm25_us_L2,460,61368,0.2,L1+L2+L3+L4,4,5.0,0.908695652173913,42.0,parseval_full_lifted_projector_v2,True,0.597826086957,L2,0.310869565217,True,nan
+air,epa_hourly_pm25_us_L2,460,61368,0.5,L1+L2+L3+L4,4,5.0,0.9891304347826086,5.0,parseval_full_lifted_projector_v2,True,0.95652173913,L2,0.0326086956522,True,nan
+air,epa_hourly_pm25_west_us_L1,152,61368,0.05,L1+L2+L3+L4,4,5.0,0.7911184210526316,31.75,parseval_full_lifted_projector_v2,True,0.151315789474,L3,0.639802631579,True,nan
+air,epa_hourly_pm25_west_us_L1,152,61368,0.1,L1+L2+L3+L4,4,10.0,0.8388157894736842,24.5,parseval_full_lifted_projector_v2,True,0.315789473684,L3,0.523026315789,True,nan
+air,epa_hourly_pm25_west_us_L1,152,61368,0.2,L1+L2+L3+L4,4,10.0,0.9161184210526316,12.75,parseval_full_lifted_projector_v2,True,0.625,L2,0.291118421053,True,nan
+air,epa_hourly_pm25_west_us_L1,152,61368,0.5,L1+L2+L3+L4,4,1.0,0.9901315789473685,1.5,parseval_full_lifted_projector_v2,True,0.960526315789,L1,0.0296052631579,True,nan

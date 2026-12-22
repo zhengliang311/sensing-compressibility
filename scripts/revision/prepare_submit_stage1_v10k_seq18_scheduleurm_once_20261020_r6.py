@@ -1,0 +1,432 @@
+"""Prepare one fixed seq18 sibling and submit it once through Scheduleurm."""
+import argparse
+import ast
+import base64
+import csv
+import json
+import os
+from pathlib import Path
+import re
+import shlex
+import subprocess
+import sys
+import time
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import prepare_stage1_v10k_seq17_direct_half1_20261015 as access
+import prepare_submit_stage1b_tamu_load_training_graph_once_20261018 as records
+
+LOCAL = Path(__file__).resolve().parents[2]
+ROOT = access.ROOT
+NAME = "stage1_v10k_seq18_scheduleurm_20261020_r5"
+BASE = LOCAL / "logs/stage1_v10k_seq18_scheduleurm_20261020_r6.dispatch"
+CONFIG = LOCAL / ("configs/" + NAME + ".json")
+SNAPSHOT = "code_snapshots/" + NAME
+WORKER = NAME + ".py"
+MANIFEST = SNAPSHOT + "/configs/seq18.json"
+PREFIX, COORDINATE = "all4_w10_09625000_09750000_recert_r2", "09625000_09750000"
+SIGNATURE = "sensing-compressibility/v10k-seq18-sibling-20261020-r6"
+RUN_PREFIX = "seq18_09625000_09750000_r2_scheduleurm_"
+NODES = tuple(f"node{i:03d}" for i in range(1, 7))
+EXCLUDED_NODE = "node001"
+PYTHON = "/home/zhengliang01/scheduleurm_work/conda_envs/scomp-py310/bin/python"
+ENV = dict(PYTHONDONTWRITEBYTECODE="1", OMP_NUM_THREADS="12", OPENBLAS_NUM_THREADS="12", MKL_NUM_THREADS="12",
+    CUDA_VISIBLE_DEVICES="-1", PETSC_DIR="/cm/shared/apps/petsc-3.14.0", PETSC_ARCH="test",
+    SLEPC_DIR="/home/zhengliang01/scheduleurm_work/third_party/slepc-3.14.2",
+    PYTHONPATH="/home/zhengliang01/scheduleurm_work/python_pkgs/slepc314-current",
+    LD_LIBRARY_PATH="/home/zhengliang01/scheduleurm_work/third_party/slepc-3.14.2/test/lib:/cm/shared/apps/petsc-3.14.0/test/lib")
+
+TARGET_SOURCE = r'''
+import json,os,pathlib,socket,subprocess,sys,time
+root=pathlib.Path(sys.argv[1]);prefix=sys.argv[2];snapshot=sys.argv[3];installed=sys.argv[4]=='1'
+if (socket.gethostname().split('.',1)[0],os.getuid(),os.getgid())!=('zndx',1004,1008):raise RuntimeError('seq18 target host/account differs')
+reply=subprocess.run(['squeue','-h','-o','%A|%u|%T|%N|%C'],capture_output=True,text=True,timeout=30)
+if reply.returncode or reply.stderr or len(reply.stdout)>8192:raise RuntimeError('complete legacy allocation accounting unavailable')
+rows=[]
+for line in reply.stdout.splitlines():
+    fields=line.strip().split('|')
+    if len(fields)!=5 or not fields[4].isdigit():raise RuntimeError('legacy allocation row differs')
+    rows.append(dict(job_id=fields[0],user=fields[1],state=fields[2],nodes=fields[3],logical_cpus=int(fields[4])))
+coordinate=prefix.removeprefix('all4_w10_').removesuffix('_recert_r2')
+families=('.slurm_runs/stage1_v10k','.direct_runs/stage1_v10k','.direct_dispatches/stage1_v10k',
+ '.slurm_claims/stage1_v10k','.slurm_submit_intents/stage1_v10k','.slurm_submit_receipts/stage1_v10k',
+ '.direct_claims/stage1_v10k','.direct_launch_intents/stage1_v10k','.direct_transition_claims/stage1_v10k_by_prefix',
+ '.scheduleurm_runs/stage1_v10k','.scheduleurm_claims/stage1_v10k','.scheduleurm_launch_intents/stage1_v10k')
+existing=[str(p.relative_to(root)) for family in families for p in (root/family).glob('*'+coordinate+'*')]
+result=root/'figures/revision/stage1_parseval_v2/tamu_resolution_20260714/v10k_slepc_slices_r2'
+existing.extend(str(p.relative_to(root)) for p in result.glob('*'+coordinate+'*'))
+existing.extend(str(p.relative_to(root)) for p in (root/'logs').glob('*'+coordinate+'*'))
+for path in (root/'code_snapshots').glob('*'+coordinate+'*'):existing.append(str(path.relative_to(root)))
+legacy=root/'code_snapshots/stage1_v10k_postpilot_siblings_seq18_20261006'
+if legacy.exists():existing.append(str(legacy.relative_to(root)))
+if (root/snapshot).exists() and not installed:existing.append(snapshot)
+if (root/'.direct_locks/stage1_v10k_orphan_block.json').exists():existing.append('legacy_orphan_block')
+existing.extend(str(p.relative_to(root)) for p in (root/'.direct_locks/stage1_v10k_orphans').glob('*.json'))
+print(json.dumps(dict(hostname='zndx',uid=1004,gid=1008,captured_at_epoch=time.time(),queue=rows,
+ existing=sorted(set(existing)),coordinate_family_complete=True,scientific_execution=False),sort_keys=True))
+'''
+
+EXIT_SOURCE = r'''
+import json,math,os,pathlib,socket,sys,time
+node=sys.argv[1];items=json.loads(sys.argv[2]);observed=[];complete=True
+if (socket.gethostname().split('.',1)[0],os.getuid(),os.getgid())!=(node,1004,1008):raise RuntimeError('seq18 node account differs')
+for item in items:
+    row=dict(task_id=item['id'],terminal=False);path=pathlib.Path(item['exit_status_path'])
+    if not path.is_file():row['reason']='original_exit_absent';observed.append(row);complete=False;break
+    with path.open('rb') as stream:body=stream.read(4097)
+    if not 0<len(body)<=4096:row['reason']='original_exit_missing_or_oversized';observed.append(row);complete=False;break
+    text=body.decode();fields=text.strip().split('\t');row['original_exit']=text
+    if len(fields)!=3 or fields[2]!=item['exit_status_token']:
+        row['reason']='original_exit_token_unknown_or_different';observed.append(row);complete=False;break
+    code=int(fields[0]);finished=float(fields[1])
+    if not math.isfinite(finished) or finished<=0:raise RuntimeError('original exit time malformed')
+    row.update(terminal=True,original_exit_code=code,original_exit_token_matches=True);observed.append(row)
+report=dict(node=node,uid=1004,gid=1008,observed=observed,complete=complete,captured_at_epoch=time.time(),
+ state='NODE_ORIGINAL_EXITS_TERMINAL' if complete else 'NODE_UNKNOWN_ORIGINAL_EXIT_EXCLUDED',
+ queue_modified=False,scientific_execution=False,log_or_scientific_output_read=False)
+encoded=json.dumps(report,sort_keys=True)
+if len(encoded.encode())>262144:raise RuntimeError('node exit metadata exceeds256KiB')
+print(encoded)
+'''
+
+INSTALL_SOURCE = r'''
+import base64,json,os,pathlib,socket,sys
+snapshot=pathlib.Path(sys.argv[1]);wire=sys.stdin.buffer.read(65537)
+if (socket.gethostname().split('.',1)[0],os.getuid(),os.getgid())!=('zndx',1004,1008):raise RuntimeError('seq18 install identity differs')
+if len(wire)>65536 or snapshot.exists():raise RuntimeError('new seq18 source wire oversized or snapshot occupied')
+members=json.loads(wire)
+if [r['name'] for r in members]!=['stage1_v10k_seq18_scheduleurm_20261020_r5.py','configs/seq18.json']:raise RuntimeError('fixed seq18 members differ')
+snapshot.mkdir();(snapshot/'configs').mkdir();installed=[]
+for item in members:
+    body=base64.b64decode(item['body_base64'],validate=True)
+    if len(body)!=item['bytes']:raise RuntimeError('new seq18 source length differs')
+    path=snapshot/item['name']
+    with path.open('xb') as stream:stream.write(body)
+    if path.read_bytes()!=body:raise RuntimeError('new seq18 first source copy differs')
+    installed.append(dict(name=item['name'],bytes=len(body)))
+report=dict(state='SEQ18_TWO_NEW_MEMBERS_INSTALLED_ONLY',members=installed,first_copy_bytes_compared=True,scientific_execution=False)
+with (snapshot/'SOURCE_READY.json').open('x') as stream:json.dump(report,stream,sort_keys=True)
+print(json.dumps(report,sort_keys=True))
+'''
+
+NODE_SOURCE = r'''
+import importlib.util,json,os,pathlib,socket,sys
+root=pathlib.Path(sys.argv[1]);node,snapshot,run_id=sys.argv[2:5];members=json.loads(sys.argv[5]);eligible=sys.argv[6]=='1'
+if (socket.gethostname().split('.',1)[0],os.getuid(),os.getgid())!=(node,1004,1008):raise RuntimeError('seq18 compute identity differs')
+if not (root/snapshot/'SOURCE_READY.json').is_file():raise RuntimeError('seq18 source-ready metadata absent')
+for item in members:
+    path=root/snapshot/item['name']
+    if not path.is_file() or not os.access(path,os.R_OK) or path.stat().st_size!=item['bytes']:raise RuntimeError('new seq18 source not visible')
+spec=importlib.util.spec_from_file_location('fixed_seq18_science',root/snapshot/'stage1_v10k_seq18_scheduleurm_20261020_r5.py')
+w=importlib.util.module_from_spec(spec);spec.loader.exec_module(w)
+manifest=json.loads((root/w.MANIFEST_REL).read_text())
+if w.validate_work_order(manifest)!=run_id:raise RuntimeError('new seq18 work order/run differs')
+solver=w.imported_source_paths();files=[solver,root/w.RESOURCE_SNAPSHOT/'scripts/revision/stage1_v10k_seq17_half2_freshcore_worker_20261016.py',w.v3.PYTHON_BIN]
+files += [root/path for path in w.v3.EXPECTED_HASHES]
+if not all(path.is_file() and os.access(path,os.R_OK) for path in files):raise RuntimeError('original seq18 numerical/input dependencies not visible')
+if (root/w.v3.CACHE_REL).stat().st_size!=2231800531:raise RuntimeError('original V10k cache size differs')
+if pathlib.Path(sys.executable).resolve()!=w.v3.PYTHON_BIN.resolve() or sys.version.split()[0]!='3.10.14' or w.v3.np.__version__!='2.1.3':raise RuntimeError('original seq18 runtime differs')
+report=dict(state='SEQ18_DEPENDENCIES_VISIBLE_NODE_EXCLUDED',node=node,scientific_execution=False,
+ accepted_assets_rehashed=False,capacity_reserved=False,dependencies_visible=True)
+if eligible:
+    try:report.update(state='SEQ18_READY_MEASURED_CORE_RESOURCES_ONLY',facts=w.prepare_cpu_selection(root,node,run_id))
+    except w.v3.DirectRunError as exc:report.update(state='SEQ18_HELD_MEASURED_CORE_RESOURCES_ONLY',reason=str(exc))
+print(json.dumps(report,sort_keys=True))
+'''
+
+
+def save(label, value):
+    with Path(str(BASE) + "." + label + ".json").open("x", encoding="utf-8") as stream:
+        json.dump(value, stream, sort_keys=True, allow_nan=False); stream.write("\n")
+
+
+def load(label):
+    return json.loads(Path(str(BASE) + "." + label + ".json").read_text(encoding="utf-8"))
+
+
+def validate_local_target():
+    config = json.loads(CONFIG.read_text(encoding="utf-8"))
+    binding = json.loads((LOCAL / config["frozen_task_record"]).read_text(encoding="utf-8"))
+    frozen = next(row for row in binding["tasks"] if row["sequence"] == 18)
+    with (LOCAL / "configs/stage1_v10k_parallel_batch_20260901.csv").open(encoding="utf-8-sig", newline="") as stream:
+        row = next(item for item in csv.DictReader(stream) if item["sequence"] == "18")
+    expected = dict(sequence=18, prefix=PREFIX, interval=[.9625, .975], parent_prefix="all4_w10_0950_0975",
+        child_index=2, execution_role="parallel_v3_sibling", dependency_sequence=17,
+        dependency_prefix="all4_w10_09500000_09625000_recert_r2")
+    if (config.get("schema") != NAME or config.get("execution_protocol") != "scheduleurm_fixed_sibling18_20261020_r5"
+            or any(config.get(key) != value or frozen.get(key) != value for key, value in expected.items())
+            or row["proposed_prefix"] != PREFIX or [float(row["lower"]), float(row["upper"])] != expected["interval"]
+            or row["depends_on"] != expected["dependency_prefix"] + ":child_pass_and_boundary_review" or "run_id" in config):
+        raise RuntimeError("original frozen sibling18 target or unconsumed work order differs")
+    accepted = json.loads((LOCAL / config["dependency_acceptance_record"]).read_text(encoding="utf-8"))
+    qualified = json.loads((LOCAL / accepted["independent"]).read_text(encoding="utf-8"))
+    if (accepted != config["preceding_replacement_acceptance"] or qualified["real_boundary"] != config["real_boundary"]
+            or accepted.get("state") != "SCIENTIFICALLY_ACCEPTED_SEQ17_REPLACEMENT_TREE_AND_REAL_BOUNDARY_ONLY"
+            or accepted.get("main") != "PASS" or qualified.get("verdict") != "PASS_ACCEPTED_LEAF_REPLACEMENT219_TREE_AND_REAL09625_BOUNDARY_ONLY"):
+        raise RuntimeError("actual accepted219 replacement/boundary metadata differs")
+    return config
+
+
+def require_unattempted():
+    if any(Path(str(BASE) + "." + name + ".json").exists() for name in ("submission_intent", "receipt")):
+        raise RuntimeError("sole seq18 actual opportunity already consumed; no replay")
+    def matching(row):
+        return row.get("signature") == SIGNATURE or COORDINATE in (row.get("cmd") or "")
+    if any(matching(row) for row in records.queue_tasks()):
+        raise RuntimeError("seq18 already has a current queue identity")
+    archive = records.STATE / "queue_archive.jsonl"
+    if archive.exists():
+        with archive.open(encoding="utf-8") as stream:
+            for line in stream:
+                if (COORDINATE in line or SIGNATURE in line) and matching(json.loads(line)):
+                    raise RuntimeError("seq18 already has an archived queue identity")
+
+
+def phase_command(run_id):
+    return shlex.join(["timeout", "86400s", "env", *[key + "=" + value for key, value in ENV.items()],
+        PYTHON, "-B", ROOT + "/" + SNAPSHOT + "/" + WORKER, "--manifest", ROOT + "/" + MANIFEST,
+        "--run-id", run_id]) + ' --scheduler-task-id "$SCHEDULEURM_TASK_ID"'
+
+
+def current_records():
+    keys = ("id", "node", "status", "cpu_cores", "remote_pids", "process_group", "started_at", "launching_started_at", "exit_status_path", "exit_status_token")
+    return [{key: row.get(key) for key in keys} for row in records.queue_tasks()
+        if row.get("node") in NODES and row.get("status") in ("running", "launching", "running?")]
+
+
+def actual_roots(row, facts):
+    known = set(row.get("remote_pids") or []) | ({row["process_group"]} if row.get("process_group") else set())
+    while True:
+        expanded = known | {p["pid"] for p in facts["processes"] if p["ppid"] in known
+            or (row.get("process_group") and p["pgid"] == row["process_group"])}
+        if expanded == known:
+            break
+        known = expanded
+    return sorted(known.intersection(p["pid"] for p in facts["processes"]))
+
+
+def classify_node(node, rows, facts):
+    if node == EXCLUDED_NODE:
+        return dict(eligible=False, reason="RETAINED_UNKNOWN_NODE001_EXCLUDED_NOT_RESOLVED", exit_items=[], live=[])
+    needed, live = [], []
+    for row in rows:
+        pids = actual_roots(row, facts)
+        if pids:
+            started = row.get("started_at") or row.get("launching_started_at")
+            if not isinstance(started, (int, float)) or started > facts["captured_at_epoch"]:
+                return dict(eligible=False, reason="NODE_ALLOCATION_NEWER_THAN_KERNEL_CAPTURE", exit_items=[], live=live)
+            live.append(dict(task_id=row["id"], actual_live_pids=pids))
+        elif not row.get("exit_status_path") or not row.get("exit_status_token"):
+            return dict(eligible=False, reason="NODE_UNKNOWN_LAUNCH_WITHOUT_ORIGINAL_EXIT_BINDING", exit_items=[], live=live)
+        else:
+            needed.append(row)
+    return dict(eligible=True, exit_items=needed, live=live)
+
+
+def exits_eligible(node, items, facts):
+    observed = facts.get("observed", [])
+    if ((facts.get("node"), facts.get("uid"), facts.get("gid")) != (node, 1004, 1008)
+            or facts.get("queue_modified") is not False or facts.get("scientific_execution") is not False
+            or facts.get("log_or_scientific_output_read") is not False or not 0 < len(observed) <= len(items)):
+        raise RuntimeError("node exit metadata capture identity or scope differs")
+    for index, record in enumerate(observed):
+        if record.get("task_id") != items[index]["id"]:
+            raise RuntimeError("original node exit task order differs")
+        if record.get("terminal") is True:
+            fields = record.get("original_exit", "").strip().split("\t")
+            if (len(fields) != 3 or fields[2] != items[index]["exit_status_token"]
+                    or int(fields[0]) != record.get("original_exit_code") or record.get("original_exit_token_matches") is not True):
+                raise RuntimeError("original node exit identity differs")
+        elif (index != len(observed) - 1 or facts.get("complete") is not False
+                or record.get("reason") not in ("original_exit_absent", "original_exit_missing_or_oversized", "original_exit_token_unknown_or_different")):
+            raise RuntimeError("unknown node exit disposition malformed")
+    if facts.get("complete") is False and facts.get("state") == "NODE_UNKNOWN_ORIGINAL_EXIT_EXCLUDED":
+        return False
+    if facts.get("complete") is not True or facts.get("state") != "NODE_ORIGINAL_EXITS_TERMINAL" or len(observed) != len(items):
+        raise RuntimeError("complete original node exit capture differs")
+    return True
+
+
+def changed_nodes(before, after):
+    known = {row["id"]: row for row in before}
+    return {row["node"] for row in after if row["id"] not in known or any(
+        row.get(key) != known[row["id"]].get(key) for key in ("node", "remote_pids", "process_group", "exit_status_token"))}
+
+
+def request(session, label, source, *arguments, node=None):
+    command = access.transport.python_command(source, *arguments, environment=ENV)
+    reply = session.node(node, command, timeout=60) if node else session.login(command, timeout=60)
+    save(label, dict(selected_gateway=session.selected_gateway, returncode=reply.returncode, stdout=reply.stdout, stderr=reply.stderr))
+    limit = 524288 if source == access.ACCOUNT_BOUND_SOURCE else 262144
+    if reply.returncode or reply.stderr or len(reply.stdout.encode()) > limit:
+        raise RuntimeError("seq18 selected request incomplete; no later request or replay")
+    return json.loads(reply.stdout)
+
+
+def prepare():
+    config = validate_local_target(); require_unattempted()
+    run_id = RUN_PREFIX + time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())
+    manifest = dict(config, run_id=run_id)
+    source = (LOCAL / "scripts/revision" / WORKER).read_bytes(); ast.parse(source, feature_version=(3, 10))
+    body = (json.dumps(manifest, sort_keys=True, allow_nan=False) + "\n").encode()
+    members = [dict(name=WORKER, bytes=len(source)), dict(name="configs/seq18.json", bytes=len(body))]
+    wire = json.dumps([dict(item, body_base64=base64.b64encode(data).decode("ascii"))
+        for item, data in zip(members, (source, body))]).encode("ascii")
+    if len(wire) > 65536:
+        raise RuntimeError("seq18 source/manifest wire exceeds64KiB")
+    save("preparation_intent", dict(state="CONSUMED_BEFORE_SESSION", run_id=run_id, members=members,
+        fixed_excluded_node=EXCLUDED_NODE, actual_entry_is_new=True, scientific_execution=False))
+    save("manifest", manifest)
+    accounts, decisions, resource_facts, ready = {}, {}, {}, []
+    keys = {name: Path(r"C:\Users\Liang\.ssh\id_ed25519") for name in ("GPU2", "GPU1", "311linux", "HPC")}
+    with access.KeyObservationSession(keys) as session:
+        pre = request(session, "preinstall_target", TARGET_SOURCE, ROOT, PREFIX, SNAPSHOT, "0")
+        if pre.get("existing") or pre.get("coordinate_family_complete") is not True:
+            raise RuntimeError("seq18 current-and-earlier target family occupied or incomplete")
+        for node in NODES:
+            facts = request(session, "account_" + node, access.ACCOUNT_BOUND_SOURCE, node, "-1", node=node)
+            access.passive_account_bound_summary(facts); accounts[node] = facts
+        current = current_records(); save("scheduler_after_account", current)
+        for node in NODES:
+            decision = classify_node(node, [row for row in current if row["node"] == node], accounts[node])
+            if decision["eligible"] and decision["exit_items"]:
+                items = [{key: row[key] for key in ("id", "exit_status_path", "exit_status_token")} for row in decision["exit_items"]]
+                facts = request(session, "original_exits_" + node, EXIT_SOURCE, node, json.dumps(items), node=node)
+                if not exits_eligible(node, items, facts):
+                    decision.update(eligible=False, reason="NODE_UNKNOWN_ORIGINAL_EXIT_EXCLUDED")
+            decisions[node] = decision
+        after = current_records(); save("scheduler_after_exits", after)
+        for node in changed_nodes(current, after):
+            decisions[node].update(eligible=False, reason="NODE_ALLOCATION_IDENTITY_CHANGED_AFTER_ACCOUNT")
+        save("node_account_decisions", dict(nodes=decisions, node001_terminal_resolution_claimed=False,
+            node007_observed_or_resource_released=False, other_projects_queue_modified=False))
+        if not any(row["eligible"] for row in decisions.values()):
+            raise RuntimeError("no candidate node has complete actual-live/original-exit account evidence; no installation")
+        if any(not 0 <= time.time() - row["captured_at_epoch"] <= 120 for row in accounts.values()):
+            raise RuntimeError("six-node account capture expired before new source installation")
+        command = access.transport.python_command(INSTALL_SOURCE, ROOT + "/" + SNAPSHOT, environment={"PYTHONDONTWRITEBYTECODE": "1"})
+        stdin, stdout, stderr = session.hpc.exec_command(command, timeout=60)
+        stdin.write(wire); stdin.flush(); stdin.channel.shutdown_write(); stdin.close()
+        reply = access.transport.Result(access.transport.channel_text(stdout.read(65537), "seq18 install stdout"),
+            access.transport.channel_text(stderr.read(65537), "seq18 install stderr"), stdout.channel.recv_exit_status())
+        save("installation", dict(selected_gateway=session.selected_gateway, returncode=reply.returncode, stdout=reply.stdout, stderr=reply.stderr))
+        if reply.returncode or reply.stderr or len(reply.stdout.encode()) > 65536:
+            raise RuntimeError("seq18 selected installation incomplete; no later request or replay")
+        installed = json.loads(reply.stdout)
+        if (installed.get("state"), installed.get("members"), installed.get("first_copy_bytes_compared")) != (
+                "SEQ18_TWO_NEW_MEMBERS_INSTALLED_ONLY", members, True):
+            raise RuntimeError("seq18 first installation unconfirmed")
+        for node in NODES:
+            facts = request(session, "resources_" + node, NODE_SOURCE, ROOT, node, SNAPSHOT, run_id,
+                json.dumps(members), "1" if decisions[node]["eligible"] else "0", node=node)
+            if (facts.get("node") != node or facts.get("dependencies_visible") is not True
+                    or facts.get("scientific_execution") is not False or facts.get("accepted_assets_rehashed") is not False):
+                raise RuntimeError("seq18 node visibility/resource response scope differs")
+            if facts.get("state") == "SEQ18_READY_MEASURED_CORE_RESOURCES_ONLY" and decisions[node]["eligible"]:
+                ready.append(node); resource_facts[node] = facts["facts"]
+            elif facts.get("state") not in ("SEQ18_DEPENDENCIES_VISIBLE_NODE_EXCLUDED", "SEQ18_HELD_MEASURED_CORE_RESOURCES_ONLY"):
+                raise RuntimeError("seq18 node resource disposition differs")
+        post = request(session, "postinstall_target", TARGET_SOURCE, ROOT, PREFIX, SNAPSHOT, "1")
+        if post.get("existing") or post.get("coordinate_family_complete") is not True:
+            raise RuntimeError("seq18 postinstall current-and-earlier target family occupied/incomplete")
+        blocked = changed_nodes(current, current_records())
+        legacy = {"RUNNING", "COMPLETING", "CONFIGURING", "RESIZING", "SUSPENDED"}
+        ready = [node for node in ready if node not in blocked and not any(
+            row["state"] in legacy and access.legacy_contains_node(row["nodes"], node) for row in post["queue"])]
+        if any(not 0 <= time.time() - row["captured_at_epoch"] <= 120 for row in accounts.values()):
+            raise RuntimeError("six-node complete account evidence expired before preparation")
+    if not ready or EXCLUDED_NODE in ready:
+        raise RuntimeError("no seq18 candidate meets current account/core/memory/locks/legacy admission")
+    prepared = dict(state="SEQ18_PREPARED_NOT_SUBMITTED", run_id=run_id, prefix=PREFIX, interval=[.9625, .975],
+        signature=SIGNATURE, command=phase_command(run_id), allowed_nodes=ready, source_members=members,
+        complete_account_nodes=list(NODES), candidate_node_accounts=decisions, resource_facts=resource_facts,
+        account_reconciled_for_allowed_nodes=True, excluded_node001_not_resolved=True,
+        worker_reobserves_and_holds_resources=True, prepared_at_epoch=time.time(), scientific_acceptance=False)
+    save("prepared", prepared)
+    return prepared
+
+
+def submission_argv(prepared):
+    nodes = prepared.get("allowed_nodes", [])
+    if (prepared.get("state") != "SEQ18_PREPARED_NOT_SUBMITTED" or prepared.get("signature") != SIGNATURE
+            or prepared.get("prefix") != PREFIX or prepared.get("interval") != [.9625, .975]
+            or re.fullmatch(RUN_PREFIX + r"\d{8}T\d{6}Z", prepared.get("run_id", "")) is None
+            or not nodes or len(set(nodes)) != len(nodes) or any(node not in NODES or node == EXCLUDED_NODE for node in nodes)
+            or prepared.get("command") != phase_command(prepared["run_id"])
+            or prepared.get("complete_account_nodes") != list(NODES)
+            or prepared.get("account_reconciled_for_allowed_nodes") is not True
+            or prepared.get("worker_reobserves_and_holds_resources") is not True
+            or not 0 <= time.time() - prepared.get("prepared_at_epoch", 0) <= 120):
+        raise RuntimeError("sole seq18 submit must bind its actual fresh prepared target and usable nodes")
+    argv = [records.CLI, "submit", "--description", "V10k frozen sibling18 after accepted219-tree boundary", "--cmd", prepared["command"],
+        "--cwd", ROOT, "--signature", SIGNATURE, "--project", "sensing-compressibility", "--cpu", "12", "--ram-mb", "65536",
+        "--vram", "0", "--max-auto-retry", "0", "--protect-from-auto-eviction", "--allow-no-ckpt", "--skip-launch-staging", "--env-spec", "none"]
+    for node in nodes:
+        argv += ["--allowed-node", node]
+    return argv
+
+
+def submit():
+    validate_local_target(); require_unattempted(); prepared = load("prepared"); argv = submission_argv(prepared)
+    save("submission_intent", dict(state="SOLE_SEQ18_CONSUMED_BEFORE_CLI", argv=argv, prepared=prepared, result_sync=False))
+    environment = dict(os.environ, SCHEDULEURM_STATE_DIR=str(records.STATE),
+        SCHEDULEURM_NODES_FILE=str(records.STATE / "nodes.json"), SCHEDULEURM_RESULT_SYNC_MAX_ATTEMPTS="0")
+    for name in access.PASSWORD_ENVIRONMENTS:
+        environment.pop(name, None)
+    paths = [Path(str(BASE) + ".submission_" + name + ".txt") for name in ("stdout", "stderr")]
+    uncertain, code = False, None
+    try:
+        with paths[0].open("x", encoding="utf-8") as out, paths[1].open("x", encoding="utf-8") as err:
+            process = subprocess.Popen(argv, cwd=LOCAL, env=environment, stdout=out, stderr=err,
+                creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0)
+            try:
+                code = process.wait(timeout=60)
+            except subprocess.TimeoutExpired:
+                uncertain = True
+                try:
+                    process.kill()
+                except OSError:
+                    pass
+                try:
+                    code = process.wait(timeout=5)
+                except subprocess.TimeoutExpired:
+                    pass
+        bodies = []
+        for path in paths:
+            with path.open("rb") as stream:
+                bodies.append(stream.read(65537))
+        result = dict(returncode=code, stdout=bodies[0].decode("utf-8"), stderr=bodies[1].decode("utf-8"), uncertain=uncertain)
+    except Exception as exc:
+        save("submission_result", dict(uncertain=True, error_type=type(exc).__name__, error=str(exc)))
+        raise RuntimeError("seq18 CLI launch/capture uncertain; no replay") from exc
+    save("submission_result", result)
+    ids = re.findall(r"submitted (t\d+)", result["stdout"], re.IGNORECASE)
+    if uncertain or code or result["stderr"] or any(len(body) > 65536 for body in bodies) or len(ids) != 1:
+        raise RuntimeError("seq18 sole queue outcome unconfirmed; preserve and do not replay")
+    actual = records.exact_queue_records(ids)[ids[0]]
+    if (actual.get("signature"), actual.get("cmd"), actual.get("cwd"), actual.get("cpu_cores"), actual.get("ram_mb"),
+            actual.get("allowed_nodes"), actual.get("max_auto_retry")) != (SIGNATURE, prepared["command"], ROOT, 12, 65536, prepared["allowed_nodes"], 0):
+        raise RuntimeError("seq18 actual queue identity/resources differ; preserve and stop")
+    receipt = dict(prepared, state="SEQ18_SUBMITTED_NOT_SCIENTIFICALLY_ACCEPTED", task_id=ids[0],
+        cpu_cores=12, ram_mib=65536, max_auto_retry=0, result_sync=False, scientific_acceptance=False)
+    save("receipt", receipt)
+    return receipt
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__); parser.add_argument("phase", choices=("prepare", "submit"))
+    args = parser.parse_args(argv); code = 2
+    try:
+        if Path.cwd().resolve() != LOCAL.resolve():
+            raise RuntimeError("canonical project cwd required")
+        report = prepare() if args.phase == "prepare" else submit(); code = 0
+    except Exception as exc:
+        report = dict(state="HOLD_SEQ18_NO_LATER_REMOTE_OR_QUEUE_NO_REPLAY", error_type=type(exc).__name__, error=str(exc))
+    finally:
+        for name in access.PASSWORD_ENVIRONMENTS:
+            os.environ.pop(name, None)
+    save(args.phase + "_disposition", report); print(json.dumps(report, sort_keys=True)); return code
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

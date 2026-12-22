@@ -1,0 +1,1 @@
+{"automatic_retry_forbidden": true, "cpu_set": [0, 1, 2, 3, 4, 5, 7, 8, 10, 11, 12, 13], "interval": [1.04375, 1.046875], "node": "node004", "prefix": "all4_w10_10437500_10468750_recert_r1", "run_id": "p0_10437500_10468750_20260831T215742Z_6983d277", "state": "LAUNCH_INTENT"}

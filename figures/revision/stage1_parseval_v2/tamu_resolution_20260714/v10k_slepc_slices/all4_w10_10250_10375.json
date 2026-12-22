@@ -1,0 +1,35 @@
+{
+  "backend": "slepc-3.14.2-krylovschur-spectrum-slicing",
+  "cache_path": "data/path_b_cache_fullscale/tamu_voltage_full2016_N10000.pkl",
+  "captured_energy_fraction": 0.03172446853123652,
+  "eigenvalue_max": 1.0374990582272052,
+  "eigenvalue_min": 1.0250012713384702,
+  "interval": [
+    1.025,
+    1.0375
+  ],
+  "layer_count": 4,
+  "matrix_nnz": 67942238,
+  "matrix_sha256": "ce40e2cc6a0d160bc7f79b32b43a1d9abeedb91327c813589c4d7cbbfc7a28c1",
+  "matrix_shape": [
+    40000,
+    40000
+  ],
+  "modal_energy_sum": 504.9058431137528,
+  "n_eigenpairs": 524,
+  "omega": 10.0,
+  "parseval_total_energy": 15915.344416774478,
+  "relative_residual_max": 5.119625289974417e-07,
+  "relative_residual_median": 6.071289952373041e-09,
+  "scale_id": "tamu_voltage_N10000",
+  "solve_time_s": 77092.67911410332,
+  "spectral_contract": "parseval_full_lifted_projector_v2",
+  "status": "complete",
+  "subset": "L1+L2+L3+L4",
+  "system": "power",
+  "tol": 1e-09,
+  "validation": {
+    "performed": false,
+    "reason": "not requested"
+  }
+}

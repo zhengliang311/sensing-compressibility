@@ -1,0 +1,20 @@
+{
+  "schema": "stage1_v10k_seq8_inner_true_residual_exclusive_build_20261108_r1",
+  "case": "build",
+  "original_source": "/home/zhengliang01/scheduleurm_work/third_party/slepc-3.14.2",
+  "exclusive_base": "/home/zhengliang01/scheduleurm_work/third_party/slepc-3.14.2-seq8-inner-true-residual-20261108-r1",
+  "source": "/home/zhengliang01/scheduleurm_work/third_party/slepc-3.14.2-seq8-inner-true-residual-20261108-r1/src",
+  "library_directory": "/home/zhengliang01/scheduleurm_work/third_party/slepc-3.14.2-seq8-inner-true-residual-20261108-r1/src/test/lib",
+  "PETSC_DIR": "/cm/shared/apps/petsc-3.14.0",
+  "PETSC_ARCH": "test",
+  "original_petsc_library": "/cm/shared/apps/petsc-3.14.0/test/lib/libpetsc.so.3.14.0",
+  "patch_source": "src/eps/impls/krylov/krylovschur/ks-slice.c",
+  "original_patch_source_bytes": 60991,
+  "unique_anchor": "  ierr = EPSSetConvergenceTest(ctx->eps,eps->conv);CHKERRQ(ierr);",
+  "marker": "SCOMP_SEQ8_INNER_TRUE_RESIDUAL_20261108_R1",
+  "source_copy_excludes": ["test", ".git", ".hg", "__pycache__", "*.o", "*.a", "*.so", "*.so.*", "*.pyc", "configure.log", "make.log"],
+  "build_commands": [["./configure"], ["/usr/bin/make", "-j4"]],
+  "execution": {"cpu_cores": 4, "ram_mib": 8192, "timeout_seconds": 7200, "BLAS_threads": 1, "timeout_kill_after_seconds": 30, "configure_timeout_seconds": 600, "make_timeout_seconds": 6300, "max_auto_retry": 0, "result_sync": false, "build_is_software_only": true},
+  "interface_scope": "Import and actual new-library mapping only; no EPS or matrix. Inner runtime getter remains unobserved.",
+  "scientific_solve_released": false
+}

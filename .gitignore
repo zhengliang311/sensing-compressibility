@@ -1,0 +1,61 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.uv-cache/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# outputs
+# allow figures/*/  subdirectories that hold result CSVs and run logs;
+# only the legacy exploratory figure dirs (epa_directed_wind/, etc.) are
+# explicitly excluded below to keep repo size manageable.
+!figures/*/
+figures/epa_directed_wind/
+figures/epa_graph_variants/
+figures/epa_layer1_composite/
+figures/epa_real_theorem1/
+figures/epa_theorem1prime/
+figures/epa_theorem1prime_full5layer/
+checkpoints/
+wandb/
+mlruns/
+
+# data & large binaries (raw API responses, cache pickles, model weights, archives kept local)
+/data/
+*.pkl
+*.pt
+*.pth
+*.h5
+*.hdf5
+*.parquet
+*.tar.gz
+*.tgz
+*.msi
+
+# large per-node diagnostic dumps & auto-generated scheduler/test scratch
+figures/**/stage2_metric_distribution_nodes.csv
+logs/
+output/
+.tmp/
+.pytest_*/
+
+# secrets
+.env
+.env.local
+
+# editor
+.vscode/
+.idea/
+*.swp
+.DS_Store
+
+# LaTeX intermediates (regenerated from .tex during compile)
+*.aux
+*.log
+*.out
+*.toc
+*.synctex.gz
+*.fls
+*.fdb_latexmk

@@ -1,0 +1,183 @@
+% Options for packages loaded elsewhere
+\PassOptionsToPackage{unicode}{hyperref}
+\PassOptionsToPackage{hyphens}{url}
+\documentclass[
+]{article}
+\usepackage{xcolor}
+\usepackage{amsmath,amssymb}
+\setcounter{secnumdepth}{-\maxdimen} % remove section numbering
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage{textcomp} % provide euro and other symbols
+\else % if luatex or xetex
+  \usepackage{unicode-math} % this also loads fontspec
+  \defaultfontfeatures{Scale=MatchLowercase}
+  \defaultfontfeatures[\rmfamily]{Ligatures=TeX,Scale=1}
+\fi
+\usepackage{lmodern}
+\ifPDFTeX\else
+  % xetex/luatex font selection
+\fi
+% Use upquote if available, for straight quotes in verbatim environments
+\IfFileExists{upquote.sty}{\usepackage{upquote}}{}
+\IfFileExists{microtype.sty}{% use microtype if available
+  \usepackage[]{microtype}
+  \UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts
+}{}
+\makeatletter
+\@ifundefined{KOMAClassName}{% if non-KOMA class
+  \IfFileExists{parskip.sty}{%
+    \usepackage{parskip}
+  }{% else
+    \setlength{\parindent}{0pt}
+    \setlength{\parskip}{6pt plus 2pt minus 1pt}}
+}{% if KOMA class
+  \KOMAoptions{parskip=half}}
+\makeatother
+\setlength{\emergencystretch}{3em} % prevent overfull lines
+\providecommand{\tightlist}{%
+  \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+\usepackage{bookmark}
+\IfFileExists{xurl.sty}{\usepackage{xurl}}{} % add URL line breaks if available
+\urlstyle{same}
+\hypersetup{
+  hidelinks,
+  pdfcreator={LaTeX via pandoc}}
+
+\author{}
+\date{}
+
+\begin{document}
+
+\{\{Date\}\}
+
+The Editors \emph{Nature Communications}
+
+Dear Editors,
+
+We are pleased to submit our manuscript, \emph{``From over-sensing to
+smart-sensing: multilayer compressibility of large-scale infrastructure
+sensor networks''}, for consideration as an Article in \emph{Nature
+Communications}.
+
+Civil infrastructure has entered a regime of \textbf{over-sensing}:
+traffic, power-grid and air-quality networks have accumulated sensor
+populations of \(10^4\)--\(10^6\) units per system, carrying capital,
+operational and environmental costs that scale with the deployed count.
+Yet the fraction of these sensors that is genuinely essential for
+downstream reconstruction --- what we term the \textbf{sensing
+compressibility} of an infrastructure network --- has never been
+characterised across infrastructure types with a single quantitative
+framework. Existing graph-signal-processing approaches to sensor
+selection operate on a single graph derived from one relational source
+(proximity, correlation, or causality), whereas real sensor networks are
+coupled by physical, statistical and dynamical relations simultaneously.
+Our work introduces a multilayer treatment of sensing compressibility,
+characterises its operational reach across nine sensor systems spanning
+three infrastructure classes, and quantifies the gap between
+over-sensing budgets and the \textbf{smart-sensing} budgets the
+multilayer signal structure actually permits.
+
+We believe the work is appropriate for \emph{Nature Communications} for
+three reasons.
+
+\textbf{A new theoretical framework with a rigorous correspondence
+theorem.} We define a positive-semidefinite multilayer super-Laplacian
+that combines four sensor-relational layers (topology, Pearson
+correlation, mutual information, Granger causality) into a single
+operator, and prove (Supplementary Note 1, Theorem 1) that as
+inter-layer coupling grows, the basis-invariant compressibility ratio of
+the multilayer construction converges to that of an averaged Laplacian
+on the same sensors. The proof uses explicit Schur-complement and
+Davis--Kahan bounds and a spectral-projector formulation that handles
+degenerate eigenspaces. This theorem clarifies precisely what multilayer
+compressibility measures and identifies the structural condition under
+which it strictly exceeds the best single-layer compressibility.
+
+\textbf{Cross-system empirical characterisation across three
+infrastructure types.} We apply the framework to nine sensor systems ---
+traffic loop detectors (PeMS, \(N\) from 673 to 5 295), synthetic
+power-grid voltage and load (TAMU ACTIVSg, \(N\) from 1 125 to 10 000)
+and air-quality monitors (EPA AQS, \(N\) from 103 to 807). At the
+strictest tolerance \(\varepsilon = 0.05\), the multilayer construction
+yields strictly greater spectral compressibility than the best
+single-layer baseline on \textbf{all nine} systems (range \(+6\) to
+\(+87.5\) percentage points), with the largest gain on the 10 000-bus
+voltage configuration. Two algorithmically distinct principled selection
+methods --- submodular mutual-information greedy and spectral D-optimal
+column-pivoted QR --- achieve indistinguishable held-out reconstruction
+quality (within one percentage point on six of nine systems) while
+sharing only 10.9\% of selected sensors on average, essentially at the
+chance-level baseline for two random subsets at the same retention. A
+logistic-regression rule trained on three California traffic districts
+predicts informative sensors in a held-out district to within 1.1
+percentage points of native selection. To our knowledge this is the
+broadest empirical characterisation of sensor compressibility across
+infrastructure types to date.
+
+\textbf{A clean operational diagnostic for when spectral analysis
+predicts deployable savings --- and when it does not.} We identify a
+regime (TAMU voltage at \(N = 2000\)) in which multilayer spectral
+compressibility is high (\(\rho(0.20) = 0.93\)) but the achievable
+reconstruction quality under covariance-based linear estimation is poor
+(\(R^2 = 0.48\)). The mechanism is a clear mismatch between the
+empirical-covariance effective rank (\(\approx 930\) at 95\% energy) and
+the selection budget (\(k = 400\)), making the linear-MMSE inversion
+under-determined. The diagnostic isolates this regime as the operational
+reach of linear reconstruction and motivates nonlinear graph-aware
+reconstruction for the high-covariance-rank regime, deferred to
+follow-up work.
+
+We are not aware of prior work that combines these three elements --- a
+multilayer compressibility framework with a rigorous correspondence
+theorem, cross-infrastructure empirical characterisation across nine
+systems, and an operational diagnostic for the limits of linear
+reconstruction --- within a single framework. The findings are
+immediately relevant to operational deployment of sensor networks across
+transportation, power-grid and air-quality applications, where sensor
+count and operating cost are first-order considerations.
+
+We confirm that this work is original, has not been published elsewhere,
+and is not under consideration by another journal. All authors have read
+and approved the submission.
+
+We suggest the following reviewers with relevant expertise:
+
+\begin{itemize}
+\tightlist
+\item
+  \{\{Reviewer 1, expertise in graph signal processing, contact\}\}
+\item
+  \{\{Reviewer 2, expertise in sensor placement and submodular
+  optimisation, contact\}\}
+\item
+  \{\{Reviewer 3, expertise in multilayer networks, contact\}\}
+\item
+  \{\{Reviewer 4, expertise in power-grid monitoring and PMU networks,
+  contact\}\}
+\item
+  \{\{Reviewer 5, expertise in intelligent transportation systems,
+  contact\}\}
+\end{itemize}
+
+We also wish to exclude the following potential reviewers due to current
+collaboration or perceived conflict of interest:
+
+\begin{itemize}
+\tightlist
+\item
+  \{\{None / list as needed\}\}
+\end{itemize}
+
+Thank you for considering our work. We look forward to your response.
+
+Sincerely,
+
+\{\{Corresponding Author Name\}\} \{\{Title and Department\}\}
+\{\{Institution\}\} \{\{Address\}\} \{\{Email\}\} \{\{Phone\}\}
+
+on behalf of all co-authors.
+
+\end{document}

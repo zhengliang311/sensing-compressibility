@@ -1,0 +1,5 @@
+system,scale_id,N,T,epsilon,best_subset,best_subset_size,best_omega,best_rho,best_k_star,best_single_rho,best_single_subset,delta_rho,best_certified,max_unresolved_rho_upper_bound
+power,tamu_load_N1125,1125,8784,0.05,L1+L2+L3+L4,4,10.0,0.7857777777777778,241.0,nan,unresolved,nan,True,nan
+power,tamu_load_N1125,1125,8784,0.1,L1+L2+L3+L4,4,10.0,0.8251111111111111,196.75,nan,unresolved,nan,True,nan
+power,tamu_load_N1125,1125,8784,0.2,L1+L2+L3+L4,4,10.0,0.8917777777777778,121.75,nan,unresolved,nan,True,nan
+power,tamu_load_N1125,1125,8784,0.5,L1+L2+L3+L4,4,10.0,0.9904444444444445,10.75,nan,unresolved,nan,True,nan

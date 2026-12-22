@@ -1,0 +1,23 @@
+	Command being timed: "/home/zhengliang01/scheduleurm_work/conda_envs/scomp-py310/bin/python -u /home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/.direct_uploads/stage1_v10k/112b76081153935c95a8c63ddd0dad0fc2b96fbfd25c786aa87be4bd00c0fcfc/stage1_slepc_spectrum_slice.py --registry configs/fullscale_systems_registry.csv --scale-id tamu_voltage_N10000 --subset L1+L2+L3+L4 --omega 10 --lower=1.05 --upper=1.0531250000000001 --tol 1e-9 --max-relative-residual 1e-7 --out-prefix .direct_runs/stage1_v10k/slot1_10500000_10531250_r3_20260913T003238Z/staging/all4_w10_10500000_10531250_recert_r3"
+	User time (seconds): 45611.06
+	System time (seconds): 10.53
+	Percent of CPU this job got: 99%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 12:42:04
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 8279228
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 3
+	Minor (reclaiming a frame) page faults: 2232666
+	Voluntary context switches: 4026
+	Involuntary context switches: 12630
+	Swaps: 0
+	File system inputs: 1544
+	File system outputs: 64
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0

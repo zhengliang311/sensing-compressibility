@@ -1,0 +1,25 @@
+{
+  "schema": "stage1b_epa_88101_shared_training_source_20261031_r1",
+  "human_adoption_record": "logs/stage1b_epa_training_definition_human_adoption_20261031_r1.json",
+  "primary_parameter": "88101",
+  "fitting_views": {"full_training": {"fitting_rows": 35064, "held_stop_rows": null}, "train2018_hold2019": {"fitting_rows": 8760, "held_stop_rows": 17520}, "train2018_2019_hold2020": {"fitting_rows": 17520, "held_stop_rows": 26304}, "train2018_2020_hold2021": {"fitting_rows": 26304, "held_stop_rows": 35064}},
+  "shared_geographic_scales": ["L1", "L2"],
+  "western_state_codes": ["06", "41", "53", "32", "04"],
+  "minimum_fitting_completeness": 0.5,
+  "maximum_fitting_missing_gap_hours": 720,
+  "scale_floor": 0.000001,
+  "ties": "NOT_SELECTED",
+  "geographic_boundary_claimed": false,
+  "installed_original_helper": {"path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/code_snapshots/stage1b_epa_training_source_semantics_20261022_r1/stage1b_epa_training_source_semantics_20261022_r1.py", "bytes": 12094, "reuse_scope": "Pure original input_spec/FIELDS/KEY_FIELDS/normalize only; never rerun the retired diagnostic"},
+  "primary_inputs": [
+    {"case": "88101_2018", "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/data/epa/hourly_pm25_2018_2024/raw/hourly_88101_2018.zip", "bytes": 43306381, "csv_member": "hourly_88101_2018.csv"},
+    {"case": "88101_2019", "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/data/epa/hourly_pm25_2018_2024/raw/hourly_88101_2019.zip", "bytes": 53544761, "csv_member": "hourly_88101_2019.csv"},
+    {"case": "88101_2020", "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/data/epa/hourly_pm25_2018_2024/raw/hourly_88101_2020.zip", "bytes": 56817102, "csv_member": "hourly_88101_2020/hourly_88101_2020.csv"},
+    {"case": "88101_2021", "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/data/epa/hourly_pm25_2018_2024/raw/hourly_88101_2021.zip", "bytes": 62926845, "csv_member": "hourly_88101_2021/hourly_88101_2021.csv"}
+  ],
+  "resource_proposal": {"cpu_cores": 1, "ram_mib": 8192, "timeout_seconds": 7200, "blas_threads": 1, "max_auto_retry": 0, "result_sync": false, "allowed_nodes": ["node002", "node003", "node006"]},
+  "dispatch": {"controller": "scripts/revision/prepare_submit_stage1b_epa_88101_shared_training_source_once_20261031_r1.py", "entry": "code_snapshots/stage1b_epa_88101_shared_training_source_20261031_r1/stage1b_epa_88101_shared_training_source_20261031_r1.py --write", "cwd": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2", "new_snapshot": "code_snapshots/stage1b_epa_88101_shared_training_source_20261031_r1", "signature": "sensing-compressibility/epa-primary88101-shared-training-source-20261031-r1", "requires": "Independent code/first-memory review and actual source/runtime/input visibility before the sole Scheduleurm submission; no default retry"},
+  "outputs_server_only": ["primary_stream_values.npy", "training_timestamps_us.npy", "primary_streams.json", "primary_nonhour_rows.csv", "L1/L2 by four fitting-view selection and observed-value center/scale arrays"],
+  "small_result_only": "complete.json at most32KiB; no source arrays/CSV/matrices copied locally",
+  "state": "SCIENTIFIC_CORE_AND_DISPATCH_WORK_DEFINITION_PREPARED_NOT_SUBMITTED"
+}

@@ -1,0 +1,230 @@
+{
+  "schema_version": 2,
+  "policy_date": "2026-08-31",
+  "canonical_local_repository": "D:/FFFFFFFFFFFFFFF/NaturePaper_SensorCompress/sensing-compressibility",
+  "remote_access": {
+    "required_jump_host": {
+      "role": "traffic_building_gpu2",
+      "host": "tf290q6n.zjz-service.cn",
+      "port": 23035,
+      "user": "erzhu419"
+    },
+    "hpc_login": {
+      "host": "202.197.46.16",
+      "port": 22,
+      "user": "zhengliang01"
+    },
+    "compute_route": "gpu2_to_hpc_login_then_nopasswd_sudo_usr_bin_ssh_then_runuser_zhengliang01",
+    "authentication": "runtime_secret_only_not_stored_in_repository",
+    "jump_host_scientific_compute_allowed": false
+  },
+  "execution_modes": {
+    "default": "guarded_direct_ssh",
+    "allowed": [
+      "guarded_direct_ssh",
+      "slurm_when_controller_health_is_verified"
+    ],
+    "scientific_compute_must_use_slurm": false,
+    "direct_execution_requires_content_addressed_code": true,
+    "direct_execution_requires_detached_persistent_supervisor": true,
+    "direct_execution_requires_durable_run_receipt_and_heartbeat": true,
+    "direct_execution_requires_non_overwriting_outputs": true,
+    "direct_execution_requires_runtime_identity_drop_to_project_user": true
+  },
+  "allowed_scientific_compute_nodes": [
+    "node001",
+    "node002",
+    "node003",
+    "node004",
+    "node005",
+    "node006",
+    "node007"
+  ],
+  "node_classes": {
+    "cpu": {
+      "nodes": [
+        "node001",
+        "node002",
+        "node003",
+        "node004",
+        "node005",
+        "node006"
+      ],
+      "logical_cpus_per_node": 192,
+      "preferred_workloads": [
+        "cache_and_graph_construction",
+        "cpu_linear_algebra",
+        "bootstrap_and_permutation",
+        "cpu_only_scale_analysis",
+        "independent_cpu_parameter_sweeps",
+        "v10k_slepc_recertification_after_numerical_preflight"
+      ],
+      "cross_node_parallelism_allowed": true,
+      "maximum_parallel_nodes": 6,
+      "within_node_parallelism": "only_with_explicit_disjoint_cpu_and_memory_allocations",
+      "require_per_node_live_admission": true,
+      "require_unique_output_namespace_per_task": true,
+      "shared_inputs_must_be_read_only": true,
+      "oversubscription_allowed": false
+    },
+    "gpu": {
+      "nodes": [
+        "node007"
+      ],
+      "logical_cpus": 64,
+      "gpu_count": 4,
+      "gpu_memory_gib_each": 12,
+      "priority_workloads": [
+        "transformer_training_and_inference",
+        "gpu_accelerated_reconstruction"
+      ],
+      "validated_exception_workloads": [
+        "validated_v10k_slepc_recertification"
+      ],
+      "cpu_only_fallback_allowed_only_when_no_verified_cpu_node_is_suitable": true,
+      "gpu_parallelism": {
+        "allow_across_distinct_devices": true,
+        "maximum_training_processes_per_gpu": 1,
+        "require_explicit_device_assignment": true,
+        "require_disjoint_checkpoint_and_output_prefixes": true
+      }
+    }
+  },
+  "workload_routing": {
+    "select_by": [
+      "algorithm_backend",
+      "validated_environment",
+      "memory_requirement",
+      "parallel_efficiency",
+      "live_non_slurm_load",
+      "shared_asset_visibility"
+    ],
+    "node007_priority_order": [
+      "ready_gpu_transformer_work",
+      "ready_gpu_reconstruction_work",
+      "validated_v10k_exception",
+      "cpu_only_fallback"
+    ],
+    "allow_independent_cpu_tasks_in_parallel_across_node001_node006": true,
+    "allow_cpu_tasks_on_node001_node006_while_v10k_runs_elsewhere": true,
+    "do_not_reserve_gpu_for_cpu_only_work_when_a_verified_cpu_node_is_suitable": true,
+    "require_live_preflight_on_the_execution_node": true,
+    "require_per_task_cpu_memory_gpu_claim": true,
+    "resource_conflict_resolution": "fail_closed"
+  },
+  "concurrency_policy": {
+    "cpu_cross_node_parallelism": "allowed_after_live_admission",
+    "cpu_same_node_parallelism": "allowed_only_for_explicitly_disjoint_cpu_memory_claims",
+    "gpu_parallelism": "allowed_across_explicitly_distinct_devices",
+    "same_scientific_identity_duplicate_concurrency": "forbidden",
+    "all_concurrent_tasks_require_disjoint_output_and_checkpoint_identities": true,
+    "shared_graph_and_cache_inputs_are_read_only": true,
+    "requested_plus_observed_load_must_fit_live_resources": true,
+    "shared_filesystem_heavy_io_must_be_staggered": true
+  },
+  "login_node_scientific_compute_allowed": false,
+  "external_servers_scientific_compute_allowed": false,
+  "local_scientific_compute_allowed": false,
+  "local_allowed_activities": [
+    "code_authoring",
+    "static_checks",
+    "non_scientific_unit_tests",
+    "read_only_asset_audit",
+    "manifest_and_hash_verification",
+    "non_overwriting_transfer",
+    "manuscript_and_figure_assembly"
+  ],
+  "shared_scientific_roots": {
+    "hpc_us": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007",
+    "hpc_eu": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-webtris"
+  },
+  "submission_preflight": {
+    "require_allowed_node_identity": true,
+    "require_live_queue_check": true,
+    "require_cluster_wide_same_workload_check": true,
+    "require_live_non_slurm_load_check": true,
+    "require_required_shared_paths_visible_from_execution_node": true,
+    "require_concurrency_ledger_check": true,
+    "require_output_and_checkpoint_identity_disjointness": true,
+    "require_cpu_memory_claim_fit": true,
+    "require_gpu_device_ownership_check": true,
+    "require_shared_filesystem_contention_assessment": true,
+    "require_blas_thread_limits_match_cpu_claim": true,
+    "require_cross_node_shared_lock_semantics_test_for_direct_singletons": true,
+    "require_code_and_input_sha256": true,
+    "slurm_idle_state_alone_is_sufficient": false
+  },
+  "node_local_scratch_is_durable_asset_storage": false,
+  "remote_data_residency": {
+    "retain_large_assets_on_shared_hpc_storage_when_directly_consumable": true,
+    "require_remote_sha256": true,
+    "require_canonical_remote_path": true,
+    "require_upstream_identity": true,
+    "pull_large_asset_to_local_only_when": [
+      "the_shared_remote_copy_is_at_risk",
+      "a_local_submission_artifact_requires_it",
+      "the_next_stage_cannot_read_it_remotely",
+      "an_independent_backup_is_scientifically_required"
+    ]
+  },
+  "mandatory_local_recovery": [
+    "job_stdout_and_stderr_needed_for_audit",
+    "small_result_tables_used_in_the_manuscript",
+    "final_json_npz_or_equivalent_scientific_summaries",
+    "manifests_and_sha256_records",
+    "source_code_not_present_in_canonical_git_and_required_for_retained_or_formal_evidence"
+  ],
+  "v10k": {
+    "allowed_nodes": [
+      "node001",
+      "node002",
+      "node003",
+      "node004",
+      "node005",
+      "node006",
+      "node007"
+    ],
+    "preferred_cpu_nodes": [
+      "node001",
+      "node002",
+      "node003",
+      "node004",
+      "node005",
+      "node006"
+    ],
+    "current_numerical_reference_node": "node007",
+    "cpu_node_migration_requires_environment_and_numerical_equivalence_preflight": true,
+    "maximum_concurrent_executions_global": 1,
+    "singleton_scope": "project_global_across_all_nodes_job_names_and_execution_modes",
+    "global_lock_path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/.direct_locks/stage1_v10k.lock",
+    "require_global_atomic_lock": true,
+    "require_solver_process_to_inherit_global_lock_fd": true,
+    "require_no_active_or_pending_v10k_on_any_node": true,
+    "require_cross_node_process_scan": true,
+    "require_target_node_slurm_assignment_absent_and_continuously_monitored": true,
+    "allow_independent_disjoint_cpu_work_on_other_nodes": true,
+    "node007_admission_requires_no_gpu_priority_conflict": true,
+    "resources": {
+      "tasks": 1,
+      "cpus": 12,
+      "minimum_available_memory_gib": 96,
+      "historical_slurm_request_memory_gib": 64
+    },
+    "watchdog_seconds": 82800,
+    "heartbeat_seconds": 300,
+    "tolerance": 1e-9,
+    "maximum_actual_relative_residual": 1e-7,
+    "forbid_force": true,
+    "require_target_prefix_absent": true,
+    "require_content_addressed_runner_and_solver_sha256": true,
+    "canonical_publish_order": [
+      "npz",
+      "time",
+      "json"
+    ],
+    "canonical_publish_must_use_no_replace_hardlinks": true,
+    "canonical_json_is_scientific_commit_marker": true,
+    "audit_complete_marker_required_for_certification": true,
+    "provisional_energy_must_not_be_submission_evidence_until_all_legacy_slices_pass": true
+  }
+}

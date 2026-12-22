@@ -1,0 +1,16 @@
+scale_id,selection_method,lambda_values,min_lambda,max_lambda
+epa_us_2024_N807,gsp_qr,0.0001,0.0001,0.0001
+epa_us_2024_N807,mi_greedy,0.0001,0.0001,0.0001
+epa_us_2024_N807,stage1_guided_gsp_qr,0.0001,0.0001,0.0001
+pems_d4_all_mainline_L1,gsp_qr,0.0001,0.0001,0.0001
+pems_d4_all_mainline_L1,mi_greedy,0.0001,0.0001,0.0001
+pems_d4_all_mainline_L1,stage1_guided_gsp_qr,0.0001,0.0001,0.0001
+pems_d4d7_mainline_L2,gsp_qr,0.0001,0.0001,0.0001
+pems_d4d7_mainline_L2,mi_greedy,0.0001,0.0001,0.0001
+pems_d4d7_mainline_L2,stage1_guided_gsp_qr,0.0001,0.0001,0.0001
+tamu_load_N1125,gsp_qr,1000,1000.0,1000.0
+tamu_load_N1125,mi_greedy,1000,1000.0,1000.0
+tamu_load_N1125,stage1_guided_gsp_qr,1000,1000.0,1000.0
+tamu_voltage_N10000,gsp_qr,"0.0001,0.001",0.0001,0.001
+tamu_voltage_N10000,mi_greedy,"0.0001,0.001",0.0001,0.001
+tamu_voltage_N10000,stage1_guided_gsp_qr,0.0001,0.0001,0.0001

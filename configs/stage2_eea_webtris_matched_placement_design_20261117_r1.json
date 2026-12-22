@@ -1,0 +1,53 @@
+{
+  "schema": "stage2_eea_webtris_matched_placement_design_20261117_r1",
+  "state": "FROZEN_VALIDATION_SCORING_DETERMINISTIC_PILOTS_ONLY",
+  "authorized_phase": "deterministic_pilots_only",
+  "frozen_before": "Any new placement arm prediction or loss; original primary validation results already known.",
+  "accepted_placement": "logs/sensing_epa_decoder_eea_webtris_placement_terminal_acceptance_20261116_r1.json",
+  "partition_task": "t30932",
+  "decoder": "sample_lmmse_reuse_case_fit_and_existing_parameters_without_refit",
+  "deterministic_arms": ["multilayer_informed_primary", "physical_degree", "spatial_coverage", "physical_only_QR"],
+  "geographic_comparators": "degree and QR use accepted W_dist, not W_road; coverage uses accepted original coordinates",
+  "primary_views": ["all_network", "fixed_sentinel"],
+  "contrast": "control_minus_multilayer_primary_MSE_in_each_case_native_unit_squared",
+  "common_coordinates": "Compare the same case, original budget, view, dates and original raw-valid truth mask; unchanged fixed sentinel IDs are never retained. Use one original valid observation per cell; no imputed truth.",
+  "retained_observations": "For each arm substitute observed original truth only at that arm's retained, valid coordinates under the accepted same-information scoring rule. Do not substitute unavailable observations.",
+  "pooling": "First sum squared errors and common valid counts over original complete days, then ratio total SSE to total count; paired difference equals the total SSE difference divided by common count. Do not average daily MSE/RMSE or compare losses against different arm-specific reference denominators.",
+  "primary_reuse": "Verify each saved original prediction and score against its accepted case/budget and original selected physical IDs; build only the new day-level sufficient statistics and close sums/counts to original published primary. Do not recompute original predictions.",
+  "nonfinite_or_incomplete": "Do not truncate or clip error, alter retained IDs, drop raw-valid cells, or score an incomplete prediction on a favorable subset; retain explicit diagnostics and hold that contrast when undefined.",
+  "alias": "Reuse only equal actual physical-row sets within the same case and budget, with an existing direct owner. Do not assume all placements coincide at maximum budget. Canonical order is the actual frozen prefix; selected inputs align with that prefix.",
+  "random_reference": {"frozen_orders": 99, "statistic": "equal mean of the original 99 fixed placement losses, not loss of pooled predictions; no random arm execution in this release"},
+  "cases": {
+    "eea_l0": {
+      "placement_task": "t30979",
+      "fit_task": "t30920",
+      "primary_task": "t30944",
+      "input_task": "t28704",
+      "candidate_count": 131,
+      "sentinel_count": 15,
+      "budgets": [3,7,15,22,29,44,52,73,77,102,103,129],
+      "calendar": ["2022-01-01T00:00:00","2023-01-01T00:00:00"],
+      "calendar_semantics": "365 complete UTC days, 24 hourly rows per day",
+      "original_unit": "ug/m3"
+    },
+    "webtris_l0": {
+      "placement_task": "t30980",
+      "fit_task": "t30921",
+      "primary_task": "t30945",
+      "input_task": "t28705",
+      "candidate_count": 668,
+      "sentinel_count": 75,
+      "budgets": [15,37,62,74,92,111,123,149,154,185,223,246,369,372,492,520],
+      "calendar": ["2024-02-12T00:00:00","2024-03-04T00:00:00"],
+      "calendar_semantics": "21 complete original report-calendar days, 96 quarter-hour rows per day, no timezone conversion",
+      "original_unit": "vehicles_per_15_minute_reporting_interval",
+      "retain_adverse": "Preserve 492/520 whole-network loss and original t30951 diagnostic; do not clip, exclude station 5622, exclude its three dominant times, or substitute the fixed-sentinel view for the full network."
+    }
+  },
+  "merge_gate": "One deterministic pilot per case only. Require original exit/token, unique case-arm-budget-view coverage, exact calendar and common valid count, original primary point closure, finite loss on raw-valid data, direct alias ownership and measured resource behavior. Only accept each case in its actual completed scope. Before random shards or inference, review this evidence and retain failures; do not average shard RMSE or intervals.",
+  "inference_boundary": "This freezes scoring, not interval calibration. No paired bootstrap or pooled EEA/WebTRIS inference in this release. Any case-specific dependence method needs its own frozen plan and independent review before confirmatory interpretation; do not borrow EPA blocks or present the short WebTRIS window as independent network evidence.",
+  "random_dispatch": false,
+  "daily_inference": false,
+  "deployment_selection": false,
+  "future_read": false
+}

@@ -1,0 +1,209 @@
+{
+  "schema": "stage1_v10k_three_closure_scalar_followups_20261030_r1",
+  "root": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007",
+  "runtime": {
+    "python_executable": "/home/zhengliang01/scheduleurm_work/conda_envs/scomp-py310/bin/python",
+    "python_version": "3.10.14",
+    "numpy_version": "2.1.3"
+  },
+  "common_identity": {
+    "scale_id": "tamu_voltage_N10000",
+    "subset": "L1+L2+L3+L4",
+    "omega": 10.0,
+    "matrix_sha256": "ce40e2cc6a0d160bc7f79b32b43a1d9abeedb91327c813589c4d7cbbfc7a28c1",
+    "spectral_contract": "parseval_full_lifted_projector_v2",
+    "tol": 1e-09
+  },
+  "parseval_total_energy": 15915.344416774478,
+  "rules": {
+    "boundary_exclusion": 1e-08,
+    "spectral_atol": 1e-08,
+    "modal_atol": 1e-06,
+    "residual_gate_unchanged_not_recomputed": 1e-07
+  },
+  "helpers": {
+    "comparator": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/code_snapshots/stage1_v10k_parent_reconciliation_scheduleurm_20261020_r1/stage1_v10k_postpilot_parent_comparison_20261007.py",
+    "tree": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/code_snapshots/stage1_v10k_seq17_replacement_tree_scalar_20261020_r3/stage1_v10k_seq17_replacement_tree_scalar_20261020_r3.py",
+    "tree_recorded_bytes": 18217
+  },
+  "cases": {
+    "seq14_midpoint": {
+      "sequence": 14,
+      "role": "ACCEPTED_LOWER_TO_FAILED_PARENT_LEFT",
+      "split": 0.91875,
+      "accepted": {
+        "task_id": "t23093",
+        "run_id": "seq14_lower1_verifiedfirst_09125000_09187500_r3_scheduleurm_20261030T010959Z",
+        "prefix": "all4_w10_09125000_09187500_recert_r3",
+        "interval": [
+          0.9125,
+          0.91875
+        ],
+        "observed_count": 81,
+        "eigenvalue_min": 0.9125815357579145,
+        "eigenvalue_max": 0.9187147461382162,
+        "maximum_relative_residual": 2.732336324925849e-08
+      },
+      "failed": {
+        "task_id": "t21124",
+        "run_id": "seq14_right_verifiedfirst_09125000_09250000_r2_scheduleurm_20261028T005350Z",
+        "prefix": "all4_w10_09125000_09250000_recert_r2",
+        "interval": [
+          0.9125,
+          0.925
+        ],
+        "observed_diagnostic_count": 168,
+        "maximum_relative_residual": 3.5605861753788846e-07,
+        "scientific_acceptance": false
+      }
+    },
+    "seq16_midpoint": {
+      "sequence": 16,
+      "role": "ACCEPTED_LOWER_TO_FAILED_PARENT_LEFT",
+      "split": 0.81875,
+      "accepted": {
+        "task_id": "t23094",
+        "run_id": "seq16_lower1_verifiedfirst_08125000_08187500_r3_scheduleurm_20261030T011105Z",
+        "prefix": "all4_w10_08125000_08187500_recert_r3",
+        "interval": [
+          0.8125,
+          0.81875
+        ],
+        "observed_count": 52,
+        "eigenvalue_min": 0.8125130368028842,
+        "eigenvalue_max": 0.8186896581516241,
+        "maximum_relative_residual": 1.7618292724909652e-09
+      },
+      "failed": {
+        "task_id": "t21125",
+        "run_id": "seq16_right_verifiedfirst_08125000_08250000_r2_scheduleurm_20261028T005446Z",
+        "prefix": "all4_w10_08125000_08250000_recert_r2",
+        "interval": [
+          0.8125,
+          0.825
+        ],
+        "observed_diagnostic_count": 104,
+        "maximum_relative_residual": 1.4057788950456582e-07,
+        "scientific_acceptance": false
+      }
+    },
+    "seq18_inner_upper_match": {
+      "sequence": 18,
+      "role": "ACCEPTED_UPPER_TO_FAILED_PARENT_RIGHT_REUSE_LOWER_MATCH",
+      "split": 0.971875,
+      "accepted": {
+        "task_id": "t23092",
+        "run_id": "seq18_upper2_verifiedfirst_09718750_09750000_r3_scheduleurm_20261030T010810Z",
+        "prefix": "all4_w10_09718750_09750000_recert_r3",
+        "interval": [
+          0.971875,
+          0.975
+        ],
+        "observed_count": 62,
+        "eigenvalue_min": 0.9718950808123351,
+        "eigenvalue_max": 0.974953950051338,
+        "maximum_relative_residual": 4.234822311114096e-09
+      },
+      "failed": {
+        "task_id": "t19717",
+        "run_id": "seq18_upper1_verifiedfirst_09687500_09750000_r2_scheduleurm_20261025T073814Z",
+        "prefix": "all4_w10_09687500_09750000_recert_r2",
+        "interval": [
+          0.96875,
+          0.975
+        ],
+        "observed_diagnostic_count": 124,
+        "maximum_relative_residual": 3.486538022683295e-07,
+        "scientific_acceptance": false
+      },
+      "settled_lower": {
+        "task_id": "t21122",
+        "interval": [
+          0.96875,
+          0.971875
+        ],
+        "observed_count": 62,
+        "eigenvalue_max": 0.9718305147260997,
+        "comparison_task_id": "t22204",
+        "spectral_match_max_abs": 7.313527561336741e-11,
+        "modal_match_max_abs": 4.2845899761445594e-07,
+        "failed_parent_left_neighbor": 0.9718305147258891,
+        "failed_parent_right_neighbor": 0.9718950808123351,
+        "main": "logs/stage1_v10k_seq18_midpoint2_main_scalar_acceptance_20261029_r1.json",
+        "independent": "logs/stage1_v10k_seq18_midpoint2_independent_scalar_acceptance_20261029_r1.json"
+      }
+    }
+  },
+  "files": {
+    "seq14_midpoint": {
+      "accepted_json": {
+        "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/figures/revision/stage1_parseval_v2/tamu_resolution_20260714/v10k_slepc_slices_r2/all4_w10_09125000_09187500_recert_r3.json",
+        "max_bytes": 65536
+      },
+      "accepted_npz": {
+        "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/figures/revision/stage1_parseval_v2/tamu_resolution_20260714/v10k_slepc_slices_r2/all4_w10_09125000_09187500_recert_r3.npz",
+        "max_bytes": 262144
+      },
+      "failed_json": {
+        "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/.scheduleurm_runs/stage1_v10k/seq14_right_verifiedfirst_09125000_09250000_r2_scheduleurm_20261028T005350Z/staging/all4_w10_09125000_09250000_recert_r2.json",
+        "max_bytes": 65536
+      },
+      "failed_npz": {
+        "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/.scheduleurm_runs/stage1_v10k/seq14_right_verifiedfirst_09125000_09250000_r2_scheduleurm_20261028T005350Z/staging/all4_w10_09125000_09250000_recert_r2.npz",
+        "max_bytes": 262144
+      }
+    },
+    "seq16_midpoint": {
+      "accepted_json": {
+        "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/figures/revision/stage1_parseval_v2/tamu_resolution_20260714/v10k_slepc_slices_r2/all4_w10_08125000_08187500_recert_r3.json",
+        "max_bytes": 65536
+      },
+      "accepted_npz": {
+        "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/figures/revision/stage1_parseval_v2/tamu_resolution_20260714/v10k_slepc_slices_r2/all4_w10_08125000_08187500_recert_r3.npz",
+        "max_bytes": 262144
+      },
+      "failed_json": {
+        "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/.scheduleurm_runs/stage1_v10k/seq16_right_verifiedfirst_08125000_08250000_r2_scheduleurm_20261028T005446Z/staging/all4_w10_08125000_08250000_recert_r2.json",
+        "max_bytes": 65536
+      },
+      "failed_npz": {
+        "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/.scheduleurm_runs/stage1_v10k/seq16_right_verifiedfirst_08125000_08250000_r2_scheduleurm_20261028T005446Z/staging/all4_w10_08125000_08250000_recert_r2.npz",
+        "max_bytes": 262144
+      }
+    },
+    "seq18_inner_upper_match": {
+      "accepted_json": {
+        "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/figures/revision/stage1_parseval_v2/tamu_resolution_20260714/v10k_slepc_slices_r2/all4_w10_09718750_09750000_recert_r3.json",
+        "max_bytes": 65536
+      },
+      "accepted_npz": {
+        "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/figures/revision/stage1_parseval_v2/tamu_resolution_20260714/v10k_slepc_slices_r2/all4_w10_09718750_09750000_recert_r3.npz",
+        "max_bytes": 262144
+      },
+      "failed_json": {
+        "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/.scheduleurm_runs/stage1_v10k/seq18_upper1_verifiedfirst_09687500_09750000_r2_scheduleurm_20261025T073814Z/staging/all4_w10_09687500_09750000_recert_r2.json",
+        "max_bytes": 65536
+      },
+      "failed_npz": {
+        "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/.scheduleurm_runs/stage1_v10k/seq18_upper1_verifiedfirst_09687500_09750000_r2_scheduleurm_20261025T073814Z/staging/all4_w10_09687500_09750000_recert_r2.npz",
+        "max_bytes": 262144
+      }
+    }
+  },
+  "child_independent_acceptance": "logs/stage1_v10k_three_closure_terminal_independent_acceptance_20261030_r1.json",
+  "child_main_acceptance": "logs/stage1_v10k_three_closure_terminal_20261030_r1.disposition.json",
+  "execution": {
+    "cpu_cores": 1,
+    "ram_mib": 1024,
+    "timeout_seconds": 300,
+    "blas_threads": 1,
+    "allowed_nodes": [
+      "node002",
+      "node003",
+      "node006"
+    ],
+    "max_auto_retry": 0,
+    "result_sync": false
+  },
+  "interpretation": "Three new restricted scalar matches only: real midpoint prerequisites for14/16 and missing accepted upper2 vs failed inner parent comparison for18. The settled t22204 lower2 match is reused, not recomputed. Failed counts are diagnostic, never expected successor counts. No parent/full-spectrum/energy promotion; outer replacement trees remain pending."
+}

@@ -1,0 +1,207 @@
+{
+  "schema": "stage2_epa_matched_placement_full_inference_20261116_r1",
+  "case": "two_cases",
+  "root": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2",
+  "python": "/home/zhengliang01/scheduleurm_work/conda_envs/scomp-py310/bin/python",
+  "snapshot": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/code_snapshots/stage2_epa_matched_placement_full_inference_20261116_r1",
+  "output": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_matched_placement_full_inference_20261116_r1/two_cases",
+  "frozen_design": "configs/stage2_epa_88101_matched_placement_scoring_20261115_r1.json",
+  "sources": {
+    "scoring": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/code_snapshots/stage2_epa_matched_placement_scoring_20261115_r1/stage2_epa_matched_placement_scoring_20261115_r1.py",
+    "merge": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/code_snapshots/stage2_epa_matched_placement_pilot_verification_20261115_r1/stage2_epa_88101_matched_placement_merge_20261115_r1.py",
+    "primary_reader": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/code_snapshots/stage2_epa_88101_paired_inference_20261110_r1/stage2_epa_88101_paired_inference_20261110_r1.py",
+    "day_sampler": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/code_snapshots/stage2_epa_88101_paired_inference_20261110_r1/stage2_epa_88101_paired_inference_math_20261110_r1.py",
+    "training_identity": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/code_snapshots/stage2_epa_88101_train_only_tikhonov_calibration_20261108_r1/stage2_epa_88101_train_only_tikhonov_calibration_20261108_r1.py"
+  },
+  "scoring_tasks": {
+    "L1__full_training": {
+      "deterministic": [
+        "t30957",
+        "node004"
+      ],
+      "random_00_10": [
+        "t30960",
+        "node002"
+      ],
+      "random_11_21": [
+        "t30962",
+        "node001"
+      ],
+      "random_22_32": [
+        "t30964",
+        "node006"
+      ],
+      "random_33_43": [
+        "t30967",
+        "node003"
+      ],
+      "random_44_54": [
+        "t30969",
+        "node001"
+      ],
+      "random_55_65": [
+        "t30971",
+        "node003"
+      ],
+      "random_66_76": [
+        "t30973",
+        "node001"
+      ],
+      "random_77_87": [
+        "t30975",
+        "node003"
+      ],
+      "random_88_98": [
+        "t30976",
+        "node006"
+      ]
+    },
+    "L2__full_training": {
+      "deterministic": [
+        "t30958",
+        "node002"
+      ],
+      "random_00_10": [
+        "t30959",
+        "node004"
+      ],
+      "random_11_21": [
+        "t30961",
+        "node003"
+      ],
+      "random_22_32": [
+        "t30963",
+        "node001"
+      ],
+      "random_33_43": [
+        "t30965",
+        "node005"
+      ],
+      "random_44_54": [
+        "t30966",
+        "node002"
+      ],
+      "random_55_65": [
+        "t30968",
+        "node004"
+      ],
+      "random_66_76": [
+        "t30970",
+        "node004"
+      ],
+      "random_77_87": [
+        "t30972",
+        "node002"
+      ],
+      "random_88_98": [
+        "t30974",
+        "node002"
+      ]
+    }
+  },
+  "primary_daily_task": "t30919",
+  "primary_method": "sample_lmmse",
+  "training_ID_task": "t30664",
+  "cases": [
+    "L1__full_training",
+    "L2__full_training"
+  ],
+  "budgets": {
+    "L1__full_training": [
+      2,
+      4,
+      8,
+      11,
+      15,
+      23,
+      32,
+      38,
+      47,
+      53,
+      63
+    ],
+    "L2__full_training": [
+      6,
+      16,
+      31,
+      47,
+      62,
+      94,
+      136,
+      156,
+      204,
+      218,
+      272
+    ]
+  },
+  "views": [
+    "all_network",
+    "fixed_sentinel"
+  ],
+  "controls": [
+    "physical_degree",
+    "spatial_coverage",
+    "physical_only_QR",
+    "uniform_random_mean"
+  ],
+  "random_realizations_per_case": 99,
+  "random_estimand": "mean_loss_of_original_99_fixed_placements",
+  "validation_GMT": [
+    "2022-01-01T00:00:00",
+    "2023-01-01T00:00:00"
+  ],
+  "ledger_nominal": 2266,
+  "ledger_available": 2255,
+  "unavailable_L2_physical_QR": 11,
+  "reused_primary": 22,
+  "maximum_new_scores": 2030,
+  "nonprimary_maximum_budget_aliases": 203,
+  "contrasts": 176,
+  "nonmax_candidate_contrasts": 140,
+  "structural_zero_contrasts": 14,
+  "unavailable_contrasts": 22,
+  "replicates": 9999,
+  "global_replicate_ids": [
+    0,
+    9999
+  ],
+  "seed": 20261109,
+  "quarter_day_counts": [
+    90,
+    91,
+    92,
+    92
+  ],
+  "block_days": [
+    28,
+    21,
+    21,
+    35
+  ],
+  "alpha_one_sided_family": 0.05,
+  "critical_order_one_based": 9500,
+  "estimand": "control_minus_primary_hourly_MSE_in_(ug/m3)^2",
+  "family": "both_cases_all_available_controls_both_views_nonidentical_budgets",
+  "execution": {
+    "cpu_cores": 1,
+    "ram_mib": 4096,
+    "virtual_limit_bytes": 4294967296,
+    "timeout_seconds": 3600,
+    "blas_threads": 1,
+    "allowed_nodes": [
+      "node001",
+      "node002",
+      "node003",
+      "node004",
+      "node005",
+      "node006"
+    ],
+    "max_auto_retry": 0,
+    "result_sync": false
+  },
+  "output_policy": "exclusive_complete_json_only_max32768B; replicate_estimates_in_memory_only",
+  "raw_truth_read": false,
+  "prediction_recomputed": false,
+  "future_read": false,
+  "budget_or_deployment_selection": false
+}

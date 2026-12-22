@@ -1,0 +1,39 @@
+{
+  "state": "NUMERICAL_PREDECESSOR_ACCEPTED_EXECUTION_INTEGRATION_NOT_PREPARED",
+  "scope": "Only new upper child of failed [0.96875,0.975], after accepted lower2 and actual shared-midpoint comparison.",
+  "target_key": "seq18_upper2_new_child",
+  "interval": [0.971875, 0.975],
+  "proposed_prefix": "all4_w10_09718750_09750000_recert_r3",
+  "prefix_coordinate_family_freshness_observed": false,
+  "new_run_id": null,
+  "scheduler_task_id": null,
+  "expected_count": null,
+  "accepted_lower": {
+    "task_id": "t21122",
+    "interval": [0.96875, 0.971875],
+    "observed_pairs": 62,
+    "eigenvalue_min": 0.9687598662660625,
+    "eigenvalue_max": 0.9718305147260997,
+    "maximum_relative_residual": 1.1013422844820273e-8,
+    "main": "logs/stage1_three_v10k_terminal_main_disposition_20261029_r1.json",
+    "independent": "logs/stage1_three_v10k_terminal_independent_disposition_20261029_r1.json",
+    "copy_or_acceptance_repeated": false
+  },
+  "scalar_predecessor": {
+    "task_id": "t22204",
+    "main": "logs/stage1_v10k_seq18_midpoint2_main_scalar_acceptance_20261029_r1.json",
+    "independent": "logs/stage1_v10k_seq18_midpoint2_independent_scalar_acceptance_20261029_r1.json",
+    "spectral_match_max_abs": 7.313527561336741e-11,
+    "modal_match_max_abs": 4.2845899761445594e-7,
+    "real_cut": {"boundary": 0.971875, "accepted_left_max": 0.9718305147260997, "failed_parent_left_neighbor": 0.9718305147258891, "failed_parent_right_min": 0.9718950808123351, "accepted_left_gap": 4.448527390032986e-5, "right_gap": 2.008081233506598e-5, "actual_shared_gap": 6.456608623539584e-5, "near_start_count": 0, "near_midpoint_count": 0},
+    "diagnostic_count_is_completeness_evidence": false,
+    "upper_expected_count": null
+  },
+  "failed_parent_task": "t19717",
+  "failed_parent_is_accepted": false,
+  "required_before_execution": "New fixed target-aware worker/controller and independent focused review; genuinely fresh original coordinate-family/account/node/resource admission; one new exclusive task identity through the original Scheduleurm state. Do not reuse any consumed solve or submit or infer upper counts from124-62.",
+  "unchanged_scientific_limits": {"tol": 1e-9, "residual_gate": 1e-7, "boundary_exclusion": 1e-8, "spectral_atol": 1e-8, "per_mode_modal_atol": 1e-6},
+  "unchanged_long_solve_resource_reference": "configs/stage1_v10k_seq20_right_verifiedfirst_20261026_r1.json",
+  "scientific_parent_or_energy_acceptance": false,
+  "actual_scientific_execution": false
+}

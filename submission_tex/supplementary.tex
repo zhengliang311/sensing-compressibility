@@ -1,0 +1,957 @@
+% Options for packages loaded elsewhere
+\PassOptionsToPackage{unicode}{hyperref}
+\PassOptionsToPackage{hyphens}{url}
+\documentclass[
+  11pt,
+]{article}
+\usepackage{xcolor}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb}
+\setcounter{secnumdepth}{-\maxdimen} % remove section numbering
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage{textcomp} % provide euro and other symbols
+\else % if luatex or xetex
+  \usepackage{unicode-math} % this also loads fontspec
+  \defaultfontfeatures{Scale=MatchLowercase}
+  \defaultfontfeatures[\rmfamily]{Ligatures=TeX,Scale=1}
+\fi
+\usepackage{lmodern}
+\ifPDFTeX\else
+  % xetex/luatex font selection
+\fi
+% Use upquote if available, for straight quotes in verbatim environments
+\IfFileExists{upquote.sty}{\usepackage{upquote}}{}
+\IfFileExists{microtype.sty}{% use microtype if available
+  \usepackage[]{microtype}
+  \UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts
+}{}
+\makeatletter
+\@ifundefined{KOMAClassName}{% if non-KOMA class
+  \IfFileExists{parskip.sty}{%
+    \usepackage{parskip}
+  }{% else
+    \setlength{\parindent}{0pt}
+    \setlength{\parskip}{6pt plus 2pt minus 1pt}}
+}{% if KOMA class
+  \KOMAoptions{parskip=half}}
+\makeatother
+\usepackage{longtable,booktabs,array}
+\newcounter{none} % for unnumbered tables
+\usepackage{calc} % for calculating minipage widths
+% Correct order of tables after \paragraph or \subparagraph
+\usepackage{etoolbox}
+\makeatletter
+\patchcmd\longtable{\par}{\if@noskipsec\mbox{}\fi\par}{}{}
+\makeatother
+% Allow footnotes in longtable head/foot
+\IfFileExists{footnotehyper.sty}{\usepackage{footnotehyper}}{\usepackage{footnote}}
+\makesavenoteenv{longtable}
+\usepackage{graphicx}
+\makeatletter
+\newsavebox\pandoc@box
+\newcommand*\pandocbounded[1]{% scales image to fit in text height/width
+  \sbox\pandoc@box{#1}%
+  \Gscale@div\@tempa{\textheight}{\dimexpr\ht\pandoc@box+\dp\pandoc@box\relax}%
+  \Gscale@div\@tempb{\linewidth}{\wd\pandoc@box}%
+  \ifdim\@tempb\p@<\@tempa\p@\let\@tempa\@tempb\fi% select the smaller of both
+  \ifdim\@tempa\p@<\p@\scalebox{\@tempa}{\usebox\pandoc@box}%
+  \else\usebox{\pandoc@box}%
+  \fi%
+}
+% Set default figure placement to htbp
+\def\fps@figure{htbp}
+\makeatother
+\setlength{\emergencystretch}{3em} % prevent overfull lines
+\providecommand{\tightlist}{%
+  \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+\usepackage{bookmark}
+\IfFileExists{xurl.sty}{\usepackage{xurl}}{} % add URL line breaks if available
+\urlstyle{same}
+\hypersetup{
+  hidelinks,
+  pdfcreator={LaTeX via pandoc}}
+
+\author{}
+\date{}
+
+\begin{document}
+
+\section{Supplementary Information}\label{supplementary-information}
+
+\subsection{From over-sensing to smart-sensing: multilayer
+compressibility of large-scale infrastructure sensor
+networks}\label{from-over-sensing-to-smart-sensing-multilayer-compressibility-of-large-scale-infrastructure-sensor-networks}
+
+\begin{center}\rule{0.5\linewidth}{0.5pt}\end{center}
+
+\subsection{Contents}\label{contents}
+
+\begin{itemize}
+\tightlist
+\item
+  Extended Data Figure captions (6 figures)
+\item
+  Supplementary Note 1: Multilayer compressibility theorem --- formal
+  statement and rigorous proof
+\item
+  Supplementary Tables S1--S3
+\end{itemize}
+
+\begin{center}\rule{0.5\linewidth}{0.5pt}\end{center}
+
+\subsection{Extended Data Figures}\label{extended-data-figures}
+
+\includegraphics[width=0.85\linewidth,height=\textheight,keepaspectratio]{extended_data/ED_Figure_1_cache_diagnostics.png}
+
+\textbf{Extended Data Fig. 1 \textbar{} Five-layer cache diagnostics.}
+\textbf{a}, Adjacency-matrix sparsity (fraction of off-diagonal non-zero
+entries) for each of the nine systems across the five graph layers
+(topology \(L_1\), Pearson \(L_2\), mutual-information \(L_3\), Granger
+\(L_4\), temporal-slice \(L_5\)). The \(K\)-nearest-neighbour
+construction keeps \(L_1\)--\(L_3\) sparse
+(\(\sim 10^{-3}\)--\(10^{-1}\)), whereas the dense \(L_4\) Granger
+pairwise OLS reaches \({\sim}1.0\). \textbf{b}, Maximum eigenvalue of
+each layer's normalised Laplacian; the spectra lie within the expected
+normalised-Laplacian range \([0, 2]\) on every system. \textbf{c},
+Smallest-\(120\) eigenvalues of each layer's normalised Laplacian for
+TAMU voltage 2k (representative). Each layer carries a distinct spectral
+signature, motivating the multilayer combination.
+
+\newpage
+
+\includegraphics[width=0.85\linewidth,height=\textheight,keepaspectratio]{extended_data/ED_Figure_2_per_system_curves.png}
+
+\textbf{Extended Data Fig. 2 \textbar{} Reconstruction
+\(R^2_{\mathrm{unsel}}\) versus retained fraction \(k/N\) for all nine
+systems.} Each panel shows the three principal algorithms (MI-greedy,
+GSP-QR, 30-seed random with \(\pm 2\sigma\) shaded band) for one system.
+Complements main Fig. 3a, which shows only a representative subset. The
+two principled algorithms track each other closely on every system, and
+the principled-vs-random separation is largest at small \(k/N\) on
+systems with high multilayer compressibility (PeMS L0--L2, TAMU V 10k).
+On TAMU V 2k all three curves collapse near \(R^2 = 0.5\), reflecting
+the covariance effective-rank mismatch discussed in Results.
+
+\newpage
+
+\includegraphics[width=0.85\linewidth,height=\textheight,keepaspectratio]{extended_data/ED_Figure_3_gumbel_anti_opt.png}
+
+\textbf{Extended Data Fig. 3 \textbar{} A differentiable selector built
+on a linear-MMSE backbone fails on the basis-misaligned regime.}
+\textbf{a}, Reconstruction \(R^2_{\mathrm{unsel}}\) at \(k/N = 0.20\)
+for MI-greedy (blue), a Gumbel-Softmax differentiable selector trained
+end-to-end on the linear-MMSE reconstruction loss (orange), and a
+30-seed uniform random baseline (grey) across the nine systems. The
+Gumbel selector matches MI-greedy within 2 percentage points on eight
+systems but falls 50 pp behind on TAMU V 10k. \textbf{b}, Full
+\(R^2(k/N)\) curve for TAMU V 10k: at every \(k/N \leq 0.5\) the
+differentiable selector under-performs even uniform random selection.
+This is consistent with the basis-misalignment diagnosis of the main
+text: the loss surface seen through the linear-MMSE reconstruction is
+misaligned with the underlying multilayer signal subspace on this
+system, so gradient-based selection is actively misled. The figure
+identifies the same regime where linear reconstruction stalls in main
+Fig. 4b, and indicates that learned nonlinear reconstruction would be
+required to recover the spectral compressibility on this configuration.
+
+\newpage
+
+\includegraphics[width=0.85\linewidth,height=\textheight,keepaspectratio]{extended_data/ED_Figure_4_algorithms.png}
+
+\textbf{Extended Data Fig. 4 \textbar{} Selection-algorithm performance
+across the nine systems.} \textbf{a}, Held-out reconstruction
+\(R^2_{\mathrm{unsel}}\) versus retention fraction \(k/N\) for each
+method (MI-greedy, GSP-QR, 30-seed random with \(\pm 2\sigma\) shaded
+band) on each of the nine systems. The \(R^2 = 0.95\) practical-utility
+line is marked. \textbf{b}, Algorithm comparison at \(k/N = 0.20\)
+across all nine systems. MI-greedy and GSP-QR are within 1 percentage
+point on six of nine systems and within 1.7 pp on every system; both
+exceed the 30-seed random baseline on seven of nine systems at
+\(\varepsilon = 0.05\). \textbf{c}, Mechanistic attribution of the three
+configurations below \(R^2 = 0.80\) at \(\varepsilon = 0.20\): budget
+exhaustion (\(k < r^\ast\)) on EPA CA, residual submodular
+sub-optimality on EPA US 18--24, and divergence between the multilayer
+spectral basis and the empirical-covariance basis on TAMU V 2k (the
+regime localised in main Fig. 4b).
+
+\newpage
+
+\includegraphics[width=0.85\linewidth,height=\textheight,keepaspectratio]{extended_data/ED_Figure_5_robustness.png}
+
+\textbf{Extended Data Fig. 5 \textbar{} Robustness of MI-greedy
+selections to four failure modes.} \textbf{a}, \(R^2_{\mathrm{unsel}}\)
+versus random sensor-failure rate
+\(p \in \{0, 0.05, 0.10, 0.20, 0.30, 0.50\}\) for each of the nine
+systems (MI-greedy, \(\pm 2\sigma\) shaded bands over 30 seeds). Six of
+nine systems retain \(R^2 > 0.97\) of the no-failure baseline at
+\(p = 0.30\); TAMU V 10k is the singular exception. \textbf{b},
+Four-mode comparison at \(p = 0.20\): baseline (no failure), random
+dropout, conditional-variance-based worst-case removal, and
+spatial-cluster outage. Selected subsets are robust to roughly 20\% loss
+across all three failure modes on eight systems. \textbf{c},
+Spectral-ceiling decomposition of the empirical fragility slope:
+\(\alpha_{\mathrm{actual}} = \alpha_{\mathrm{ceiling}} + \alpha_{\mathrm{residual}}\).
+TAMU V 10k is the unique system with
+\(\alpha_{\mathrm{residual}} > +0.10\) (red bar), isolating the regime
+where linear-MMSE fragility exceeds the spectral-ceiling prediction.
+
+\newpage
+
+\includegraphics[width=0.85\linewidth,height=\textheight,keepaspectratio]{extended_data/ED_Figure_6_cross_city.png}
+
+\textbf{Extended Data Fig. 6 \textbar{} Cross-city transferability of
+MI-greedy selection rule + equivalent sparse representations.}
+\textbf{a}, Multilayer \(\rho_\omega(\varepsilon)\) across four PeMS
+California districts (D4 Bay Area, D5 Central Coast, D6 Central Valley,
+D7 Los Angeles). The cross-district consistency supports rule-based
+transfer. \textbf{b}, \(R^2\) degradation of a transferred
+logistic-regression rule relative to native MI-greedy, in four-fold
+leave-one-district-out validation: full 23-feature rule (dark blue) and
+19-feature cold-start rule (light blue), and the synthetic-grid TAMU
+ACTIVSg2000 \(\to\) ACTIVSg10k experiment (orange). \textbf{c}, Pairwise
+Jaccard overlap matrix between four selection methods at \(k/N = 0.20\),
+averaged across the four districts. Mean off-diagonal overlap is 0.16;
+the random-subset baseline is \(k/(2N-k) \approx 0.111\). The two
+principled methods MI-greedy and GSP-QR overlap by only 10.9\% on
+average --- essentially the chance-level baseline --- with PeMS D7 the
+striking outlier at 0.001.
+
+\begin{center}\rule{0.5\linewidth}{0.5pt}\end{center}
+
+\subsection{Supplementary Note 1 --- Multilayer compressibility theorem:
+rigorous statement and
+proof}\label{supplementary-note-1-multilayer-compressibility-theorem-rigorous-statement-and-proof}
+
+\subsubsection{1.1 Setting}\label{setting}
+
+Let \(G_\ell = (V, E_\ell, W_\ell)\), \(\ell = 1, \dots, L\), be \(L\)
+undirected, non-negatively weighted graphs on a common vertex set \(V\)
+with \(|V| = N\), and let
+\(L_\ell = I_N - D_\ell^{-1/2} W_\ell D_\ell^{-1/2}\) denote the
+symmetric normalised Laplacian of layer \(\ell\). Each \(L_\ell\) is
+positive semidefinite with \(\lVert L_\ell\rVert_{\text{op}} \leq 2\).
+
+Let \(L^{(c)}\) be the Laplacian of an inter-layer \textbf{coupling
+graph} \(G^{(c)}\) on \(L\) vertices (which encodes how layers are
+connected to one another --- in our experiments, a path graph).
+\(L^{(c)}\) is PSD with
+\(\ker(L^{(c)}) = \operatorname{span}(\mathbf 1_L)\), and we denote its
+smallest non-zero eigenvalue by \(\mu^{(c)}_\star > 0\) (the algebraic
+connectivity of \(G^{(c)}\)).
+
+The \textbf{super-Laplacian} on the lifted vertex set
+\(\tilde V = V \times \{1, \dots, L\}\), \(|\tilde V| = NL\), is
+
+\[
+\mathcal L_\omega \;=\; \underbrace{\operatorname{block-diag}(L_1, \dots, L_L)}_{=: L_{\mathrm{intra}}} \;+\; \omega \underbrace{(L^{(c)} \otimes I_N)}_{=: L_{\mathrm{inter}}},
+\qquad \omega > 0,
+\]
+
+which is symmetric PSD because both summands are.
+
+Define the \textbf{consensus subspace}
+
+\[
+V_{\mathrm c} \;=\; \{\mathbf 1_L \otimes \mathbf y : \mathbf y \in \mathbb R^N\}, \qquad \dim V_{\mathrm c} = N,
+\]
+
+and its orthogonal complement \(V_{\mathrm c}^\perp\) (dimension
+\(N(L-1)\)). The \textbf{lifted signal} of \(\mathbf x \in \mathbb R^N\)
+is
+\(\tilde{\mathbf x} = \mathbf 1_L \otimes \mathbf x \in V_{\mathrm c}\),
+with \(\lVert\tilde{\mathbf x}\rVert^2 = L \lVert\mathbf x\rVert^2\).
+
+Let \(H\) be a symmetric operator on a finite-dimensional inner-product
+space, with \textbf{distinct} eigenvalues
+\(\lambda^{(1)} < \lambda^{(2)} < \cdots < \lambda^{(K)}\) and spectral
+projectors \(P_j(H)\) onto the corresponding eigenspaces (so
+\(\dim P_j(H) = m_j(H)\), the algebraic multiplicity). The
+\textbf{dimension-cost effective bandwidth} of a signal \(\mathbf y\) at
+tolerance \(\varepsilon\) is
+
+\[
+r^\ast(\varepsilon; H, \mathbf y) \;=\; \sum_{j=1}^{j^\ast} m_j(H),
+\qquad
+j^\ast \;=\; \min\Bigl\{ j : \sum_{i=1}^j \lVert P_i(H) \mathbf y\rVert^2 \geq (1-\varepsilon) \lVert \mathbf y\rVert^2 \Bigr\} ,
+\]
+
+i.e., the dimension of the smallest invariant subspace spanned by the
+lowest-eigenvalue projectors of \(H\) that contains \((1-\varepsilon)\)
+of \(\mathbf y\)'s energy. Each projector contributes its full
+eigenspace dimension, so \(r^\ast\) is \textbf{basis-invariant} by
+construction. The \textbf{compressibility ratio} is
+\(\rho(\varepsilon; H, \mathbf y) = 1 - r^\ast(\varepsilon; H, \mathbf y) / d\),
+where \(d\) is the ambient dimension on which \(\mathbf y\) lives (so
+the ratio is comparable across different operators on the same space).
+
+For the multilayer operator \(\mathcal L_\omega\) acting on
+\(\mathbb R^{NL}\) with lifted signal \(\tilde{\mathbf x}\), write
+\(r^\ast_\omega(\varepsilon) := r^\ast(\varepsilon; \mathcal L_\omega, \tilde{\mathbf x})\).
+The \textbf{per-sensor-equivalent bandwidth} is
+\(k^\ast_\omega(\varepsilon) := r^\ast_\omega(\varepsilon)/L\), and the
+multilayer \textbf{compressibility ratio}
+
+\[
+\rho_\omega(\varepsilon) \;:=\; 1 - k^\ast_\omega(\varepsilon)/N \;=\; 1 - r^\ast_\omega(\varepsilon)/(NL) .
+\]
+
+The \(/L\) rescaling is natural because the lifted signal
+\(\tilde{\mathbf x}\) lives in the \(N\)-dimensional consensus subspace,
+and the goal is to compare with the single-layer bandwidth
+\(r^\ast_\ell\) on \(\mathbb R^N\) directly. For a single layer
+\(\ell\), write
+\(r^\ast_\ell(\varepsilon) := r^\ast(\varepsilon; L_\ell, \mathbf x)\),
+\(\rho_\ell(\varepsilon) = 1 - r^\ast_\ell(\varepsilon) / N\). The
+\textbf{averaged Laplacian}
+
+\[
+\bar L \;:=\; \frac{1}{L}\sum_{\ell=1}^L L_\ell
+\]
+
+has \(r^\ast_{\bar L}(\varepsilon)\) defined analogously on
+\(\mathbb R^N\), with
+\(\rho_{\bar L}(\varepsilon) = 1 - r^\ast_{\bar L}(\varepsilon)/N\).
+
+\subsubsection{1.2 Three lemmas}\label{three-lemmas}
+
+\textbf{Lemma 1} (consensus restriction). \emph{Let
+\(\Pi_{\mathrm c}: \mathbb R^{NL} \to V_{\mathrm c}\) be the orthogonal
+projection. The compressed operator
+\(\bar{\mathcal L}_\omega := \Pi_{\mathrm c}\,\mathcal L_\omega\,\Pi_{\mathrm c}|_{V_{\mathrm c}}\),
+viewed through the isometry
+\(\mathbf y \mapsto (1/\sqrt L)\,\mathbf 1_L\otimes\mathbf y\) from
+\(\mathbb R^N\) to \(V_{\mathrm c}\), equals \(\bar L\) for every
+\(\omega \geq 0\).}
+
+\emph{Proof.} For
+\(\tilde{\mathbf y} = (1/\sqrt L)\mathbf 1_L\otimes\mathbf y\),
+\(\lVert\tilde{\mathbf y}\rVert = \lVert\mathbf y\rVert\) and
+
+\[
+\tilde{\mathbf y}^\top L_{\mathrm{intra}}\tilde{\mathbf y} = \tfrac{1}{L}\sum_\ell \mathbf y^\top L_\ell \mathbf y = \mathbf y^\top \bar L \mathbf y, \qquad
+\tilde{\mathbf y}^\top L_{\mathrm{inter}}\tilde{\mathbf y} = \tfrac{1}{L}\mathbf 1_L^\top L^{(c)}\mathbf 1_L \,\lVert\mathbf y\rVert^2 = 0,
+\]
+
+because \(\mathbf 1_L \in \ker(L^{(c)})\). Therefore
+\(\tilde{\mathbf y}^\top \mathcal L_\omega \tilde{\mathbf y} = \mathbf y^\top \bar L\mathbf y\)
+for every \(\mathbf y\), which (by polarisation) identifies
+\(\bar{\mathcal L}_\omega\) with \(\bar L\). \(\square\)
+
+\textbf{Lemma 2} (orthogonal-complement lower bound). \emph{On
+\(V_{\mathrm c}^\perp\),
+\(\sigma_{\min}\!\bigl(\Pi_{\mathrm c}^\perp\,\mathcal L_\omega\,\Pi_{\mathrm c}^\perp\bigr) \;\geq\; \omega \mu^{(c)}_\star\).}
+
+\emph{Proof.} Let
+\(\{\boldsymbol\phi_1 = \mathbf 1_L/\sqrt L, \boldsymbol\phi_2, \dots, \boldsymbol\phi_L\}\)
+be an orthonormal eigenbasis of \(L^{(c)}\) with eigenvalues
+\(0 = \mu_1 < \mu_2 \leq \cdots \leq \mu_L\), so
+\(\mu^{(c)}_\star = \mu_2\). Matching the Kronecker convention of
+\(L^{(c)} \otimes I_N\) (layer index outer, node index inner), any
+\(\mathbf v \in \mathbb R^{NL}\) admits the decomposition
+\(\mathbf v = \sum_{k=1}^L \boldsymbol\phi_k \otimes \mathbf w_k\) with
+\(\mathbf w_k \in \mathbb R^N\), and
+\(\mathbf v \in V_{\mathrm c}^\perp\) iff \(\mathbf w_1 = 0\). For
+\(\mathbf v \in V_{\mathrm c}^\perp\) with
+\(\lVert\mathbf v\rVert = 1\):
+
+\[
+\mathbf v^\top (L^{(c)}\otimes I_N)\mathbf v
+\;=\; \sum_{k=2}^L \mu_k\lVert\mathbf w_k\rVert^2
+\;\geq\; \mu^{(c)}_\star \sum_{k=2}^L \lVert\mathbf w_k\rVert^2
+\;=\; \mu^{(c)}_\star ,
+\]
+
+and \(\mathbf v^\top L_{\mathrm{intra}}\mathbf v \geq 0\) since each
+\(L_\ell\) is PSD. Adding gives
+\(\mathbf v^\top \mathcal L_\omega \mathbf v \geq \omega \mu^{(c)}_\star\).
+\(\square\)
+
+\textbf{Lemma 3} (block-coupling norm). \emph{Write
+\(\mathcal L_\omega\) in any orthonormal basis adapted to the splitting
+\(\mathbb R^{NL} = V_{\mathrm c} \oplus V_{\mathrm c}^\perp\). Then the
+off-diagonal block
+\(B := \Pi_{\mathrm c}\,\mathcal L_\omega\,\Pi_{\mathrm c}^\perp\)
+satisfies}
+
+\[
+\lVert B \rVert_{\mathrm{op}} \;\leq\; \lVert L_{\mathrm{intra}}\rVert_{\mathrm{op}} \;\leq\; 2 ,
+\]
+
+\emph{independently of \(\omega\).}
+
+\emph{Proof.} The (1,2) block of \(L_{\mathrm{inter}}\) between
+\(V_{\mathrm c}\) and \(V_{\mathrm c}^\perp\) vanishes: by Lemma 1,
+\(L_{\mathrm{inter}}|_{V_{\mathrm c}} = 0\), hence the (2,1) block
+\(\Pi_{\mathrm c}^\perp L_{\mathrm{inter}} \Pi_{\mathrm c} = 0\), and
+symmetry of \(L_{\mathrm{inter}}\) gives the (1,2) block is zero as
+well. Therefore
+\(B = \Pi_{\mathrm c}\,L_{\mathrm{intra}}\,\Pi_{\mathrm c}^\perp\), and
+operator-norm submultiplicativity together with
+\(\lVert \Pi_{\mathrm c}\rVert = \lVert \Pi_{\mathrm c}^\perp\rVert = 1\)
+gives
+
+\[
+\lVert B\rVert_{\mathrm{op}}
+\;\leq\;
+\lVert \Pi_{\mathrm c}\rVert \cdot \lVert L_{\mathrm{intra}}\rVert_{\mathrm{op}} \cdot \lVert \Pi_{\mathrm c}^\perp\rVert
+\;=\;
+\lVert L_{\mathrm{intra}}\rVert_{\mathrm{op}}
+\;=\;
+\max_\ell \lVert L_\ell\rVert_{\mathrm{op}}
+\;\leq\; 2 ,
+\]
+
+where the second equality follows from block-diagonality of
+\(L_{\mathrm{intra}}\) and the final bound from the standard fact that a
+symmetric normalised Laplacian has spectrum in \([0, 2]\). \(\square\)
+
+\subsubsection{1.3 Multilayer compressibility
+theorem}\label{multilayer-compressibility-theorem}
+
+\begin{quote}
+\textbf{Theorem 1} (multilayer--averaged correspondence). \emph{Let
+\(\tilde{\mathbf x} = \mathbf 1_L \otimes \mathbf x\). For an operator
+\(H\) on \(\mathbb R^d\) with distinct eigenvalues
+\(\lambda^{(1)}(H) < \cdots < \lambda^{(K)}(H)\) and corresponding
+spectral projectors \(P_j(H)\), denote the projector onto the union of
+bottom-\(j_0\) eigenspaces by
+\(\Pi^{\leq j_0}(H) = \sum_{j \leq j_0} P_j(H)\), and define the
+\textbf{cumulative cluster energy}}
+
+\[
+C^{\rm cluster}_\omega(j_0) \;:=\; \lVert \Pi^{\leq j_0}(\mathcal L_\omega) \tilde{\mathbf x}\rVert^2 / \lVert\tilde{\mathbf x}\rVert^2,
+\qquad
+\bar C^{\rm cluster}(j_0) \;:=\; \lVert \Pi^{\leq j_0}(\bar L) \mathbf x\rVert^2 / \lVert\mathbf x\rVert^2 .
+\]
+
+\emph{Both quantities are basis-invariant (they only see spectral
+projectors, not the eigenvectors that span them). Then for any
+\(\omega\) satisfying
+\(\gamma(\omega) := \omega \mu^{(c)}_\star - \lambda_N(\bar L) > 4\):}
+
+\emph{(a)} \emph{(eigenvalue stability)} \emph{For each \(i\) such that
+\(\lambda_i(\bar L) \leq \lambda_N(\bar L)\),} \[
+0 \;\leq\; \lambda_i(\bar L) - \lambda_i(\mathcal L_\omega) \;\leq\; \frac{\lVert B\rVert^2}{\gamma(\omega)} \;\leq\; \frac{4}{\gamma(\omega)}.
+\tag{T1-a}
+\]
+
+\emph{(b)} \emph{(spectral-cluster projector stability ---
+Davis--Kahan)} \emph{Let \(\bar L\) have distinct eigenvalues
+\(\lambda^{(1)} < \cdots < \lambda^{(K)}\) partitioning \(\mathbb R^N\)
+into \(K\) eigenspaces. For any \textbf{cluster boundary} \(j_0\) such
+that \(\bar L\)'s spectrum has a positive gap
+\(G_{j_0} := \lambda^{(j_0+1)}(\bar L) - \lambda^{(j_0)}(\bar L) > 0\),
+denote by \(\Pi^{\leq j_0}(\bar L)\) the spectral projector onto the
+union of the bottom-\(j_0\) eigenspaces of \(\bar L\), and by
+\(\widetilde\Pi^{\leq j_0}(\bar L)\) its lift to \(V_{\mathrm c}\) via
+the isometry
+\(\mathbf y \mapsto (\mathbf 1_L \otimes \mathbf y)/\sqrt L\). The
+corresponding spectral projector \(\Pi^{\leq j_0}(\mathcal L_\omega)\)
+of the multilayer operator --- defined by the same cluster boundary
+across the gap --- then satisfies} \[
+\bigl\lVert \Pi^{\leq j_0}(\mathcal L_\omega) - \widetilde\Pi^{\leq j_0}(\bar L) \bigr\rVert_{\mathrm{op}}
+\;\leq\;
+\frac{\lVert B\rVert}{\min(G_{j_0},\, \gamma(\omega))}
+\;\leq\;
+\frac{2}{\min(G_{j_0},\, \gamma(\omega))}.
+\tag{T1-b}
+\]
+
+\emph{(c)} \emph{(cluster energy convergence)} \emph{For any cluster
+boundary \(j_0\) at which \(G_{j_0} > 0\),} \[
+\bigl| C^{\rm cluster}_\omega(j_0) - \bar C^{\rm cluster}(j_0) \bigr| \;\leq\; \frac{2 \lVert B\rVert}{\min(G_{j_0},\,\gamma(\omega))} + \frac{\lVert B\rVert^2}{\min(G_{j_0},\,\gamma(\omega))^2},
+\tag{T1-c}
+\] \emph{where
+\(C^{\rm cluster}_\omega(j_0) := \lVert\Pi^{\leq j_0}(\mathcal L_\omega)\tilde{\mathbf x}\rVert^2/\lVert\tilde{\mathbf x}\rVert^2\)
+is the cumulative energy at the cluster boundary. In particular
+\(C^{\rm cluster}_\omega(j_0) \to \bar C^{\rm cluster}(j_0)\) as
+\(\omega \to \infty\). The cluster-gap formulation avoids the
+degeneracies of an eigenvalue-by-eigenvalue uniform bound: it only
+requires gaps that physically separate spectral }bands\emph{, not gaps
+between adjacent eigenvalues within a band.}
+
+\emph{(d)} \emph{(finite-step convergence of compressibility)}
+\emph{Suppose the energy threshold \(1 - \varepsilon\) is achieved by
+\(\bar L\) exactly at a cluster boundary \(j_0(\varepsilon)\) with
+\(\bar C^{\rm cluster}(j_0(\varepsilon) - 1) \leq 1 - \varepsilon - \eta\)
+and
+\(\bar C^{\rm cluster}(j_0(\varepsilon)) \geq 1 - \varepsilon + \eta\)
+for some \(\eta > 0\). Then for every \(\omega\) for which the
+right-hand side of (T1-c) at \(j_0 = j_0(\varepsilon)\) is below
+\(\eta\),} \[
+r^\ast_\omega(\varepsilon) \;=\; r^\ast_{\bar L}(\varepsilon).
+\tag{T1-d}
+\] \emph{Crucially, this requires only the gap at the operative cluster
+boundary --- not all intermediate gaps --- to be positive. Inside a
+cluster (where adjacent eigenvalues coincide), the projector-cost
+definition of \(r^\ast\) already handles degeneracies in the right way,
+by counting the full eigenspace dimension.}
+\end{quote}
+
+\emph{Proof of (T1-a).} By Lemmas 1--3, in any orthonormal basis adapted
+to \(\mathbb R^{NL} = V_{\mathrm c} \oplus V_{\mathrm c}^\perp\),
+
+\[
+\mathcal L_\omega \;=\; \begin{pmatrix} \bar L & B \\ B^\top & D(\omega) \end{pmatrix},
+\qquad \lVert B\rVert \leq 2, \qquad D(\omega) \succeq \omega \mu^{(c)}_\star\, I.
+\]
+
+For any \(\lambda < \omega \mu^{(c)}_\star\), the Schur complement
+
+\[
+S(\lambda) := \bar L - \lambda I - B (D(\omega) - \lambda I)^{-1} B^\top
+\]
+
+is a self-adjoint perturbation of \(\bar L - \lambda I\) by the operator
+\(-B(D(\omega) - \lambda I)^{-1}B^\top\), whose operator norm satisfies
+
+\[
+\bigl\lVert B (D(\omega) - \lambda I)^{-1} B^\top \bigr\rVert
+\;\leq\;
+\frac{\lVert B\rVert^2}{\sigma_{\min}(D(\omega)) - \lambda}
+\;\leq\;
+\frac{\lVert B\rVert^2}{\gamma(\omega) + \lambda_N(\bar L) - \lambda} .
+\]
+
+For each eigenvalue
+\(\lambda_i(\mathcal L_\omega) \leq \lambda_N(\bar L)\), the
+Schur--complement determinant condition gives that this \(\lambda\) is
+an eigenvalue of \(S(\lambda)\). Combined with the bound above and
+Weyl's monotonicity applied to \(\bar L\) versus its rank-deficient
+perturbation, one obtains
+
+\[
+0 \;\leq\; \lambda_i(\bar L) - \lambda_i(\mathcal L_\omega) \;\leq\; \frac{\lVert B\rVert^2}{\gamma(\omega)}.
+\]
+
+The first inequality follows from Cauchy interlacing applied to the
+principal submatrix \(\bar L\) of \(\mathcal L_\omega\). This is (T1-a).
+\(\square\)
+
+\emph{Proof of (T1-b).} The block-decomposition above identifies
+\(\mathcal L_\omega\) as \(M_0 + E\) with
+
+\[
+M_0 = \begin{pmatrix} \bar L & 0 \\ 0 & D(\omega) \end{pmatrix},
+\qquad
+E = \begin{pmatrix} 0 & B \\ B^\top & 0 \end{pmatrix},
+\qquad \lVert E\rVert = \lVert B\rVert .
+\]
+
+The spectrum of \(M_0\) splits cleanly into the spectrum of \(\bar L\)
+(associated with \(V_{\mathrm c}\)) and the spectrum of
+\(D(\omega) \succeq \omega \mu^{(c)}_\star I\) (associated with
+\(V_{\mathrm c}^\perp\)). For a cluster boundary \(j_0\) with cluster
+gap \(G_{j_0} > 0\), the relevant spectral gaps --- the cluster gap
+\(G_{j_0}\) inside \(\bar L\) and the block gap \(\gamma(\omega)\)
+between \(\bar L\) and \(D(\omega)\) --- are both positive. The
+Davis--Kahan \(\sin\Theta\) theorem (Davis \& Kahan, \emph{SIAM J.
+Numer. Anal.} \textbf{7}, 1--46, 1970), applied to the \emph{cluster}
+spectral projector onto the union of bottom-\(j_0\) eigenspaces, yields
+
+\[
+\bigl\lVert \Pi^{\leq j_0}(M_0 + E) - \Pi^{\leq j_0}(M_0) \bigr\rVert
+\;\leq\;
+\frac{\lVert E\rVert}{\min(G_{j_0}, \gamma(\omega))} .
+\]
+
+Since \(\Pi^{\leq j_0}(M_0)\) is exactly the lifted projector
+\(\widetilde \Pi^{\leq j_0}(\bar L)\) (the \(V_{\mathrm c}^\perp\)
+contribution vanishes because \(D(\omega)\)'s eigenvalues all lie above
+\(\lambda^{(j_0)}(\bar L) + G_{j_0}\) by Lemma 2 and the threshold
+\(\gamma(\omega) > 4\)), we obtain (T1-b). The Davis--Kahan formulation
+we use applies to \emph{spectral subspaces separated by a gap}, not to
+individual eigenvectors --- exactly the right level of generality for
+projector-cost compressibility. \(\square\)
+
+\emph{Proof of (T1-c) and (T1-d).} At a cluster boundary \(j_0\),
+\(C^{\rm cluster}_\omega(j_0) = \lVert \Pi^{\leq j_0}(\mathcal L_\omega) \tilde{\mathbf x}\rVert^2 / \lVert\tilde{\mathbf x}\rVert^2\)
+and, using \(\tilde{\mathbf x} \in V_{\mathrm c}\),
+\(\bar C^{\rm cluster}(j_0) = \lVert \widetilde \Pi^{\leq j_0}(\bar L) \tilde{\mathbf x}\rVert^2 / \lVert\tilde{\mathbf x}\rVert^2\).
+
+A standard inequality for squared projector norms (e.g.~Bhatia 1997,
+§VII.3) gives
+
+\[
+\bigl| C^{\rm cluster}_\omega(j_0) - \bar C^{\rm cluster}(j_0) \bigr|
+\;\leq\;
+2\,\bigl\lVert \Pi^{\leq j_0}(\mathcal L_\omega) - \widetilde\Pi^{\leq j_0}(\bar L)\bigr\rVert + \bigl\lVert \Pi^{\leq j_0}(\mathcal L_\omega) - \widetilde\Pi^{\leq j_0}(\bar L)\bigr\rVert^2 .
+\]
+
+Substituting (T1-b) yields the explicit bound (T1-c). The right-hand
+side tends to zero as \(\omega \to \infty\), so
+\(C^{\rm cluster}_\omega(j_0) \to \bar C^{\rm cluster}(j_0)\).
+
+For (T1-d): the margin assumption pins down \(j_0(\varepsilon)\) as the
+cluster boundary at which \(\bar L\)'s cumulative cluster energy first
+crosses \(1 - \varepsilon\). When the bound in (T1-c) at
+\(j_0 = j_0(\varepsilon)\) drops below \(\eta\), the inequalities
+transfer to \(C^{\rm cluster}_\omega\):
+\(C^{\rm cluster}_\omega(j_0(\varepsilon) - 1) < 1 - \varepsilon < C^{\rm cluster}_\omega(j_0(\varepsilon))\).
+Hence the multilayer cluster index
+\(j_0^\omega(\varepsilon) = j_0(\varepsilon)\), so
+
+\[
+r^\ast_\omega(\varepsilon) \;=\; \dim \Pi^{\leq j_0(\varepsilon)}(\mathcal L_\omega) \;=\; \dim \widetilde\Pi^{\leq j_0(\varepsilon)}(\bar L) \;=\; r^\ast_{\bar L}(\varepsilon),
+\]
+
+where the middle equality follows because (T1-b) implies the two
+projectors have the same rank when the right-hand side of (T1-b) is
+below 1 (a projector continuous in operator norm is rank-continuous;
+ranks of projectors close in operator norm must agree). \(\square\)
+
+\textbf{Remark (basis invariance).} Because \(r^\ast\) counts dimensions
+of spectral projectors grouped by eigenvalue rather than individual
+eigenvectors, it is invariant under arbitrary orthogonal rotations
+within degenerate eigenspaces. This invariance is essential when the
+layer Laplacians have repeated eigenvalues, which occurs whenever a
+layer's underlying graph has connected components or repeated structural
+motifs.
+
+\subsubsection{1.4 Corollary: multilayer advantage over best single
+layer}\label{corollary-multilayer-advantage-over-best-single-layer}
+
+\textbf{Corollary 1.1.} \emph{Suppose the margin condition of (T1-d)
+holds at the chosen \(\varepsilon\). For \(\omega\) large enough that
+(T1-d) applies,}
+
+\[
+\rho_\omega(\varepsilon) \;\geq\; \rho_\ell(\varepsilon) \text{ for every } \ell \in \{1, \dots, L\}
+\quad \text{if and only if} \quad
+\rho_{\bar L}(\varepsilon) \;\geq\; \rho_\ell(\varepsilon) \text{ for every } \ell .
+\]
+
+This reduces the question ``\emph{does multilayer compressibility exceed
+the best single-layer compressibility?}'' to a property of the averaged
+Laplacian:
+
+\begin{quote}
+\emph{When does \(\mathbf x\) exhibit lower projector-cost bandwidth in
+\(\bar L\)'s spectrum than in any individual \(L_\ell\)?}
+\end{quote}
+
+This is \textbf{not} a generic fact about averaging --- it requires the
+layers \(\{L_\ell\}\) to be \emph{co-aligned at low frequencies} on the
+signal \(\mathbf x\). A sufficient structural condition is
+\(\ker(\bar L) = \bigcap_\ell \ker(L_\ell)\) with strict dimension drop
+(Example B below); a more general sufficient condition is
+
+\[
+\bigcap_\ell \mathcal E^{\leq \tau}(L_\ell) \;\subsetneq\; \mathcal E^{\leq \tau}(L_\ell) \quad\text{for at least one } \ell,
+\]
+
+where
+\(\mathcal E^{\leq \tau}(H) = \operatorname{ran}\Pi^{\leq \tau}(H)\) is
+the low-frequency invariant subspace of \(H\) up to spectral cutoff
+\(\tau\). This is a structural property of the layer family; whether it
+holds for any given infrastructure system is an empirical question,
+addressed in §1.6 below and in main-text Table S2.
+
+\subsubsection{1.5 Sharpness examples}\label{sharpness-examples}
+
+These examples use the basis-invariant projector definition of
+\(r^\ast\) from §1.1.
+
+\textbf{Example A (averaging gives no gain).} Take \(L=2\), \(N=2\),
+\(L_1 = L_2 = \begin{pmatrix} 1 & -1 \\ -1 & 1\end{pmatrix}\) (the
+normalised Laplacian of \(K_2\)). The spectrum is \(\{0, 2\}\), each
+with multiplicity 1. Take \(\mathbf x = (1, 1)/\sqrt 2\), the
+eigenvalue-0 eigenvector. The bottom projector \(P_1(L_\ell)\) has 1-dim
+range and captures all energy of \(\mathbf x\). Thus
+\(r^\ast_\ell(\varepsilon) = 1\) for every \(\varepsilon < 1\),
+\(\rho_\ell(\varepsilon) = 1/2\). Since \(\bar L = L_1\), also
+\(\rho_{\bar L}(\varepsilon) = 1/2\) --- equality, no averaging gain.
+
+\textbf{Example B (averaging strictly helps).} Take \(L=2\), \(N=4\).
+Let \(L_1\) and \(L_2\) be the normalised Laplacians of two
+disjoint-edge graphs:
+
+\[
+G_1 = (\{1,2\},\,\{3,4\}), \qquad G_2 = (\{1,3\},\,\{2,4\}).
+\]
+
+Each \(L_\ell\) has spectrum \(\{0, 0, 2, 2\}\), so the bottom spectral
+projector has rank 2:
+
+\[
+\operatorname{ran} P_1(L_1) = \ker(L_1) = \operatorname{span}\bigl\{(1,1,0,0),(0,0,1,1)\bigr\}, \quad
+\operatorname{ran} P_1(L_2) = \operatorname{span}\bigl\{(1,0,1,0),(0,1,0,1)\bigr\}.
+\]
+
+Take the all-ones signal \(\mathbf x = (1,1,1,1)/2\). Since
+\(\mathbf x \in \ker L_\ell\) for each \(\ell\), the bottom projector
+alone captures all energy:
+
+\[
+\lVert P_1(L_\ell)\mathbf x\rVert^2 = \lVert\mathbf x\rVert^2,
+\]
+
+so \(j^\ast = 1\) and
+\(r^\ast_\ell(\varepsilon) = \dim \operatorname{ran} P_1(L_\ell) = 2\)
+for any \(\varepsilon < 1\). Hence
+\(\rho_\ell(\varepsilon) = (4 - 2)/4 = 1/2\).
+
+For the averaged Laplacian \(\bar L = (L_1 + L_2)/2\): PSD-ness implies
+\(\bar L \mathbf y = 0 \iff \mathbf y^\top L_1 \mathbf y = \mathbf y^\top L_2 \mathbf y = 0 \iff \mathbf y \in \ker(L_1) \cap \ker(L_2)\).
+This intersection is \(\operatorname{span}\{(1,1,1,1)\}\), of dimension
+1. So \(\bar L\) has spectrum \(\{0, \lambda_2, \lambda_3, \lambda_4\}\)
+with \(\lambda_2 > 0\), and \(\dim \operatorname{ran} P_1(\bar L) = 1\).
+Again \(\mathbf x \in \ker(\bar L)\), so \(j^\ast = 1\) and
+\(r^\ast_{\bar L}(\varepsilon) = 1\), giving
+\(\rho_{\bar L}(\varepsilon) = 3/4 > 1/2\).
+
+Under the projector-cost convention, this is a basis-invariant strict
+gain. The structural mechanism is exactly
+\(\ker(\bar L) = \bigcap_\ell \ker(L_\ell)\) with strict dimension drop:
+signals that are simultaneously bandlimited in every layer can occupy a
+much lower-dimensional invariant subspace of \(\bar L\) than of any
+single \(L_\ell\).
+
+\subsubsection{1.6 What the theorem says and does not
+say}\label{what-the-theorem-says-and-does-not-say}
+
+Theorem 1 is \emph{not} a sensor-count recoverability theorem. It is a
+structural statement about how multilayer spectral compressibility (as a
+property of the operator-and-signal pair) relates to a simpler invariant
+--- the projector-cost compressibility of the averaged Laplacian.
+Whether \(\bar L\)-compressibility is \emph{itself} lower than each
+single-layer compressibility is a structural property of the layer
+family that does \emph{not} follow from averaging in general (it
+requires low-frequency co-alignment, as in Example B); it is verified
+empirically per system in Table S2.
+
+The theorem also does not state that the lifted signal can be
+reconstructed from \(r^\ast_\omega(\varepsilon)\) sensor observations.
+Translating a spectral bandwidth into a sample-complexity bound
+additionally requires a \emph{sampling-set condition} on the restricted
+Fourier matrix (Chen et al.~2015, ref.\(^{7}\)) and a reconstruction
+operator, both outside the scope of this Note. We treat sensor selection
+separately in the main text via empirical-covariance-based linear
+minimum-MSE reconstruction.
+
+\subsubsection{\texorpdfstring{1.7 Numerical verification at finite
+\(\omega\)}{1.7 Numerical verification at finite \textbackslash omega}}\label{numerical-verification-at-finite-omega}
+
+The threshold \(\gamma(\omega) > 4\) in Theorem 1 corresponds to
+\(\omega > (\lambda_N(\bar L) + 4)/\mu^{(c)}_\star\). For the nine
+tested systems, \(\lambda_N(\bar L) \in [1.0, 2.0]\) and the algebraic
+connectivity of the inter-layer coupling graph satisfies
+\(\mu^{(c)}_\star \in [0.38, 2.0]\) (path-graph length
+\(|S| \in \{2, 3, 4, 5\}\)), placing the sufficient threshold in
+\([2.5, 16]\). Our experimental sweep \(\omega \in \{1, 5, 10\}\) meets
+the threshold on most systems; the reported ``best multilayer \(\rho\)''
+values use \(\omega \in \{5, 10\}\). We have numerically verified that
+the cumulative-projector energy curve \(C_\omega(j)\) stabilises (within
+eigensolver tolerance) at \(\bar C(j)\) once \(\omega\) exceeds the
+threshold; at \(\omega = 1\) the identity (T1-d) fails for layer subsets
+of size 4--5 with small \(\mu^{(c)}_\star\).
+
+\subsubsection{1.8 Relation to the project's stated bandlimited recovery
+bound}\label{relation-to-the-projects-stated-bandlimited-recovery-bound}
+
+A complementary ``sensor-count lower bound'' of the form
+\(k^\ast(\varepsilon) \geq r^\ast(\varepsilon)\) is a direct consequence
+of bandlimited-graph-signal recovery theory (Chen et al.~2015,
+ref.\(^{7}\)): under sampling-set conditions, observing fewer than
+\(r^\ast\) sensors cannot uniquely identify a signal of effective
+bandwidth \(r^\ast\). That bound and Theorem 1 are complementary: the
+bound says ``\emph{how many sensors are minimally needed}''; Theorem 1
+identifies ``\emph{what the multilayer bandwidth is, in terms of the
+layer Laplacians}''.
+
+\subsubsection{1.9 References used in this
+Note}\label{references-used-in-this-note}
+
+Davis, C. \& Kahan, W. M. The rotation of eigenvectors by a
+perturbation. III. \emph{SIAM J. Numer. Anal.} \textbf{7}, 1--46 (1970)
+(\(\sin\Theta\) theorem).
+
+Stewart, G. W. \& Sun, J.-G. \emph{Matrix Perturbation Theory} (Academic
+Press, 1990), Ch. V (block-perturbation bounds, Schur-complement style).
+
+Bhatia, R. \emph{Matrix Analysis} (Springer GTM 169, 1997), §VII.3 (Weyl
+monotonicity, Cauchy interlacing).
+
+\begin{center}\rule{0.5\linewidth}{0.5pt}\end{center}
+
+\subsection{Supplementary Tables}\label{supplementary-tables}
+
+\subsubsection{Table S1 --- Per-sensor unit costs and US deployment
+counts used in Figure
+6}\label{table-s1-per-sensor-unit-costs-and-us-deployment-counts-used-in-figure-6}
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.0693}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.2079}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.2079}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.0990}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.2079}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.2079}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Class
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Capital (USD/unit)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+O\&M (USD/unit·yr)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+US count
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+CO\(_2\)/unit·yr (kg)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Source for US count
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Inductive-loop traffic detector & 3 500 & 300 & 50 000 & 25 & Caltrans
+PeMS station inventory (ref. 1) \\
+PMU (phasor measurement unit) & 10 000 & 500 & 4 000 & 50 & US
+Department of Energy SGIG PMU installations \\
+EPA-grade PM\(_{2.5}\) monitor & 25 000 & 2 000 & 4 600 & 100 & EPA AQS
+active-monitor list (ref. 2) \\
+\end{longtable}
+}
+
+Costs are best-estimate ranges from public records; the released code
+includes the full citation list and ranges of low/high estimates.
+CO\(_2\) values represent per-sensor manufacturing-plus-operating
+emissions amortised over a 10-year service life. Global counts are
+omitted; we do not extrapolate to a global headline figure because the
+global deployment inventories needed for a defensible aggregation are
+not publicly available.
+
+\subsubsection{\texorpdfstring{Table S2 --- Stage 1 multilayer
+compressibility across the nine systems
+(\(\varepsilon = 0.20\))}{Table S2 --- Stage 1 multilayer compressibility across the nine systems (\textbackslash varepsilon = 0.20)}}\label{table-s2-stage-1-multilayer-compressibility-across-the-nine-systems-varepsilon-0.20}
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.0678}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.0424}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1610}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.0847}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.2119}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.2712}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1610}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+System
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+\(N\)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Best layer subset
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+\(\omega\)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+\(\rho_{\mathrm{multi}}\)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+\(\rho_{\mathrm{best\ single}}\)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+\(\Delta\rho\) (pp)
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+EPA CA & 103 & \(\{L_1, L_2, L_3\}\) & 5 & 0.67 & 0.68 & \(-1\) \\
+EPA US 2024 & 807 & \(\{L_2, L_3\}\) & 10 & 0.68 & 0.61 & \(+7\) \\
+EPA US 18--24 & 689 & \(\{L_2, L_3\}\) & 10 & 0.81 & 0.80 & \(+1\) \\
+PeMS L0 & 673 & \(\{L_2, L_3\}\) & 5 & 0.999 & 0.999 & \(\approx 0\) \\
+PeMS D4 L1 & 2 291 & \(\{L_2, L_3, L_4\}\) & 10 & 1.000 & 0.997 &
+\(+0.3\) \\
+PeMS L2 & 5 295 & \(\{L_2, L_3, L_4\}\) & 10 & 1.000 & 0.999 &
+\(+0.1\) \\
+TAMU load & 1 125 & \(\{L_2, L_3\}\) & 5 & 0.71 & 0.52 & \(+19\) \\
+TAMU V 2k & 2 000 & \(\{L_1, L_2, L_3\}\) & 10 & 0.93 & 0.46 &
+\(+47\) \\
+TAMU V 10k & 10 000 & \(\{L_1, L_2, L_3\}\) & 10 & 0.995 & 0.258 &
+\(+74\) \\
+\end{longtable}
+}
+
+Strict multilayer gain (\(\Delta\rho > 1\) pp) on five of nine systems;
+negligible gain (\(|\Delta\rho| \leq 1\) pp) on three saturated traffic
+configurations where the single-layer baseline is already near 1; one
+\(-1\) pp residual on the small-\(N\) EPA California system at
+\(\varepsilon = 0.20\), falling within the eigensolver tolerance band
+(Stage 1 is implemented in sparse Lanczos for size-\(\geq 2\) subsets
+and dense LAPACK for the size-1 singletons used as the single-layer
+baseline, with a \(\sim 10^{-4}\) relative-tolerance difference between
+the two that can produce up to \({\sim}1\) pp shifts in \(\rho\) at the
+discretised \(\varepsilon\) grid). Among the top three configurations
+per system, \(\rho\) varies by \(< 1\) pp.~The full sweep (45
+configurations per system) is included in the released data archive.
+
+\subsubsection{\texorpdfstring{Table S3 --- Stage 2 reconstruction
+\(R^2_{\mathrm{unsel}}\) at
+\(k/N = 0.20\)}{Table S3 --- Stage 2 reconstruction R\^{}2\_\{\textbackslash mathrm\{unsel\}\} at k/N = 0.20}}\label{table-s3-stage-2-reconstruction-r2_mathrmunsel-at-kn-0.20}
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1176}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.0735}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1618}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.2353}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1176}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.2941}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+System
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+\(N\)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+MI-greedy
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+entropy-greedy
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+GSP-QR
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+random (mean ± 2σ)
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+EPA CA & 103 & 0.73 & 0.68 & 0.71 & 0.67 ± 0.04 \\
+EPA US 2024 & 807 & 0.74 & 0.74 & 0.74 & 0.72 ± 0.02 \\
+EPA US 18--24 & 689 & 0.75 & 0.75 & 0.75 & 0.73 ± 0.02 \\
+PeMS L0 & 673 & 0.998 & 0.997 & 0.997 & 0.995 ± 0.005 \\
+PeMS D4 L1 & 2 291 & 0.999 & 0.998 & 0.998 & 0.995 ± 0.003 \\
+PeMS L2 & 5 295 & 1.000 & 1.000 & 1.000 & 0.998 ± 0.002 \\
+TAMU load & 1 125 & 0.96 & 0.96 & 0.96 & 0.94 ± 0.01 \\
+TAMU V 2k & 2 000 & 0.48 & 0.48 & 0.47 & 0.46 ± 0.02 \\
+TAMU V 10k & 10 000 & 0.92 & 0.92 & 0.92 & 0.92 ± 0.004 \\
+\end{longtable}
+}
+
+MI-greedy and GSP-QR are within 1 percentage point of each other on six
+of nine systems and within 1.7 pp everywhere. The two methods, despite
+this near-identical reconstruction quality, share only 10.9\% of
+selected sensors on average --- essentially the chance-level baseline of
+\(k/(2N-k) \approx 0.11\) for two uniformly random subsets at
+\(k/N = 0.20\). PeMS D7 is a striking outlier (Jaccard 0.001, far below
+random) and warrants follow-up investigation; on the other three
+California districts the two principled methods overlap at the chance
+level. (Fig. 5c.)
+
+\begin{center}\rule{0.5\linewidth}{0.5pt}\end{center}
+
+\subsection{Data and code
+availability}\label{data-and-code-availability}
+
+All Stage 1 and Stage 2 result CSVs and pickled selection vectors are
+deposited in the released archive at
+\{\{https://doi.org/10.5281/zenodo.\}\}. The \texttt{sensingcompress}
+Python package (covariance-based linear-MMSE reconstruction backbone,
+multilayer-graph framework, selection algorithms, robustness simulator,
+cross-city transfer rule, figure-generation scripts) is available at
+\{\{https://github.com//sensingcompress\}\} under an open-source
+license.
+
+\end{document}

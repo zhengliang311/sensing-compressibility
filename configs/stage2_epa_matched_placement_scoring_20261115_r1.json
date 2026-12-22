@@ -1,0 +1,31 @@
+{
+  "schema": "stage2_epa_matched_placement_scoring_20261115_r1",
+  "cases": {
+    "L1__full_training": {"N": 76, "K": 63, "sentinel_count": 13, "placement_task": "t30955", "placement_node": "node004", "physical_state": "FIXED_K_PHYSICAL_ORDER_CREATED", "budgets": [2,4,8,11,15,23,32,38,47,53,63]},
+    "L2__full_training": {"N": 312, "K": 272, "sentinel_count": 40, "placement_task": "t30956", "placement_node": "node003", "physical_state": "HOLD_CANDIDATE_BASIS_RANK", "budgets": [6,16,31,47,62,94,136,156,204,218,272]}
+  },
+  "order_names": ["multilayer_informed_primary", "physical_degree", "spatial_coverage", "physical_only_QR", "uniform_random_00", "uniform_random_01", "uniform_random_02", "uniform_random_03", "uniform_random_04", "uniform_random_05", "uniform_random_06", "uniform_random_07", "uniform_random_08", "uniform_random_09", "uniform_random_10", "uniform_random_11", "uniform_random_12", "uniform_random_13", "uniform_random_14", "uniform_random_15", "uniform_random_16", "uniform_random_17", "uniform_random_18", "uniform_random_19", "uniform_random_20", "uniform_random_21", "uniform_random_22", "uniform_random_23", "uniform_random_24", "uniform_random_25", "uniform_random_26", "uniform_random_27", "uniform_random_28", "uniform_random_29", "uniform_random_30", "uniform_random_31", "uniform_random_32", "uniform_random_33", "uniform_random_34", "uniform_random_35", "uniform_random_36", "uniform_random_37", "uniform_random_38", "uniform_random_39", "uniform_random_40", "uniform_random_41", "uniform_random_42", "uniform_random_43", "uniform_random_44", "uniform_random_45", "uniform_random_46", "uniform_random_47", "uniform_random_48", "uniform_random_49", "uniform_random_50", "uniform_random_51", "uniform_random_52", "uniform_random_53", "uniform_random_54", "uniform_random_55", "uniform_random_56", "uniform_random_57", "uniform_random_58", "uniform_random_59", "uniform_random_60", "uniform_random_61", "uniform_random_62", "uniform_random_63", "uniform_random_64", "uniform_random_65", "uniform_random_66", "uniform_random_67", "uniform_random_68", "uniform_random_69", "uniform_random_70", "uniform_random_71", "uniform_random_72", "uniform_random_73", "uniform_random_74", "uniform_random_75", "uniform_random_76", "uniform_random_77", "uniform_random_78", "uniform_random_79", "uniform_random_80", "uniform_random_81", "uniform_random_82", "uniform_random_83", "uniform_random_84", "uniform_random_85", "uniform_random_86", "uniform_random_87", "uniform_random_88", "uniform_random_89", "uniform_random_90", "uniform_random_91", "uniform_random_92", "uniform_random_93", "uniform_random_94", "uniform_random_95", "uniform_random_96", "uniform_random_97", "uniform_random_98"],
+  "shards": ["deterministic", "random_00_10", "random_11_21", "random_22_32", "random_33_43", "random_44_54", "random_55_65", "random_66_76", "random_77_87", "random_88_98"],
+  "root": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2",
+  "python": "/home/zhengliang01/scheduleurm_work/conda_envs/scomp-py310/bin/python",
+  "snapshot": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/code_snapshots/stage2_epa_matched_placement_scoring_20261115_r1",
+  "output": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_matched_placement_scoring_20261115_r1",
+  "accepted_snapshot": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/code_snapshots/stage2_epa_88101_validation_service_20261109_r1",
+  "placement_source": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_training_placement_ids_20261114_r1",
+  "primary_daily_source": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_88101_validation_daily_statistics_20261110_r2/two_cases",
+  "primary_daily_task": "t30919",
+  "method": "sample_lmmse",
+  "views": ["all_network", "fixed_sentinel"],
+  "validation_GMT": ["2022-01-01T00:00:00", "2023-01-01T00:00:00"],
+  "validation_rows": 8760,
+  "calendar_days": 365,
+  "fixed_time_block_rows": 256,
+  "output_policy": "daily_sufficient_statistics_and_point_totals_server_only_no_prediction_archive",
+  "alias_rule": "same_case_and_budget_exact_sorted_row_set_first_in_frozen_order",
+  "row_statuses": ["computed", "primary_reuse", "exact_set_alias", "unavailable"],
+  "old_primary_metadata_unchanged": true,
+  "retraining": false,
+  "future_read": false,
+  "inference_or_count_selection": false,
+  "deployment_acceptance": false
+}

@@ -1,0 +1,776 @@
+{
+  "schema": "stage2_epa_placement_fault_pilot_binding_20261213_r1",
+  "state": "LOCAL_CANDIDATE_PENDING_REVIEW",
+  "production_ready": false,
+  "future_read": false,
+  "planning_record": "configs/stage2_epa_placement_fault_pilots_20261213_r1.json",
+  "source_map": "configs/stage2_epa_placement_fault_pilot_sources_20261213_r1.json",
+  "inventory_builder": "scripts/revision/stage2_epa_placement_fault_inventory_20261213_r1.py",
+  "prior_software_reviews": [
+    "logs/stage2_epa_placement_fault_pilots_20261213_r1_independent_review.json",
+    "logs/sensing_epa_storage_inventory_independent_review_20261213_r1.json"
+  ],
+  "snapshot": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/code_snapshots/stage2_epa_placement_fault_pilots_20261213_r1",
+  "proposed_members": [
+    {
+      "name": "stage2_epa_placement_fault_pilots_20261213_r1.py",
+      "local": "scripts/revision/stage2_epa_placement_fault_pilots_20261213_r1.py"
+    },
+    {
+      "name": "stage2_epa_placement_fault_pilots_20261213_r1.json",
+      "candidate_object": "worker_spec"
+    },
+    {
+      "name": "stage2_epa_placement_fault_inputs_20261213_r1.py",
+      "local": "scripts/revision/stage2_epa_placement_fault_inputs_20261213_r1.py"
+    }
+  ],
+  "stored_verifier": "scripts/revision/verify_stage2_epa_placement_fault_pilots_20261213_r1.py",
+  "installed_records": {
+    "placement": "logs/stage2_epa_matched_placement_scoring_20261115_r1.pilots.prepared.json",
+    "fault": "logs/stage2_epa_persistent_fault_pilot_20261125_r1.pilot.dispatch.prepared.json",
+    "service": "logs/stage2_epa_88101_validation_service_20261109_r1.dispatch.prepared.json"
+  },
+  "installed_code_bytes": {
+    "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/code_snapshots/stage2_epa_matched_placement_scoring_20261115_r1/stage2_epa_matched_placement_scoring_20261115_r1.py": 19645,
+    "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/code_snapshots/stage2_epa_persistent_fault_pilot_20261125_r1/stage2_epa_persistent_fault_inputs_20261125_r1.py": 2478,
+    "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/code_snapshots/stage2_epa_88101_validation_service_20261109_r1/scripts/__init__.py": 0,
+    "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/code_snapshots/stage2_epa_88101_validation_service_20261109_r1/scripts/revision/__init__.py": 0,
+    "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/code_snapshots/stage2_epa_88101_validation_service_20261109_r1/scripts/revision/stage2_epa_88101_service_file_binding_20261109_r1.py": 8859,
+    "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/code_snapshots/stage2_epa_88101_validation_service_20261109_r1/scripts/revision/stage2_epa_88101_retained_prediction_service_20261108_r1.py": 14557,
+    "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/code_snapshots/stage2_epa_88101_validation_service_20261109_r1/scripts/revision/stage2_epa_guideline_scoring_20261109_r1.py": 10480,
+    "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/code_snapshots/stage2_epa_88101_validation_service_20261109_r1/scripts/revision/stage1b_epa_88101_2022_fixed_transfer_availability_20261104_r1.py": 17792,
+    "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/code_snapshots/stage2_epa_88101_validation_service_20261109_r1/scripts/revision/stage2_epa_88101_train_only_tikhonov_calibration_20261108_r1.py": 18951,
+    "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/code_snapshots/stage2_epa_88101_validation_service_20261109_r1/scripts/revision/stage2_epa_88101_sample_lmmse_prefix_binding_20261105_r1.py": 5928,
+    "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/code_snapshots/stage2_epa_88101_validation_service_20261109_r1/scripts/revision/stage2_epa_l2_lazy_tikhonov_core_20261108_r1.py": 76144,
+    "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/code_snapshots/stage2_epa_88101_validation_service_20261109_r1/scripts/revision/stage2_train_only_sample_lmmse_validation.py": 81931,
+    "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/code_snapshots/stage2_epa_88101_validation_service_20261109_r1/scripts/revision/stage2_retention_service_validation.py": 116232,
+    "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/code_snapshots/stage2_epa_88101_validation_service_20261109_r1/scripts/revision/stage1b_four_saved_sampling_stability_20261103_r1.py": 19565,
+    "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/code_snapshots/stage2_epa_88101_validation_service_20261109_r1/scripts/revision/stage2_stage1_guided_complete_ranking.py": 23488
+  },
+  "source_modules": {
+    "placement": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/code_snapshots/stage2_epa_matched_placement_scoring_20261115_r1/stage2_epa_matched_placement_scoring_20261115_r1.py",
+    "fault": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/code_snapshots/stage2_epa_persistent_fault_pilot_20261125_r1/stage2_epa_persistent_fault_inputs_20261125_r1.py",
+    "pairing": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/code_snapshots/stage2_epa_placement_fault_pilots_20261213_r1/stage2_epa_placement_fault_inputs_20261213_r1.py"
+  },
+  "service_snapshot": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/code_snapshots/stage2_epa_88101_validation_service_20261109_r1",
+  "runtime": {
+    "cwd": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2",
+    "python": "/home/zhengliang01/scheduleurm_work/conda_envs/scomp-py310/bin/python",
+    "python_version": "3.10.14",
+    "numpy": "2.1.3",
+    "scipy": "1.13.1",
+    "threads": {
+      "OMP_NUM_THREADS": "1",
+      "OPENBLAS_NUM_THREADS": "1",
+      "MKL_NUM_THREADS": "1"
+    },
+    "resource_proposal_not_admission": {
+      "cpu_cores": 1,
+      "ram_mib": 4096,
+      "virtual_limit_bytes": 4294967296,
+      "timeout_seconds": 14400,
+      "blas_threads": 1
+    }
+  },
+  "worker_spec": {
+    "schema": "stage2_epa_placement_fault_pilots_20261213_r1",
+    "state": "TWO_PILOT_INPUT_BINDING_PENDING_REVIEW",
+    "production_ready": false,
+    "data_root": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data",
+    "python": "/home/zhengliang01/scheduleurm_work/conda_envs/scomp-py310/bin/python",
+    "method": "sample_lmmse",
+    "primary": "multilayer_informed_primary",
+    "partition_task": "t30664",
+    "views": [
+      "all_network",
+      "fixed_sentinel"
+    ],
+    "validation_GMT": [
+      "2022-01-01T00:00:00",
+      "2023-01-01T00:00:00"
+    ],
+    "validation_hours": 8760,
+    "days": 365,
+    "future_read": false,
+    "normal_primary": {
+      "task": "t30919",
+      "directory": "stage2_epa_88101_validation_daily_statistics_20261110_r2/two_cases"
+    },
+    "nominal_percent": [
+      5,
+      10,
+      20,
+      30
+    ],
+    "priorities": [
+      "random00",
+      "leverage"
+    ],
+    "cases": {
+      "L1__full_training": {
+        "case_code": 601,
+        "N": 76,
+        "K": 63,
+        "sentinels": 13,
+        "training": {
+          "boundary": "t26116",
+          "graph": "t26934",
+          "guidance": "t26964",
+          "fit": "t28712"
+        },
+        "budget": 23,
+        "failed_counts": [
+          2,
+          3,
+          5,
+          7
+        ],
+        "controls": [
+          "physical_degree",
+          "spatial_coverage",
+          "physical_only_QR"
+        ],
+        "nominal_new_controls": 24,
+        "nominal_new_view_columns": 48,
+        "valid_counts": [
+          628980,
+          110248
+        ],
+        "placement": {
+          "task": "t30955",
+          "directory": "stage2_epa_training_placement_ids_20261114_r1/L1__full_training"
+        },
+        "normal_controls": {
+          "task": "t30957",
+          "directory": "stage2_epa_matched_placement_scoring_20261115_r1/L1__full_training/deterministic"
+        },
+        "priority_plan": {
+          "task": "t38233",
+          "directory": "stage2_epa_persistent_fault_panel_20261125_r2/L1__full_training/owner_plan"
+        },
+        "primary_fault": {
+          "task": "t38238",
+          "owner_field": "owner_block",
+          "owner_group": "base",
+          "directory": "stage2_epa_persistent_fault_panel_20261125_r2/L1__full_training/blocks/base",
+          "source_columns": 272,
+          "observed_seconds": 84.391,
+          "observed_peak_rss_KiB": 171732,
+          "evidence": [
+            "logs/stage2_epa_l1_fault_blocks_20261125_r1_first_three.accepted.json",
+            "docs/sensing_compressibility_parallel_workplan_20261017.md section containing t38238/136 owners"
+          ]
+        }
+      },
+      "L2__full_training": {
+        "case_code": 602,
+        "N": 312,
+        "K": 272,
+        "sentinels": 40,
+        "training": {
+          "boundary": "t26120",
+          "graph": "t26960",
+          "guidance": "t28489",
+          "fit": "t28713"
+        },
+        "budget": 94,
+        "failed_counts": [
+          5,
+          10,
+          19,
+          29
+        ],
+        "controls": [
+          "physical_degree",
+          "spatial_coverage"
+        ],
+        "unavailable": {
+          "physical_only_QR": "HOLD_CANDIDATE_BASIS_RANK"
+        },
+        "nominal_new_controls": 16,
+        "nominal_new_view_columns": 32,
+        "valid_counts": [
+          2561885,
+          328882
+        ],
+        "placement": {
+          "task": "t30956",
+          "directory": "stage2_epa_training_placement_ids_20261114_r1/L2__full_training"
+        },
+        "normal_controls": {
+          "task": "t30958",
+          "directory": "stage2_epa_matched_placement_scoring_20261115_r1/L2__full_training/deterministic"
+        },
+        "priority_plan": {
+          "task": "t39085",
+          "directory": "stage2_epa_l2_fault_plan_20261126_r1/L2__full_training/owner_plan"
+        },
+        "primary_fault": {
+          "task": "t42273",
+          "owner_field": "owner_batch",
+          "owner_group": "k0094_p000",
+          "directory": "stage2_epa_l2_fault_plan_20261126_r1/L2__full_training/batches/k0094_p000",
+          "source_columns": 64,
+          "observed_seconds": 279.0381309725344,
+          "observed_peak_rss_KiB": 372112,
+          "evidence": [
+            "configs/stage2_epa_l2_fault_join_20261205_r1.accepted_batches.json",
+            "logs/stage2_epa_l2_remaining_wave1_results_acceptance_20261128_r1.json"
+          ]
+        }
+      }
+    }
+  },
+  "inventory": {
+    "L1__full_training": {
+      "case": "L1__full_training",
+      "budget": 23,
+      "source_tasks": {
+        "boundary": "t26116",
+        "graph": "t26934",
+        "guidance": "t26964",
+        "fit": "t28712",
+        "partition": "t30664",
+        "fixed_validation": "t28622",
+        "normal_primary": "t30919",
+        "placement": "t30955",
+        "normal_controls": "t30957",
+        "priority_plan": "t38233",
+        "primary_fault": "t38238"
+      },
+      "acceptance_records": {
+        "boundary": [
+          "logs/stage1b_epa_88101_boundaries_r2_first_main_acceptance_20261101_r1.json",
+          "logs/stage1b_epa_88101_boundaries_r2_first_independent_acceptance_20261101_r1.json"
+        ],
+        "graph": [
+          "logs/stage1b_epa_88101_l1_graph_t26934_training_precursor_main_acceptance_20261102_r1.json",
+          "logs/stage1b_epa_88101_l1_graph_t26934_training_precursor_independent_acceptance_20261102_r1.json"
+        ],
+        "guidance": [
+          "logs/stage1b_epa_88101_l1_guidance_t26964_main_acceptance_20261102_r1.json",
+          "logs/stage1b_epa_88101_l1_guidance_t26964_independent_acceptance_20261102_r1.json"
+        ],
+        "fit": [
+          "logs/stage2_epa_88101_train_only_shrinkage_covariance_20261104_r1_main_acceptance.json",
+          "logs/stage2_epa_88101_train_only_shrinkage_covariance_20261104_r1_independent_training_acceptance.json"
+        ],
+        "partition": [
+          "logs/stage2_epa_88101_baseline_sentinel_ids_scientific_main_20261108_r1.json",
+          "logs/stage2_epa_88101_baseline_sentinel_ids_independent_qualification_20261108_r1.json"
+        ],
+        "fixed_validation": [
+          "logs/stage2_epa_88101_2022_fixed_cohort_inputs_20261104_r1_input_main_acceptance.json",
+          "logs/stage2_epa_88101_2022_fixed_cohort_inputs_20261104_r1_input_independent_acceptance.json"
+        ],
+        "normal_primary": [
+          "logs/stage2_epa_88101_validation_daily_statistics_terminal_acceptance_20261110_r2.json",
+          "logs/stage2_epa_88101_validation_daily_statistics_20261110_r2_terminal_independent_qualification.json"
+        ],
+        "placement": [
+          "logs/sensing_epa_simbench_terminal_acceptance_20261115_r1.json",
+          "logs/stage2_epa_training_placement_ids_20261114_r1_result_independent_acceptance_20261115.json"
+        ],
+        "normal_controls": [
+          "logs/stage2_epa_matched_placement_pilot_verification_20261115_r1.accepted.json",
+          "logs/stage2_epa_matched_placement_full_inference_20261116_r1.accepted.json"
+        ],
+        "priority_plan": [
+          "logs/stage2_epa_persistent_fault_panel_20261125_r2_l1_plan.accepted.json"
+        ],
+        "primary_fault": [
+          "logs/stage2_epa_l1_fault_blocks_20261125_r1_first_three.accepted.json"
+        ]
+      },
+      "data": {
+        "input_complete": {
+          "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_88101_2022_fixed_cohort_inputs_20261104_r1/complete.json",
+          "max_bytes": 32768,
+          "read_phase": "metadata"
+        },
+        "input_manifest": {
+          "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_88101_2022_fixed_cohort_inputs_20261104_r1/L1__full_training/manifest.json",
+          "max_bytes": 32768,
+          "read_phase": "metadata"
+        },
+        "graph_complete": {
+          "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage1b_epa_88101_l1_full_training_graph_20261101_r1/complete.json",
+          "max_bytes": 65536,
+          "read_phase": "metadata"
+        },
+        "guidance_complete": {
+          "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage1b_epa_88101_l1_training_guidance_20261102_r1/complete.json",
+          "max_bytes": 32768,
+          "read_phase": "metadata"
+        },
+        "boundary_manifest": {
+          "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage1b_epa_88101_boundaries_20261101_r2__L1__full_training/manifest.json",
+          "max_bytes": 65536,
+          "read_phase": "metadata"
+        },
+        "boundary_complete": {
+          "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage1b_epa_88101_boundaries_20261101_r2__L1__full_training/complete.json",
+          "max_bytes": 65536,
+          "read_phase": "metadata"
+        },
+        "accepted_ID_metadata": {
+          "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_88101_baseline_sentinel_ids_20261107_r1/two_cases/complete.json",
+          "max_bytes": 32768,
+          "read_phase": "metadata"
+        },
+        "accepted_fit_metadata": {
+          "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_88101_train_only_shrinkage_covariance_20261104_r1/L1__full_training/complete.json",
+          "max_bytes": 32768,
+          "read_phase": "metadata"
+        },
+        "input_ids": {
+          "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_88101_2022_fixed_cohort_inputs_20261104_r1/L1__full_training/node_ids.npy",
+          "max_bytes": 3856,
+          "read_phase": "axes"
+        },
+        "graph_ids": {
+          "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage1b_epa_88101_l1_full_training_graph_20261101_r1/node_ids.npy",
+          "max_bytes": 3856,
+          "read_phase": "axes"
+        },
+        "ranking": {
+          "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage1b_epa_88101_l1_training_guidance_20261102_r1/ranking.npy",
+          "max_bytes": 1120,
+          "read_phase": "axes"
+        },
+        "ranked_ids": {
+          "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage1b_epa_88101_l1_training_guidance_20261102_r1/ranked_node_ids.npy",
+          "max_bytes": 3856,
+          "read_phase": "axes"
+        },
+        "timestamps": {
+          "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_88101_2022_fixed_cohort_inputs_20261104_r1/L1__full_training/validation_timestamps_us.npy",
+          "max_bytes": 70592,
+          "read_phase": "axes"
+        },
+        "validation_z": {
+          "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_88101_2022_fixed_cohort_inputs_20261104_r1/L1__full_training/validation_model_coordinate_z.npy",
+          "max_bytes": 5326592,
+          "read_phase": "retained_input"
+        },
+        "raw_observed": {
+          "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_88101_2022_fixed_cohort_inputs_20261104_r1/L1__full_training/validation_observed.npy",
+          "max_bytes": 666272,
+          "read_phase": "retained_input"
+        },
+        "full_basis": {
+          "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage1b_epa_88101_l1_full_training_graph_20261101_r1/node_basis.npy",
+          "max_bytes": 46720,
+          "read_phase": "training_assets"
+        },
+        "center": {
+          "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage1b_epa_88101_boundaries_20261101_r2__L1__full_training/train_center_pm25.npy",
+          "max_bytes": 66144,
+          "read_phase": "training_assets"
+        },
+        "scale": {
+          "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage1b_epa_88101_boundaries_20261101_r2__L1__full_training/train_scale_pm25.npy",
+          "max_bytes": 66144,
+          "read_phase": "training_assets"
+        },
+        "operator": {
+          "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage1b_epa_88101_l1_full_training_graph_20261101_r1/normalized_node_operator.npz",
+          "max_bytes": 8388608,
+          "read_phase": "training_assets"
+        },
+        "boundary_ids": {
+          "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage1b_epa_88101_boundaries_20261101_r2__L1__full_training/node_ids.npy",
+          "max_bytes": 68880,
+          "read_phase": "axes"
+        },
+        "mean_z": {
+          "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_88101_train_only_shrinkage_covariance_20261104_r1/L1__full_training/mean_z.npy",
+          "max_bytes": 66144,
+          "read_phase": "training_assets"
+        },
+        "covariance": {
+          "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_88101_train_only_shrinkage_covariance_20261104_r1/L1__full_training/covariance.npy",
+          "max_bytes": 111744,
+          "read_phase": "training_assets"
+        },
+        "fit_ids": {
+          "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_88101_train_only_shrinkage_covariance_20261104_r1/L1__full_training/physical_node_ids.npy",
+          "max_bytes": 68880,
+          "read_phase": "training_assets"
+        },
+        "row_indices": {
+          "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_88101_train_only_shrinkage_covariance_20261104_r1/L1__full_training/row_indices.npy",
+          "max_bytes": 66144,
+          "read_phase": "training_assets"
+        },
+        "raw_truth": {
+          "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_88101_2022_fixed_cohort_inputs_20261104_r1/L1__full_training/validation_pm25.npy",
+          "max_bytes": 5326592,
+          "read_phase": "downstream_scoring"
+        },
+        "normal_primary.complete": {
+          "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_88101_validation_daily_statistics_20261110_r2/two_cases/complete.json",
+          "max_bytes": 32768
+        },
+        "placement.complete": {
+          "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_training_placement_ids_20261114_r1/L1__full_training/complete.json",
+          "max_bytes": 32768
+        },
+        "normal_controls.complete": {
+          "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_matched_placement_scoring_20261115_r1/L1__full_training/deterministic/complete.json",
+          "max_bytes": 32768
+        },
+        "priority_plan.complete": {
+          "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_persistent_fault_panel_20261125_r2/L1__full_training/owner_plan/complete.json",
+          "max_bytes": 32768
+        },
+        "primary_fault.complete": {
+          "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_persistent_fault_panel_20261125_r2/L1__full_training/blocks/base/complete.json",
+          "max_bytes": 32768
+        },
+        "placement.placement_orders": {
+          "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_training_placement_ids_20261114_r1/L1__full_training/placement_orders.json",
+          "max_bytes": 524288
+        },
+        "priority_plan.owner_plan": {
+          "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_persistent_fault_panel_20261125_r2/L1__full_training/owner_plan/owner_plan.json",
+          "max_bytes": 16777216
+        },
+        "normal_controls.columns": {
+          "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_matched_placement_scoring_20261115_r1/L1__full_training/deterministic/columns.json",
+          "max_bytes": 1048576
+        },
+        "primary_fault.columns": {
+          "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_persistent_fault_panel_20261125_r2/L1__full_training/blocks/base/columns.json",
+          "max_bytes": 1048576
+        },
+        "normal_controls.ledger": {
+          "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_matched_placement_scoring_20261115_r1/L1__full_training/deterministic/ledger.json",
+          "max_bytes": 1048576
+        },
+        "normal_primary.day_start_us": {
+          "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_88101_validation_daily_statistics_20261110_r2/two_cases/day_start_us.npy",
+          "max_bytes": 3432
+        },
+        "normal_primary.model_sse": {
+          "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_88101_validation_daily_statistics_20261110_r2/two_cases/model_sse.npy",
+          "max_bytes": 257472
+        },
+        "normal_primary.valid_count": {
+          "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_88101_validation_daily_statistics_20261110_r2/two_cases/valid_count.npy",
+          "max_bytes": 257472
+        },
+        "normal_controls.day_start_us": {
+          "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_matched_placement_scoring_20261115_r1/L1__full_training/deterministic/day_start_us.npy",
+          "max_bytes": 3432
+        },
+        "normal_controls.model_sse": {
+          "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_matched_placement_scoring_20261115_r1/L1__full_training/deterministic/model_sse.npy",
+          "max_bytes": 175712
+        },
+        "normal_controls.valid_count": {
+          "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_matched_placement_scoring_20261115_r1/L1__full_training/deterministic/valid_count.npy",
+          "max_bytes": 175712
+        },
+        "primary_fault.day_start_us": {
+          "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_persistent_fault_panel_20261125_r2/L1__full_training/blocks/base/day_start_us.npy",
+          "max_bytes": 3432
+        },
+        "primary_fault.model_sse": {
+          "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_persistent_fault_panel_20261125_r2/L1__full_training/blocks/base/model_sse.npy",
+          "max_bytes": 794752
+        },
+        "primary_fault.valid_count": {
+          "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_persistent_fault_panel_20261125_r2/L1__full_training/blocks/base/valid_count.npy",
+          "max_bytes": 794752
+        }
+      },
+      "output": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_placement_fault_pilots_20261213_r1/L1__full_training",
+      "state": "LOCAL_INVENTORY_ONLY_NOT_ADMITTED"
+    },
+    "L2__full_training": {
+      "case": "L2__full_training",
+      "budget": 94,
+      "source_tasks": {
+        "boundary": "t26120",
+        "graph": "t26960",
+        "guidance": "t28489",
+        "fit": "t28713",
+        "partition": "t30664",
+        "fixed_validation": "t28622",
+        "normal_primary": "t30919",
+        "placement": "t30956",
+        "normal_controls": "t30958",
+        "priority_plan": "t39085",
+        "primary_fault": "t42273"
+      },
+      "acceptance_records": {
+        "boundary": [
+          "logs/stage1b_epa_88101_boundaries_r2_remaining_main_acceptance_20261101_r1.json",
+          "logs/stage1b_epa_88101_boundaries_r2_remaining_independent_acceptance_20261101_r1.json"
+        ],
+        "graph": [
+          "logs/stage1b_epa_88101_remaining_three_graphs_main_acceptance_20261102_r1.json",
+          "logs/stage1b_epa_88101_remaining_three_graphs_independent_acceptance_20261102_r1.json"
+        ],
+        "guidance": [
+          "logs/stage1ab_two_posix_successors_main_scientific_acceptance_20261103_r1.json",
+          "logs/stage1ab_two_posix_successors_independent_scientific_acceptance_20261103_r1.json"
+        ],
+        "fit": [
+          "logs/stage2_epa_88101_train_only_shrinkage_covariance_20261104_r1_main_acceptance.json",
+          "logs/stage2_epa_88101_train_only_shrinkage_covariance_20261104_r1_independent_training_acceptance.json"
+        ],
+        "partition": [
+          "logs/stage2_epa_88101_baseline_sentinel_ids_scientific_main_20261108_r1.json",
+          "logs/stage2_epa_88101_baseline_sentinel_ids_independent_qualification_20261108_r1.json"
+        ],
+        "fixed_validation": [
+          "logs/stage2_epa_88101_2022_fixed_cohort_inputs_20261104_r1_input_main_acceptance.json",
+          "logs/stage2_epa_88101_2022_fixed_cohort_inputs_20261104_r1_input_independent_acceptance.json"
+        ],
+        "normal_primary": [
+          "logs/stage2_epa_88101_validation_daily_statistics_terminal_acceptance_20261110_r2.json",
+          "logs/stage2_epa_88101_validation_daily_statistics_20261110_r2_terminal_independent_qualification.json"
+        ],
+        "placement": [
+          "logs/sensing_epa_simbench_terminal_acceptance_20261115_r1.json",
+          "logs/stage2_epa_training_placement_ids_20261114_r1_result_independent_acceptance_20261115.json"
+        ],
+        "normal_controls": [
+          "logs/stage2_epa_matched_placement_pilot_verification_20261115_r1.accepted.json",
+          "logs/stage2_epa_matched_placement_full_inference_20261116_r1.accepted.json"
+        ],
+        "priority_plan": [
+          "logs/sensing_three_successors_result_acceptance_20261127_r1.json",
+          "logs/stage2_epa_l2_t39085_result_independent_review_20261127_r1.json"
+        ],
+        "primary_fault": [
+          "logs/stage2_epa_l2_remaining_wave1_results_acceptance_20261128_r1.json",
+          "logs/stage2_epa_l2_remaining_wave1_results_independent_acceptance_20261128_r1.json"
+        ]
+      },
+      "data": {
+        "input_complete": {
+          "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_88101_2022_fixed_cohort_inputs_20261104_r1/complete.json",
+          "max_bytes": 32768,
+          "read_phase": "metadata"
+        },
+        "input_manifest": {
+          "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_88101_2022_fixed_cohort_inputs_20261104_r1/L2__full_training/manifest.json",
+          "max_bytes": 32768,
+          "read_phase": "metadata"
+        },
+        "graph_complete": {
+          "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage1b_epa_88101_seven_training_graphs_20261102_r1/L2__full_training/complete.json",
+          "max_bytes": 65536,
+          "read_phase": "metadata"
+        },
+        "guidance_complete": {
+          "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage1b_epa_88101_l2_training_guidance_20261103_r1/complete.json",
+          "max_bytes": 32768,
+          "read_phase": "metadata"
+        },
+        "boundary_manifest": {
+          "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage1b_epa_88101_boundaries_20261101_r2__L2__full_training/manifest.json",
+          "max_bytes": 65536,
+          "read_phase": "metadata"
+        },
+        "boundary_complete": {
+          "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage1b_epa_88101_boundaries_20261101_r2__L2__full_training/complete.json",
+          "max_bytes": 65536,
+          "read_phase": "metadata"
+        },
+        "accepted_ID_metadata": {
+          "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_88101_baseline_sentinel_ids_20261107_r1/two_cases/complete.json",
+          "max_bytes": 32768,
+          "read_phase": "metadata"
+        },
+        "accepted_fit_metadata": {
+          "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_88101_train_only_shrinkage_covariance_20261104_r1/L2__full_training/complete.json",
+          "max_bytes": 32768,
+          "read_phase": "metadata"
+        },
+        "input_ids": {
+          "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_88101_2022_fixed_cohort_inputs_20261104_r1/L2__full_training/node_ids.npy",
+          "max_bytes": 14240,
+          "read_phase": "axes"
+        },
+        "graph_ids": {
+          "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage1b_epa_88101_seven_training_graphs_20261102_r1/L2__full_training/node_ids.npy",
+          "max_bytes": 14240,
+          "read_phase": "axes"
+        },
+        "ranking": {
+          "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage1b_epa_88101_l2_training_guidance_20261103_r1/ranking.npy",
+          "max_bytes": 3008,
+          "read_phase": "axes"
+        },
+        "ranked_ids": {
+          "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage1b_epa_88101_l2_training_guidance_20261103_r1/ranked_node_ids.npy",
+          "max_bytes": 14240,
+          "read_phase": "axes"
+        },
+        "timestamps": {
+          "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_88101_2022_fixed_cohort_inputs_20261104_r1/L2__full_training/validation_timestamps_us.npy",
+          "max_bytes": 70592,
+          "read_phase": "axes"
+        },
+        "validation_z": {
+          "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_88101_2022_fixed_cohort_inputs_20261104_r1/L2__full_training/validation_model_coordinate_z.npy",
+          "max_bytes": 21865472,
+          "read_phase": "retained_input"
+        },
+        "raw_observed": {
+          "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_88101_2022_fixed_cohort_inputs_20261104_r1/L2__full_training/validation_observed.npy",
+          "max_bytes": 2733632,
+          "read_phase": "retained_input"
+        },
+        "full_basis": {
+          "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage1b_epa_88101_seven_training_graphs_20261102_r1/L2__full_training/node_basis.npy",
+          "max_bytes": 779264,
+          "read_phase": "training_assets"
+        },
+        "center": {
+          "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage1b_epa_88101_boundaries_20261101_r2__L2__full_training/train_center_pm25.npy",
+          "max_bytes": 68032,
+          "read_phase": "training_assets"
+        },
+        "scale": {
+          "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage1b_epa_88101_boundaries_20261101_r2__L2__full_training/train_scale_pm25.npy",
+          "max_bytes": 68032,
+          "read_phase": "training_assets"
+        },
+        "operator": {
+          "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage1b_epa_88101_seven_training_graphs_20261102_r1/L2__full_training/normalized_node_operator.npz",
+          "max_bytes": 8388608,
+          "read_phase": "training_assets"
+        },
+        "boundary_ids": {
+          "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage1b_epa_88101_boundaries_20261101_r2__L2__full_training/node_ids.npy",
+          "max_bytes": 79264,
+          "read_phase": "axes"
+        },
+        "mean_z": {
+          "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_88101_train_only_shrinkage_covariance_20261104_r1/L2__full_training/mean_z.npy",
+          "max_bytes": 68032,
+          "read_phase": "training_assets"
+        },
+        "covariance": {
+          "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_88101_train_only_shrinkage_covariance_20261104_r1/L2__full_training/covariance.npy",
+          "max_bytes": 844288,
+          "read_phase": "training_assets"
+        },
+        "fit_ids": {
+          "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_88101_train_only_shrinkage_covariance_20261104_r1/L2__full_training/physical_node_ids.npy",
+          "max_bytes": 79264,
+          "read_phase": "training_assets"
+        },
+        "row_indices": {
+          "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_88101_train_only_shrinkage_covariance_20261104_r1/L2__full_training/row_indices.npy",
+          "max_bytes": 68032,
+          "read_phase": "training_assets"
+        },
+        "raw_truth": {
+          "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_88101_2022_fixed_cohort_inputs_20261104_r1/L2__full_training/validation_pm25.npy",
+          "max_bytes": 21865472,
+          "read_phase": "downstream_scoring"
+        },
+        "normal_primary.complete": {
+          "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_88101_validation_daily_statistics_20261110_r2/two_cases/complete.json",
+          "max_bytes": 32768
+        },
+        "placement.complete": {
+          "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_training_placement_ids_20261114_r1/L2__full_training/complete.json",
+          "max_bytes": 32768
+        },
+        "normal_controls.complete": {
+          "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_matched_placement_scoring_20261115_r1/L2__full_training/deterministic/complete.json",
+          "max_bytes": 32768
+        },
+        "priority_plan.complete": {
+          "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_l2_fault_plan_20261126_r1/L2__full_training/owner_plan/complete.json",
+          "max_bytes": 32768
+        },
+        "primary_fault.complete": {
+          "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_l2_fault_plan_20261126_r1/L2__full_training/batches/k0094_p000/complete.json",
+          "max_bytes": 32768
+        },
+        "placement.placement_orders": {
+          "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_training_placement_ids_20261114_r1/L2__full_training/placement_orders.json",
+          "max_bytes": 524288
+        },
+        "priority_plan.owner_plan": {
+          "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_l2_fault_plan_20261126_r1/L2__full_training/owner_plan/owner_plan.json",
+          "max_bytes": 16777216
+        },
+        "normal_controls.columns": {
+          "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_matched_placement_scoring_20261115_r1/L2__full_training/deterministic/columns.json",
+          "max_bytes": 1048576
+        },
+        "primary_fault.columns": {
+          "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_l2_fault_plan_20261126_r1/L2__full_training/batches/k0094_p000/columns.json",
+          "max_bytes": 1048576
+        },
+        "normal_controls.ledger": {
+          "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_matched_placement_scoring_20261115_r1/L2__full_training/deterministic/ledger.json",
+          "max_bytes": 1048576
+        },
+        "normal_primary.day_start_us": {
+          "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_88101_validation_daily_statistics_20261110_r2/two_cases/day_start_us.npy",
+          "max_bytes": 3432
+        },
+        "normal_primary.model_sse": {
+          "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_88101_validation_daily_statistics_20261110_r2/two_cases/model_sse.npy",
+          "max_bytes": 257472
+        },
+        "normal_primary.valid_count": {
+          "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_88101_validation_daily_statistics_20261110_r2/two_cases/valid_count.npy",
+          "max_bytes": 257472
+        },
+        "normal_controls.day_start_us": {
+          "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_matched_placement_scoring_20261115_r1/L2__full_training/deterministic/day_start_us.npy",
+          "max_bytes": 3432
+        },
+        "normal_controls.model_sse": {
+          "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_matched_placement_scoring_20261115_r1/L2__full_training/deterministic/model_sse.npy",
+          "max_bytes": 117312
+        },
+        "normal_controls.valid_count": {
+          "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_matched_placement_scoring_20261115_r1/L2__full_training/deterministic/valid_count.npy",
+          "max_bytes": 117312
+        },
+        "primary_fault.day_start_us": {
+          "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_l2_fault_plan_20261126_r1/L2__full_training/batches/k0094_p000/day_start_us.npy",
+          "max_bytes": 3432
+        },
+        "primary_fault.model_sse": {
+          "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_l2_fault_plan_20261126_r1/L2__full_training/batches/k0094_p000/model_sse.npy",
+          "max_bytes": 187392
+        },
+        "primary_fault.valid_count": {
+          "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_l2_fault_plan_20261126_r1/L2__full_training/batches/k0094_p000/valid_count.npy",
+          "max_bytes": 187392
+        }
+      },
+      "output": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_placement_fault_pilots_20261213_r1/L2__full_training",
+      "state": "LOCAL_INVENTORY_ONLY_NOT_ADMITTED"
+    }
+  },
+  "source_evidence_roles": {
+    "normal_controls": {
+      "direct": "logs/stage2_epa_matched_placement_pilot_verification_20261115_r1.accepted.json",
+      "downstream_only": "logs/stage2_epa_matched_placement_full_inference_20261116_r1.accepted.json"
+    },
+    "t39085": {
+      "main": "logs/sensing_three_successors_result_acceptance_20261127_r1.json",
+      "independent": "logs/stage2_epa_l2_t39085_result_independent_review_20261127_r1.json"
+    }
+  },
+  "pending": [
+    "Independent review of this local binding. The worker_spec is not released; neither this file nor the unreviewed object is an installation member.",
+    "For each case, check current visibility of that case’s 44 inputs and the 15 prior code members (two empty initializers), imports, output vacancy, attempts and measured Scheduleurm capacity.",
+    "Join original station IDs, owner rows, actual outage and normal columns and daily denominators on the node; accept each original pilot and its stored records separately. No cross-case release."
+  ]
+}

@@ -1,0 +1,11 @@
+# PeMS L0拟合关系与节点谱
+
+主定义在本轮新构图/谱计算前固定。只消费新接受boundary的full_training（4032×303）和train1w_hold1w拟合部分（2016×320）；各自独立detector轴，不读inner held或validation/future，不根据后续覆盖或保持率重选cohort、层或K。
+
+原正式PeMS定义来自`stage2_train_only_multilayer_v2.py`的GraphPolicy/PhysicalPolicy及纯函数：同Fwy/Dir、Abs_PM每侧8邻居、Gaussian宽度1 postmile；地理k8、宽度2km只作MI/Granger一二跳候选。Pearson绝对相关top8；screen100、双向平均KSG MI neighbors5/random0；Granger lag2个5分钟样本即10分钟，以完整候选集合一次全局BH alpha0.05后top8。不能替换为WebTRIS的正Pearson、lag3或逐对alpha。
+
+full训练L5为2个2016行周片，沿原absolute-Pearson及stable reducer进入第五逻辑层；inner只有1周片，保存为诊断，不进入其四层primary，不能称时间持久性证据。这个full5/inner4差别沿原builder的`formal_mechanism_layer_keys`，不是根据新结果改层。物理节点算子采用既有对称normalized Laplacian、equal_unique_laplacian replication-safe默认；地理图不加第六权重。
+
+能量终点不采用boundary的标准化z。原L1 guidance worker的`_training_signal_from_boundary`从target/mask调用`_filled_log_signal`，builder以该filled log1p为X_raw、减本拟合分析均值为X，normalization=none且scale=ones；node_math直接用X计算能量。新L0沿相同来源：本view原始target/mask、拟合观测log1p median填补、拟合filled-log1p分析均值中心化、scale全1。保存原拟合median和分析中心，后续新的fixed-basis held诊断必须沿同一域，不能直接套EPA的held_z。此处不重新评分旧L1 K145或取旧数组。
+
+采用完整dense节点谱、原1e-7残差要求、Gram/谱块端点和epsilon0.05；输出只接受拟合图/节点结构，不是检测器数量、排序、完整Stage1B或服务表现。两view各4CPU/8GiB、node001–006新输入/源可见性及实测资源池、zeroauto/protect/skipstaging/nosync。CPU内复用原6个target shards×两依赖层的四进程纯计算和唯一全局合并，不复制数学或调用旧固定L1入口/猴补丁。原runtime和依赖原位复用，新源/输出独占，root审核后唯一准备与提交；只取必要小complete，数组留服务器。预定匹配对照属于另线，本任务不追加新对照或更改八折计划。

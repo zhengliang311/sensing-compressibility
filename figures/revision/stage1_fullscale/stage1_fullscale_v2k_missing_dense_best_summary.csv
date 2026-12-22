@@ -1,0 +1,5 @@
+system,scale_id,N,T,epsilon,best_subset,best_subset_size,best_omega,best_rho,best_k_star,best_single_rho,best_single_subset,delta_rho
+power,tamu_voltage_N2000,2000,8784,0.05,L1+L2+L3+L4,4,1.0,0.9546250000000001,90.75,0.8365,L3,0.118125
+power,tamu_voltage_N2000,2000,8784,0.1,L2+L3+L4,3,1.0,0.9941666666666666,11.666666666666666,0.99,L3,0.00416666666667
+power,tamu_voltage_N2000,2000,8784,0.2,L2+L3+L4,3,1.0,0.9998333333333334,0.3333333333333333,0.9995,L3,0.000333333333333
+power,tamu_voltage_N2000,2000,8784,0.5,L1+L2+L3+L4,4,1.0,0.999875,0.25,0.9995,L2,0.000375

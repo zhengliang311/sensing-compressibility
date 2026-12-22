@@ -1,0 +1,85 @@
+{
+  "schema": "stage2_eea_remaining_availability_20261125_r1",
+  "case": "eea_l0",
+  "N": 146,
+  "training_rows": 35064,
+  "observed_training_cells": 4949852,
+  "training_window_utc": [
+    "2018-01-01T00:00:00Z",
+    "2022-01-01T00:00:00Z"
+  ],
+  "original_calibration_source": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/code_snapshots/stage2_eea_train_only_tikhonov_calibration_20261125_r1/stage2_eea_train_only_tikhonov_calibration_20261125_r1.py",
+  "original_calibration_config": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/code_snapshots/stage2_eea_train_only_tikhonov_calibration_20261125_r1/stage2_eea_train_only_tikhonov_calibration_20261125_r1.json",
+  "original_k3_task": "t38208",
+  "remaining_budgets": [
+    7,
+    15,
+    22,
+    29,
+    44,
+    52,
+    73,
+    77,
+    102,
+    103,
+    129
+  ],
+  "excluded_accepted_budget": 3,
+  "training_blocks": [
+    {
+      "id": "training2018",
+      "row_slice": [
+        0,
+        8760
+      ]
+    },
+    {
+      "id": "training2019",
+      "row_slice": [
+        8760,
+        17520
+      ]
+    },
+    {
+      "id": "training2020",
+      "row_slice": [
+        17520,
+        26304
+      ]
+    },
+    {
+      "id": "training2021",
+      "row_slice": [
+        26304,
+        35064
+      ]
+    }
+  ],
+  "original_pattern_limit": 4096,
+  "pattern_definition": "distinct original retained-mask rows, packbits little-endian, per budget and training year",
+  "empty_input_definition": "hour with no originally observed retained station; remains a target-scoring hour when unretained truth exists",
+  "input_scope": "original training mask, physical/time/ranking/sentinel axes and small original metadata only",
+  "no_model_values_or_operator_read": true,
+  "no_calibration_or_prediction": true,
+  "validation_or_future_read": false,
+  "ranking_or_partition_changed": false,
+  "remaining_calibration_released": false,
+  "execution": {
+    "cpu_cores": 1,
+    "ram_mib": 4096,
+    "virtual_limit_bytes": 4294967296,
+    "timeout_seconds": 300,
+    "blas_threads": 1,
+    "allowed_nodes": [
+      "node001",
+      "node002",
+      "node003",
+      "node004",
+      "node005",
+      "node006"
+    ],
+    "max_auto_retry": 0,
+    "result_sync": false
+  },
+  "output": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_eea_remaining_availability_20261125_r1"
+}

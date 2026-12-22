@@ -1,0 +1,268 @@
+{
+  "accepted_scalar_points": {
+    "eea_train2018_2019_hold2020": {
+      "K": 100,
+      "N": 147,
+      "all_points_identified": true,
+      "fractions": {
+        "W_corr": 0.9223014569279345,
+        "W_dist": 0.888103603961645,
+        "W_gran": 0.8777759828736551,
+        "W_layer5": 0.9305192802217618,
+        "W_mi": 0.9254673936825306
+      },
+      "full_held_denominator": 1006063.9043249759,
+      "task_id": "t12196"
+    },
+    "eea_train2018_2020_hold2021": {
+      "K": 99,
+      "N": 144,
+      "all_points_identified": true,
+      "fractions": {
+        "W_corr": 0.9040937386056273,
+        "W_dist": 0.8808120717490435,
+        "W_gran": 0.8569279078356912,
+        "W_layer5": 0.9198335138497997,
+        "W_mi": 0.9159025754665477
+      },
+      "full_held_denominator": 791055.5749849634,
+      "task_id": "t12198"
+    },
+    "eea_train2018_hold2019": {
+      "K": 99,
+      "N": 149,
+      "all_points_identified": true,
+      "fractions": {
+        "W_corr": 0.8803016871506399,
+        "W_dist": 0.8783557609889108,
+        "W_gran": 0.8503191381984428,
+        "W_layer5": 0.87726937019583,
+        "W_mi": 0.8838217821772628
+      },
+      "full_held_denominator": 1259824.005824894,
+      "task_id": "t12194"
+    },
+    "tamu_janapr": {
+      "K": 954,
+      "N": 1125,
+      "all_points_identified": true,
+      "fractions": {
+        "W_corr": 0.9474667555972233,
+        "W_dist": 0.9290680110184896,
+        "W_gran": 0.8695190258435451,
+        "W_layer5": 0.9447998040836834,
+        "W_mi": 0.949827742407803
+      },
+      "full_held_denominator": 432166095.67543495,
+      "task_id": "t12208"
+    },
+    "tamu_janfeb": {
+      "K": 956,
+      "N": 1125,
+      "all_points_identified": true,
+      "fractions": {
+        "W_corr": 0.9340259305776755,
+        "W_dist": 0.8962768735268183,
+        "W_gran": 0.7587086788918919,
+        "W_layer5": 0.940628713194512,
+        "W_mi": 0.9417265007125082
+      },
+      "full_held_denominator": 173558580.87155357,
+      "task_id": "t12206"
+    },
+    "webtris_train2w_hold2w": {
+      "K": 73,
+      "N": 749,
+      "all_points_identified": true,
+      "fractions": {
+        "W_corr": 0.8994205856045133,
+        "W_gran": 0.8683168580599147,
+        "W_layer5": 0.8988207901841853,
+        "W_mi": 0.8897658232647492,
+        "W_road": 0.8932707769967982
+      },
+      "full_held_denominator": 1145230.31442872,
+      "task_id": "t12200"
+    },
+    "webtris_train4w_hold2w": {
+      "K": 109,
+      "N": 746,
+      "all_points_identified": true,
+      "fractions": {
+        "W_corr": 0.9188505952159014,
+        "W_gran": 0.8568382879288788,
+        "W_layer5": 0.906663271580078,
+        "W_mi": 0.9026669897361006,
+        "W_road": 0.9004547374525081
+      },
+      "full_held_denominator": 1167298.6212697574,
+      "task_id": "t12202"
+    }
+  },
+  "adopted_rule": "logs/stage1b_three_case_train_inner_single_layer_rule_adopted_20261106_r1.json",
+  "case": {
+    "case": "three_cases",
+    "output": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage1b_three_case_train_inner_layer_selection_20261106_r1/three_cases",
+    "selected_family_cases": [
+      "eea_l0",
+      "webtris_l0",
+      "tamu_load_l0"
+    ],
+    "source_scalar_coordinates": 35
+  },
+  "execution": {
+    "allowed_nodes": [
+      "node001",
+      "node002",
+      "node003",
+      "node004",
+      "node005",
+      "node006"
+    ],
+    "blas_threads": 1,
+    "cpu_cores": 1,
+    "max_auto_retry": 0,
+    "ram_mib": 1024,
+    "result_sync": false,
+    "timeout_seconds": 300,
+    "virtual_limit_bytes": 1073741824
+  },
+  "input_definitions": {
+    "eea_l0": {
+      "K": 103,
+      "N": 146,
+      "candidate_order": [
+        "W_dist",
+        "W_corr",
+        "W_mi",
+        "W_gran",
+        "W_layer5"
+      ],
+      "folds": [
+        {
+          "K": 99,
+          "N": 149,
+          "case": "eea_train2018_hold2019",
+          "held": [
+            "2019-01-01",
+            "2020-01-01"
+          ],
+          "task_id": "t12194"
+        },
+        {
+          "K": 100,
+          "N": 147,
+          "case": "eea_train2018_2019_hold2020",
+          "held": [
+            "2020-01-01",
+            "2021-01-01"
+          ],
+          "task_id": "t12196"
+        },
+        {
+          "K": 99,
+          "N": 144,
+          "case": "eea_train2018_2020_hold2021",
+          "held": [
+            "2021-01-01",
+            "2022-01-01"
+          ],
+          "task_id": "t12198"
+        }
+      ],
+      "outer_training": [
+        "2018-01-01",
+        "2022-01-01"
+      ]
+    },
+    "tamu_load_l0": {
+      "K": 951,
+      "N": 1125,
+      "candidate_order": [
+        "W_dist",
+        "W_corr",
+        "W_mi",
+        "W_gran",
+        "W_layer5"
+      ],
+      "folds": [
+        {
+          "K": 956,
+          "N": 1125,
+          "case": "tamu_janfeb",
+          "held": [
+            "2016-03-01",
+            "2016-05-01"
+          ],
+          "task_id": "t12206"
+        },
+        {
+          "K": 954,
+          "N": 1125,
+          "case": "tamu_janapr",
+          "held": [
+            "2016-05-01",
+            "2016-07-01"
+          ],
+          "task_id": "t12208"
+        }
+      ],
+      "outer_training": [
+        "2016-01-01",
+        "2016-07-01"
+      ]
+    },
+    "webtris_l0": {
+      "K": 123,
+      "N": 743,
+      "candidate_order": [
+        "W_road",
+        "W_corr",
+        "W_mi",
+        "W_gran",
+        "W_layer5"
+      ],
+      "folds": [
+        {
+          "K": 73,
+          "N": 749,
+          "case": "webtris_train2w_hold2w",
+          "held": [
+            "2024-01-15",
+            "2024-01-29"
+          ],
+          "task_id": "t12200"
+        },
+        {
+          "K": 109,
+          "N": 746,
+          "case": "webtris_train4w_hold2w",
+          "held": [
+            "2024-01-29",
+            "2024-02-12"
+          ],
+          "task_id": "t12202"
+        }
+      ],
+      "outer_training": [
+        "2024-01-01",
+        "2024-02-12"
+      ]
+    }
+  },
+  "input_delivery": "Explicit fixed35 accepted scalar coordinates in this new installed config; no remote old artifact reread",
+  "new_graphs_or_eigensolves": false,
+  "objective": "equal_fold_arithmetic_mean_captured_fraction_at_original_inner_K",
+  "outer_cohort_K_basis_denominator_or_validation_score_transferred": false,
+  "outer_validation_arrays_or_scores_read": false,
+  "protocol": "logs/stage1b_three_case_train_inner_single_layer_protocol_20261106_r1.json",
+  "schema": "stage1b_three_case_train_inner_layer_selection_20261106_r1",
+  "source": "logs/stage1b_all_single_layer_samek_scalar_merge_20261020_r3.json",
+  "source_acceptances": [
+    "logs/stage1b_all_single_layer_samek_scientific_acceptance_20261020_r3.json",
+    "logs/stage1b_all_single_layer_samek_independent_qualification_20261020_r3.json"
+  ],
+  "tie_order": "original primary layer order, first score within tolerance of maximum",
+  "tie_tolerance": 1e-08,
+  "unidentified": "SELECTION_NOT_IDENTIFIED; no missing-point substitution or outer-validation choice"
+}

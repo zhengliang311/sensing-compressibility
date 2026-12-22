@@ -1,0 +1,156 @@
+{
+  "python": "/home/zhengliang01/scheduleurm_work/conda_envs/scomp-py310/bin/python",
+  "inputs": {
+    "normal": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_88101_validation_daily_statistics_20261110_r2/two_cases",
+    "l1_fault": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_l1_fault_join_20261126_r1/L1__full_training",
+    "l2_fault": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_l2_fault_join_20261205_r1/L2__full_training"
+  },
+  "cases": [
+    "L1__full_training",
+    "L2__full_training"
+  ],
+  "budgets": {
+    "L1__full_training": [
+      2,
+      4,
+      8,
+      11,
+      15,
+      23,
+      32,
+      38,
+      47,
+      53,
+      63
+    ],
+    "L2__full_training": [
+      6,
+      16,
+      31,
+      47,
+      62,
+      94,
+      136,
+      156,
+      204,
+      218,
+      272
+    ]
+  },
+  "methods": [
+    "sample_lmmse",
+    "tikhonov"
+  ],
+  "views": [
+    "all_network",
+    "fixed_sentinel"
+  ],
+  "conditions": [
+    {
+      "family": "normal",
+      "nominal_percent": 0
+    },
+    {
+      "family": "random",
+      "nominal_percent": 5
+    },
+    {
+      "family": "random",
+      "nominal_percent": 10
+    },
+    {
+      "family": "random",
+      "nominal_percent": 20
+    },
+    {
+      "family": "random",
+      "nominal_percent": 30
+    },
+    {
+      "family": "leverage",
+      "nominal_percent": 5
+    },
+    {
+      "family": "leverage",
+      "nominal_percent": 10
+    },
+    {
+      "family": "leverage",
+      "nominal_percent": 20
+    },
+    {
+      "family": "leverage",
+      "nominal_percent": 30
+    }
+  ],
+  "calendar_days": 365,
+  "replicates": 9999,
+  "global_replicate_ids": [
+    0,
+    9998
+  ],
+  "seed": 20261109,
+  "quarter_days": [
+    90,
+    91,
+    92,
+    92
+  ],
+  "block_days": [
+    28,
+    21,
+    21,
+    35
+  ],
+  "critical_order_one_based": 9500,
+  "one_sided_family_probability": 0.95,
+  "resources": {
+    "cpu_cores": 1,
+    "ram_mib": 4096,
+    "virtual_limit_bytes": 4294967296,
+    "timeout_seconds": 3600,
+    "blas_threads": 1,
+    "allowed_nodes": [
+      "node001",
+      "node002",
+      "node003",
+      "node004",
+      "node005",
+      "node006"
+    ],
+    "max_auto_retry": 0,
+    "result_sync": false
+  },
+  "schema": "stage2_epa_service_bounds_20261213_r1",
+  "root": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2",
+  "snapshot": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/code_snapshots/stage2_epa_service_bounds_20261213_r1",
+  "output": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_service_bounds_20261213_r1/two_cases",
+  "accepted_inputs": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/code_snapshots/stage2_epa_service_bounds_20261213_r1/accepted_inputs.json",
+  "task_ids": {
+    "normal": "t30919",
+    "l1_fault": "t39084",
+    "l2_fault": "t44730"
+  },
+  "source_bindings": {
+    "joint_reader": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/code_snapshots/stage2_epa_joint792_inference_20261205_r1/stage2_epa_joint792_inference_20261205_r1.py",
+    "mathematical_core": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/code_snapshots/stage2_epa_88101_paired_inference_20261110_r1/stage2_epa_88101_paired_inference_math_20261110_r1.py"
+  },
+  "joint_coordinates": 1496,
+  "rmse_coordinates": 792,
+  "degradation_coordinates": 704,
+  "frontier_rows": 44,
+  "endpoints": [
+    "rmse",
+    "fault_minus_normal_rmse"
+  ],
+  "unit": "ug/m3",
+  "bootstrap_sd_ddof": 1,
+  "critical_statistic": "max((point-replicate)/bootstrap_sd)",
+  "random_condition": "sqrt(mean of 99 scenario MSEs using original nominal weights)",
+  "frontier": "suffix maximum over current and larger budgets, both views and all named conditions",
+  "prediction_or_training": false,
+  "future_read": false,
+  "scenario_distribution": false,
+  "minimum_resilient_budget_selection": false,
+  "complete_json_limit": 32768
+}

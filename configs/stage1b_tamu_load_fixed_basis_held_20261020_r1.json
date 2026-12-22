@@ -1,0 +1,62 @@
+{
+  "schema": "stage1b_tamu_load_fixed_basis_held_20261020_r1",
+  "state": "LOCAL_FIXED_TARGET_BINDINGS_NOT_INSTALLED_OR_SUBMITTED",
+  "new_remote_install_members": ["stage1b_tamu_load_fixed_basis_held_20261020_r1.py"],
+  "snapshot": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/code_snapshots/stage1b_tamu_load_fixed_basis_held_20261020_r1",
+  "python": "/home/zhengliang01/scheduleurm_work/conda_envs/scomp-py310/bin/python",
+  "existing_projection_source": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/code_snapshots/stage1b_epa_fixed_basis_held_operational_20261017_r1/stage1b_epa_fixed_basis_held_operational_20261017.py",
+  "runtime": {"python": "3.10.14", "numpy": "2.1.3"},
+  "candidate_resources": {"cpu": 1, "ram_mib": 4096, "virtual_limit_bytes": 4294967296, "blas_threads": 1, "allowed_nodes": ["node001", "node002", "node003", "node004", "node005", "node006"]},
+  "boundary_root": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage1b_tamu_load_calendar_boundary_20261018_r1",
+  "graph_directory_prefix": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage1b_tamu_load_training_graph_20261018_r1__",
+  "boundary_files_per_view": ["manifest.json", "held_training_model_input_centered_mw.npy", "held_training_observed.npy", "held_training_timestamps_us.npy", "node_ids.npy"],
+  "graph_files_per_view": ["complete.json", "node_basis.npy", "analysis_center_mw.npy", "node_ids.npy"],
+  "centering": "Use existing held_training_model_input_centered_mw.npy, which already subtracts the boundary fitting complete-observation mean. Subtract only the original graph analysis_center_mw.npy; do not subtract train_center_mw twice or estimate a held mean.",
+  "source_unit": "MW",
+  "denominator": "Full held operational-input squared Frobenius energy after the fixed fitting-derived centering; mask is coverage metadata only.",
+  "tasks": [
+    {
+      "view": "train_janfeb_hold_marapr",
+      "original_fitting_graph_task": "t10576",
+      "fitting_rows": 1440,
+      "physical_nodes": 1125,
+      "fixed_K": 956,
+      "held_rows": 1464,
+      "held_start_inclusive": "2016-03-01T00:00",
+      "held_stop_exclusive": "2016-05-01T00:00",
+      "sampling_minutes": 60,
+      "worker_arguments": ["--view", "train_janfeb_hold_marapr", "--write"],
+      "output": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage1b_tamu_load_fixed_basis_held_20261020_r1__train_janfeb_hold_marapr",
+      "result_file": "complete.json"
+    },
+    {
+      "view": "train_janapr_hold_mayjun",
+      "original_fitting_graph_task": "t10577",
+      "fitting_rows": 2904,
+      "physical_nodes": 1125,
+      "fixed_K": 954,
+      "held_rows": 1464,
+      "held_start_inclusive": "2016-05-01T00:00",
+      "held_stop_exclusive": "2016-07-01T00:00",
+      "sampling_minutes": 60,
+      "worker_arguments": ["--view", "train_janapr_hold_mayjun", "--write"],
+      "output": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage1b_tamu_load_fixed_basis_held_20261020_r1__train_janapr_hold_mayjun",
+      "result_file": "complete.json"
+    }
+  ],
+  "pre_submission_dependency": "Root must first freeze the separate new three-fold matched-control panel algorithm and seed mapping, then confirm the actual scoring source, new worker, fixed input files and unoccupied new outputs on the measured eligible compute nodes. This local target-binding record asserts none of those future observations.",
+  "first_new_focused_tests": {
+    "path": "tests/test_stage1b_tamu_load_fixed_basis_held_20261020_r1.py",
+    "cases": 3,
+    "elapsed_seconds": 0.003,
+    "result": "PASS",
+    "scope": "Synthetic double-centering/held-recentering exclusion; MW/full-denominator/coverage-only output; exact two-fold graph/rank/target-path binding and Python3.10 AST. No accepted graph, held data or old numerical test was read or rerun."
+  },
+  "old_graph_refit_or_reacceptance": false,
+  "K_reselection": false,
+  "held_mean_reestimated": false,
+  "new_controls_executed": false,
+  "validation_or_future_read": false,
+  "remote_requests": 0,
+  "scientific_acceptance": false
+}

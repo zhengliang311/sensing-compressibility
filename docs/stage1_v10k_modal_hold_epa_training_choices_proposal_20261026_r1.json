@@ -1,0 +1,22 @@
+{
+  "proposal": "10/12 numerical disposition and EPA training choices; discussion only",
+  "date": "2026-10-26",
+  "pending": "Human response to independent review of the10/12 alternative-release proposal is not yet recorded. Actual execution would require separate authority.",
+  "evidence": [
+    "logs/stage1_v10k_modal_location_independent_diagnostic_acceptance_20261026_r1.json",
+    "logs/stage1_v10k_five_parent_scalar_main_disposition_20261025_r1.json",
+    "docs/stage1b_epa_training_stream_contract_preparation_20261026_r1.md"
+  ],
+  "numerical_proposal": [
+    "Retain the original modal1e-6 failures for10/12 and accepted-left results. Existing diagnostics locate2/202 and1/246 exceeding modes; no more scalar scans or fitted groups are needed.",
+    "The existing seq17 reference covers[0.95625,0.9625], not these intervals. A third overlapping solve would recompute accepted-left modes, and a tolerance bridge would not erase the original disagreement.",
+    "Independently review whether an adverse historical parent should remain diagnostic rather than a permanent numerical truth prerequisite. Do not change the tolerance or old verdict.",
+    "Only after the required review and separate execution authority, consider the uncomputed right intervals under the original operator/residual requirements, real boundary and independent interval-completeness evidence. Do not generate a new dispatch route now."
+  ],
+  "epa_proposal": [
+    "Review88101 as a separate primary analysis lane and retain88502 independently. Keep station/parameter/POC/unit/exactGMT streams separate; POC1 is not an automatic primary-monitor designation.",
+    "Freeze any single-stream physical-site selection using explicit monitor/method and training-only availability rules, not future coverage, cross-stream means or target338/1283 counts.",
+    "Review an exact-hour-only primary grid while retaining original non-hour records without rounding or invalidity claims. Interval-weighted sensitivity needs the actual sampling-period definition first."
+  ],
+  "effect": "Proposal only: no authority flag, scientific admission, input, cohort, tolerance, existing result or manuscript is changed; no remote/CLI or new experiment."
+}

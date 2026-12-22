@@ -1,0 +1,4 @@
+scale_label,scope,scale_id,simbench_code,N,T,epsilon,best_l1_l4_subset,best_l1_l4_omega,best_l1_l4_rho,best_l1_l4_k_star,best_stable_l5_subset,best_stable_l5_omega,best_stable_l5_rho,best_stable_l5_k_star,delta_rho_vs_l1_l4,delta_k_star_vs_l1_l4,l5_mean_edge_persistence
+L0,HVMV mixed all,simbench_power_L0,1-HVMV-mixed-all-0-sw,1942,35136,0.05,L1+L2+L3+L4,1.0,0.9961380020597322,7.5,L1+L2+L3+L4+L5,1.0,0.9973223480947476,5.2,0.0011843460350153823,-2.3,0.6920130634200227
+L1,MVLV rural all,simbench_power_L1,1-MVLV-rural-all-0-sw,5479,35136,0.05,L1+L2+L3+L4,1.0,0.9990874247125388,5.0,L1+L2+L3+L4+L5,1.0,0.999269939770031,4.0,0.0001825150574922274,-1.0,0.749052895433959
+L2,MVLV urban all,simbench_power_L2,1-MVLV-urban-all-0-sw,10458,35136,0.05,L1+L2+L3+L4,1.0,0.9994262765347104,6.0,L1+L2+L3+L4+L5,10.0,0.999560145343278,4.6,0.0001338688085675832,-1.4000000000000004,0.7043917912329194

@@ -1,0 +1,17 @@
+{
+  "schema": "stage1b_epa_88101_boundaries_20261101_r1",
+  "source_task_id": "t24652",
+  "source_acceptance_main": "logs/sensing_stage1ab_round_status_20261101_r1.json",
+  "source_acceptance_independent": "logs/sensing_t24653_failure_t24652_source_precursor_independent_disposition_20261101_r1.json",
+  "source_root": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage1b_epa_88101_shared_training_source_20261031_r1",
+  "case_order": ["L1__full_training", "L1__train2018_hold2019", "L1__train2018_2019_hold2020", "L1__train2018_2020_hold2021", "L2__full_training", "L2__train2018_hold2019", "L2__train2018_2019_hold2020", "L2__train2018_2020_hold2021"],
+  "N_in_case_order": [76, 102, 95, 84, 312, 412, 371, 335],
+  "source_stream_count": 1267,
+  "source_calendar_rows": 35064,
+  "source_core": {"path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/code_snapshots/stage1b_epa_calendar_boundary_20261017_r1/stage1b_epa_calendar_boundary_core_20261017.py", "recorded_bytes": 8047, "use": "forward_fill only; old runner and prepare_training_views are not invoked"},
+  "execution": {"cpu_cores": 1, "ram_mib": 4096, "timeout_seconds": 900, "blas_threads": 1, "allowed_nodes": ["node002", "node003", "node006"], "max_auto_retry": 0, "result_sync": false},
+  "boundary_rule": "Use the saved own-fit fixed POC, raw values/NaNs, indices, node IDs, unique fitting coordinate, observed center and scale. Materialize mask and causal input without recomputing source selection, eligibility or parameters.",
+  "analysis_center_z": "Not computed here; saved by each downstream training graph, distinct from observed PM2.5 center/scale.",
+  "graph_or_held_score_dispatch": false,
+  "state": "EIGHT_BOUNDARY_SHARDS_PREPARED_NOT_SUBMITTED"
+}

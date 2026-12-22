@@ -1,0 +1,31 @@
+{
+  "schema": "stage2_pems_l1_ordinary_user_validation_work_order_v1",
+  "attempt_id": "stage2_pems_l1_ordinary_validation_20261017_r1",
+  "execution_mode": "ordinary_user_validation_only",
+  "partition": "validation",
+  "remote_root": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2",
+  "source_plan_relative": "configs/stage2_pems_l1_validation_resample_plan_20260930.json",
+  "accepted_input_records_relative": "logs/stage2_pems_l1_paired_input_file_identity_fragment_20261009_r4.json",
+  "snapshot_relative": "code_snapshots/stage2_pems_l1_ordinary_validation_20261017_r1",
+  "selector_approved_source_root": null,
+  "selector_dependency_policy": "REUSE_EXISTING_APPROVED_SOURCE_IN_PLACE",
+  "output_directory": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_pems_l1_validation_resample_user_20261017_r1",
+  "candidate_shard_count": 12,
+  "candidate_layout_status": "REQUIRES_CURRENT_RESOURCE_MEASUREMENT",
+  "process_memory_limit_bytes": 171798691840,
+  "actual_execution_authorized": true,
+  "execution_authority_scope": "HUMAN_AUTHORIZED_VALIDATION_ONLY_NOT_PRODUCTION_READINESS",
+  "production_preparation_relative": "ordinary_preparation.json",
+  "future_confirmation_authorized": false,
+  "scientific_status": "NOT_RUN",
+  "source_members": [
+    "scripts/revision/stage2_pems_l1_scheduleurm_interfaces_20261017.py",
+    "scripts/revision/stage2_pems_l1_user_validation_files_20261017.py",
+    "scripts/revision/stage2_pems_l1_validation_resample_file_worker.py",
+    "scripts/revision/stage2_validation_curve_resample_shards.py",
+    "scripts/revision/stage2_validation_curve_resample_bundle.py",
+    "scripts/revision/stage2_retention_service_validation.py",
+    "scripts/revision/stage2_stage1_guided_complete_ranking.py",
+    "scripts/revision/stage2_pems_l1_minimum_deployment_file_worker_20261001.py"
+  ]
+}

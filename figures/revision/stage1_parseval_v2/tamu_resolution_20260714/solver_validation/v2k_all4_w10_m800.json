@@ -1,0 +1,57 @@
+{
+  "cache_path": "data/path_b_cache_fullscale/tamu_voltage_full2016_N2000.pkl",
+  "cache_sha256": "bbe6d9d2b9886c6faf50be23d6c8bbb55441152a27b5a17a39ddccaa2ce648e8",
+  "captured_energy_abs_diff": 1.4210854715202004e-14,
+  "eigenvalue_abs_diff_max": 3.3639757646142243e-14,
+  "eigenvalue_abs_diff_median": 7.327471962526033e-15,
+  "matrix_nnz": 2782796,
+  "matrix_shape": [
+    8000,
+    8000
+  ],
+  "n_modes": 800,
+  "omega": 10.0,
+  "scale_id": "tamu_voltage_N2000",
+  "solver_a": {
+    "captured_energy_fraction": 0.8750127481214556,
+    "ranks": {
+      "0.05": 800,
+      "0.1": 800,
+      "0.2": 176,
+      "0.5": 1
+    },
+    "residual_abs_max": 8.580028504173956e-14,
+    "residual_abs_median": 6.487348459135433e-14,
+    "resolved": {
+      "0.05": false,
+      "0.1": false,
+      "0.2": true,
+      "0.5": true
+    },
+    "solver": "eigsh-sm",
+    "time_s": 197.7560670375824
+  },
+  "solver_b": {
+    "captured_energy_fraction": 0.8750127481214698,
+    "ranks": {
+      "0.05": 800,
+      "0.1": 800,
+      "0.2": 176,
+      "0.5": 1
+    },
+    "residual_abs_max": 5.224058000190665e-14,
+    "residual_abs_median": 4.1441942484558406e-14,
+    "resolved": {
+      "0.05": false,
+      "0.1": false,
+      "0.2": true,
+      "0.5": true
+    },
+    "solver": "shift-invert",
+    "time_s": 164.72496604919434
+  },
+  "subset": "L1+L2+L3+L4",
+  "subspace_max_principal_angle_deg": 1.5007971104097566e-05,
+  "subspace_median_singular_value": 1.0,
+  "subspace_min_singular_value": 0.9999999999999657
+}

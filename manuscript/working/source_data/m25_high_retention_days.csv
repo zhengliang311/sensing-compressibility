@@ -1,0 +1,9 @@
+comparator,retained_sites,evaluation_set,dominant_date,signed_mse_contribution,share_of_absolute_daily_contributions
+physical_degree,492,all_network,2024-02-24,-475561411.48165053,0.9999963449712155
+physical_degree,520,all_network,2024-02-24,-435878739.1166723,0.9999963725476432
+spatial_coverage,492,all_network,2024-02-24,-175666343.74536407,0.9999895027809758
+spatial_coverage,520,all_network,2024-02-24,-190292944.78550753,0.9999920800692578
+physical_only_QR,492,all_network,2024-02-24,-475561418.8564554,0.9999938275566125
+physical_only_QR,520,all_network,2024-02-24,-435878743.1917667,0.9999938501829958
+uniform_random_mean,492,all_network,2024-03-02,5325609708.763877,0.9088277507630966
+uniform_random_mean,520,all_network,2024-02-24,-421820570.09144306,0.6265745827049194

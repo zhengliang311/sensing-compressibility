@@ -1,0 +1,136 @@
+{
+  "schema": "stage2_eea_tikhonov_validation_20261126_r1",
+  "case": "eea_l0",
+  "N": 146,
+  "K_op": 103,
+  "candidate_capacity": 131,
+  "fixed_sentinel_count": 15,
+  "budgets": [
+    3,
+    7,
+    15,
+    22,
+    29,
+    44,
+    52,
+    73,
+    77,
+    102,
+    103,
+    129
+  ],
+  "budget_parameters": [
+    {
+      "budget": 3,
+      "lambda_value": 0.0001,
+      "calibration_task": "t38208"
+    },
+    {
+      "budget": 7,
+      "lambda_value": 0.0001,
+      "calibration_task": "t38234"
+    },
+    {
+      "budget": 15,
+      "lambda_value": 0.0001,
+      "calibration_task": "t38235"
+    },
+    {
+      "budget": 22,
+      "lambda_value": 0.0001,
+      "calibration_task": "t38236"
+    },
+    {
+      "budget": 29,
+      "lambda_value": 0.0001,
+      "calibration_task": "t38237"
+    },
+    {
+      "budget": 44,
+      "lambda_value": 0.0001,
+      "calibration_task": "t38403"
+    },
+    {
+      "budget": 52,
+      "lambda_value": 0.0001,
+      "calibration_task": "t38393"
+    },
+    {
+      "budget": 73,
+      "lambda_value": 0.0001,
+      "calibration_task": "t38404"
+    },
+    {
+      "budget": 77,
+      "lambda_value": 0.0001,
+      "calibration_task": "t38405"
+    },
+    {
+      "budget": 102,
+      "lambda_value": 0.0001,
+      "calibration_task": "t38406"
+    },
+    {
+      "budget": 103,
+      "lambda_value": 0.0001,
+      "calibration_task": "t38407"
+    },
+    {
+      "budget": 129,
+      "lambda_value": 0.0001,
+      "calibration_task": "t38408"
+    }
+  ],
+  "calibration_role": "fixed_full_training_graph_parameter_calibration_not_independent_cross_validation",
+  "training_window_utc": [
+    "2018-01-01T00:00:00Z",
+    "2022-01-01T00:00:00Z"
+  ],
+  "validation_window_utc": [
+    "2022-01-01T00:00:00",
+    "2023-01-01T00:00:00"
+  ],
+  "rows": 8760,
+  "calendar_days": 365,
+  "time_basis": "UTC",
+  "unit": "ug/m3",
+  "views": [
+    "all_network",
+    "fixed_sentinel"
+  ],
+  "expected_valid_counts": [
+    1259446,
+    129892
+  ],
+  "selected_placement": "original_constrained_training_prefix",
+  "graph_task": "t7273",
+  "partition_task": "t30932",
+  "validation_input_task": "t28704",
+  "sample_daily_task": "t30981",
+  "sample_service_task": "t30944",
+  "sample_fit_task": "t30920",
+  "sample_source": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_eea_webtris_matched_placement_scoring_20261117_r1/eea_l0/deterministic",
+  "sample_reuse": "original_primary_daily_SSE_counts_and_matched_reference_only",
+  "scoring": "original_raw_valid_truth; same_observed_retained_values_inserted_into_both_models_and_training_mean",
+  "contrast": "sample_LMMSE_minus_Tikhonov_hourly_MSE_in_(ug/m3)^2",
+  "execution": {
+    "natural_shards": 12,
+    "pilot_budget": 3,
+    "cpu_cores": 1,
+    "ram_mib": 4096,
+    "virtual_limit_bytes": 4294967296,
+    "timeout_seconds": 3600,
+    "blas_threads": 1,
+    "max_auto_retry": 0,
+    "result_sync": false
+  },
+  "original_availability_pattern_limit": 4096,
+  "original_solve_backward_error_limit": 1e-09,
+  "output_policy": "new_Tikhonov_daily_arrays_and_small_complete_only; sample_daily_arrays_referenced_not_recomputed",
+  "parameter_selection": false,
+  "graph_or_ranking_refit": false,
+  "sample_prediction_recomputed": false,
+  "inference_performed": false,
+  "future_read": false,
+  "deployment_selection": false
+}

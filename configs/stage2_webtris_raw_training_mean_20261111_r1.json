@@ -1,0 +1,23 @@
+{
+  "schema": "stage2_webtris_raw_training_mean_20261111_r1",
+  "case": "webtris_l0",
+  "boundary_schema": "stage1b_webtris_m25_training_boundary_20261017_r1",
+  "boundary_task": "t7278",
+  "scale_id": "webtris_m25_L0",
+  "N": 743,
+  "training_rows": 4032,
+  "observed_training_cells": 2981017,
+  "first": "2024-01-01T00:00:00.000000",
+  "last": "2024-02-11T23:45:00.000000",
+  "step_minutes": 15,
+  "physical_dtype": "<U5",
+  "unit": "vehicles_per_15_minute_reporting_interval",
+  "definition": "sum_of_original_observed_training_volume_divided_by_own_observed_count",
+  "zero_count": "mean_nan_and_explicit_unavailable_no_fill",
+  "output": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_webtris_raw_training_mean_20261111_r1/webtris_l0",
+  "execution": {"cpu_cores":1,"ram_mib":1024,"virtual_limit_bytes":1073741824,"timeout_seconds":300,"blas_threads":1,"allowed_nodes":["node001","node002","node003","node004","node005","node006"],"max_auto_retry":0,"result_sync":false},
+  "validation_or_future_read": false,
+  "model_or_graph_or_ranking_refit": false,
+  "sentinel_or_service_policy_selected": false,
+  "small_summary_limit_bytes": 32768
+}

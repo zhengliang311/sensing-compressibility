@@ -1,0 +1,277 @@
+{
+  "schema": "stage2_epa_placement_fault_pilot_sources_20261213_r1",
+  "state": "SOURCE_IDENTITY_MAP_ONLY_NOT_A_PRODUCTION_BINDING",
+  "planning_record": "configs/stage2_epa_placement_fault_pilots_20261213_r1.json",
+  "data_root": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data",
+  "snapshot_root": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/code_snapshots",
+  "path_rule": "Data directories are relative to data_root. Replace {case} with the same case key throughout. Code paths in installed_modules are relative to snapshot_root. Acceptance records are local references, not installation members.",
+  "scope": "Original training assets and fixed validation cohort for sample_lmmse only. No numerical payload, new acceptance, installation, node observation or execution.",
+  "training_and_validation": {
+    "boundary": {
+      "directory": "stage1b_epa_88101_boundaries_20261101_r2__{case}",
+      "cases": {
+        "L1__full_training": {
+          "task": "t26116",
+          "acceptance": [
+            "logs/stage1b_epa_88101_boundaries_r2_first_main_acceptance_20261101_r1.json",
+            "logs/stage1b_epa_88101_boundaries_r2_first_independent_acceptance_20261101_r1.json"
+          ]
+        },
+        "L2__full_training": {
+          "task": "t26120",
+          "acceptance": [
+            "logs/stage1b_epa_88101_boundaries_r2_remaining_main_acceptance_20261101_r1.json",
+            "logs/stage1b_epa_88101_boundaries_r2_remaining_independent_acceptance_20261101_r1.json"
+          ]
+        }
+      },
+      "files": {
+        "boundary_complete": "complete.json",
+        "boundary_manifest": "manifest.json",
+        "boundary_ids": "node_ids.npy",
+        "center": "train_center_pm25.npy",
+        "scale": "train_scale_pm25.npy"
+      },
+      "complete_fields": ["schema", "scheduler_task_id", "case", "state", "summary", "validation_or_future_read"],
+      "manifest_fields": ["source_task_id", "scale_id", "training_cohort_definition.primary_parameter", "summary", "artifacts"],
+      "state": "OWN_FIT_PRIMARY88101_BOUNDARY_PUBLISHED_ONLY"
+    },
+    "graph": {
+      "cases": {
+        "L1__full_training": {
+          "task": "t26934",
+          "directory": "stage1b_epa_88101_l1_full_training_graph_20261101_r1",
+          "acceptance": [
+            "logs/stage1b_epa_88101_l1_graph_t26934_training_precursor_main_acceptance_20261102_r1.json",
+            "logs/stage1b_epa_88101_l1_graph_t26934_training_precursor_independent_acceptance_20261102_r1.json"
+          ]
+        },
+        "L2__full_training": {
+          "task": "t26960",
+          "directory": "stage1b_epa_88101_seven_training_graphs_20261102_r1/L2__full_training",
+          "acceptance": [
+            "logs/stage1b_epa_88101_remaining_three_graphs_main_acceptance_20261102_r1.json",
+            "logs/stage1b_epa_88101_remaining_three_graphs_independent_acceptance_20261102_r1.json"
+          ]
+        }
+      },
+      "files": {
+        "graph_complete": "complete.json",
+        "graph_ids": "node_ids.npy",
+        "full_basis": "node_basis.npy",
+        "operator": "normalized_node_operator.npz"
+      },
+      "complete_fields": ["schema", "scheduler_task_id", "case", "view", "scale_id", "state", "source_view", "boundary_task_id", "summary", "artifacts"],
+      "state": "TRAINING_GRAPH_AND_NODE_STRUCTURE_PUBLISHED_ONLY"
+    },
+    "guidance": {
+      "cases": {
+        "L1__full_training": {
+          "task": "t26964",
+          "directory": "stage1b_epa_88101_l1_training_guidance_20261102_r1",
+          "acceptance": [
+            "logs/stage1b_epa_88101_l1_guidance_t26964_main_acceptance_20261102_r1.json",
+            "logs/stage1b_epa_88101_l1_guidance_t26964_independent_acceptance_20261102_r1.json"
+          ]
+        },
+        "L2__full_training": {
+          "task": "t28489",
+          "directory": "stage1b_epa_88101_l2_training_guidance_20261103_r1",
+          "acceptance": [
+            "logs/stage1ab_two_posix_successors_main_scientific_acceptance_20261103_r1.json",
+            "logs/stage1ab_two_posix_successors_independent_scientific_acceptance_20261103_r1.json"
+          ]
+        }
+      },
+      "files": {
+        "guidance_complete": "complete.json",
+        "ranking": "ranking.npy",
+        "ranked_ids": "ranked_node_ids.npy"
+      },
+      "complete_fields": ["schema", "scheduler_task_id", "case", "scale_id", "source_definition", "ranking_summary"],
+      "join": "The ranking declaration is ranking_summary, not an artifacts table. Bind the complete permutation to physical IDs and the training boundary and graph."
+    },
+    "fit": {
+      "directory": "stage2_epa_88101_train_only_shrinkage_covariance_20261104_r1/{case}",
+      "tasks": {"L1__full_training": "t28712", "L2__full_training": "t28713"},
+      "acceptance": [
+        "logs/stage2_epa_88101_train_only_shrinkage_covariance_20261104_r1_main_acceptance.json",
+        "logs/stage2_epa_88101_train_only_shrinkage_covariance_20261104_r1_independent_training_acceptance.json"
+      ],
+      "files": {
+        "accepted_fit_metadata": "complete.json",
+        "mean_z": "mean_z.npy",
+        "covariance": "covariance.npy",
+        "fit_ids": "physical_node_ids.npy",
+        "row_indices": "row_indices.npy"
+      },
+      "complete_fields": ["schema", "scheduler_task_id", "case", "state", "source_task", "training_rows", "fit_scalars", "arrays", "validation_or_future_read"],
+      "state": "TRAIN_ONLY_SHRINKAGE_COVARIANCE_PUBLISHED_NOT_SERVICE_ACCEPTANCE",
+      "join": "Fit declarations use arrays. No new covariance or preprocessing fit."
+    },
+    "partition": {
+      "directory": "stage2_epa_88101_baseline_sentinel_ids_20261107_r1/two_cases",
+      "task": "t30664",
+      "acceptance": [
+        "logs/stage2_epa_88101_baseline_sentinel_ids_scientific_main_20261108_r1.json",
+        "logs/stage2_epa_88101_baseline_sentinel_ids_independent_qualification_20261108_r1.json"
+      ],
+      "files": {"accepted_ID_metadata": "complete.json"},
+      "state": "ADOPTED_BASELINE_AND_FIXED_SENTINEL_TRAINING_IDS_BOUND_ONLY",
+      "complete_fields": ["schema", "scheduler_task_id", "state", "results"],
+      "results_by_case": ["case", "guidance_task", "fit_task", "ranking_row_positions", "ranked_physical_ids", "candidate_row_positions", "candidate_physical_ids", "fixed_sentinel_row_positions", "fixed_sentinel_physical_ids"]
+    },
+    "fixed_validation": {
+      "directory": "stage2_epa_88101_2022_fixed_cohort_inputs_20261104_r1",
+      "task": "t28622",
+      "acceptance": [
+        "logs/stage2_epa_88101_2022_fixed_cohort_inputs_20261104_r1_input_main_acceptance.json",
+        "logs/stage2_epa_88101_2022_fixed_cohort_inputs_20261104_r1_input_independent_acceptance.json"
+      ],
+      "files": {
+        "input_complete": "complete.json",
+        "input_manifest": "{case}/manifest.json",
+        "input_ids": "{case}/node_ids.npy",
+        "timestamps": "{case}/validation_timestamps_us.npy",
+        "raw_observed": "{case}/validation_observed.npy",
+        "validation_z": "{case}/validation_model_coordinate_z.npy",
+        "raw_truth": "{case}/validation_pm25.npy"
+      },
+      "state": "FIXED_PRIMARY88101_2022_INPUTS_PUBLISHED_ONLY",
+      "complete_fields": ["schema", "scheduler_task_id", "state", "cases", "future_archives_opened", "selection_or_parameters_refitted", "same_key_hour_overwrites"],
+      "manifest_fields": ["summary", "summary.artifacts", "raw_mask_is_scoring_truth", "fitting_parameters_reused", "validation_station_or_POC_screening"],
+      "join": "The worker reads raw_truth only for downstream scoring after prediction. Outages change the input mask only. Stored-result verification uses none of these files."
+    }
+  },
+  "pairing_sources": {
+    "normal_primary": {
+      "producer": "scripts/revision/stage2_epa_88101_validation_daily_statistics_20261110_r2.py",
+      "task": "t30919",
+      "directory": "stage2_epa_88101_validation_daily_statistics_20261110_r2/two_cases",
+      "acceptance": [
+        "logs/stage2_epa_88101_validation_daily_statistics_terminal_acceptance_20261110_r2.json",
+        "logs/stage2_epa_88101_validation_daily_statistics_20261110_r2_terminal_independent_qualification.json"
+      ],
+      "files": ["complete.json", "day_start_us.npy", "model_sse.npy", "valid_count.npy"],
+      "state": "DAILY_VALIDATION_SUFFICIENT_STATISTICS_PUBLISHED_NOT_INFERENCE",
+      "complete_fields": ["schema", "scheduler_task_id", "uid", "gid", "state", "future_read", "artifacts", "ledger_columns", "ledger_rows"],
+      "join": "Both cases share a report. Select the available ledger row by case, method, budget and view, not a top-level case or placement-ledger key."
+    },
+    "placement": {
+      "producer": "scripts/revision/stage2_epa_training_placement_ids_20261114_r1.py",
+      "tasks": {"L1__full_training": "t30955", "L2__full_training": "t30956"},
+      "directory": "stage2_epa_training_placement_ids_20261114_r1/{case}",
+      "acceptance": [
+        "logs/sensing_epa_simbench_terminal_acceptance_20261115_r1.json",
+        "logs/stage2_epa_training_placement_ids_20261114_r1_result_independent_acceptance_20261115.json"
+      ],
+      "files": ["complete.json", "placement_orders.json"],
+      "state": "TRAINING_PLACEMENT_IDS_CREATED_ONLY",
+      "complete_fields": ["schema", "scheduler_task_id", "node", "case", "uid", "gid", "state", "budgets", "candidate_count", "sentinel_count", "order_count", "physical_only_QR", "five_arm_family_complete", "validation_or_future_read"],
+      "order_fields": ["schema", "case", "physical_node_ids", "candidate_rows", "fixed_sentinel_rows", "budgets", "orders", "physical_only_QR", "primary_order_recomputed", "validation_or_future_read"],
+      "join": "Use the original bind_orders. The placement flag is validation_or_future_read. Preserve the unavailable physical_only_QR arm in L2."
+    },
+    "normal_controls": {
+      "producer": "scripts/revision/stage2_epa_matched_placement_scoring_20261115_r1.py",
+      "tasks": {"L1__full_training": "t30957", "L2__full_training": "t30958"},
+      "directory": "stage2_epa_matched_placement_scoring_20261115_r1/{case}/deterministic",
+      "acceptance": [
+        "logs/stage2_epa_matched_placement_pilot_verification_20261115_r1.accepted.json",
+        "logs/stage2_epa_matched_placement_full_inference_20261116_r1.accepted.json"
+      ],
+      "files": ["complete.json", "ledger.json", "columns.json", "day_start_us.npy", "model_sse.npy", "valid_count.npy"],
+      "state": "MATCHED_PLACEMENT_DAILY_LOSSES_PUBLISHED_NOT_INFERENCE",
+      "complete_fields": ["schema", "scheduler_task_id", "case", "uid", "gid", "state", "future_read", "shard", "placement_task", "primary_daily_task", "artifacts"],
+      "ledger_fields": ["coordinate_key", "owner_key", "status", "selected_rows", "daily_columns"],
+      "column_fields": ["coordinate_key", "view"],
+      "join": "The normal deterministic ledger uses an unpadded budget. Require the matching computed prefix and direct daily view columns. The later inference record is provenance only."
+    },
+    "priority_plan": {
+      "cases": {
+        "L1__full_training": {
+          "producer": "scripts/revision/stage2_epa_persistent_fault_panel_20261125_r2.py",
+          "task": "t38233",
+          "directory": "stage2_epa_persistent_fault_panel_20261125_r2/L1__full_training/owner_plan",
+          "state": "L1_TRAINING_ID_FAULT_OWNERSHIP_PLAN_PUBLISHED_NOT_SCORED",
+          "acceptance": ["logs/stage2_epa_persistent_fault_panel_20261125_r2_l1_plan.accepted.json"]
+        },
+        "L2__full_training": {
+          "producer": "scripts/revision/stage2_epa_l2_fault_plan_20261126_r1.py",
+          "task": "t39085",
+          "directory": "stage2_epa_l2_fault_plan_20261126_r1/L2__full_training/owner_plan",
+          "state": "L2_TRAINING_ASSET_FAULT_OWNER_PLAN_PUBLISHED_NOT_SCORED",
+          "acceptance": [
+            "logs/sensing_three_successors_result_acceptance_20261127_r1.json",
+            "logs/stage2_epa_l2_t39085_result_independent_review_20261127_r1.json"
+          ]
+        }
+      },
+      "files": ["complete.json", "owner_plan.json"],
+      "complete_fields": ["schema", "scheduler_task_id", "case", "uid", "gid", "state", "future_read", "training_assets_only", "owner_plan_bytes"],
+      "plan_fields": ["case", "physical_ids", "complete_training_ranking", "fixed_sentinel_rows", "full_candidate_priorities", "owners", "ledger", "future_read"],
+      "ledger_fields": ["coordinate_key", "owner_key", "failed_count", "weight_numerator", "weight_denominator"],
+      "owner_fields": ["case", "method", "original_budget", "failed_physical_ids", "source_directory"],
+      "join": "Use saved random00 and leverage priorities. Fault ledger keys use a zero-padded budget. Filter each priority to each retained prefix; preserve aliases only for matching selected and failed ID sets. Plan acceptance is not a scored result."
+    },
+    "primary_fault": {
+      "cases": {
+        "L1__full_training": {
+          "producer": "scripts/revision/stage2_epa_l1_fault_blocks_20261125_r1.py",
+          "task": "t38238",
+          "directory": "stage2_epa_persistent_fault_panel_20261125_r2/L1__full_training/blocks/base",
+          "state": "L1_FAULT_BLOCK_DIRECT_OWNERS_PUBLISHED_PENDING_PANEL_JOIN",
+          "owner_field": "owner_block",
+          "owner_group": "base",
+          "case_fields": ["block"],
+          "acceptance": ["logs/stage2_epa_l1_fault_blocks_20261125_r1_first_three.accepted.json"]
+        },
+        "L2__full_training": {
+          "producer": "scripts/revision/stage2_epa_l2_fault_remaining_20261127_r1.py",
+          "task": "t42273",
+          "directory": "stage2_epa_l2_fault_plan_20261126_r1/L2__full_training/batches/k0094_p000",
+          "state": "L2_FAULT_BATCH_DIRECT_OWNERS_PUBLISHED_PENDING_STORED_ACCEPTANCE",
+          "owner_field": "owner_batch",
+          "owner_group": "k0094_p000",
+          "case_fields": ["batch", "original_budget"],
+          "acceptance": [
+            "logs/stage2_epa_l2_remaining_wave1_results_acceptance_20261128_r1.json",
+            "logs/stage2_epa_l2_remaining_wave1_results_independent_acceptance_20261128_r1.json"
+          ]
+        }
+      },
+      "files": ["complete.json", "columns.json", "day_start_us.npy", "model_sse.npy", "valid_count.npy"],
+      "complete_fields": ["schema", "scheduler_task_id", "case", "uid", "gid", "state", "future_read", "owner_plan_task", "normal_daily_task", "artifacts"],
+      "column_fields": ["column", "owner_key", "case", "original_budget", "method", "view", "normal_daily_column"],
+      "join": "L1 publishes a cross-budget block; L2 publishes a single-budget batch. Require the plan's direct owner and matching source directory, method, budget, view and normal column. Never substitute aggregated random means."
+    }
+  },
+  "installed_modules": {
+    "placement": {
+      "path": "stage2_epa_matched_placement_scoring_20261115_r1/stage2_epa_matched_placement_scoring_20261115_r1.py",
+      "record": "logs/stage2_epa_matched_placement_scoring_20261115_r1.pilots.prepared.json",
+      "functions": ["modules", "bind_orders", "predict_selected", "daily_statistics"]
+    },
+    "fault": {
+      "path": "stage2_epa_persistent_fault_pilot_20261125_r1/stage2_epa_persistent_fault_inputs_20261125_r1.py",
+      "record": "logs/stage2_epa_persistent_fault_pilot_20261125_r1.pilot.dispatch.prepared.json",
+      "functions": ["persistent_fault_design", "persistent_input_availability"]
+    },
+    "service": {
+      "directory": "stage2_epa_88101_validation_service_20261109_r1",
+      "record": "logs/stage2_epa_88101_validation_service_20261109_r1.dispatch.prepared.json",
+      "acceptance": ["logs/stage2_epa_88101_validation_service_complete_curves_acceptance_20261109_r1.json"],
+      "direct_imports": [
+        "scripts/revision/stage2_epa_88101_service_file_binding_20261109_r1.py",
+        "scripts/revision/stage2_train_only_sample_lmmse_validation.py",
+        "scripts/revision/stage2_epa_guideline_scoring_20261109_r1.py"
+      ],
+      "dependency_scope": "Use the intact installed service package including its original metadata readers and imports. The calibration module contributes the existing training file bindings only."
+    }
+  },
+  "pending": [
+    "The original planning document is not the reviewed production snapshot. Bind a separate release of the pilot worker, pairing helper and case specification, and review the stored-result verifier and its caller.",
+    "Before dispatch, check actual source imports, case-specific file visibility, output vacancy, duplicate submissions and live node resources. No current server state is asserted here.",
+    "Direct normal prefixes, priority membership, original fault columns and exact daily denominators still require the on-node join. No source array or owner plan was opened for this map.",
+    "For each pilot independently require original exit, verified first copy, the saved daily four-cell reconstruction and independent acceptance before any expansion."
+  ]
+}

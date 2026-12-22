@@ -1,0 +1,353 @@
+{
+  "schema": "stage1_v10k_four_followup_scalars_20261031_r1",
+  "root": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007",
+  "sources": {
+    "lower16": {
+      "kind": "accepted",
+      "task_id": "t23094",
+      "prefix": "all4_w10_08125000_08187500_recert_r3",
+      "interval": [
+        0.8125,
+        0.81875
+      ],
+      "observed_count": 52,
+      "eigenvalue_min": 0.8125130368028842,
+      "eigenvalue_max": 0.8186896581516241,
+      "relative_residual_max": 1.7618292724909652e-9
+    },
+    "upper16": {
+      "kind": "accepted",
+      "task_id": "t23168",
+      "prefix": "all4_w10_08187500_08250000_recert_r3",
+      "interval": [
+        0.81875,
+        0.825
+      ],
+      "observed_count": 52,
+      "eigenvalue_min": 0.8188273473922231,
+      "eigenvalue_max": 0.8249588909463669,
+      "relative_residual_max": 7.052307510802371e-8
+    },
+    "lower18": {
+      "kind": "accepted",
+      "task_id": "t21122",
+      "prefix": "all4_w10_09687500_09718750_recert_r2",
+      "interval": [
+        0.96875,
+        0.971875
+      ],
+      "observed_count": 62,
+      "eigenvalue_min": 0.9687598662660625,
+      "eigenvalue_max": 0.9718305147260997,
+      "relative_residual_max": 1.1013422844820273e-8
+    },
+    "upper18": {
+      "kind": "accepted",
+      "task_id": "t23092",
+      "prefix": "all4_w10_09718750_09750000_recert_r3",
+      "interval": [
+        0.971875,
+        0.975
+      ],
+      "observed_count": 62,
+      "eigenvalue_min": 0.9718950808123351,
+      "eigenvalue_max": 0.974953950051338,
+      "relative_residual_max": 4.234822311114096e-9
+    },
+    "lower20": {
+      "kind": "accepted",
+      "task_id": "t23150",
+      "prefix": "all4_w10_10062500_10093750_recert_r3",
+      "interval": [
+        1.00625,
+        1.009375
+      ],
+      "observed_count": 95,
+      "eigenvalue_min": 1.0062685238093287,
+      "eigenvalue_max": 1.009332228729279,
+      "relative_residual_max": 1.455311877147041e-9
+    },
+    "lower14": {
+      "kind": "accepted",
+      "task_id": "t23093",
+      "prefix": "all4_w10_09125000_09187500_recert_r3",
+      "interval": [
+        0.9125,
+        0.91875
+      ],
+      "observed_count": 81,
+      "eigenvalue_min": 0.9125815357579145,
+      "eigenvalue_max": 0.9187147461382162,
+      "relative_residual_max": 2.732336324925849e-8
+    },
+    "failed16": {
+      "kind": "failed",
+      "task_id": "t21125",
+      "prefix": "all4_w10_08125000_08250000_recert_r2",
+      "interval": [
+        0.8125,
+        0.825
+      ],
+      "observed_diagnostic_count": 104,
+      "relative_residual_max": 1.4057788950456582e-7,
+      "run_id": "seq16_right_verifiedfirst_08125000_08250000_r2_scheduleurm_20261028T005446Z"
+    },
+    "failed20": {
+      "kind": "failed",
+      "task_id": "t22203",
+      "prefix": "all4_w10_10062500_10125000_recert_r2",
+      "interval": [
+        1.00625,
+        1.0125
+      ],
+      "observed_diagnostic_count": 190,
+      "relative_residual_max": 1.1981402390501624e-7,
+      "run_id": "seq20_right_verifiedfirst_10062500_10125000_r2_scheduleurm_20261029T020009Z"
+    },
+    "failed14": {
+      "kind": "failed",
+      "task_id": "t21124",
+      "prefix": "all4_w10_09125000_09250000_recert_r2",
+      "interval": [
+        0.9125,
+        0.925
+      ],
+      "observed_diagnostic_count": 168,
+      "relative_residual_max": 3.5605861753788846e-7,
+      "run_id": "seq14_right_verifiedfirst_09125000_09250000_r2_scheduleurm_20261028T005350Z"
+    },
+    "history16": {
+      "kind": "historical",
+      "prefix": "all4_w10_080_0825",
+      "interval": [
+        0.8,
+        0.825
+      ]
+    },
+    "history18": {
+      "kind": "historical",
+      "prefix": "all4_w10_0950_0975",
+      "interval": [
+        0.95,
+        0.975
+      ]
+    }
+  },
+  "cases": {
+    "seq16_tree": [
+      "lower16",
+      "upper16",
+      "failed16",
+      "history16"
+    ],
+    "seq18_outer": [
+      "lower18",
+      "upper18",
+      "history18"
+    ],
+    "seq20_midpoint": [
+      "lower20",
+      "failed20"
+    ],
+    "seq14_modal_diagnostic": [
+      "lower14",
+      "failed14"
+    ]
+  },
+  "settled": {
+    "seq16_inner_lower": {
+      "task_id": "t23152",
+      "spectral": 6.974487654076711e-11,
+      "modal": 4.939235667134056e-7
+    },
+    "seq16_outer_lower": {
+      "task_id": "t19723",
+      "spectral": 7.031586424233183e-11,
+      "modal": 4.0146920032846367e-7,
+      "left_max": 0.8123392420851485
+    },
+    "seq18_inner": {
+      "task_id": "t23153",
+      "lower_task": "t22204",
+      "boundary": 0.971875,
+      "accepted_left_max": 0.9718305147260997,
+      "accepted_right_min": 0.9718950808123351,
+      "passed": true
+    },
+    "seq18_middle": {
+      "task_id": "t19682",
+      "spectral": 2.368242268957488e-10,
+      "modal": 3.043289604764965e-7,
+      "left_max": 0.9686627669865958
+    },
+    "seq18_left_tree": {
+      "task_id": "t13261",
+      "interval": [
+        0.95,
+        0.9625
+      ],
+      "observed_count": 219
+    },
+    "seq14_adverse": {
+      "task_id": "t23151",
+      "spectral": 2.2013679767951544e-10,
+      "modal": 0.0000016428476135033065,
+      "release_hold": true
+    }
+  },
+  "files": {
+    "seq16_tree": {
+      "lower16_json": {
+        "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/figures/revision/stage1_parseval_v2/tamu_resolution_20260714/v10k_slepc_slices_r2/all4_w10_08125000_08187500_recert_r3.json",
+        "max_bytes": 65536
+      },
+      "lower16_npz": {
+        "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/figures/revision/stage1_parseval_v2/tamu_resolution_20260714/v10k_slepc_slices_r2/all4_w10_08125000_08187500_recert_r3.npz",
+        "max_bytes": 262144
+      },
+      "upper16_json": {
+        "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/figures/revision/stage1_parseval_v2/tamu_resolution_20260714/v10k_slepc_slices_r2/all4_w10_08187500_08250000_recert_r3.json",
+        "max_bytes": 65536
+      },
+      "upper16_npz": {
+        "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/figures/revision/stage1_parseval_v2/tamu_resolution_20260714/v10k_slepc_slices_r2/all4_w10_08187500_08250000_recert_r3.npz",
+        "max_bytes": 262144
+      },
+      "failed16_json": {
+        "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/.scheduleurm_runs/stage1_v10k/seq16_right_verifiedfirst_08125000_08250000_r2_scheduleurm_20261028T005446Z/staging/all4_w10_08125000_08250000_recert_r2.json",
+        "max_bytes": 65536
+      },
+      "failed16_npz": {
+        "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/.scheduleurm_runs/stage1_v10k/seq16_right_verifiedfirst_08125000_08250000_r2_scheduleurm_20261028T005446Z/staging/all4_w10_08125000_08250000_recert_r2.npz",
+        "max_bytes": 262144
+      },
+      "history16_json": {
+        "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/figures/revision/stage1_parseval_v2/tamu_resolution_20260714/v10k_slepc_slices/all4_w10_080_0825.json",
+        "max_bytes": 65536
+      },
+      "history16_npz": {
+        "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/figures/revision/stage1_parseval_v2/tamu_resolution_20260714/v10k_slepc_slices/all4_w10_080_0825.npz",
+        "max_bytes": 262144
+      }
+    },
+    "seq18_outer": {
+      "lower18_json": {
+        "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/figures/revision/stage1_parseval_v2/tamu_resolution_20260714/v10k_slepc_slices_r2/all4_w10_09687500_09718750_recert_r2.json",
+        "max_bytes": 65536
+      },
+      "lower18_npz": {
+        "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/figures/revision/stage1_parseval_v2/tamu_resolution_20260714/v10k_slepc_slices_r2/all4_w10_09687500_09718750_recert_r2.npz",
+        "max_bytes": 262144
+      },
+      "upper18_json": {
+        "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/figures/revision/stage1_parseval_v2/tamu_resolution_20260714/v10k_slepc_slices_r2/all4_w10_09718750_09750000_recert_r3.json",
+        "max_bytes": 65536
+      },
+      "upper18_npz": {
+        "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/figures/revision/stage1_parseval_v2/tamu_resolution_20260714/v10k_slepc_slices_r2/all4_w10_09718750_09750000_recert_r3.npz",
+        "max_bytes": 262144
+      },
+      "history18_json": {
+        "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/figures/revision/stage1_parseval_v2/tamu_resolution_20260714/v10k_slepc_slices/all4_w10_0950_0975.json",
+        "max_bytes": 65536
+      },
+      "history18_npz": {
+        "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/figures/revision/stage1_parseval_v2/tamu_resolution_20260714/v10k_slepc_slices/all4_w10_0950_0975.npz",
+        "max_bytes": 262144
+      }
+    },
+    "seq20_midpoint": {
+      "lower20_json": {
+        "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/figures/revision/stage1_parseval_v2/tamu_resolution_20260714/v10k_slepc_slices_r2/all4_w10_10062500_10093750_recert_r3.json",
+        "max_bytes": 65536
+      },
+      "lower20_npz": {
+        "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/figures/revision/stage1_parseval_v2/tamu_resolution_20260714/v10k_slepc_slices_r2/all4_w10_10062500_10093750_recert_r3.npz",
+        "max_bytes": 262144
+      },
+      "failed20_json": {
+        "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/.scheduleurm_runs/stage1_v10k/seq20_right_verifiedfirst_10062500_10125000_r2_scheduleurm_20261029T020009Z/staging/all4_w10_10062500_10125000_recert_r2.json",
+        "max_bytes": 65536
+      },
+      "failed20_npz": {
+        "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/.scheduleurm_runs/stage1_v10k/seq20_right_verifiedfirst_10062500_10125000_r2_scheduleurm_20261029T020009Z/staging/all4_w10_10062500_10125000_recert_r2.npz",
+        "max_bytes": 262144
+      }
+    },
+    "seq14_modal_diagnostic": {
+      "lower14_json": {
+        "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/figures/revision/stage1_parseval_v2/tamu_resolution_20260714/v10k_slepc_slices_r2/all4_w10_09125000_09187500_recert_r3.json",
+        "max_bytes": 65536
+      },
+      "lower14_npz": {
+        "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/figures/revision/stage1_parseval_v2/tamu_resolution_20260714/v10k_slepc_slices_r2/all4_w10_09125000_09187500_recert_r3.npz",
+        "max_bytes": 262144
+      },
+      "failed14_json": {
+        "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/.scheduleurm_runs/stage1_v10k/seq14_right_verifiedfirst_09125000_09250000_r2_scheduleurm_20261028T005350Z/staging/all4_w10_09125000_09250000_recert_r2.json",
+        "max_bytes": 65536
+      },
+      "failed14_npz": {
+        "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/.scheduleurm_runs/stage1_v10k/seq14_right_verifiedfirst_09125000_09250000_r2_scheduleurm_20261028T005350Z/staging/all4_w10_09125000_09250000_recert_r2.npz",
+        "max_bytes": 262144
+      }
+    }
+  },
+  "common_identity": {
+    "scale_id": "tamu_voltage_N10000",
+    "subset": "L1+L2+L3+L4",
+    "omega": 10,
+    "matrix_sha256": "ce40e2cc6a0d160bc7f79b32b43a1d9abeedb91327c813589c4d7cbbfc7a28c1",
+    "spectral_contract": "parseval_full_lifted_projector_v2",
+    "tol": 1e-9
+  },
+  "rules": {
+    "boundary_exclusion": 1e-8,
+    "spectral_atol": 1e-8,
+    "modal_atol": 0.000001,
+    "residual_gate_unchanged_not_recomputed": 1e-7
+  },
+  "runtime": {
+    "python_executable": "/home/zhengliang01/scheduleurm_work/conda_envs/scomp-py310/bin/python",
+    "python_version": "3.10.14",
+    "numpy_version": "2.1.3"
+  },
+  "helpers": {
+    "comparator": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/code_snapshots/stage1_v10k_parent_reconciliation_scheduleurm_20261020_r1/stage1_v10k_postpilot_parent_comparison_20261007.py",
+    "tree": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/code_snapshots/stage1_v10k_seq17_replacement_tree_scalar_20261020_r3/stage1_v10k_seq17_replacement_tree_scalar_20261020_r3.py",
+    "tree_recorded_bytes": 18217
+  },
+  "execution": {
+    "cpu_cores": 1,
+    "ram_mib": 1024,
+    "timeout_seconds": 300,
+    "blas_threads": 1,
+    "allowed_nodes": [
+      "node002",
+      "node003",
+      "node006"
+    ],
+    "max_auto_retry": 0,
+    "result_sync": false
+  },
+  "retained_holds": [
+    "seq8",
+    "seq10",
+    "seq12",
+    "seq14_upper"
+  ],
+  "evidence": {
+    "recent_children": "logs/stage1_v10k_seq20lower_seq16upper_terminal_independent_acceptance_20261031_r1.json",
+    "three_children": "logs/stage1_v10k_three_closure_terminal_independent_acceptance_20261030_r1.json",
+    "lower18_and_failures": "logs/stage1_three_v10k_terminal_independent_disposition_20261029_r1.json",
+    "failed20": "logs/stage1_v10k_seq20_t22203_terminal_failure_disposition_20261030_r1.json",
+    "three_scalar_main": "logs/stage1_v10k_three_closure_scalars_main_disposition_20261030_r1.json",
+    "three_scalar_independent": "logs/stage1_v10k_three_closure_scalars_independent_disposition_20261030_r1.json",
+    "outer16_main": "logs/stage1_v10k_five_parent_scalar_main_disposition_20261025_r1.json",
+    "outer16_independent": "logs/stage1_v10k_five_parent_scalar_independent_disposition_20261025_r1.json",
+    "middle18_main": "logs/stage1_v10k_seq18_midpoint_t19682_main_scalar_acceptance_20261025_r1.json",
+    "middle18_independent": "logs/stage1_v10k_seq18_midpoint_t19682_independent_scalar_acceptance_20261025_r1.json",
+    "left18_main": "logs/stage1_v10k_seq17_replacement_tree_scientific_acceptance_20261020_r4.json",
+    "left18_independent": "logs/stage1_v10k_seq17_replacement_tree_scalar_independent_qualification_20261020_r4.json"
+  }
+}

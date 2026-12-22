@@ -1,0 +1,6 @@
+scale_id,scale_label,n_rows,graph_wins,graph_win_rate,best_graph_r2,best_graph_method,best_graph_k,best_graph_lambda,best_blue_r2,best_blue_method,best_blue_k,max_delta_graph_minus_blue,max_delta_method,max_delta_k,min_delta_graph_minus_blue,min_delta_method,min_delta_k
+tamu_load_N1125,TAMU load N1125,9,0,0.0,0.0022709578822275,stage1_guided_gsp_qr,56,1000.0,0.9995867531155386,mi_greedy,225,-0.909251598023217,gsp_qr,56,-1.968582559553202,mi_greedy,225
+tamu_voltage_N10000,TAMU voltage V10k,9,6,0.6666666666666666,0.1637156879970706,gsp_qr,2000,0.001,0.1640995427135969,stage1_guided_gsp_qr,500,0.3283856726993727,mi_greedy,2000,-0.062714838717662,stage1_guided_gsp_qr,500
+pems_d4_all_mainline_L1,PeMS L1 D4 all mainline,9,2,0.2222222222222222,0.7165049178896858,stage1_guided_gsp_qr,458,0.0001,0.88587310965729,gsp_qr,115,0.23934310482171567,stage1_guided_gsp_qr,458,-0.1920166131291876,stage1_guided_gsp_qr,115
+pems_d4d7_mainline_L2,PeMS L2 D4-D7 mainline,9,2,0.2222222222222222,0.775491750387309,stage1_guided_gsp_qr,1059,0.0001,0.8950832070625669,gsp_qr,530,0.3187695618174525,stage1_guided_gsp_qr,530,-0.16755072116221192,mi_greedy,530
+epa_us_2024_N807,EPA US 2024 N807,9,9,1.0,0.4133162076826108,gsp_qr,161,0.0001,0.0984107181470007,mi_greedy,40,16.38001183848144,gsp_qr,161,0.02803830950952671,mi_greedy,40

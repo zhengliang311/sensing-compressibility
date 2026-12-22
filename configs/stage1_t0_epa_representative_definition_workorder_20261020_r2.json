@@ -1,0 +1,52 @@
+{
+  "state": "PROPOSED_DEFINITION_FREEZE_REQUIRED_NOT_EXECUTABLE",
+  "scientific_question": "Does the existing multilayer supra representation correspond to the accepted physical-node representation, rather than changing under arbitrary labels or mechanical layer replication?",
+  "authority_sections": ["research_plan_20260828_sections_3.1_3.2_5.1", "unified_execution_20260828_section_4_T0", "next_wave_20261020_section_5"],
+  "existing_protocol_fixes": {
+    "J": "(1/sqrt(L))*(ones(L) tensor I_N)",
+    "supra": "blockdiag(original_symmetric_PSD_normalized_logical_layer_Laplacians)+omega*(L_c tensor I_N)",
+    "node_reference": "accepted_saved_node_operator_and_node_basis_not_refitted",
+    "interpretation": "r_sup and historical r_sup/L remain descriptive, not sensor counts"
+  },
+  "genuine_unfrozen_definitions": [
+    "No numerical T0 omega grid was fixed; the C1 grid1,5,10 is not automatically weak/intermediate/strong coupling.",
+    "The plan permits H_r or H_tau but fixes neither r nor a heat-kernel time; the primary compared supra subspace rank was not specified.",
+    "Existing supra coupling is an order-dependent path; permuting labels together with coupling is not the same operation as holding the path fixed while reordering layer meanings.",
+    "Accepted node weighting is equal-unique-Laplacian. Duplicating only one heterogeneous layer changes uniform-J arithmetic-mean compression unless replica weights and coupling are redefined. That mismatch is not evidence against the compression identity.",
+    "Repeating all five layers preserves their uniform arithmetic-mean node operator, but a path10 coupling has a different spectral gap from path5. Finite-omega supra differences must report this change rather than claim an unchanged coupling experiment.",
+    "EPA relation layers are symmetric normalized Laplacians, generally not zero-row-sum matrices. The stated compression identity needs symmetric PSD relation operators and L_c*ones=0; it does not require every normalized relation operator to annihilate ones."
+  ],
+  "proposed_single_representative": {
+    "scale_id": "epa_hourly_pm25_california_L0",
+    "accepted_graph_task": "t7161", "view": "full_training", "N": 81, "K_op": 69,
+    "graph": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage1b_epa_air_graph_20261017_r1__full_training",
+    "boundary": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage1b_epa_california_calendar_boundary_20261017_r1/full_training",
+    "physical_axis": "node_ids.npy_original_U11_order_without_conversion",
+    "logical_layers": ["W_dist", "W_corr", "W_mi", "W_gran", "stable_W_layer5"],
+    "normalization": "same_original_symmetric_normalization_and_stable_monthly_L5_reduction_as_t7161",
+    "weights": "bind_original_recorded_logical_layer_weights; uniform_J_identity_comparison_requires_the_original_five_unique_weights_to_be1/5",
+    "energy_input": "own_training_model_input_z_minus_saved_analysis_center_z; covariance_C=X_centered^T*X_centered_computed_once_on_CPU_node_only",
+    "node_energy_reference": "reuse_original_saved_training_modal_energy_at_K69; no_old_held_or_random_rescoring"
+  },
+  "proposed_quantitative_freeze": {
+    "status": "PROPOSAL_NOT_YET_FROZEN_OR_AUTHORIZED_TO_RUN",
+    "coupling": "original_unweighted_five_layer_path_L_c; no_post_result_switch_to_a_better_coupling",
+    "omega_grid": [0, 0.001, 1, 100],
+    "grid_rationale": "Normalized layer norms are at most2; path5 lambda2 is2-2*cos(pi/5). omega100 gives transverse coupling gap about38.2, while0 and0.001 anchor the weak limit. Report actual heterogeneity and node/supra gaps; do not tune this grid to observed alignment.",
+    "primary_rank": "r=accepted_K69_only_if_a_complete_supra_eigenspace_boundary; otherwise_not_identified_and_report_both_adjacent_complete_block_endpoints",
+    "secondary_rank": "r=r_sup_star(epsilon0.05)_from_complete_sup_spectrum; report_alongside_primary_without_choosing_the_more_favorable",
+    "node_kernel": "H_r=J^T*P_r_sup*J_only; no_H_tau_or_free_tau_search",
+    "principal_angles": "span(U_sup_first_K)_versus_span(J*accepted_U_node_first_K); full_max_and_RMS_angles",
+    "projector_metrics": ["norm(P_sup-J*P_node*J^T,2)", "norm(P_sup-J*P_node*J^T,F)/sqrt(2*K)", "norm(H_r-P_node,2)", "trace(H_r)", "nonsynchronous_fraction_of_compared_sup_subspace"],
+    "energy_metrics": ["trace(H_r*C)/trace(C)", "accepted_node_energy_at_K69", "sup_minus_node_energy", "r_sup_star", "historical_r_sup_star/L_descriptive_only"],
+    "permutation_tests": ["one_fixed_cyclic_relabeling_with_simultaneously_permuted_coupling_as_algebraic_identity", "all120_layer_orders_with_original_path_held_fixed_as_order_topology_sensitivity; report_range_and_worst_case_not_a_best_order"],
+    "replication_tests": ["duplicate_every_logical_layer_once_with_uniform_J10; physical_mean_operator_is_unchanged", "duplicate_each_individual_layer_only_for_node_operator_weight_invariance_by_splitting_its_known_group_weight; no_unjustified_uniform_J6_sup_bridge_claim"],
+    "block_relative_tolerance": 1e-8,
+    "source_fit_and_basis_recomputed": false,
+    "expected_resources": "one_CPU_task_for_EPA_panel;2CPU_4GiB_candidate_after_actual_dependency_visibility; complete_dense_sup_spectra_at_NL405_and810",
+    "scientific_outcome": "quantitative_bridge_or_explicit_scope_reduction_to_descriptive_sup_metrics; no_minimum_sensor_number_or_Stage2_service_claim"
+  },
+  "next_decision": "Review and freeze omega,rank/kernel and counterfactual definitions before writing a dispatchable worker. Then verify only original layer/basis/axis/fitting-input visibility and execute the EPA representative first.",
+  "worker_prepared": false, "remote_requests": 0, "scientific_execution": false, "scientific_acceptance": false,
+  "new_hashes": false, "held_validation_future_read": false, "global_stage_counts_changed": false
+}

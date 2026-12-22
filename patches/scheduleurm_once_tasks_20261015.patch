@@ -1,0 +1,303 @@
+diff --git a/skill/scheduler_submit/task.py b/skill/scheduler_submit/task.py
+--- a/skill/scheduler_submit/task.py
++++ b/skill/scheduler_submit/task.py
+@@ -155,6 +155,12 @@
+     deps: SubmitTaskDeps,
+ ) -> dict:
+     cpu_batch_plan = getattr(args, "cpu_batch_plan", None)
++    max_auto_retry = getattr(args, "max_auto_retry", None)
++    max_launch_attempts = getattr(args, "max_launch_attempts", None)
++    for name, value, minimum in (("max_auto_retry", max_auto_retry, 0),
++                                 ("max_launch_attempts", max_launch_attempts, 1)):
++        if value is not None and (type(value) is not int or value < minimum):
++            raise SubmitTaskRefusal([f"{name} must be an integer >= {minimum}"])
+     task = {
+         "id": deps.allocate_task_id(state),
+         "status": "queued",
+@@ -181,6 +187,9 @@
+         "ram_mb_explicit": args.ram_mb is not None,
+         "cpu_cores_explicit": args.cpu is not None,
+         "priority": args.priority,
++        "max_auto_retry": max_auto_retry,
++        "max_launch_attempts": max_launch_attempts,
++        "strict_no_auto_eviction": bool(getattr(args, "strict_no_auto_eviction", False)),
+         "protect_from_auto_eviction": bool(
+             getattr(args, "protect_from_auto_eviction", False)
+         ),
+diff --git a/skill/scheduler_commands/cli.py b/skill/scheduler_commands/cli.py
+--- a/skill/scheduler_commands/cli.py
++++ b/skill/scheduler_commands/cli.py
+@@ -104,6 +104,12 @@
+         ),
+     )
+     parser.add_argument("--priority", choices=["low", "normal", "high"], default="normal")
++    parser.add_argument("--max-auto-retry", type=int, default=None,
++                        help="Task crash retry limit; 0 disables automatic retry (default: existing global policy).")
++    parser.add_argument("--max-launch-attempts", type=int, default=None,
++                        help="Maximum durable backend launch attempts; 1 disables launch replay, including uncertain WAL recovery.")
++    parser.add_argument("--strict-no-auto-eviction", action="store_true",
++                        help="Exclude this task from automatic pressure eviction and priority preemption; explicit user cancellation remains available.")
+     parser.add_argument(
+         "--protect-from-auto-eviction",
+         dest="protect_from_auto_eviction",
+diff --git a/skill/integrations/scheduler_mcp.py b/skill/integrations/scheduler_mcp.py
+--- a/skill/integrations/scheduler_mcp.py
++++ b/skill/integrations/scheduler_mcp.py
+@@ -92,6 +92,9 @@
+     node_down_requeue_s: Optional[int] = None,
+     env_spec: str = "none",
+     image: Optional[str] = None,
++    max_auto_retry: Optional[int] = None,
++    max_launch_attempts: Optional[int] = None,
++    strict_no_auto_eviction: bool = False,
+ ) -> dict:
+     """Submit a new task to the scheduler queue.
+ 
+@@ -142,6 +145,12 @@
+       - 'auto': probes target docker, falls back to 'none' if unavailable. Provide `image`
+         param to enable the docker fallback path.
+ 
++    One-attempt tasks: set max_auto_retry=0, max_launch_attempts=1 and
++    strict_no_auto_eviction=True. Omitted limits keep existing scheduler defaults.
++    The launch cap includes failed/uncertain attempts; capacity waits before a
++    durable launch lease do not consume it. These fields do not establish
++    scientific acceptance or add an external Slurm backend.
++
+     Returns: {ok, exit_code, stdout, stderr}. On success stdout has "submitted tXXXX".
+     """
+     args = [
+@@ -155,6 +164,9 @@
+     # Explicit-zero check: vram_mb=0 means "CPU-only task" (legitimate); only skip when None.
+     # Was `if vram_mb:` (treating 0 as missing) → CPU-only tasks silently became default-VRAM
+     # GPU tasks. Codex review caught this.
++    if max_auto_retry is not None: args += ["--max-auto-retry", str(max_auto_retry)]
++    if max_launch_attempts is not None: args += ["--max-launch-attempts", str(max_launch_attempts)]
++    if strict_no_auto_eviction: args += ["--strict-no-auto-eviction"]
+     if vram_mb is not None:    args += ["--vram", str(vram_mb)]
+     if ram_mb is not None:     args += ["--ram-mb", str(ram_mb)]
+     if cpu_cores is not None:  args += ["--cpu", str(cpu_cores)]
+diff --git a/skill/scheduler_dispatch/launch_execution.py b/skill/scheduler_dispatch/launch_execution.py
+--- a/skill/scheduler_dispatch/launch_execution.py
++++ b/skill/scheduler_dispatch/launch_execution.py
+@@ -92,6 +92,8 @@
+         "snapshot": pre_launch_snapshot,
+     })
+ 
++    if task.get("max_launch_attempts") is not None:
++        task["launch_attempt_count"] = int(task.get("launch_attempt_count") or 0) + 1
+     task["status"] = "launching"
+     task["launch_protocol_version"] = 2
+     task["launching_started_at"] = deps.now()
+@@ -112,7 +114,8 @@
+     try:
+         deps.save_state(state)
+     except Exception:
++        if task.get("max_launch_attempts") is not None:
++            raise  # Never execute a limited attempt without its durable lease.
+-        pass
+     ok, msg = deps.launch(task, node_state=picked_state)
+     if not deps.apply_launch_result_to_task(task, ok, msg, events):
+         return False
+diff --git a/skill/scheduler_dispatch/task_gates.py b/skill/scheduler_dispatch/task_gates.py
+--- a/skill/scheduler_dispatch/task_gates.py
++++ b/skill/scheduler_dispatch/task_gates.py
+@@ -51,6 +51,12 @@
+     The function mutates task and running_keys exactly like the legacy loop did.
+     """
+     events = []
++    limit = task.get("max_launch_attempts")
++    if limit is not None and int(task.get("launch_attempt_count") or 0) >= limit:
++        task["status"] = "failed"
++        reason = "launch attempt cap reached; retained evidence requires manual reconciliation"
++        events.append(_blocked_event(task, reason))
++        return DispatchTaskGateResult(skip_task=True, events=events)
+     if deps.clear_disallowed_cpu_fallback_selection(task):
+         task["last_block_reason"] = (
+             "cleared stale CPU fallback placement; task has vram>0 and "
+diff --git a/skill/scheduler_launch/result.py b/skill/scheduler_launch/result.py
+--- a/skill/scheduler_launch/result.py
++++ b/skill/scheduler_launch/result.py
+@@ -32,6 +32,18 @@
+ ) -> bool:
+     """Apply launch success/failure to a state task. Returns True on success."""
+     if not ok:
++        limit = task.get("max_launch_attempts")
++        if limit is not None and int(task.get("launch_attempt_count") or 0) >= limit:
++            # Keep launch tokens, node and result artifacts when the attempt is uncertain.
++            task["status"] = "failed"
++            task["finished_at"] = deps.now()
++            task["launch_fail_count"] = int(task.get("launch_fail_count") or 0) + 1
++            task["last_block_reason"] = (
++                f"launch attempt cap {limit} reached: {msg}; manual reconciliation required"
++            )
++            events.append({"type": "launch_failed_terminal", "task_id": task["id"],
++                           "task": task, "error": str(msg)})
++            return False
+         if transport_waiting(msg):
+             task["status"] = "queued"
+             task["last_block_reason"] = str(msg)
+diff --git a/skill/scheduler_dispatch/launch_staging.py b/skill/scheduler_dispatch/launch_staging.py
+--- a/skill/scheduler_dispatch/launch_staging.py
++++ b/skill/scheduler_dispatch/launch_staging.py
+@@ -112,6 +112,9 @@
+         )
+         attempted = target
+         task["launch_fail_count"] = (task.get("launch_fail_count") or 0) + 1
++        launch_limit = task.get("max_launch_attempts")
++        if launch_limit is None:
++            launch_limit = deps.max_launch_retry
+         failed = task.setdefault("launch_failed_nodes", {})
+         if not isinstance(failed, dict):
+             failed = {}
+@@ -122,12 +125,12 @@
+             "error": f"stage_cwd: {fail_msg[:280]}",
+         }
+         task["last_block_reason"] = (
++            f"launch stage attempt {task['launch_fail_count']}/{launch_limit}: "
+-            f"launch stage attempt {task['launch_fail_count']}/{deps.max_launch_retry}: "
+             f"rsync to {target} failed: {fail_msg[:200]}"
+         )
+         deps.release_task_claims_and_intents(task, extra_nodes=[target])
+         _clear_launch_selection(task)
++        if task["launch_fail_count"] >= launch_limit:
+-        if task["launch_fail_count"] >= deps.max_launch_retry:
+             task["status"] = "failed"
+             try:
+                 deps.write_escalation(
+diff --git a/skill/scheduler_launch/recovery.py b/skill/scheduler_launch/recovery.py
+--- a/skill/scheduler_launch/recovery.py
++++ b/skill/scheduler_launch/recovery.py
+@@ -47,6 +47,11 @@
+ 
+ 
+ def _revert_stale_launch(task: dict, *, age: float, deps: StaleLaunchRecoveryDeps) -> None:
++    limit = task.get("max_launch_attempts")
++    if limit is not None and int(task.get("launch_attempt_count") or 0) >= limit:
++        task["status"] = "failed"
++        task["last_block_reason"] = "stale launch at attempt cap; retained evidence requires manual reconciliation"
++        return
+     node = task.get("node")
+     if node and deps.claim_enabled_for(node):
+         try:
+@@ -263,6 +268,12 @@
+             if deps.try_finalize_terminal_local_task(task, node, state):
+                 continue
+ 
++        limit = task.get("max_launch_attempts")
++        if limit is not None and int(task.get("launch_attempt_count") or 0) >= limit:
++            task["status"] = "failed"
++            task["last_block_reason"] = "stale launch at attempt cap; retained evidence requires manual reconciliation"
++            reverted += 1
++            continue
+         if node and deps.claim_enabled_for(node):
+             try:
+                 deps.release_task_claims_and_intents(task, extra_nodes=[node])
+diff --git a/skill/scheduler_failure/crash_requeue.py b/skill/scheduler_failure/crash_requeue.py
+--- a/skill/scheduler_failure/crash_requeue.py
++++ b/skill/scheduler_failure/crash_requeue.py
+@@ -177,6 +177,16 @@
+         parent["last_status_sync_reason"] = reason
+         return None
+ 
++    retry_limit = parent.get("max_auto_retry")
++    if retry_limit == 0:
++        parent["last_block_reason"] = "automatic crash retry disabled for this task"
++        return None
++    launch_limit = parent.get("max_launch_attempts")
++    if launch_limit is not None and int(parent.get("launch_attempt_count") or 0) >= launch_limit:
++        parent["last_block_reason"] = "launch attempt cap reached; automatic crash retry suppressed"
++        return None
++    if retry_limit is None:
++        retry_limit = deps.max_auto_retry
+     parent_key = deps.task_run_identity(parent)
+     if parent_key:
+         if deps.has_user_cancelled_retry_descendant(parent, state, parent_key):
+@@ -212,9 +222,9 @@
+         and freqduet_keyerr25_bugfix_retry_allowed(parent, diag)
+     )
+     if (
++        retry_n > retry_limit
++        and (parent.get("max_auto_retry") is not None
++             or (not allow_freqduet_keyerr25_bugfix_retry and not resolved_environment_retry))
+-        retry_n > deps.max_auto_retry
+-        and not allow_freqduet_keyerr25_bugfix_retry
+-        and not resolved_environment_retry
+     ):
+         deps.write_escalation(parent, "APP_BUG_CAP", diag)
+         return None
+@@ -269,7 +279,7 @@
+                     f"environment-recovery requeue after {parent['id']}; "
+                     "project staging verified the previously missing script"
+                     if resolved_environment_retry
++                    else f"auto-requeue (retry {retry_n}/{retry_limit}) after {parent['id']} crashed"
+-                    else f"auto-requeue (retry {retry_n}/{deps.max_auto_retry}) after {parent['id']} crashed"
+                 )
+             ),
+         }
+diff --git a/skill/scheduler_placement_engine/eviction.py b/skill/scheduler_placement_engine/eviction.py
+--- a/skill/scheduler_placement_engine/eviction.py
++++ b/skill/scheduler_placement_engine/eviction.py
+@@ -31,6 +31,8 @@
+     deps: EvictionDeps,
+ ) -> None:
+     """Send a running task back to queued without bumping crash retry counters."""
++    if victim.get("strict_no_auto_eviction"):
++        return
+     try:
+         deps.release_task_claims_and_intents(victim)
+     except Exception:
+diff --git a/skill/scheduler_placement_engine/preemption.py b/skill/scheduler_placement_engine/preemption.py
+--- a/skill/scheduler_placement_engine/preemption.py
++++ b/skill/scheduler_placement_engine/preemption.py
+@@ -45,6 +45,7 @@
+         and task.get("node") == node_name
+         and task.get("priority") == "normal"
+         and not task.get("auto_adopted")
++        and not task.get("strict_no_auto_eviction")
+         and not deps.is_slurm_managed(task)
+         and task.get("started_at")
+         and (now - task["started_at"]) > deps.victim_min_age_min * 60
+diff --git a/skill/scheduler_running/lifecycle.py b/skill/scheduler_running/lifecycle.py
+--- a/skill/scheduler_running/lifecycle.py
++++ b/skill/scheduler_running/lifecycle.py
+@@ -105,6 +105,11 @@
+ ) -> None:
+     """Apply the conservative unknown-probe path for one running task."""
+     deps.mark_probe_unknown(task, res)
++    launch_limit = task.get("max_launch_attempts")
++    if task.get("max_auto_retry") == 0 or (
++        launch_limit is not None and int(task.get("launch_attempt_count") or 0) >= launch_limit
++    ):
++        return
+     if not task.get("reroute_on_node_down"):
+         return
+     try:
+diff --git a/skill/scheduler_placement_engine/post_dispatch_thresholds.py b/skill/scheduler_placement_engine/post_dispatch_thresholds.py
+--- a/skill/scheduler_placement_engine/post_dispatch_thresholds.py
++++ b/skill/scheduler_placement_engine/post_dispatch_thresholds.py
+@@ -95,6 +95,7 @@
+     deps: PostDispatchThresholdDeps,
+ ) -> tuple[list[dict], list[dict], bool]:
+     """Prefer loss-tolerant victims, but retain an observable operability fallback."""
++    candidates = [task for task in candidates if not task.get("strict_no_auto_eviction")]
+     protected = [
+         task for task in candidates if deps.task_evict_loss_protected(task)
+     ]
+@@ -242,6 +243,8 @@
+     candidates, loss_protected, protection_fallback_used = (
+         _prefer_unprotected_candidates(eligible_candidates, deps)
+     )
++    if not candidates:
++        return
+     eligible_ids = {id(task) for task in eligible_candidates}
+     stable_protected = [task for task in tasks_here if id(task) not in eligible_ids]
+     victim = max(candidates, key=lambda task: _gpu_victim_key(task, deps))
+@@ -288,6 +291,8 @@
+     candidates, protected, protection_fallback_used = (
+         _prefer_unprotected_candidates(tasks_here, deps)
+     )
++    if not candidates:
++        return
+     victim = max(candidates, key=lambda task: _ram_victim_key(task, deps))
+     payload = {
+         "kind": "node_ram_headroom",

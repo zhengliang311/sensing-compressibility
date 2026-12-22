@@ -1,0 +1,102 @@
+{
+  "schema": "stage2_epa_service_fault_protocol_20261125_r1",
+  "state": "LOCAL_RESEARCH_PROTOCOL_PROPOSAL_NOT_FROZEN_OR_EXECUTED",
+  "production_ready": false,
+  "purpose": "Characterize loss of monitoring inputs without changing original fits, locations, truth or accepted normal-availability results. The first module is not the complete five-family robustness programme or a business-sufficient deployment decision.",
+  "scientific_role_clarification": {
+    "status": "RECOMMENDATION_AFTER_HUMAN_REQUEST_FOR_JUDGEMENT_NOT_PROTOCOL_ADOPTION",
+    "primary_question": "How do sensor-budget service curves change under specified input failures, and does structural placement retain a comparative service benefit?",
+    "first_module_role": "The proposed original-placement pilot and two-family curves establish fault-conditioned service and gain. Gain over the training-mean reference alone cannot establish robustness of multilayer placement relative to simple placement rules.",
+    "required_comparative_extension": "Before claiming a structural resilience advantage, prespecify same-budget fault comparisons against the applicable original placement controls, sharing physical-ID failure priorities and observation/truth rules. Retain unavailable physical QR and all adverse results. No control is selected solely because of its observed favorable or unfavorable validation result.",
+    "stress_not_operational_frequency": "Whole-year persistent input loss isolates missing spatial measurements; it is neither a typical repair-duration model nor a guaranteed worst-case bound. Communication-duration and geographic/degree scenarios remain separate unfinished parts of the original programme.",
+    "decision_boundary": "Service curves and explicit research gain may proceed after design adoption. Business-sufficient sensor counts require independently justified intended use and service requirements; no numerical business threshold is supplied by this proposal."
+  },
+  "sources": [
+    "docs/sensing_compressibility_research_plan_20260828.md sections 3.3, 5.3, 6.2, 42 and 43",
+    "logs/sensing_parallel_service_topology_reference_preparation_20261117_r1.json",
+    "configs/stage2_epa_88101_validation_service_20261109_r1.json",
+    "configs/stage2_epa_88101_paired_inference_20261110_r1.json",
+    "logs/stage2_epa_88101_validation_results_preservation_20261117_r1.json"
+  ],
+  "unchanged_design": {
+    "training_years": [2018, 2019, 2020, 2021],
+    "validation_GMT": ["2022-01-01T00:00:00", "2023-01-01T00:00:00"],
+    "future_years_unread": [2023, 2024],
+    "cases": {
+      "L1__full_training": {"case_code": 601, "N": 76, "K_op": 63, "sentinels": 13, "budgets": [2,4,8,11,15,23,32,38,47,53,63]},
+      "L2__full_training": {"case_code": 602, "N": 312, "K_op": 272, "sentinels": 40, "budgets": [6,16,31,47,62,94,136,156,204,218,272]}
+    },
+    "placement": "original multilayer-informed training ranking restricted to the original candidate set",
+    "methods": ["sample_lmmse", "tikhonov"],
+    "methods_reason": "Both accepted complete-curve deterministic decoders are retained; neither is selected because of observed validation advantage. Existing per-original-budget Tikhonov lambda and sample-LMMSE training covariance are unchanged.",
+    "strict_bandlimited": "Original whole-window unavailability remains recorded. Removing observations cannot repair the necessary available-count failure; this first module does not recompute that method.",
+    "primary_views": ["all_network", "fixed_sentinel"],
+    "normal_zero_fault": "Reference original accepted predictions and daily statistics once; no normal refit or prediction rerun. Old intervals remain old normal-only intervals."
+  },
+  "proposed_first_two_families": {
+    "nominal_failure_percent": [0,5,10,20,30],
+    "failed_count": "ceil(nominal_percent * original_retained_budget / 100), using integer arithmetic",
+    "count_reason": "An at-least-requested-severity stress design. Rounding down would silently convert several small-budget positive requests into no outage. Always label realized count/budget; a 2-station budget with one failure is 50 percent, not 5 percent. Coincident counts are computed once and remain aliases of each nominal request.",
+    "duration": "The same selected failed stations are unavailable for all 8760 validation hours. This isolates persistent lost spatial coverage without choosing favorable start times; it is a research stress scenario, not a model of typical repair duration or of independent hourly failures.",
+    "uniform_random_fixed_count": {
+      "replicates": 99,
+      "replicate_ids": [0,98],
+      "generator": "NumPy PCG64 with SeedSequence([20261125, case_code, replicate_id]); uniformly permute candidate rows in lexicographic original physical-ID order, then filter that priority to the original selected set",
+      "pairing": "Reuse each case/replicate physical-ID priority across budgets and decoders. Within a budget use nested prefixes across failure counts. Faults need not be nested across different budgets.",
+      "reason": "A fixed finite, reproducible stress sample covering more than a few hand-picked outages. 99 is a study-design/computation compromise, not a precision guarantee, an industry value or 99 independent networks.",
+      "estimand": "Equal mean loss over these fixed 99 outage scenarios; retain each scenario and descriptive spread. Time-resampling intervals are conditional on these 99 scenarios, not coverage for all possible failures or a worst-case guarantee."
+    },
+    "highest_training_leverage": {
+      "replicates": 1,
+      "priority": "Descending sum of squared entries in the original training node basis U_K for each candidate station, with lexicographic original physical ID breaking exact ties; filter to the original selected set and take the requested prefix",
+      "reason": "Targets representation-important observed sites using training quantities only. It is a targeted stress test, not a proven globally worst outage, and does not use validation residuals or refit leverage after removal."
+    },
+    "deferred_original_families": ["highest_physical_degree", "contiguous_geographic", "persistent_communication_dropout"],
+    "deferred_reason": "Their distinct failure-set/start/duration definitions and needed physical source bindings must be specified before their release; the present two persistent-loss tests do not substitute for them."
+  },
+  "input_and_score_semantics": {
+    "input": "Keep the original nominal retained rows and budget. Set selected input availability to original raw availability AND NOT the fixed failed-station set; do not fill failures with their hidden truth.",
+    "prediction": "Reuse original train-only fits and lambda at the original nominal budget, even when surviving observations are fewer. No retraining, relocation, new reserve or fresh parameter calibration.",
+    "truth": "Keep the complete original raw-valid truth mask unchanged, including failed retained stations. They remain scored targets. Original valid counts are identical across failure scenarios within each case and view.",
+    "same_information_reference": "Only surviving retained rows may use current observed truth in both model and frozen-training-mean reference; all other rows use prediction/reference. No failed station receives retained-truth substitution.",
+    "coverage": "Both complete-curve methods must produce finite predictions at every original raw-valid target. Missing predictions are a failed/incomplete result, not permission to drop targets, sites or days.",
+    "implementation_reuse": [
+      "Retain the original prediction input object and budget; mask failed inputs before predict_retained in stage2_epa_88101_retained_prediction_service_20261108_r1.py.",
+      "For persistent whole-window failures, call stage2_epa_guideline_scoring_20261109_r1.matched_information_arrays with surviving retained rows and ORIGINAL truth mask.",
+      "Reuse hourly_matched_score, daily_reference_score and the original daily SSE/count aggregation after that substitution. The normal-only service score wrapper expects input mask == truth mask and must not be called unchanged for faults."
+    ],
+    "primary_statistics": ["hourly original-unit RMSE and MAE", "matched-reference MSE minus model MSE", "valid-truth prediction coverage"],
+    "secondary_statistics": ["site-error distribution and worst-decile error", "fault-minus-normal loss", "original EPA-adapted daily point-reference metrics"],
+    "daily_guideline_role": "Unchanged secondary GMT-day research adaptation; not an hourly business tolerance, regulatory replacement or withdrawal rule."
+  },
+  "inference_proposal_before_fault_results": {
+    "common_time_draws": "Reuse the specified EPA quarter-local circular-block design: 9999 common day-index draws, block days [28,21,21,35], 2022 quarter sizes [90,91,92,92]. Recompute valid denominators per draw. Preserve the recorded Q4 cap and conditional single-year interpretation.",
+    "primary_family": "2 cases x 11 budgets x 2 decoders x 2 primary views x (normal + 4 random-mean rates + 4 training-leverage rates) = 792 planned gain coordinates before exact aliases or unavailable endpoints",
+    "interval": "A NEW joint 95 percent one-sided simultaneous lower-bound family for matched-reference-minus-model MSE, using the existing mathematical approach after extension review. Do not append old normal-only confidence limits or claim that old position/decoder intervals cover faults.",
+    "selection": "No business-sufficient count is identified by this preparation. A later explicitly adopted minimum-tested resilient-gain budget must require both primary views at that and every larger tested budget under all INCLUDED named requirements; random-mean success is not success under every random outage. The omitted three fault families remain pending.",
+    "secondary_scope": "Fault-minus-normal and scenario spread are descriptive in this initial family. Any inferential degradation limit or event endpoint requires its own prespecified joint family before scoring for selection."
+  },
+  "pilot_and_parallelism_proposal": {
+    "first_case": "L1__full_training",
+    "first_original_budget": 63,
+    "pilot": "random replicate 00 plus the single leverage priority, all distinct positive failure counts, both decoders; zero-fault statistics are reused",
+    "reason": "The smaller physical network bounds the first implementation cost; its largest original budget tests the largest L1 conditioning input and all four distinct failure counts. This is not selection of the previously favorable L2 16-station point.",
+    "release_after": "Original exit, unchanged truth counts, no failed-station substitution, coverage, numerical diagnostics, exact scenario ownership and observed time/memory all accepted before additional case/budget/scenario blocks. No tasks exist yet.",
+    "shards": "Group scenarios that share case, original placement/budget and training fit; reuse zero and identical failed sets. Choose block size from the accepted pilot and fresh eligible-node CPU/RAM/I/O, not one task per hour or an assumed core total.",
+    "join": "One case/method/budget/family/replicate/count/physical-set owner; retain aliases and equal weights. Sum daily SSE and valid counts before RMSE. Arrays and predictions stay on servers; only accepted small summaries return locally."
+  },
+  "still_requires_decision": {
+    "protocol_adoption": "Explicitly adopt this two-family, fixed-count, whole-window research stress design before real failure masks or predictions are generated.",
+    "business_requirements": "Intended operational use, hourly loss limits, extreme-event definition and required detection/false-alarm levels, minimum spatial/temporal coverage, acceptable outage duration/severity and service degradation are not supplied. Do not derive them from the observed favorable budgets or pollutant concentration limits.",
+    "recommended_question": "先按研究性压力试验推进，并将结果限定为故障下重构增益；业务充分数量待真实用途和服务要求确定后再给出，是否同意？"
+  },
+  "local_preparation": {
+    "pure_helpers": "scripts/revision/stage2_epa_persistent_fault_inputs_20261125_r1.py",
+    "synthetic_tests": "tests/test_stage2_epa_persistent_fault_inputs_20261125_r1.py",
+    "real_fault_ids_generated": false,
+    "production_worker_created": false,
+    "remote_access_or_dispatch": false,
+    "existing_results_modified": false,
+    "future_read": false
+  }
+}

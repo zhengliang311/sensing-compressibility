@@ -1,0 +1,14 @@
+{
+  "schema": "sensing_direct_cpu_resource_policy_v2",
+  "human_authority": "改按 node001–node006 实测可用资源调度 ，根据调度器科学合理调度就行了",
+  "execution_manager": "scheduleurm_direct_process",
+  "cpu_nodes": ["node001", "node002", "node003", "node004", "node005", "node006"],
+  "admission_basis": "Fresh target-node resources, actual CPU topology and disjoint core binding, current scheduler placement and node-local competing work, required memory and scientific prerequisites",
+  "historical_48_logical_cpu_project_limit": "SUPERSEDED_FOR_DIRECT_CPU_EXECUTION_BY_EXPLICIT_HUMAN_DIRECTION",
+  "node007_gpu_work": "Does not impose a historical cross-node CPU quota on the six CPU nodes; do not interfere with it",
+  "v10k": {"physical_cores": 12, "logical_cpus": 24, "memory_gib": 64, "minimum_available_memory_gib": 96, "maximum_load_1m": 18, "max_per_node": 1, "max_parallel_released_intervals": 6},
+  "roll_forward_mechanism_per_system": {"physical_cores": 1, "logical_cpu_smt_pair": 2, "blas_threads": 1, "memory_gib": 8, "wall_seconds": 3600},
+  "unchanged": ["scientific definitions and numerical tolerances", "dependency order", "non-overwriting scientific identities and accepted/adverse evidence", "no automatic scientific retry", "small result collection and rigorous merge", "no cpu1/cpu2 work or peer interference", "paired/selection/future phase-specific data isolation"],
+  "hardware_capacity_is_not_current_availability": true,
+  "new_scientific_result": false
+}

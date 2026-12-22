@@ -1,0 +1,151 @@
+{
+  "schema": "stage1_v10k_seq20_upper2_verifiedfirst_20261102_r1",
+  "target_key": "seq20_upper2",
+  "execution_protocol": "scheduleurm_seq20_upper2_verifiedfirst_20261102_r1",
+  "sequence": 20,
+  "prefix": "all4_w10_10109375_10125000_recert_r3",
+  "interval": [
+    1.0109375,
+    1.0125
+  ],
+  "parent_prefix": "all4_w10_10093750_10125000_recert_r3",
+  "child_index": 2,
+  "execution_role": "failed_child_bisection_upper_after_actual_midpoint",
+  "dependency_sequence": 20,
+  "dependency_prefix": "all4_w10_10093750_10109375_recert_r3",
+  "scientific_binding": {
+    "accepted_lower": {
+      "task_id": "t26107",
+      "run_id": "seq20_lower2_verifiedfirst_10093750_10109375_r3_scheduleurm_20261101T014843Z",
+      "prefix": "all4_w10_10093750_10109375_recert_r3",
+      "interval": [
+        1.009375,
+        1.0109375
+      ],
+      "observed_count": 46,
+      "eigenvalue_min": 1.0093976698040044,
+      "eigenvalue_max": 1.0108673283946012,
+      "maximum_relative_residual": 3.5604020820402133e-9,
+      "main_record": "logs/stage1_v10k_t26107_scientific_child_main_acceptance_20261102_r1.json",
+      "independent_record": "logs/stage1_v10k_t26107_scientific_child_independent_acceptance_20261102_r1.json"
+    },
+    "scalar": {
+      "task_id": "t26956",
+      "spectral_match_max_abs": 4.696509847690322e-11,
+      "modal_match_max_abs": 1.5849969514647455e-7,
+      "main_record": "logs/stage1_v10k_seq20_midpoint2_t26956_main_scalar_acceptance_20261102_r1.json",
+      "independent_record": "logs/stage1_v10k_seq20_midpoint2_t26956_independent_scalar_acceptance_20261102_r1.json"
+    },
+    "real_cut": {
+      "boundary": 1.0109375,
+      "accepted_left_max": 1.0108673283946012,
+      "diagnostic_left_neighbor": 1.0108673283992176,
+      "diagnostic_right_min": 1.0109434486280962,
+      "near_start_count": 0,
+      "near_midpoint_count": 0,
+      "actual_shared_gap": 0.00007612023349490293
+    },
+    "failed_ancestor": {
+      "task_id": "t22203",
+      "run_id": "seq20_right_verifiedfirst_10062500_10125000_r2_scheduleurm_20261029T020009Z",
+      "prefix": "all4_w10_10062500_10125000_recert_r2",
+      "interval": [
+        1.00625,
+        1.0125
+      ],
+      "scientific_acceptance": false
+    },
+    "failed_parent": {
+      "task_id": "t24653",
+      "run_id": "seq20_upper1_verifiedfirst_10093750_10125000_r3_scheduleurm_20261031T090646Z",
+      "prefix": "all4_w10_10093750_10125000_recert_r3",
+      "interval": [
+        1.009375,
+        1.0125
+      ],
+      "observed_diagnostic_count": 95,
+      "maximum_relative_residual": 1.1981402390501624e-7,
+      "scientific_acceptance": false,
+      "main_record": "logs/sensing_stage1ab_round_status_20261101_r1.json",
+      "independent_record": "logs/sensing_t24653_failure_t24652_source_precursor_independent_disposition_20261101_r1.json"
+    },
+    "bisection": {
+      "split": 1.0109375,
+      "lower_interval": [
+        1.009375,
+        1.0109375
+      ],
+      "upper_interval": [
+        1.0109375,
+        1.0125
+      ],
+      "lower_first": true,
+      "shared_midpoint_observed": true,
+      "upper_predecessor_accepted": true,
+      "required_child_count": null,
+      "parent_count_is_diagnostic_only": true
+    }
+  },
+  "requested_node": null,
+  "allowed_nodes": [
+    "node001",
+    "node002",
+    "node003",
+    "node004",
+    "node005",
+    "node006"
+  ],
+  "logical_cpu_list": null,
+  "code_snapshot": "code_snapshots/stage1_v10k_seq20_upper2_verifiedfirst_20261102_r1",
+  "scheduler_task_id": null,
+  "frozen_task_record": "configs/stage1_v10k_remaining_children_binding_20261006.json",
+  "original_files": {
+    "code_snapshots/stage1_v10k_seq17_half1_direct_20261015/scripts/revision/stage1_slepc_spectrum_slice.py": "450459815d115f22a819183c1c8420529ab4c75b51083eea831d62e787d81390",
+    "code_snapshots/stage1_v10k_seq17_half1_direct_20261015/scripts/revision/stage1_v10k_parallel_runner_v3.py": "79213ab96763aea48d267dae53d435a4810674d49800bf75946cbfadb7c9925f",
+    "code_snapshots/stage1_v10k_seq17_half1_direct_20261015/scripts/revision/stage1_v10k_slurm_runner_v1.py": "380215ad0d828cef2bf01981e4bb888db32c08c768043ae5f578a2694e153167",
+    "code_snapshots/stage1_v10k_seq17_half2_freshcore_20261016/scripts/revision/stage1_v10k_seq17_half2_freshcore_worker_20261016.py": "75450c7057d1a9119a071218c589b422d134b9f9be5a8ed419ec5f13166e577a"
+  },
+  "scientific_dependencies": {
+    "configs/fullscale_systems_registry.csv": "ad1622168d27a0a3673c39062155c2d9808e369294e7913a3604921cff517cb8",
+    "data/path_b_cache_fullscale/tamu_voltage_full2016_N10000.pkl": "23dd4c0181dba6e2de842699bd5d0fd3f0d8da9dda403b29dca0f6f8c591c1b6",
+    "scripts/revision/stage1_fullscale_sweep.py": "ed16b4ebdcdb947ef2ca952dbeed8dcd6c2eb0d56fa8aed58c1b26a27c9bde9d",
+    "scripts/revision/stage2_temporal_split.py": "8efcd75fd939bf91b37eed7f84043e04a59c209ed42e9e44e7e801496919446f",
+    "sensingcompress/__init__.py": "64a164971cf9c982ad4d8d46620885e139c3851bafe6af093052dda85f1e8f3b",
+    "sensingcompress/theory/__init__.py": "dd7033dae8d8e145842d5164cf991d1962db6d7b571bf08e5a940957cd721386",
+    "sensingcompress/theory/directed_gsp.py": "5e73e7af6f5849593bc2e62bf1388f37a8778b85d4e15e79f7ab0a97a007607f",
+    "sensingcompress/theory/gsp.py": "241c37c62ff0f047025b790f50e5aab9b5502e5ff32f5eeb2c8318e410370f49",
+    "sensingcompress/theory/multilayer_gsp.py": "38257159519d0890a9b7cd4416af99932ce0fbf818bb04254b64e4afdf7e713f"
+  },
+  "admission": {
+    "actual_target_admission": "AT_WORKER_BEFORE_SCIENCE",
+    "cpu_resource_policy": "human_authorized_measured_cpu_pool_20261016_r3",
+    "parallel_interval_limit": 6
+  },
+  "allocated_logical_cpus": 24,
+  "scientific_physical_cores": 12,
+  "memory_gib": 64,
+  "minimum_live_available_memory_gib": 96,
+  "load_is_independent_veto": false,
+  "walltime_seconds": 86400,
+  "watchdog_seconds": 82800,
+  "heartbeat_seconds": 300,
+  "tol": 1e-9,
+  "residual_gate": 1e-7,
+  "cpu_resource_policy": "human_authorized_measured_cpu_pool_20261016_r3",
+  "max_parallel_jobs": 6,
+  "max_jobs_per_node": 1,
+  "source_runtime_reused": "Accepted fixed Python3.10.14/NumPy2.1.3/PETSc3.14.0/SLEPc3.14.2 lane; no environment reinstallation or new backend.",
+  "expected_count": null,
+  "startup_order": [
+    "verify_dependency_hashes",
+    "observe_cpu_placement",
+    "acquire_locks",
+    "fresh_target_admission",
+    "setaffinity",
+    "run_science"
+  ],
+  "new_hashes_computed_by_preparation": false,
+  "scientific_acceptance": false,
+  "preparation_scope": "New human-authorized target only; verify dependency binding before fresh CPU placement,13locks and immediate admission. No accepted leaf or consumed identity is replayed.",
+  "resource_helper": "code_snapshots/stage1_v10k_four_closure_verifiedfirst_20261030_r1__seq20_lower1/stage1_v10k_four_closure_verifiedfirst_20261030_r1.py"
+}

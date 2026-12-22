@@ -1,0 +1,5 @@
+system,scale_id,N,T,epsilon,best_subset,best_subset_size,best_omega,best_rho,best_k_star,spectral_contract,resolved,best_single_rho,best_single_subset,delta_rho,best_certified,max_unresolved_rho_upper_bound
+power,tamu_voltage_N2000,2000,8784,0.05,L1+L2+L3+L4,4,10.0,0.784,432.0,parseval_full_lifted_projector_v2,True,nan,unresolved,nan,True,0.75
+power,tamu_voltage_N2000,2000,8784,0.1,L1+L2+L3+L4,4,10.0,0.861875,276.25,parseval_full_lifted_projector_v2,True,nan,unresolved,nan,True,0.75
+power,tamu_voltage_N2000,2000,8784,0.2,L1+L3+L4,3,10.0,0.9855,29.0,parseval_full_lifted_projector_v2,True,0.893,L1,0.0925,True,0.6
+power,tamu_voltage_N2000,2000,8784,0.5,L1+L2+L3+L4,4,1.0,0.999875,0.25,parseval_full_lifted_projector_v2,True,0.9995,L2,0.000375,True,nan

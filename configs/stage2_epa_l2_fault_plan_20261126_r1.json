@@ -1,0 +1,203 @@
+{
+  "schema": "stage2_epa_l2_fault_plan_20261126_r1",
+  "root": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2",
+  "python": "/home/zhengliang01/scheduleurm_work/conda_envs/scomp-py310/bin/python",
+  "snapshot": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/code_snapshots/stage2_epa_l2_fault_plan_20261126_r1",
+  "output": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_l2_fault_plan_20261126_r1/L2__full_training/owner_plan",
+  "specification": {
+    "case": "L2__full_training",
+    "output": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_l2_fault_plan_20261126_r1/L2__full_training/owner_plan",
+    "complete": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_l2_fault_plan_20261126_r1/L2__full_training/owner_plan/complete.json",
+    "resources": {
+      "cpu_cores": 1,
+      "ram_mib": 4096,
+      "timeout_seconds": 3600
+    },
+    "expected_complete": {
+      "schema": "stage2_epa_l2_fault_plan_20261126_r1",
+      "state": "L2_TRAINING_ASSET_FAULT_OWNER_PLAN_PUBLISHED_NOT_SCORED",
+      "case": "L2__full_training",
+      "nominal_fault_coordinates": 8800,
+      "random_replicates": 99,
+      "normal_reference_coordinates": 22,
+      "accepted_pilot_task": "t38232",
+      "accepted_pilot_owner_coordinates": 16,
+      "accepted_pilot_recomputed": false,
+      "original_sample_fit_task": "t28713",
+      "original_graph_task": "t26960",
+      "calibration_shards": 6,
+      "training_assets_only": true,
+      "validation_payload_read": false,
+      "prediction_or_scoring_performed": false,
+      "future_read": false,
+      "computation_batches_released": false,
+      "max_new_owners_per_batch": 32
+    }
+  },
+  "case": "L2__full_training",
+  "N": 312,
+  "K": 272,
+  "sentinel_count": 40,
+  "case_code": 602,
+  "original_budgets": [
+    6,
+    16,
+    31,
+    47,
+    62,
+    94,
+    136,
+    156,
+    204,
+    218,
+    272
+  ],
+  "methods": [
+    "sample_lmmse",
+    "tikhonov"
+  ],
+  "views": [
+    "all_network",
+    "fixed_sentinel"
+  ],
+  "positive_percents": [
+    5,
+    10,
+    20,
+    30
+  ],
+  "random_replicates": 99,
+  "frozen_panel_source": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/code_snapshots/stage2_epa_persistent_fault_panel_20261125_r2/stage2_epa_persistent_fault_panel_20261125_r2.py",
+  "accepted_pilot": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_persistent_fault_panel_20261125_r2/L2__full_training/pilot_k0272",
+  "calibration_shards": {
+    "low6": {
+      "task_id": "t30759",
+      "budgets": [
+        6,
+        16,
+        31,
+        47,
+        62,
+        94
+      ],
+      "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_88101_l2_lazy_tikhonov_calibration_20261108_r1/L2__full_training/low6/complete.json"
+    },
+    "k136": {
+      "task_id": "t30760",
+      "budgets": [
+        136
+      ],
+      "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_88101_l2_lazy_tikhonov_calibration_20261108_r1/L2__full_training/k136/complete.json"
+    },
+    "k156": {
+      "task_id": "t30762",
+      "budgets": [
+        156
+      ],
+      "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_88101_l2_lazy_tikhonov_calibration_20261108_r1/L2__full_training/k156/complete.json"
+    },
+    "k204": {
+      "task_id": "t30763",
+      "budgets": [
+        204
+      ],
+      "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_88101_l2_lazy_tikhonov_calibration_20261108_r1/L2__full_training/k204/complete.json"
+    },
+    "k218": {
+      "task_id": "t30765",
+      "budgets": [
+        218
+      ],
+      "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_88101_l2_lazy_tikhonov_calibration_20261108_r1/L2__full_training/k218/complete.json"
+    },
+    "k272": {
+      "task_id": "t30766",
+      "budgets": [
+        272
+      ],
+      "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_88101_l2_lazy_tikhonov_calibration_20261108_r1/L2__full_training/k272/complete.json"
+    }
+  },
+  "original_lambda_by_budget": [
+    {
+      "budget": 6,
+      "selected_lambda": 1
+    },
+    {
+      "budget": 16,
+      "selected_lambda": 10
+    },
+    {
+      "budget": 31,
+      "selected_lambda": 10
+    },
+    {
+      "budget": 47,
+      "selected_lambda": 0.0001
+    },
+    {
+      "budget": 62,
+      "selected_lambda": 0.0001
+    },
+    {
+      "budget": 94,
+      "selected_lambda": 0.0001
+    },
+    {
+      "budget": 136,
+      "selected_lambda": 0.0001
+    },
+    {
+      "budget": 156,
+      "selected_lambda": 0.0001
+    },
+    {
+      "budget": 204,
+      "selected_lambda": 0.0001
+    },
+    {
+      "budget": 218,
+      "selected_lambda": 0.0001
+    },
+    {
+      "budget": 272,
+      "selected_lambda": 0.0001
+    }
+  ],
+  "training_asset_roles": [
+    "accepted_ID_metadata",
+    "fit_ids",
+    "graph_ids",
+    "ranking",
+    "full_basis",
+    "graph_complete",
+    "accepted_fit_metadata"
+  ],
+  "owner_key": "case,original_budget,method,sorted_failed_physical_IDs",
+  "ownership_order": "accepted L2 pilot first, then original base(random00,leverage), random01..98",
+  "grouping": "After constructing actual unique owners, group by original budget and at most32 new owners; aliases retain1/99 random weight",
+  "batch_output": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_l2_fault_plan_20261126_r1/L2__full_training/batches",
+  "initial_batch_resources": {
+    "cpu_cores": 1,
+    "ram_mib": 4096,
+    "timeout_seconds": 14400
+  },
+  "batch_cost_basis": "Accepted16-owner L2 pilot585.9619787940755seconds;32 is initial grouping, not measured batch runtime or an extension of the time limit",
+  "execution": {
+    "allowed_nodes": [
+      "node001",
+      "node002",
+      "node003",
+      "node004",
+      "node005",
+      "node006"
+    ],
+    "blas_threads": 1,
+    "virtual_limit_bytes": 4294967296,
+    "max_auto_retry": 0,
+    "result_sync": false
+  },
+  "future_read": false,
+  "computation_batches_released": false,
+  "normal_prediction_recomputed": false
+}

@@ -1,0 +1,126 @@
+{
+  "schema": "stage1_v10k_slot3_r5_midpoint_split_v1",
+  "created_at_utc": "2026-09-23T00:00:00Z",
+  "document_class": "internal_reproducibility_control_only",
+  "immutable": true,
+  "scientific_contract": {
+    "scale_id": "tamu_voltage_N10000",
+    "spectral_contract": "parseval_full_lifted_projector_v2",
+    "matrix_sha256": "ce40e2cc6a0d160bc7f79b32b43a1d9abeedb91327c813589c4d7cbbfc7a28c1",
+    "subset": "L1+L2+L3+L4",
+    "omega": 10.0,
+    "parseval_total_energy": 15915.344416774478,
+    "tol": 1e-09,
+    "residual_gate": 1e-07
+  },
+  "failed_attempt": {
+    "prefix": "all4_w10_09750000_09812500_recert_r4",
+    "run_id": "slot3_09750000_09812500_r4_slurm_20260920T232334Z",
+    "slurm_job_id": "19140",
+    "interval": [
+      0.975,
+      0.98125
+    ],
+    "node": "node001",
+    "execution_protocol": "slurm_managed_v1",
+    "terminal_status": "solver_failed",
+    "scheduler_state": "FAILED",
+    "scheduler_exit": "1:0",
+    "solver_returncode": 1,
+    "quality_status": "quality_gate_failed",
+    "n_eigenpairs": 129,
+    "relative_residual_max": 1.2031422414026325e-07,
+    "relative_residual_exceedance_count": 2,
+    "exceedance_eigenvalues": [
+      0.9761914447340567,
+      0.9764690596360684
+    ],
+    "scientific_result_published": false,
+    "prefix_reusable": false,
+    "local_evidence_root": "logs/stage1_v10k_slurm_r4_slot3_09750000_09812500_failure_20260921",
+    "transfer_manifest": "logs/stage1_v10k_slurm_r4_slot3_09750000_09812500_failure_manifest_20260921.csv",
+    "evidence_sha256": {
+      "exit.json": "30170f36c60b15c207c38c74d9b8eb65e713ba749f67fa3f105bad58db35c0f5",
+      "staging.json": "bfe4e9afe2a5deae5c3ea90208d74e483daf3aec295d2512bf9a8591692383aa",
+      "staging.npz": "37202cbfce9946d74e6549addb759d932b8086d4b0e6d87030b27c83d85ccf4e",
+      "staging.time": "5cf149577a41b7fd25a193bdc49feca4803e047bc3e305f15051bbfbf413a30e"
+    }
+  },
+  "decomposition": {
+    "strategy": "midpoint_first_then_failed_child_only_bisection",
+    "failed_interval": [
+      0.975,
+      0.98125
+    ],
+    "split": 0.978125,
+    "coverage_gap": 0.0,
+    "coverage_overlap": 0.0,
+    "replacement_requires_both_children": true,
+    "recovery_depth_from_historical_parent": 3
+  },
+  "children": [
+    {
+      "child_index": 1,
+      "lower": 0.975,
+      "upper": 0.978125,
+      "width": 0.003125,
+      "prefix": "all4_w10_09750000_09781250_recert_r5",
+      "run_id_prefix": "slot3_09750000_09781250_r5_slurm_",
+      "prefix_revision": 5,
+      "execution_role": "slot3_r5_lower_recovery",
+      "launch_status": "eligible_after_full_preflight",
+      "depends_on": "r4_terminal_quality_failure_reconciled",
+      "release_condition": "terminal_pass_and_upper_boundary_clear"
+    },
+    {
+      "child_index": 2,
+      "lower": 0.978125,
+      "upper": 0.98125,
+      "width": 0.003125,
+      "prefix": "all4_w10_09781250_09812500_recert_r5",
+      "run_id_prefix": "slot3_09781250_09812500_r5_slurm_",
+      "prefix_revision": 5,
+      "execution_role": "slot3_r5_upper_sibling",
+      "launch_status": "dependency_blocked",
+      "depends_on": "all4_w10_09750000_09781250_recert_r5:terminal_pass_and_upper_boundary_clear",
+      "release_condition": "both_r5_children_pass_and_shared_boundary_clear"
+    }
+  ],
+  "downstream_dependency_rebinding": {
+    "r4_upper_prefix": "all4_w10_09812500_09875000_recert_r4",
+    "r4_upper_interval": [
+      0.98125,
+      0.9875
+    ],
+    "old_dependency": "all4_w10_09750000_09812500_recert_r4:child_pass_and_boundary_review",
+    "effective_dependency": "both_r5_children_pass_and_boundary_0.978125_clear",
+    "base_sequence_8_prefix": "all4_w10_09875000_10000000_recert_r2",
+    "base_sequence_8_release_condition": "r5_pair_and_r4_upper_pass_with_boundaries_0.978125_0.98125_0.9875_clear"
+  },
+  "resource_contract": {
+    "partition": "cpu",
+    "eligible_nodes": [
+      "node001",
+      "node002",
+      "node003",
+      "node004",
+      "node005",
+      "node006"
+    ],
+    "node007_reserved_for_gpu_transformer": true,
+    "nodes": 1,
+    "tasks": 1,
+    "allocated_logical_cpus": 24,
+    "scientific_physical_cores": 12,
+    "memory_gib": 64,
+    "walltime_seconds": 86400,
+    "watchdog_seconds": 82800,
+    "heartbeat_seconds": 300,
+    "job_family": "s1-v10k-p0975",
+    "same_family_singleton": true,
+    "cross_family_parallel_allowed": true,
+    "maximum_one_v10k_per_node": true,
+    "force_allowed": false
+  },
+  "submission_evidence_status": "provisional_excluded"
+}

@@ -1,0 +1,102 @@
+{
+  "contract": "stage2_train_only_multilayer_parallel_config_v1",
+  "builder": {
+    "relative_path": "scripts/revision/stage2_train_only_multilayer_v2.py",
+    "sha256": "a7b4f07dd4bf5f2c9e0a9cac020a1b8ff6579e7409758764fab4b77e405bac69"
+  },
+  "runtime_profiles": {
+    "local_synthetic_review": {
+      "collected": true,
+      "python": "3.11.15",
+      "python_executable": "D:/FFFFFFFFFFFFFFF/NaturePaper_SensorCompress/sensing-compressibility/.venv/Scripts/python.exe",
+      "python_executable_sha256": "497a8cf9a47bc377b2ba5efb09838ecd9cdbed9ac3ef8adde9d473f1a1729fa1",
+      "site_packages": "D:/FFFFFFFFFFFFFFF/NaturePaper_SensorCompress/sensing-compressibility/.venv/Lib/site-packages",
+      "distributions": {
+        "joblib": {"version": "1.5.3", "record_sha256": "de09a1190b65801ed7ada8395671b94da2278e33d15356223b2b2d3201180e76"},
+        "numpy": {"version": "2.4.4", "record_sha256": "a27a5435aa213a058ec8d158b4a3868a2419f434cda5184e9f17f24e49740a08"},
+        "scikit-learn": {"version": "1.8.0", "record_sha256": "f1daadc97cf2d7dbf8177dba53ebfad293a30752caa72e869ae3b579e35d2bfb"},
+        "scipy": {"version": "1.17.1", "record_sha256": "b0b4de9043045734b6c5582ced9729b6c30c3c8cec7d12a5ad5f9912214c0aea"},
+        "threadpoolctl": {"version": "3.6.0", "record_sha256": "21fd60a7b59ad0785db0d87b7f45a58b9c6961097749168c577efa5b1619e95e"}
+      },
+      "native_runtime_files": {
+        "numpy.libs/libscipy_openblas64_-63c857e738469261263c764a36be9436.dll": "63c857e738469261263c764a36be9436ebdeaa272e340a828f42047a97131080",
+        "numpy/_core/_multiarray_umath.cp311-win_amd64.pyd": "0d9fab0e507597e178d40150c29aa684d0ff2f84bc3495697f41b19c1850d761",
+        "scipy.libs/libscipy_openblas-64eda39e79589aedb16f58e5547eb599.dll": "64eda39e79589aedb16f58e5547eb599f0b5855505d56b9d40022e2eee354a0b",
+        "sklearn/.libs/vcomp140.dll": "55aba23cdcd6484fbb06f4155b8ca75adfce7a881f10afd0c49457165e677164"
+      },
+      "scientific_use": false
+    },
+    "hpc_formal": {
+      "collected": false,
+      "python_executable": "/home/zhengliang01/scheduleurm_work/conda_envs/scomp-py310/bin/python",
+      "python": null,
+      "site_packages": null,
+      "distributions": null,
+      "native_runtime_files": null,
+      "scientific_use": true,
+      "blocked_reason": "exact interpreter, package RECORD closure, module origins, and BLAS identities have not been collected and independently reviewed"
+    }
+  },
+  "graph_policy": {
+    "layer_k": 8,
+    "pearson_screen_k": 100,
+    "mi_neighbors": 5,
+    "granger_lag": 2,
+    "granger_alpha": 0.05,
+    "layer5_period": "week",
+    "layer5_min_samples": 96
+  },
+  "physical_policy": {
+    "road_half_window": 8,
+    "road_sigma_pm": 1.0,
+    "spatial_k": 8,
+    "spatial_sigma_km": 2.0
+  },
+  "modes": [
+    "deployment_all_train",
+    "mechanism_w1_to_w2"
+  ],
+  "layers": [
+    "mutual_information",
+    "granger"
+  ],
+  "shard_count": 6,
+  "nodes": [
+    "node001",
+    "node002",
+    "node003",
+    "node004",
+    "node005",
+    "node006"
+  ],
+  "thread_environment": {
+    "OMP_NUM_THREADS": "1",
+    "MKL_NUM_THREADS": "1",
+    "OPENBLAS_NUM_THREADS": "1"
+  },
+  "scheduling": {
+    "node007_forbidden": true,
+    "fresh_live_read_only_snapshot_required": true,
+    "stage1_process_and_cpu_identity_exclusion_required": true,
+    "cpus_per_worker": 1,
+    "cpu_sets_in_plan": null,
+    "one_job_per_node_per_wave": true,
+    "wave_order": [
+      "deployment_all_train/mutual_information",
+      "deployment_all_train/granger",
+      "mechanism_w1_to_w2/mutual_information",
+      "mechanism_w1_to_w2/granger"
+    ]
+  },
+  "execution": {
+    "remote_transport_implemented": false,
+    "launch_surface_implemented": false,
+    "force_supported": false,
+    "automatic_retry_supported": false,
+    "ambiguous_post_intent_state": "UNKNOWN_ACTIVE_NO_RETRY",
+    "independent_review_required_before_remote_write_or_launch": true,
+    "worker_requires_sealed_bootstrap": true,
+    "prepare_releases_only_wave_zero": true,
+    "later_wave_requires_predecessor_completion_receipt": true
+  }
+}

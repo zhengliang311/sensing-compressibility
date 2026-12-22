@@ -1,0 +1,34 @@
+{
+  "schema": "stage2_epa_88101_2022_validation_zip_metadata_20261103_r1",
+  "scope": "one fixed new2022 ZIP stat/central-directory/exact CSV header only",
+  "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/data/epa/hourly_pm25_2018_2024/raw/hourly_88101_2022.zip",
+  "path_state": "CANDIDATE_FROM_EXISTING_PRODUCER_NOT_YET_OBSERVED",
+  "selected_host": "zndx",
+  "uid": 1004,
+  "gid": 1008,
+  "timeout_seconds": 35,
+  "stdout_max_bytes": 16384,
+  "stderr_max_bytes": 4096,
+  "maximum_header_bytes": 16384,
+  "observation_rows_or_arrays": false,
+  "future_archives": false,
+  "downloads_or_route_changes": false,
+  "missing_source": "metadata_complete True/source_ready_for_new_binding False; no download or replacement",
+  "post_metadata": "Bind the newly observed archive size/member/header before any new validation construction; metadata alone is not accepted validation input.",
+  "retained_training_2021_reference": {
+    "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/data/epa/hourly_pm25_2018_2024/raw/hourly_88101_2021.zip",
+    "bytes": 62926845,
+    "csv_member": "hourly_88101_2021/hourly_88101_2021.csv",
+    "reobserve_stat_or_header": false
+  },
+  "next_scientific_definition": {
+    "fixed_fitting": "2018-2021 chosen stations/88101 stream POC/unit/physical axis and saved center/scale/order unchanged",
+    "validation_gmt_interval": [
+      "2022-01-01T00:00:00",
+      "2023-01-01T00:00:00"
+    ],
+    "archive_boundary": "Known2021 archive may contain2022 GMT tail;2022 archive may contain2023 GMT tail. Select2022 by GMT date/time before converting or using measurement values; retain raw exact-hour mask and no cross-stream averaging.",
+    "forbidden": "No2023/2024 archive opening, validation-based qualification/POC change/centering/refitting or decoder/service computation.",
+    "service_requirements": "Domain physical-unit thresholds/event endpoints/statistical design remain to be fixed; never copy PeMS requirements or639-replicate plan."
+  }
+}

@@ -1,0 +1,9 @@
+# EPA training-stream contract: fixed scope and two pending choices
+
+Preserve the stream key `(state, county, site, parameter, POC, unit, exact GMT)` and keep parameters88101/88502, each POC and each unit separate. The two parameter codes are not automatically interchangeable, and the POC number does not establish a primary-monitor ranking; neither POC1 preference nor a cross-stream mean follows from the source metadata. Official definitions are recorded by the main review from [EPA's parameter-code explanation](https://www.epa.gov/outdoor-air-quality-data/what-difference-between-parameter-codes-88101-and-88502-pm25-monitors) and the [AQS POC definition](https://aqs.epa.gov/aqsweb/documents/codingmanual/html/fromdatabase/POC.html).
+
+Only GMT in `[2018-01-01, 2022-01-01)` may enter training construction. Keep finite negative and zero observations unchanged; missing/nonfinite observations remain explicitly identifiable rather than being silently imputed or clipped. Training qualification and centering cannot use2022 validation or2023–2024 future coverage. The accepted within-file and cross-archive diagnostics do not authorize pooling streams or freezing338/1283 physical stations.
+
+Any later reduction must be independent of CSV chunk boundaries: preserve original keys and define any scientifically approved aggregation through fixed observation-level sufficient quantities, not an unweighted mean of chunk means. Existing full-window inputs/results are preserved and are not claimed equivalent to a new train-only input.
+
+Two choices remain unapproved: how co-located parameter/POC streams, if any, map to one physical station variable; and how non-hour GMT observations belong to an intended hourly axis. Do not choose a monitor, average streams, round/floor timestamps, force a historical station count or create a formal training matrix until those choices and their availability/missingness treatment are explicitly reviewed.

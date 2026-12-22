@@ -1,0 +1,144 @@
+{
+  "accepted_ID_records": [
+    "logs/stage2_epa_88101_baseline_sentinel_ids_scientific_main_20261108_r1.json",
+    "logs/stage2_epa_88101_baseline_sentinel_ids_independent_qualification_20261108_r1.json"
+  ],
+  "actual_training_ID_record": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_88101_baseline_sentinel_ids_20261107_r1/two_cases/complete.json",
+  "adopted_station_rule": "logs/stage2_epa_88101_baseline_sentinel_rule_adopted_20261107_r1.json",
+  "adopted_training_calibration": "logs/stage2_epa_88101_training_calibration_definition_adopted_20261107_r1.json",
+  "annual_graph_covariance_or_preprocessing_refit": false,
+  "blocks": [
+    {
+      "id": "training2018",
+      "row_slice": [
+        0,
+        8760
+      ]
+    },
+    {
+      "id": "training2019",
+      "row_slice": [
+        8760,
+        17520
+      ]
+    },
+    {
+      "id": "training2020",
+      "row_slice": [
+        17520,
+        26304
+      ]
+    },
+    {
+      "id": "training2021",
+      "row_slice": [
+        26304,
+        35064
+      ]
+    }
+  ],
+  "cases": {
+    "L2__full_training": {
+      "K": 272,
+      "N": 312,
+      "boundary": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage1b_epa_88101_boundaries_20261101_r2__L2__full_training",
+      "boundary_task": "t26120",
+      "candidate_capacity": 272,
+      "case": "L2__full_training",
+      "fit": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_88101_train_only_shrinkage_covariance_20261104_r1/L2__full_training",
+      "fit_task": "t28713",
+      "graph": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage1b_epa_88101_seven_training_graphs_20261102_r1/L2__full_training",
+      "graph_name": "stage1b_epa_88101_seven_training_graphs_20261102_r1",
+      "graph_suffix": "L2__full_training",
+      "graph_task": "t26960",
+      "guidance_task": "t28489",
+      "output": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_88101_l2_lazy_tikhonov_calibration_20261108_r1/L2__full_training",
+      "scale_id": "epa_hourly_pm25_us_L2",
+      "sentinel_count": 40
+    }
+  },
+  "coordinate": "saved_filled_z_times_saved_training_scale_equals_centered_PM25; no_graph_analysis_recenter",
+  "execution": {
+    "allowed_nodes": [
+      "node001",
+      "node002",
+      "node003",
+      "node004",
+      "node005",
+      "node006"
+    ],
+    "blas_threads": 1,
+    "cpu_cores": 1,
+    "max_auto_retry": 0,
+    "ram_mib": 4096,
+    "result_sync": false,
+    "timeout_seconds": 172800,
+    "virtual_limit_bytes": 4294967296
+  },
+  "lambda_grid": [
+    0.0001,
+    0.001,
+    0.01,
+    0.1,
+    1,
+    10,
+    100
+  ],
+  "mathematical_core": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/code_snapshots/stage2_epa_88101_l2_lazy_tikhonov_calibration_20261108_r1/stage2_epa_l2_lazy_tikhonov_core_20261108_r1.py",
+  "objective": "pooled_unretained_real_observation_mse_in_centered_transformed_space_across_training_time_blocks",
+  "original_budget_core": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/code_snapshots/stage1b_four_saved_sampling_stability_20261103_r1/stage1b_four_saved_sampling_stability_20261103_r1.py",
+  "root": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2",
+  "saved_fit_role": "accepted_sample_LMMSE_fit_metadata_reference_only; Tikhonov_does_not_read_or_refit_covariance",
+  "schema": "stage2_epa_88101_l2_lazy_tikhonov_calibration_20261108_r1",
+  "sensor_count_service_or_event_selected": false,
+  "target_mask": "raw_observed_and_unretained; never_causal_fill_as_truth",
+  "tie": "original_core_min_pooled_mse_then_smaller_lambda_no_new_tolerance",
+  "training_gmt": [
+    "2018-01-01T00:00:00",
+    "2022-01-01T00:00:00"
+  ],
+  "training_rows": 35064,
+  "validation_or_future_read": false,
+  "fixed_shards": {
+    "low6": [
+      6,
+      16,
+      31,
+      47,
+      62,
+      94
+    ],
+    "k136": [
+      136
+    ],
+    "k156": [
+      156
+    ],
+    "k204": [
+      204
+    ],
+    "k218": [
+      218
+    ],
+    "k272": [
+      272
+    ]
+  },
+  "original_unique_budgets": [
+    6,
+    16,
+    31,
+    47,
+    62,
+    94,
+    136,
+    156,
+    204,
+    218,
+    272
+  ],
+  "shard_unit": "whole_budget_seven_lambdas_all_four_training_years",
+  "failed_predecessor": "t30697",
+  "old_partial_progress_rows_accepted": false,
+  "grouping_change": "lazy_Tikhonov_availability_group_iteration_only"
+}

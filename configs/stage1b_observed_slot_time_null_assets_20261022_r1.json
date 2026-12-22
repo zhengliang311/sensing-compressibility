@@ -1,0 +1,61 @@
+{
+  "schema": "stage1b_observed_slot_time_null_assets_20261022_r1",
+  "state": "LOCAL_PREPARATION_ONLY_NO_REMOTE_REQUEST_OR_SCIENTIFIC_EXECUTION",
+  "root": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2",
+  "definition": "docs/stage1b_observed_slot_time_permutation_workorder_20261022_r1.md",
+  "base_local_config": "configs/stage1b_all_single_layer_samek_20261020_r2.json",
+  "base_remote_config": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/code_snapshots/stage1b_all_single_layer_samek_20261020_r2/stage1b_all_single_layer_samek_20261020_r2.json",
+  "binding": "Use each original case family/view,N,K,rows,graph_task,primary_task,panel,units,held calendar,physical axis and analysis center from the base config. No old single-layer consumer is executed.",
+  "input_fields": {
+    "source": "root/data/{families[family].boundary}/{case.view}",
+    "graph": "root/data/{families[family].graph_prefix}{case.view}",
+    "primary": "root/data/{family.primary_directory_or_primary_prefix_plus_view}/complete.json",
+    "held": "source/{families[family].held}",
+    "mask": "source/held_training_observed.npy",
+    "ticks": "source/held_training_timestamps_us.npy",
+    "source_axis": "source/{families[family].axis}",
+    "graph_axis": "graph/{families[family].axis}",
+    "basis": "graph/node_basis.npy",
+    "center": "graph/{families[family].center}",
+    "pems_only_impute": "graph/fitting_impute_log1p.npy"
+  },
+  "admission": "Each original complete/manifest declaration must agree with its original task and coordinates when the new worker consumes inputs. Missing mask/basis holds only that fold; no substitute mask, refit or basis regeneration.",
+  "proven_from_preserved_small_publications": {
+    "cases": 11,
+    "held_mask_declared_bool_and_original_T_N_shape": 11,
+    "held_model_declared_float64_and_original_T_N_shape": 11,
+    "complete_basis_declared_float64_N_by_N": 11,
+    "analysis_center_declared_float64_N": 11,
+    "original_K_in_saved_complete_block_ends": 11,
+    "remote_visibility_observed_this_preparation": false,
+    "basis_values_or_scientific_acceptance_reverified": false
+  },
+  "fixed_new_stat_scope": {
+    "allowed_read": "is_file,readable,byte_size only for these 22 exact new-input dependencies; no bodies,hashes,headers,scheduler/resource checks,installation or dispatch",
+    "case_order": ["epa_train2018_hold2019","epa_train2018_2019_hold2020","epa_train2018_2020_hold2021","eea_train2018_hold2019","eea_train2018_2019_hold2020","eea_train2018_2020_hold2021","webtris_train2w_hold2w","webtris_train4w_hold2w","pems_l0","tamu_janfeb","tamu_janapr"],
+    "relative_to_root": {
+      "epa_train2018_hold2019": ["data/stage1b_epa_california_calendar_boundary_20261017_r1/train2018_hold2019/held_training_observed.npy","data/stage1b_epa_air_graph_20261017_r1__train2018_hold2019/node_basis.npy"],
+      "epa_train2018_2019_hold2020": ["data/stage1b_epa_california_calendar_boundary_20261017_r1/train2018_2019_hold2020/held_training_observed.npy","data/stage1b_epa_air_graph_20261017_r1__train2018_2019_hold2020/node_basis.npy"],
+      "epa_train2018_2020_hold2021": ["data/stage1b_epa_california_calendar_boundary_20261017_r1/train2018_2020_hold2021/held_training_observed.npy","data/stage1b_epa_air_graph_20261017_r1__train2018_2020_hold2021/node_basis.npy"],
+      "eea_train2018_hold2019": ["data/stage1b_eea_germany_calendar_boundary_20261017_r1/train2018_hold2019/held_training_observed.npy","data/stage1b_eea_air_graph_20261017_r1__train2018_hold2019/node_basis.npy"],
+      "eea_train2018_2019_hold2020": ["data/stage1b_eea_germany_calendar_boundary_20261017_r1/train2018_2019_hold2020/held_training_observed.npy","data/stage1b_eea_air_graph_20261017_r1__train2018_2019_hold2020/node_basis.npy"],
+      "eea_train2018_2020_hold2021": ["data/stage1b_eea_germany_calendar_boundary_20261017_r1/train2018_2020_hold2021/held_training_observed.npy","data/stage1b_eea_air_graph_20261017_r1__train2018_2020_hold2021/node_basis.npy"],
+      "webtris_train2w_hold2w": ["data/stage1b_webtris_m25_training_boundary_20261017_r1/train2w_hold2w/held_training_observed.npy","data/stage1b_webtris_traffic_graph_20261018_r1__train2w_hold2w/node_basis.npy"],
+      "webtris_train4w_hold2w": ["data/stage1b_webtris_m25_training_boundary_20261017_r1/train4w_hold2w/held_training_observed.npy","data/stage1b_webtris_traffic_graph_20261018_r1__train4w_hold2w/node_basis.npy"],
+      "pems_l0": ["data/stage1b_pems_d4_us101_training_boundary_20261018_r1/train1w_hold1w/held_training_observed.npy","data/stage1b_pems_l0_training_graph_20261018_r1__train1w_hold1w/node_basis.npy"],
+      "tamu_janfeb": ["data/stage1b_tamu_load_calendar_boundary_20261018_r1/train_janfeb_hold_marapr/held_training_observed.npy","data/stage1b_tamu_load_training_graph_20261018_r1__train_janfeb_hold_marapr/node_basis.npy"],
+      "tamu_janapr": ["data/stage1b_tamu_load_calendar_boundary_20261018_r1/train_janapr_hold_mayjun/held_training_observed.npy","data/stage1b_tamu_load_training_graph_20261018_r1__train_janapr_hold_mayjun/node_basis.npy"]
+    },
+    "execution_entry_prepared": true,
+    "execution_entry": "scripts/revision/prepare_submit_stage1b_observed_slot_time_null_once_20261022_r1.py:prepare (the 22 stat paths are integrated with per-fold scientific dependency visibility, not a separate request)",
+    "request_attempted": false,
+    "future_single_request_envelope": "Use one approved existing pinned Session; exact zndx UID1004 GID1008; retain original Result before parse; any failed/uncertain command ends all further remote actions; clear all four credential variables in finally; no replay as recovery."
+  },
+  "runtime": {"python":"3.10.14","numpy":"2.1.3","new_environment_required":false},
+  "simulation_instances":0,
+  "root_seed":null,
+  "new_eigensolves":0,
+  "scientific_dispatch_prepared":false,
+  "scientific_entry_source_prepared":true,
+  "scientific_result_accepted":false
+}

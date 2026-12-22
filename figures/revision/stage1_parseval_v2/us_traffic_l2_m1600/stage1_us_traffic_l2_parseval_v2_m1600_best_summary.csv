@@ -1,0 +1,5 @@
+system,scale_id,N,T,epsilon,best_subset,best_subset_size,best_omega,best_rho,best_k_star,spectral_contract,resolved,best_single_rho,best_single_subset,delta_rho,best_certified,max_unresolved_rho_upper_bound
+traffic,pems_d4d7_mainline_L2,5295,8064,0.05,L1+L2+L3+L4,4,10.0,0.9309726156751652,365.5,parseval_full_lifted_projector_v2,True,nan,unresolved,nan,True,0.9244570349386213
+traffic,pems_d4d7_mainline_L2,5295,8064,0.1,L1+L2+L3+L4,4,10.0,0.9823418319169027,93.5,parseval_full_lifted_projector_v2,True,0.861378659112,L2,0.120963172805,True,0.6978281397544854
+traffic,pems_d4d7_mainline_L2,5295,8064,0.2,L1+L2+L3+L4,4,1.0,0.9993389990557129,3.5,parseval_full_lifted_projector_v2,True,0.998300283286,L4,0.00103871576959,True,nan
+traffic,pems_d4d7_mainline_L2,5295,8064,0.5,L1+L2+L3+L4,4,1.0,0.9999527856468367,0.25,parseval_full_lifted_projector_v2,True,0.999811142587,L3,0.00014164305949,True,nan

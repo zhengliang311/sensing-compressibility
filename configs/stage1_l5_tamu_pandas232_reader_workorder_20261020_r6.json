@@ -1,0 +1,60 @@
+{
+  "schema": "stage1_l5_tamu_pandas232_reader_workorder_20261020_r6",
+  "state": "PREPARATION_ONLY_READER_NOT_DOWNLOADED_INSTALLED_OR_EXECUTED",
+  "purpose": "Native original-cache StringDtype python/NaN reading for only the23 pre-spectrum TAMU L5 failures; no compatibility monkeypatch or numerical-method change.",
+  "observations": {
+    "abi_and_dependencies": "logs/stage1_l5_tamu_pandas233_reader_prerequisites_20261020_r5.report.json",
+    "original_dtype_arguments": "logs/stage1_l5_tamu_pickle_probe_20261020_r4.original/complete.json",
+    "nodes": ["node001", "node002", "node003", "node004", "node005", "node006"],
+    "machine": "x86_64",
+    "glibc": "2.17",
+    "python_abi": "cp310",
+    "producer_pandas_version": "UNOBSERVED",
+    "pandas233_candidate": "REJECTED_WHEEL_REQUIRES_GLIBC2_24_NOT_INSTALLED"
+  },
+  "reader_candidate": {
+    "distribution": "pandas",
+    "version": "2.3.2",
+    "official_release": "https://pypi.org/project/pandas/2.3.2/",
+    "native_na_api": "https://pandas.pydata.org/pandas-docs/version/2.3/reference/api/pandas.StringDtype.html",
+    "wheel": "pandas-2.3.2-cp310-cp310-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+    "target_proposal_not_existing_observation": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/software_readers/stage1_l5_tamu_pandas232_20261020_r6",
+    "availability": "NOT_DOWNLOADED_NOT_INSTALLED_NOT_NATIVE_CACHE_VERIFIED",
+    "not_a_producer_version_claim": true
+  },
+  "reuse_without_upgrade": {
+    "python": "3.10.14",
+    "numpy": "2.1.3",
+    "scipy": "1.13.1",
+    "shared_pandas_left_untouched": "2.2.3",
+    "python-dateutil": "2.9.0.post0",
+    "pytz": "2026.2",
+    "tzdata": "2026.2",
+    "six": "1.17.0",
+    "dependency_policy": "Use these observed installed packages; inspect the actual wheel METADATA before target installation, without fetching or upgrading a complete environment."
+  },
+  "execution_order": [
+    "Separately reviewed one-shot preparation: download only the matching official pandas2.3.2 wheel on an established internet-connected gateway, transfer server-to-server to HPC, and install offline with no-deps into the new exclusive target; no compute-node internet or shared-environment change.",
+    "Before cache use, prepend only the reader target to the new process import path; confirm pandas2.3.2 resolves there, original Python/NumPy/SciPy versions and paths remain, and native StringDtype('python',NaN) retains NaN. No constructor/state monkeypatch or metadata coercion.",
+    "Under Scheduleurm on node001-node006, each case first performs actual native load of its unchanged original cache and the original L5-alone shard in the same process. Use new linked task/output identities, original2CPU/8GiB and original numerical settings; preserve case axis, float64 signal, CSR weights and ordered temporal slices.",
+    "Accept the two first-case results only after original exit/token, first small-original readback, matching source/coordinate/settings, actual residual/Gram and cap/resolution assessment. Retain adverse numerical outcomes; exit0 alone is insufficient.",
+    "Only after both case-first native reads and required numerical-quality checks have passed focused acceptance may the remaining21 unattempted new linked coordinates be released:9 TAMU load and12 TAMU V2k. Any failed or uncertain attempt holds its identity and is not replayed."
+  ],
+  "preservation": {
+    "original23_failed_tasks_and_outputs": "RETAINED_NOT_REPLAYED",
+    "original_cache_sources_and_metadata": "UNCHANGED",
+    "original_worker_and_static_baselines": "UNCHANGED_NOT_RECOMPUTED",
+    "accepted10_webtris_l5_tasks": "RETIRED_NOT_RECOMPUTED",
+    "r3_failed_and_r4_accepted_software_probes": "RETAINED_NOT_REPLAYED",
+    "r5_metadata_consumer": "CONSUMED_NOT_REPLAYED",
+    "bundle_conversion": "NOT_PLANNED_UNLESS_NATIVE_READER_REVEALS_A_REAL_NEW_INCOMPATIBILITY"
+  },
+  "this_workorder": {
+    "remote_request": false,
+    "download": false,
+    "installation": false,
+    "scientific_dispatch": false,
+    "scientific_acceptance": false,
+    "global_count_promotion": false
+  }
+}

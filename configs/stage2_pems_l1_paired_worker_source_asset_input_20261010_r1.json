@@ -1,0 +1,37 @@
+{
+  "schema": "stage2_pems_l1_paired_worker_source_asset_input_v1",
+  "state": "PREPARATION_ONLY_REFERENCE_INPUT",
+  "installation_status": "PROPOSED_NOT_INSTALLED",
+  "readiness_record": "logs/stage2_pems_l1_paired_file_worker_source_readiness_20261010_r1.json",
+  "installation_primitive": "scripts/revision/submit_stage1_v10k_slot3_slurm_r3_via_gpu2.py:INSTALL_FILE",
+  "installation_input": {
+    "remote_root": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2",
+    "remote_relative_path": "source_assets/stage2_pems_l1_paired_file_worker_20261010_r1/scripts/revision/stage2_pems_l1_validation_resample_file_worker.py",
+    "expected_sha256": "432346e7bc9c7d0ec2bbdbc01ae261eedc9da1b91b6948c8e1d0d2d679b34cbf",
+    "body_source_local_relative_path": "scripts/revision/stage2_pems_l1_validation_resample_file_worker.py",
+    "body_encoding_for_primitive": "base64",
+    "mode_octal": "644"
+  },
+  "original_pin_reference": "configs/stage2_pems_l1_validation_resample_hpc_20261001.json#/source_files/scripts~1revision~1stage2_pems_l1_validation_resample_file_worker.py",
+  "recorded_byte_count": null,
+  "recorded_byte_count_status": "NOT_RECORDED_IN_REFERENCED_ORIGINAL_PREPARATION",
+  "body_assembled": false,
+  "primitive_argument_order": ["remote_root", "remote_relative_path", "expected_sha256", "base64_of_unchanged_local_body", "mode_octal"],
+  "proposed_source_path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/source_assets/stage2_pems_l1_paired_file_worker_20261010_r1/scripts/revision/stage2_pems_l1_validation_resample_file_worker.py",
+  "actual_installed_source_path": null,
+  "destination_occupancy_observed": false,
+  "before_future_installation": [
+    "Establish that the entire proposed source-assets directory is unoccupied; an occupied directory holds this distinct installation.",
+    "Assemble the unchanged local worker body for the existing primitive; this reference-only input does not contain executable body bytes."
+  ],
+  "required_installation_evidence": "An INSTALLED receipt for the exact proposed path and original pin; subsequent bounded stat identity is still required for the final paired FileIdentity.",
+  "source_content_read": false,
+  "hash_computed": false,
+  "remote_request": false,
+  "installation_performed": false,
+  "paired_outer_install_members_changed": false,
+  "reviewed_for_paired_production": false,
+  "runtime_verified": false,
+  "allocation_root_bootstrap_provided": false,
+  "scientific_execution": false
+}

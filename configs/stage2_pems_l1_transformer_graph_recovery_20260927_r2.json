@@ -1,0 +1,107 @@
+{
+  "schema": "stage2_pems_l1_transformer_graph_recovery_batch_v2",
+  "attempt_id": "stage2_pems_l1_transformer_graph_recovery_20260927_r2",
+  "snapshot_relative": "code_snapshots/stage2_pems_l1_transformer_graph_recovery_20260927_r2",
+  "recovery_of": {
+    "array_job_id": "19157",
+    "failed_array_indices": [
+      0,
+      1
+    ],
+    "failure": "checkpoint_restore_validation_exact_float_comparison"
+  },
+  "remote_root": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2",
+  "python": "/home/zhengliang01/scheduleurm_work/conda_envs/scomp-py310/bin/python",
+  "worker": {
+    "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/code_snapshots/stage2_pems_l1_transformer_graph_restore_diagnostic_20260924_r1/scripts/revision/stage2_train_only_transformer_file_worker.py",
+    "sha256": "075735aabf8fe73bb28bac833ed3c3aa1ad4565a4e1c4a25a701ae9a720bc0db"
+  },
+  "inputs": {
+    "training_graph_input": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_pems_l1_raw_boundary_v1/training_graph_input",
+    "validation_visible": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_pems_l1_raw_boundary_v1/validation_visible",
+    "guidance_npz": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_train_only_guidance_pems_l1_deployment_dense_audit_r3/guidance.npz",
+    "guidance_manifest": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_train_only_guidance_pems_l1_deployment_dense_audit_r3/manifest.json",
+    "normalized_laplacian": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_train_only_guidance_pems_l1_deployment_dense_audit_r3/normalized_laplacian.npz",
+    "service_binding": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_pems_l1_stage1_guided_service_py310_r1/service_binding.json"
+  },
+  "slurm": {
+    "job_name": "s2-pems-gs-r2",
+    "family_job_names": [
+      "s2-pems-tf-r1",
+      "s2-pems-gs-r1",
+      "s2-pems-grestore-d1",
+      "s2-pems-gs-r2"
+    ],
+    "array": "0-1%2",
+    "partition": "gpu",
+    "nodelist": "node007",
+    "nodes": 1,
+    "tasks": 1,
+    "cpus_per_task": 12,
+    "memory_gib": 32,
+    "gpus_per_task": 1,
+    "walltime": "2-00:00:00"
+  },
+  "device_contract": {
+    "slurm_visible_gpu_count": 1,
+    "worker_device_index": 0,
+    "manual_cuda_visible_devices_override": false
+  },
+  "shards": [
+    {
+      "array_index": 0,
+      "decoder_id": "train_only_graph_support",
+      "model_seed": 0,
+      "budget_mode": "all",
+      "reuse_from_coarse_directory": null,
+      "output_directory": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_pems_l1_transformer_all_train_only_graph_support_seed0_formal_20260927_r2"
+    },
+    {
+      "array_index": 1,
+      "decoder_id": "train_only_graph_support",
+      "model_seed": 1,
+      "budget_mode": "all",
+      "reuse_from_coarse_directory": null,
+      "output_directory": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_pems_l1_transformer_all_train_only_graph_support_seed1_formal_20260927_r2"
+    }
+  ],
+  "source_code": {
+    "snapshot_relative": "code_snapshots/stage2_pems_l1_transformer_graph_restore_diagnostic_20260924_r1",
+    "config_relative": "configs/stage2_pems_l1_transformer_graph_restore_diagnostic_20260924.json",
+    "config_sha256": "af00461e4cc12315d657bc567c17ac78199c6a540767e44286688298a5ba4711",
+    "worker_relative": "scripts/revision/stage2_train_only_transformer_file_worker.py",
+    "file_count": 12
+  },
+  "runtime": {
+    "torch": "2.5.1+cu121",
+    "cuda": "12.1",
+    "weights_only": true
+  },
+  "input_identity_files": {
+    "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_pems_l1_raw_boundary_v1/training_graph_input/manifest.json": {
+      "size_bytes": 11503,
+      "sha256": "670973a71bb7026d504254b56f6aadc32b578839af7d733f641f0c4627971269"
+    },
+    "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_pems_l1_raw_boundary_v1/validation_visible/manifest.json": {
+      "size_bytes": 14746,
+      "sha256": "badec8773d4aa92b4e57b0d3a197d6aa671d765802c948fcb7472e1b6ef5d4a6"
+    },
+    "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_train_only_guidance_pems_l1_deployment_dense_audit_r3/guidance.npz": {
+      "size_bytes": 1046727,
+      "sha256": "f3cf566af825bf00455271e960652e0ba31fe59beb38dcbd8b0693da793da307"
+    },
+    "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_train_only_guidance_pems_l1_deployment_dense_audit_r3/manifest.json": {
+      "size_bytes": 6551,
+      "sha256": "538dac37cfbbe01df88e3e61f8b065b22f2d23e175a5a938fe2b73fa9dbf1177"
+    },
+    "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_train_only_guidance_pems_l1_deployment_dense_audit_r3/normalized_laplacian.npz": {
+      "size_bytes": 243042,
+      "sha256": "7039a896efdb16955322979cbd82a97dd15a318503e890f01ea5468c08d228ae"
+    },
+    "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_pems_l1_stage1_guided_service_py310_r1/service_binding.json": {
+      "size_bytes": 397,
+      "sha256": "a5139ef5c6ff5347a24890443cf5cf00e489a731d975e74b842dcfd69191f398"
+    }
+  },
+  "submission_status": "NOT_SUBMITTED"
+}

@@ -1,0 +1,38 @@
+{
+  "schema": "stage1_v10k_seq14_cut0921875_scalar_20261111_r1",
+  "root": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007",
+  "cut": 0.921875,
+  "boundary_exclusion": 1e-8,
+  "failed_diagnostic_parent": {
+    "task_id": "t30639", "run_id": "seq14_upper1_counted_20261106_r1_scheduleurm_20261107T004114Z",
+    "prefix": "all4_w10_09187500_09250000_recert_r3", "interval": [0.91875, 0.925],
+    "observed_diagnostic_count": 87, "maximum_relative_residual": 2.326306519521382e-7, "scientific_acceptance": false
+  },
+  "accepted_lower_reference": {
+    "task_id": "t30918", "run_id": "seq14_lower2_09187500_09218750_r3_scheduleurm_20261110T091131Z",
+    "prefix": "all4_w10_09187500_09218750_recert_r3", "interval": [0.91875, 0.921875],
+    "eigenvalue_max": 0.9218595916072397,
+    "acceptance": "logs/stage1_v10k_t30918_scientific_child_acceptance_20261111_r1.json",
+    "independent": "logs/stage1_v10k_t30918_child_independent_qualification_20261111_r1.json"
+  },
+  "failure_record": "logs/stage1_v10k_seq14_t30639_failure_main_20261107_r1.json",
+  "files": {
+    "parent_json": {"path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/.scheduleurm_runs/stage1_v10k/seq14_upper1_counted_20261106_r1_scheduleurm_20261107T004114Z/staging/all4_w10_09187500_09250000_recert_r3.json", "max_bytes": 65536},
+    "parent_npz": {"path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/.scheduleurm_runs/stage1_v10k/seq14_upper1_counted_20261106_r1_scheduleurm_20261107T004114Z/staging/all4_w10_09187500_09250000_recert_r3.npz", "max_bytes": 262144},
+    "runtime": {"path": "/home/zhengliang01/scheduleurm_work/conda_envs/scomp-py310/bin/python", "kind": "runtime"}
+  },
+  "expected_parent_metadata": {
+    "status": "quality_gate_failed", "scale_id": "tamu_voltage_N10000", "system": "power",
+    "subset": "L1+L2+L3+L4", "layer_count": 4, "omega": 10.0, "interval": [0.91875, 0.925],
+    "tol": 1e-9, "max_relative_residual_allowed": 1e-7, "matrix_shape": [40000, 40000], "matrix_nnz": 67942238,
+    "n_eigenpairs": 87, "relative_residual_max": 2.326306519521382e-7,
+    "eigenvalue_min": 0.9187835661290077, "eigenvalue_max": 0.9249754428095376,
+    "spectral_contract": "parseval_full_lifted_projector_v2", "backend": "slepc-3.14.2-krylovschur-spectrum-slicing",
+    "run_finished_utc": "2026-11-07T11:09:32Z"
+  },
+  "runtime": {"python": "3.10.14", "numpy": "2.1.3", "scipy": "1.13.1"},
+  "execution": {"cpu_cores": 1, "ram_mib": 1024, "timeout_seconds": 300, "blas_threads": 1, "allowed_nodes": ["node001", "node002", "node003", "node004", "node005", "node006"], "max_auto_retry": 0, "result_sync": false},
+  "role": "DIAGNOSTIC_CUT_GEOMETRY_ONLY", "new_upper_expected_count": null,
+  "new_upper_interval": [0.921875, 0.925], "upper_execution_released": false,
+  "accepted_arrays_read": false, "modal_comparison_or_residual_validation": false
+}

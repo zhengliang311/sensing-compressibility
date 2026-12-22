@@ -1,0 +1,19 @@
+{
+  "schema": "tamu_neutral_export_20261028_r1",
+  "reader_prefix": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/software_readers/tamu_py311_pd302_glibc217_20261025_r1/reader_prefix",
+  "native_contract_task_id": "t21139",
+  "native_contract_main": "logs/tamu_native_cache_contract_main_compatibility_acceptance_20261028_r1.json",
+  "native_contract_independent": "logs/tamu_native_cache_contract_independent_compatibility_acceptance_20261028_r1.json",
+  "native_versions": {"python":"3.11.15","numpy":"2.4.4","pandas":"3.0.2","scipy":"1.17.1"},
+  "cases": [
+    {"key":"tamu_load","cache":"/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/data/path_b_cache_fullscale/tamu_full2016_N1125.pkl","bytes":174655419,"N":1125,"T":8784,"signal":"load_mw","order":"F"},
+    {"key":"tamu_v2k","cache":"/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/data/path_b_cache_fullscale/tamu_voltage_full2016_N2000.pkl","bytes":316739361,"N":2000,"T":8784,"signal":"voltage_pu","order":"C"}
+  ],
+  "neutral_root": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/software_readers/tamu_py311_pd302_glibc217_20261025_r1/neutral_caches/tamu_l5_neutral_20261028_r1",
+  "old_python": "/home/zhengliang01/scheduleurm_work/conda_envs/scomp-py310/bin/python",
+  "allowed_nodes": ["node002"],
+  "cpu": 1,
+  "ram_mib": 8192,
+  "timeout_seconds": 600,
+  "scientific_pilots_released": false
+}

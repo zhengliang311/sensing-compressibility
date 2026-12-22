@@ -1,0 +1,16 @@
+scale_id,scale_label,k,best_graph_r2,best_graph_method,best_graph_lambda,best_blue_r2,best_blue_method,best_delta_graph_minus_blue,best_delta_method
+tamu_load_N1125,TAMU load N1125,56,0.0022709578822275,stage1_guided_gsp_qr,1000.0,0.9306134289465005,mi_greedy,-0.909251598023217,gsp_qr
+tamu_load_N1125,TAMU load N1125,112,-0.039163037117767,gsp_qr,1000.0,0.994140731410214,mi_greedy,-1.0062075035482165,gsp_qr
+tamu_load_N1125,TAMU load N1125,225,-0.31519327297553,gsp_qr,1000.0,0.9995867531155386,mi_greedy,-1.3113051414186088,gsp_qr
+tamu_voltage_N10000,TAMU voltage V10k,500,0.1383415072343197,gsp_qr,0.0001,0.1640995427135969,stage1_guided_gsp_qr,-0.011591412182187594,mi_greedy
+tamu_voltage_N10000,TAMU voltage V10k,1000,0.1466784044840035,gsp_qr,0.0001,0.0779572185896793,stage1_guided_gsp_qr,0.08685646512802461,mi_greedy
+tamu_voltage_N10000,TAMU voltage V10k,2000,0.1637156879970706,gsp_qr,0.001,-0.1198817637784434,gsp_qr,0.3283856726993727,mi_greedy
+pems_d4_all_mainline_L1,PeMS L1 D4 all mainline,115,0.7100870625842384,gsp_qr,0.0001,0.88587310965729,gsp_qr,-0.05500119912219936,mi_greedy
+pems_d4_all_mainline_L1,PeMS L1 D4 all mainline,229,0.7060867418983452,gsp_qr,0.0001,0.826980473383706,gsp_qr,-0.02809293966951454,mi_greedy
+pems_d4_all_mainline_L1,PeMS L1 D4 all mainline,458,0.7165049178896858,stage1_guided_gsp_qr,0.0001,0.7565587720799238,mi_greedy,0.23934310482171567,stage1_guided_gsp_qr
+pems_d4d7_mainline_L2,PeMS L2 D4-D7 mainline,265,0.7458579883156997,gsp_qr,0.0001,0.8949138817455916,mi_greedy,-0.13718052392682167,gsp_qr
+pems_d4d7_mainline_L2,PeMS L2 D4-D7 mainline,530,0.7411642831553941,gsp_qr,0.0001,0.8950832070625669,gsp_qr,0.3187695618174525,stage1_guided_gsp_qr
+pems_d4d7_mainline_L2,PeMS L2 D4-D7 mainline,1059,0.775491750387309,stage1_guided_gsp_qr,0.0001,0.866434976291891,gsp_qr,0.19372521134305076,stage1_guided_gsp_qr
+epa_us_2024_N807,EPA US 2024 N807,40,0.1291277536594116,gsp_qr,0.0001,0.0984107181470007,mi_greedy,2.6171759464211455,gsp_qr
+epa_us_2024_N807,EPA US 2024 N807,81,0.2362921547172323,gsp_qr,0.0001,-0.4312950990665998,mi_greedy,3.900286364236024,gsp_qr
+epa_us_2024_N807,EPA US 2024 N807,161,0.4133162076826108,gsp_qr,0.0001,-4.116481501613716,mi_greedy,16.38001183848144,gsp_qr

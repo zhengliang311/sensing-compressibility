@@ -1,0 +1,68 @@
+{
+  "scope": "Metadata for comparing newly returned V3 training scalars with existing same-source fit summaries only.",
+  "training_inputs": "configs/sensing_v3_training_inputs_20261213_r1.json",
+  "reference_field": "fit_scalars.spherical_variance",
+  "new_field": "spherical_variance",
+  "identity": "Match case_id, source_case, N and training_rows exactly. The new report's fit_task must equal the reference task_id, not the new scheduler task ID.",
+  "rtol": 1e-12,
+  "atol": 0,
+  "comparison": "Require finite positive values and abs(new - reference) <= rtol * abs(reference). Use the original reported precision.",
+  "rationale": "Both scalars use the same saved training model coordinates and float64 trace(Xc.T @ Xc / training_rows) / N before shrinkage. A relative allowance accommodates small summation-order differences across nodes. All six references are positive on different scales and need no absolute floor.",
+  "limits": "This is a same-source consistency check, not a general numerical bound. A discrepancy holds the affected case for source and runtime reconciliation. Agreement does not establish the covariance spectrum, original-unit observed scale, or prediction quality. No old fit acceptance or execution is repeated.",
+  "cases": [
+    {
+      "case_id": "epa_88101_L1",
+      "source_case": "L1__full_training",
+      "task_id": "t28712",
+      "original": "logs/stage2_epa_88101_train_only_shrinkage_covariance_20261104_r1_originals/covariance/L1__full_training/complete.json",
+      "N": 76,
+      "training_rows": 35064,
+      "spherical_variance": 0.9937740820839046
+    },
+    {
+      "case_id": "epa_88101_L2",
+      "source_case": "L2__full_training",
+      "task_id": "t28713",
+      "original": "logs/stage2_epa_88101_train_only_shrinkage_covariance_20261104_r1_originals/covariance/L2__full_training/complete.json",
+      "N": 312,
+      "training_rows": 35064,
+      "spherical_variance": 1.0164591154206286
+    },
+    {
+      "case_id": "eea_germany_L0",
+      "source_case": "eea_l0",
+      "task_id": "t30920",
+      "original": "logs/stage2_three_mature_train_only_covariance_20261110_r1_originals/eea_l0/complete.json",
+      "N": 146,
+      "training_rows": 35064,
+      "spherical_variance": 1.0089309829359168
+    },
+    {
+      "case_id": "webtris_m25_L0",
+      "source_case": "webtris_l0",
+      "task_id": "t30921",
+      "original": "logs/stage2_three_mature_train_only_covariance_20261110_r1_originals/webtris_l0/complete.json",
+      "N": 743,
+      "training_rows": 4032,
+      "spherical_variance": 1.0984490555951014
+    },
+    {
+      "case_id": "tamu_load_N1125",
+      "source_case": "tamu_load_l0",
+      "task_id": "t30922",
+      "original": "logs/stage2_three_mature_train_only_covariance_20261110_r1_originals/tamu_load_l0/complete.json",
+      "N": 1125,
+      "training_rows": 4368,
+      "spherical_variance": 145.88405794619334
+    },
+    {
+      "case_id": "simbench_power_L0",
+      "source_case": "simbench_l0",
+      "task_id": "t30930",
+      "original": "logs/stage2_simbench_l0_train_only_covariance_20261111_r1_originals/complete.json",
+      "N": 1942,
+      "training_rows": 21082,
+      "spherical_variance": 0.9938208032955715
+    }
+  ]
+}

@@ -1,0 +1,89 @@
+{
+  "schema": "stage2_epa_placement_fault_pilots_20261213_r1",
+  "state": "TWO_SEPARATE_PILOT_INPUT_PLANS_NOT_PRODUCTION",
+  "production_ready": false,
+  "basis": [
+    "docs/sensing_compressibility_unified_execution_20261213.md section 4.2",
+    "logs/sensing_paired_fault_external_preparation_20261127_r1.json",
+    "configs/stage2_epa_88101_baseline_sentinel_ids_20261107_r1.json",
+    "configs/stage2_epa_matched_placement_scoring_20261115_r1.json",
+    "logs/stage2_epa_training_placement_ids_20261114_r1_result_independent_acceptance_20261115.json",
+    "logs/stage2_epa_matched_placement_pilot_verification_20261115_r1.accepted.json",
+    "logs/stage2_epa_88101_validation_daily_statistics_terminal_acceptance_20261110_r2.json",
+    "configs/stage2_epa_persistent_fault_panel_20261125_r2.json"
+  ],
+  "data_root": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data",
+  "python": "/home/zhengliang01/scheduleurm_work/conda_envs/scomp-py310/bin/python",
+  "method": "sample_lmmse",
+  "primary": "multilayer_informed_primary",
+  "partition_task": "t30664",
+  "views": ["all_network", "fixed_sentinel"],
+  "validation_GMT": ["2022-01-01T00:00:00", "2023-01-01T00:00:00"],
+  "validation_hours": 8760,
+  "days": 365,
+  "future_read": false,
+  "normal_primary": {"task": "t30919", "directory": "stage2_epa_88101_validation_daily_statistics_20261110_r2/two_cases"},
+  "nominal_percent": [5, 10, 20, 30],
+  "priorities": ["random00", "leverage"],
+  "priority_source": "Use the two accepted owner_plan.json full_candidate_priorities entries as-is. No draw and no leverage refit. random00 is a fault priority, not a uniform_random_00 location order.",
+  "priority_provenance": "PCG64 SeedSequence([20261125,case_code,0]) on full candidate rows sorted by physical ID; descending training U_K row-norm squared with physical-ID tie order for leverage.",
+  "cases": {
+    "L1__full_training": {
+      "case_code": 601,
+      "N": 76, "K": 63, "sentinels": 13,
+      "training": {"boundary": "t26116", "graph": "t26934", "guidance": "t26964", "fit": "t28712"},
+      "budget": 23,
+      "failed_counts": [2, 3, 5, 7],
+      "controls": ["physical_degree", "spatial_coverage", "physical_only_QR"],
+      "nominal_new_controls": 24,
+      "nominal_new_view_columns": 48,
+      "valid_counts": [628980, 110248],
+      "placement": {"task": "t30955", "directory": "stage2_epa_training_placement_ids_20261114_r1/L1__full_training"},
+      "normal_controls": {"task": "t30957", "directory": "stage2_epa_matched_placement_scoring_20261115_r1/L1__full_training/deterministic"},
+      "priority_plan": {"task": "t38233", "directory": "stage2_epa_persistent_fault_panel_20261125_r2/L1__full_training/owner_plan"},
+      "primary_fault": {
+        "task": "t38238", "owner_field": "owner_block", "owner_group": "base",
+        "directory": "stage2_epa_persistent_fault_panel_20261125_r2/L1__full_training/blocks/base",
+        "source_columns": 272, "observed_seconds": 84.391, "observed_peak_rss_KiB": 171732,
+        "evidence": ["logs/stage2_epa_l1_fault_blocks_20261125_r1_first_three.accepted.json", "docs/sensing_compressibility_parallel_workplan_20261017.md section containing t38238/136 owners"]
+      }
+    },
+    "L2__full_training": {
+      "case_code": 602,
+      "N": 312, "K": 272, "sentinels": 40,
+      "training": {"boundary": "t26120", "graph": "t26960", "guidance": "t28489", "fit": "t28713"},
+      "budget": 94,
+      "failed_counts": [5, 10, 19, 29],
+      "controls": ["physical_degree", "spatial_coverage"],
+      "unavailable": {"physical_only_QR": "HOLD_CANDIDATE_BASIS_RANK"},
+      "nominal_new_controls": 16,
+      "nominal_new_view_columns": 32,
+      "valid_counts": [2561885, 328882],
+      "placement": {"task": "t30956", "directory": "stage2_epa_training_placement_ids_20261114_r1/L2__full_training"},
+      "normal_controls": {"task": "t30958", "directory": "stage2_epa_matched_placement_scoring_20261115_r1/L2__full_training/deterministic"},
+      "priority_plan": {"task": "t39085", "directory": "stage2_epa_l2_fault_plan_20261126_r1/L2__full_training/owner_plan"},
+      "primary_fault": {
+        "task": "t42273", "owner_field": "owner_batch", "owner_group": "k0094_p000",
+        "directory": "stage2_epa_l2_fault_plan_20261126_r1/L2__full_training/batches/k0094_p000",
+        "source_columns": 64, "observed_seconds": 279.0381309725344, "observed_peak_rss_KiB": 372112,
+        "evidence": ["configs/stage2_epa_l2_fault_join_20261205_r1.accepted_batches.json", "logs/stage2_epa_l2_remaining_wave1_results_acceptance_20261128_r1.json"]
+      }
+    }
+  },
+  "bindings": {
+    "on_node_only": "Use original complete.json files and require actual task, case and directory matches. IDs, orders, priorities, owner keys and column offsets below are source-bound requirements, not observed locally in this step.",
+    "placement": "Reuse stage2_epa_matched_placement_scoring_20261115_r1.bind_orders with the original binding and placement_orders.json. All controls use their own frozen prefix on the same candidate set and fixed sentinels.",
+    "primary_fault": "Resolve each of 8 named rows in owner_plan.json ledger to one direct owner and source columns.json. L1 both first priorities are in base. L2 both are among the first at most 16 owners for k94, within its first 32-owner batch. Check actual references before using; t39084/t44730 random averages do not represent random00.",
+    "normal": "t30919 complete.json ledger_rows identifies primary view columns. Control ledger.json keys use k23/k94, not k0023/k0094. Require the accepted direct normal owner and columns.json by view.",
+    "new_calculation": "Use persistent_fault_design on each order prefix, not panel.scenario which hardcodes the primary ranking. Copy raw_mask for input availability only. Pass selected rows and outage availability to predict_selected. Apply daily_statistics with unchanged raw observation mask and only surviving rows as retained; failed stations remain targets. Keep the original fit, 256-row blocks and inverse transform.",
+    "ownership": "Within one case, budget, fit and mask: identical sorted selected AND failed physical IDs share one owner. Identical failed IDs alone do not suffice. Keep nominal references. No random mean from pilot 00; later recover 1/99 per random priority, deterministic leverage separate.",
+    "validation": "All four matched cells (control/primary x outage/normal) must have the same 365 GMT days and exact view-specific counts per day. Sum SSE and counts before dividing. Archive the two daily differences, control minus primary outage SSE and that difference minus the paired normal SSE difference, not differences of within-arm gains.",
+    "sample_limits": {"maximum_normalized_backward_error": 1e-10, "maximum_conservative_forward_error_bound": 1e-4, "prediction_coverage": 1, "totals_rtol": 1e-12, "totals_atol": 1e-8}
+  },
+  "resource_proposal_not_admission": {
+    "per_case": {"cpu_cores": 1, "ram_mib": 4096, "virtual_limit_bytes": 4294967296, "timeout_seconds": 14400, "blas_threads": 1},
+    "comparison": "Prior deterministic t30957/t30958: 30/20 sample owners, 151.72/308.73s, sampled peak RAM unavailable/115 MiB. Original direct fault shards t38238/t42273 mix methods and are historical sizing evidence only.",
+    "conditions": "Scheduleurm only. Before submission each pilot independently needs the reviewed new worker and acceptance path, installed original dependencies, actual import, fresh account/capacity, node and prior-attempt checks. No automatic retry, no full result sync."
+  },
+  "releases": "Neither pilot has been executed by this plan. After each original exit, small summary and stored daily ownership/count checks plus independent acceptance, its measured CPU/RSS/I/O may guide that case only. No random-placement crossing, Tikhonov comparison, inference, selection or confirmation in these pilots."
+}

@@ -1,0 +1,181 @@
+{
+  "schema": "stage2_eea_webtris_matched_placement_random_20261117_r1",
+  "cases": {
+    "eea_l0": {
+      "N": 146,
+      "K": 103,
+      "candidate_count": 131,
+      "sentinel_count": 15,
+      "rows": 8760,
+      "days": 365,
+      "step_minutes": 60,
+      "start": "2022-01-01T00:00:00",
+      "stop": "2023-01-01T00:00:00",
+      "time_basis": "UTC",
+      "unit": "ug/m3",
+      "budgets": [
+        3,
+        7,
+        15,
+        22,
+        29,
+        44,
+        52,
+        73,
+        77,
+        102,
+        103,
+        129
+      ],
+      "above_capacity_requests": 4,
+      "placement_task": "t30979",
+      "placement_node": "node005",
+      "graph_task": "t7273",
+      "fit_task": "t30920",
+      "primary_task": "t30944",
+      "primary_node": "node002"
+    },
+    "webtris_l0": {
+      "N": 743,
+      "K": 123,
+      "candidate_count": 668,
+      "sentinel_count": 75,
+      "rows": 2016,
+      "days": 21,
+      "step_minutes": 15,
+      "start": "2024-02-12T00:00:00",
+      "stop": "2024-03-04T00:00:00",
+      "time_basis": "original_report_calendar_no_timezone_conversion",
+      "unit": "vehicles_per_15_minute_reporting_interval",
+      "budgets": [
+        15,
+        37,
+        62,
+        74,
+        92,
+        111,
+        123,
+        149,
+        154,
+        185,
+        223,
+        246,
+        369,
+        372,
+        492,
+        520
+      ],
+      "above_capacity_requests": 0,
+      "placement_task": "t30980",
+      "placement_node": "node006",
+      "graph_task": "t8397",
+      "fit_task": "t30921",
+      "primary_task": "t30945",
+      "primary_node": "node004"
+    }
+  },
+  "shards": [
+    "random00_10"
+  ],
+  "random_range": [
+    0,
+    11
+  ],
+  "original_random_orders": 99,
+  "all_original_ranges": {
+    "random00_10": [
+      0,
+      11
+    ],
+    "random11_21": [
+      11,
+      22
+    ],
+    "random22_32": [
+      22,
+      33
+    ],
+    "random33_43": [
+      33,
+      44
+    ],
+    "random44_54": [
+      44,
+      55
+    ],
+    "random55_65": [
+      55,
+      66
+    ],
+    "random66_76": [
+      66,
+      77
+    ],
+    "random77_87": [
+      77,
+      88
+    ],
+    "random88_98": [
+      88,
+      99
+    ]
+  },
+  "root": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2",
+  "python": "/home/zhengliang01/scheduleurm_work/conda_envs/scomp-py310/bin/python",
+  "snapshot": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/code_snapshots/stage2_eea_webtris_matched_placement_random_20261117_r1",
+  "output": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_eea_webtris_matched_placement_random_20261117_r1",
+  "base_worker": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/code_snapshots/stage2_eea_webtris_matched_placement_scoring_20261117_r1/stage2_eea_webtris_matched_placement_scoring_20261117_r1.py",
+  "source_bindings": {
+    "lmmse": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/code_snapshots/stage2_epa_88101_validation_service_20261109_r1/scripts/revision/stage2_train_only_sample_lmmse_validation.py",
+    "prefix": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/code_snapshots/stage2_epa_88101_validation_service_20261109_r1/scripts/revision/stage2_epa_88101_sample_lmmse_prefix_binding_20261105_r1.py",
+    "matched": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/code_snapshots/stage2_epa_88101_validation_service_20261109_r1/scripts/revision/stage2_epa_guideline_scoring_20261109_r1.py",
+    "metrics": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/code_snapshots/stage2_epa_88101_validation_service_20261109_r1/scripts/revision/stage2_retention_service_validation.py",
+    "service_worker": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/code_snapshots/stage2_three_mature_retained_service_20261112_r1/stage2_three_mature_retained_service_20261112_r1.py",
+    "placement_scoring_worker": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/code_snapshots/stage2_epa_matched_placement_scoring_20261115_r1/stage2_epa_matched_placement_scoring_20261115_r1.py",
+    "base_worker": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/code_snapshots/stage2_eea_webtris_matched_placement_scoring_20261117_r1/stage2_eea_webtris_matched_placement_scoring_20261117_r1.py"
+  },
+  "views": [
+    "all_network",
+    "fixed_sentinel"
+  ],
+  "scoring": "reuse_frozen_native_daily_SSE_counts_and_same_information_reference_without_refit",
+  "owner_order": "four_original_deterministic_orders_then_uniform_random_00_through_98",
+  "alias_rule": "same_case_and_budget_exact_sorted_selected_rows_to_first_direct_owner",
+  "alias_storage": "owner_daily_source_and_columns_only_no_duplicate_loss_arrays",
+  "random_reference": "future_equal_mean_of_99_original_placement_losses_not_mean_predictions",
+  "execution": {
+    "cpu_cores": 1,
+    "ram_mib": 4096,
+    "virtual_limit_bytes": 4294967296,
+    "timeout_seconds": 3600,
+    "blas_threads": 1,
+    "allowed_nodes": [
+      "node001",
+      "node002",
+      "node003",
+      "node004",
+      "node005",
+      "node006"
+    ],
+    "max_auto_retry": 0,
+    "result_sync": false
+  },
+  "output_policy": "new_owner_daily_arrays_ledger_columns_point_totals_server_only_complete_max32768B_last",
+  "deterministic_predecessors": {
+    "eea_l0": {
+      "task_id": "t30981",
+      "node": "node003"
+    },
+    "webtris_l0": {
+      "task_id": "t30982",
+      "node": "node004"
+    }
+  },
+  "first_block_only": true,
+  "primary_prediction_recomputed": false,
+  "retraining": false,
+  "random_redraw": false,
+  "future_read": false,
+  "inference_or_count_selection": false,
+  "scientific_acceptance": false
+}

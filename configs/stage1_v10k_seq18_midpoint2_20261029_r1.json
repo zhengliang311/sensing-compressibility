@@ -1,0 +1,56 @@
+{
+  "schema": "stage1_v10k_seq18_midpoint2_20261029_r1",
+  "root": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007",
+  "sequence": 18,
+  "split": 0.971875,
+  "runtime": {
+    "python_executable": "/home/zhengliang01/scheduleurm_work/conda_envs/scomp-py310/bin/python",
+    "python_version": "3.10.14",
+    "numpy_version": "2.1.3",
+    "binding_role": "Unchanged previously accepted scalar-comparator runtime contract, not a new V10k SLEPc Python/NumPy identity observation."
+  },
+  "common_identity": {
+    "scale_id": "tamu_voltage_N10000", "subset": "L1+L2+L3+L4", "omega": 10.0,
+    "matrix_sha256": "ce40e2cc6a0d160bc7f79b32b43a1d9abeedb91327c813589c4d7cbbfc7a28c1",
+    "spectral_contract": "parseval_full_lifted_projector_v2", "tol": 1e-9
+  },
+  "parseval_total_energy": 15915.344416774478,
+  "numerical_rules": {"boundary_exclusion": 1e-8, "spectral_atol": 1e-8, "modal_atol": 1e-6, "residual_gate_unchanged_not_recomputed": 1e-7},
+  "accepted_lower": {
+    "task_id": "t21122", "run_id": "seq18_lower2_verifiedfirst_09687500_09718750_r2_scheduleurm_20261026T032314Z",
+    "prefix": "all4_w10_09687500_09718750_recert_r2", "interval": [0.96875, 0.971875],
+    "observed_eigenpairs": 62, "expected_count": null,
+    "eigenvalue_min": 0.9687598662660625, "eigenvalue_max": 0.9718305147260997,
+    "maximum_relative_residual": 1.1013422844820273e-8
+  },
+  "child_acceptance": {
+    "main": "logs/stage1_three_v10k_terminal_main_disposition_20261029_r1.json",
+    "independent": "logs/stage1_three_v10k_terminal_independent_disposition_20261029_r1.json"
+  },
+  "failed_parent": {
+    "task_id": "t19717", "run_id": "seq18_upper1_verifiedfirst_09687500_09750000_r2_scheduleurm_20261025T073814Z",
+    "prefix": "all4_w10_09687500_09750000_recert_r2", "interval": [0.96875, 0.975],
+    "observed_diagnostic_eigenpairs": 124, "maximum_relative_residual": 3.486538022683295e-7,
+    "status": "quality_gate_failed", "scientific_acceptance": false,
+    "failure_observation_record": "logs/stage1_v10k_seq18_upper1_t19717_terminal_failure_observation_20261026_r1.json",
+    "role": "Failed diagnostic scalar source only; no parent or completeness acceptance."
+  },
+  "files": {
+    "lower_json": {"path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/figures/revision/stage1_parseval_v2/tamu_resolution_20260714/v10k_slepc_slices_r2/all4_w10_09687500_09718750_recert_r2.json", "max_bytes": 65536, "existing_observed_size": 1258},
+    "lower_npz": {"path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/figures/revision/stage1_parseval_v2/tamu_resolution_20260714/v10k_slepc_slices_r2/all4_w10_09687500_09718750_recert_r2.npz", "max_bytes": 262144},
+    "parent_json": {"path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/.scheduleurm_runs/stage1_v10k/seq18_upper1_verifiedfirst_09687500_09750000_r2_scheduleurm_20261025T073814Z/staging/all4_w10_09687500_09750000_recert_r2.json", "max_bytes": 65536},
+    "parent_npz": {"path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/.scheduleurm_runs/stage1_v10k/seq18_upper1_verifiedfirst_09687500_09750000_r2_scheduleurm_20261025T073814Z/staging/all4_w10_09687500_09750000_recert_r2.npz", "max_bytes": 262144}
+  },
+  "unobserved_source_prerequisite": "The failed t19717 staged JSON/NPZ sizes and presence are not assumed. First bounded metadata stat must precede installation and compute-node visibility; absent or inconsistent inputs hold this task.",
+  "original_sources": {
+    "comparator": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/code_snapshots/stage1_v10k_parent_reconciliation_scheduleurm_20261020_r1/stage1_v10k_postpilot_parent_comparison_20261007.py",
+    "tree": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/code_snapshots/stage1_v10k_seq17_replacement_tree_scalar_20261020_r3/stage1_v10k_seq17_replacement_tree_scalar_20261020_r3.py",
+    "tree_existing_observed_bytes": 18217
+  },
+  "execution": {
+    "cpu": 1, "memory_mib": 1024, "blas_threads": 1, "timeout_seconds": 300,
+    "allowed_nodes": ["node002", "node003", "node006"], "max_auto_retry": 0, "result_sync": false,
+    "scalar_fields": ["eigenvalues", "modal_energy"], "arrays_returned_to_local": false, "new_hashes": false
+  },
+  "interpretation": "One new accepted-child/failed-parent restricted per-mode comparison and actual 0.971875 neighbors only. Observed 62/124 counts are diagnostic identities, not an expected upper count or independent completeness witness. No upper solve, failed-parent acceptance, full-parent/Stage1 or energy promotion."
+}

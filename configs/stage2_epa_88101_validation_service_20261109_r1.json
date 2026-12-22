@@ -1,0 +1,339 @@
+{
+  "schema": "stage2_epa_88101_validation_service_20261109_r1",
+  "cases": {
+    "L1__full_training": {
+      "N": 76,
+      "K_op": 63,
+      "budgets": [
+        2,
+        4,
+        8,
+        11,
+        15,
+        23,
+        32,
+        38,
+        47,
+        53,
+        63
+      ],
+      "original_requests": [
+        {
+          "family": "q",
+          "requested_value": "0.02",
+          "rounded_budget": 2,
+          "status": "available",
+          "unavailable_reason": null
+        },
+        {
+          "family": "q",
+          "requested_value": "0.05",
+          "rounded_budget": 4,
+          "status": "available",
+          "unavailable_reason": null
+        },
+        {
+          "family": "q",
+          "requested_value": "0.10",
+          "rounded_budget": 8,
+          "status": "available",
+          "unavailable_reason": null
+        },
+        {
+          "family": "q",
+          "requested_value": "0.15",
+          "rounded_budget": 11,
+          "status": "available",
+          "unavailable_reason": null
+        },
+        {
+          "family": "q",
+          "requested_value": "0.20",
+          "rounded_budget": 15,
+          "status": "available",
+          "unavailable_reason": null
+        },
+        {
+          "family": "q",
+          "requested_value": "0.30",
+          "rounded_budget": 23,
+          "status": "available",
+          "unavailable_reason": null
+        },
+        {
+          "family": "q",
+          "requested_value": "0.50",
+          "rounded_budget": 38,
+          "status": "available",
+          "unavailable_reason": null
+        },
+        {
+          "family": "q",
+          "requested_value": "0.70",
+          "rounded_budget": 53,
+          "status": "available",
+          "unavailable_reason": null
+        },
+        {
+          "family": "n_s_over_K",
+          "requested_value": "0.5",
+          "rounded_budget": 32,
+          "status": "available",
+          "unavailable_reason": null
+        },
+        {
+          "family": "n_s_over_K",
+          "requested_value": "0.75",
+          "rounded_budget": 47,
+          "status": "available",
+          "unavailable_reason": null
+        },
+        {
+          "family": "n_s_over_K",
+          "requested_value": "1",
+          "rounded_budget": 63,
+          "status": "available",
+          "unavailable_reason": null
+        },
+        {
+          "family": "n_s_over_K",
+          "requested_value": "1.25",
+          "rounded_budget": 79,
+          "status": "unavailable",
+          "unavailable_reason": "above_deployable_capacity"
+        },
+        {
+          "family": "n_s_over_K",
+          "requested_value": "1.5",
+          "rounded_budget": 95,
+          "status": "unavailable",
+          "unavailable_reason": "above_deployable_capacity"
+        },
+        {
+          "family": "n_s_over_K",
+          "requested_value": "2",
+          "rounded_budget": 126,
+          "status": "unavailable",
+          "unavailable_reason": "above_deployable_capacity"
+        },
+        {
+          "family": "n_s_over_K",
+          "requested_value": "3",
+          "rounded_budget": 189,
+          "status": "unavailable",
+          "unavailable_reason": "above_deployable_capacity"
+        },
+        {
+          "family": "n_s_over_K",
+          "requested_value": "4",
+          "rounded_budget": 252,
+          "status": "unavailable",
+          "unavailable_reason": "above_deployable_capacity"
+        }
+      ],
+      "selected_lambda_by_budget": {
+        "2": 10,
+        "4": 0.0001,
+        "8": 0.0001,
+        "11": 0.0001,
+        "15": 0.0001,
+        "23": 0.0001,
+        "32": 0.0001,
+        "38": 0.0001,
+        "47": 0.0001,
+        "53": 0.0001,
+        "63": 0.0001
+      },
+      "calibration_acceptance": "logs/stage2_epa_88101_L1_train_only_tikhonov_calibration_independent_qualification_20261108_r1.json"
+    },
+    "L2__full_training": {
+      "N": 312,
+      "K_op": 272,
+      "budgets": [
+        6,
+        16,
+        31,
+        47,
+        62,
+        94,
+        136,
+        156,
+        204,
+        218,
+        272
+      ],
+      "original_requests": [
+        {
+          "family": "q",
+          "requested_value": "0.02",
+          "rounded_budget": 6,
+          "status": "available",
+          "unavailable_reason": null
+        },
+        {
+          "family": "q",
+          "requested_value": "0.05",
+          "rounded_budget": 16,
+          "status": "available",
+          "unavailable_reason": null
+        },
+        {
+          "family": "q",
+          "requested_value": "0.10",
+          "rounded_budget": 31,
+          "status": "available",
+          "unavailable_reason": null
+        },
+        {
+          "family": "q",
+          "requested_value": "0.15",
+          "rounded_budget": 47,
+          "status": "available",
+          "unavailable_reason": null
+        },
+        {
+          "family": "q",
+          "requested_value": "0.20",
+          "rounded_budget": 62,
+          "status": "available",
+          "unavailable_reason": null
+        },
+        {
+          "family": "q",
+          "requested_value": "0.30",
+          "rounded_budget": 94,
+          "status": "available",
+          "unavailable_reason": null
+        },
+        {
+          "family": "q",
+          "requested_value": "0.50",
+          "rounded_budget": 156,
+          "status": "available",
+          "unavailable_reason": null
+        },
+        {
+          "family": "q",
+          "requested_value": "0.70",
+          "rounded_budget": 218,
+          "status": "available",
+          "unavailable_reason": null
+        },
+        {
+          "family": "n_s_over_K",
+          "requested_value": "0.5",
+          "rounded_budget": 136,
+          "status": "available",
+          "unavailable_reason": null
+        },
+        {
+          "family": "n_s_over_K",
+          "requested_value": "0.75",
+          "rounded_budget": 204,
+          "status": "available",
+          "unavailable_reason": null
+        },
+        {
+          "family": "n_s_over_K",
+          "requested_value": "1",
+          "rounded_budget": 272,
+          "status": "available",
+          "unavailable_reason": null
+        },
+        {
+          "family": "n_s_over_K",
+          "requested_value": "1.25",
+          "rounded_budget": 340,
+          "status": "unavailable",
+          "unavailable_reason": "above_deployable_capacity"
+        },
+        {
+          "family": "n_s_over_K",
+          "requested_value": "1.5",
+          "rounded_budget": 408,
+          "status": "unavailable",
+          "unavailable_reason": "above_deployable_capacity"
+        },
+        {
+          "family": "n_s_over_K",
+          "requested_value": "2",
+          "rounded_budget": 544,
+          "status": "unavailable",
+          "unavailable_reason": "above_deployable_capacity"
+        },
+        {
+          "family": "n_s_over_K",
+          "requested_value": "3",
+          "rounded_budget": 816,
+          "status": "unavailable",
+          "unavailable_reason": "above_deployable_capacity"
+        },
+        {
+          "family": "n_s_over_K",
+          "requested_value": "4",
+          "rounded_budget": 1088,
+          "status": "unavailable",
+          "unavailable_reason": "above_deployable_capacity"
+        }
+      ],
+      "selected_lambda_by_budget": {
+        "6": 1,
+        "16": 10,
+        "31": 10,
+        "47": 0.0001,
+        "62": 0.0001,
+        "94": 0.0001,
+        "136": 0.0001,
+        "156": 0.0001,
+        "204": 0.0001,
+        "218": 0.0001,
+        "272": 0.0001
+      },
+      "calibration_acceptance": "logs/stage2_epa_88101_L2_train_only_tikhonov_calibration_scientific_main_20261108_r1.json"
+    }
+  },
+  "methods": [
+    "sample_lmmse",
+    "tikhonov",
+    "strict_bandlimited"
+  ],
+  "shards": {
+    "low6": "first6_of11_feasible_integer_budgets",
+    "high5": "last5_of11_feasible_integer_budgets"
+  },
+  "root": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2",
+  "python": "/home/zhengliang01/scheduleurm_work/conda_envs/scomp-py310/bin/python",
+  "snapshot": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/code_snapshots/stage2_epa_88101_validation_service_20261109_r1",
+  "output": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_88101_validation_service_20261109_r1",
+  "validation_GMT": [
+    "2022-01-01T00:00:00",
+    "2023-01-01T00:00:00"
+  ],
+  "validation_rows": 8760,
+  "scoring_definition": "stage2_epa_guideline_scoring_20261109_r1",
+  "adopted_definition": "docs/sensing_compressibility_research_plan_20260828.md#42",
+  "execution": {
+    "cpu_cores": 1,
+    "ram_mib": 4096,
+    "virtual_limit_bytes": 4294967296,
+    "timeout_seconds": 172800,
+    "blas_threads": 1,
+    "allowed_nodes": [
+      "node001",
+      "node002",
+      "node003",
+      "node004",
+      "node005",
+      "node006"
+    ],
+    "max_auto_retry": 0,
+    "result_sync": false
+  },
+  "prediction_semantics": "decoder_output_before_retained_observed_truth_substitution",
+  "scoring_semantics": "model_and_frozen_mean_share_retained_raw_observations; raw_valid_truth_only",
+  "daily_role": "secondary_EPA_informed_point_reference_not_selection",
+  "output_policy": "prediction_and_full_site_scores_server_only; complete_json_max32768B",
+  "formal_inference_or_count_selection": false,
+  "future_read": false,
+  "retraining": false
+}

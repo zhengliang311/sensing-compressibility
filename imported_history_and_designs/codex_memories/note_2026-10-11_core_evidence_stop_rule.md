@@ -1,0 +1,5 @@
+# Nature project core evidence stopping principle
+
+On 2026-10-11 the user explicitly reiterated that future NaturePaper_PINN_ST work must remain centered on the current research plan's central and key scientific questions, not local details. The user requested this be remembered. Apply alignment checks at new question selection, new experimental decisions, and new manuscript claims, not as repeated audits of unchanged evidence.
+
+Once necessary physical validity, credible comparisons, independent evidence, and applicable predefined criteria support the scoped core conclusion, end that branch and synthesize the result. Do not chase exhaustive wave lineage, all local properties, extra plots, or model perfection when they cannot change the scientific decision. Story focus does not authorize suppressing material counterexamples, ignoring conservation or leakage, relaxing criteria, or claiming untested scope. The current project AGENTS.md and research_refocus_and_next_step_2026-10-11.md contain the operative rules; verify those before further work.

@@ -1,0 +1,97 @@
+{
+  "schema": "stage2_simbench_l0_retained_service_20261114_r1",
+  "cases": {
+    "simbench_l0": {
+      "case": "simbench_l0",
+      "N": 1942,
+      "K_op": 81,
+      "rows": 3514,
+      "train_rows": 21082,
+      "unit": "voltage_pu",
+      "sentinel_count": 195,
+      "candidate_capacity": 1747,
+      "budgets": [
+        39,
+        41,
+        61,
+        81,
+        97,
+        101,
+        122,
+        162,
+        194,
+        243,
+        291,
+        324,
+        388,
+        583,
+        971,
+        1359
+      ],
+      "fit_task": "t30930",
+      "partition_task": "t30949",
+      "first_timestamp_us": 1470580200000000,
+      "last_timestamp_us": 1473741900000000,
+      "sampling_seconds": 900,
+      "time_basis": "original_simulated_calendar_no_timezone_conversion",
+      "inverse": "identity",
+      "placement": "accepted_stage1_ranking_excluding_fixed_sentinels",
+      "method": "sample_lmmse",
+      "output": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_simbench_l0_retained_service_20261114_r1/simbench_l0",
+      "complete": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_simbench_l0_retained_service_20261114_r1/simbench_l0/complete.json"
+    }
+  },
+  "numerical_snapshot": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/code_snapshots/stage2_epa_88101_validation_service_20261109_r1",
+  "numerical_modules": {
+    "lmmse": "stage2_train_only_sample_lmmse_validation",
+    "prefix": "stage2_epa_88101_sample_lmmse_prefix_binding_20261105_r1",
+    "matched": "stage2_epa_guideline_scoring_20261109_r1",
+    "metrics": "stage2_retention_service_validation"
+  },
+  "shared_service_source": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/code_snapshots/stage2_three_mature_retained_service_20261112_r1/stage2_three_mature_retained_service_20261112_r1.py",
+  "training_manifest_identity": "700da34467c1e281ec17514dcc3ac05bc91b822e369752f53e121898758139a8",
+  "validation_manifest_identity": "b75c52070f737514ac128b3de0605a48fb6c39e8ce28434d0e24637de4742017",
+  "preprocessing": {
+    "fit_partition": "training_only",
+    "source_signal": "bus_voltage_magnitude_pu",
+    "location": "per_bus_training_mean",
+    "scale": "max(per_bus_training_population_std,1e-6)",
+    "transform": "(voltage_pu-location)/scale",
+    "missing_value_imputation": "none_all_source_values_finite"
+  },
+  "observation_semantics": "accepted_all_finite_no_imputation; in_memory_all_true_mask_not_a_recovered_mask_file",
+  "fit_acceptance": "logs/sensing_three_prerequisites_terminal_acceptance_20261111_r1.json",
+  "sentinel_acceptance": "logs/stage2_simbench_l0_random_sentinel_ids_20261113_r1_terminal_acceptance.json",
+  "validation_record": "logs/sensing_dependency_location_observation_20261017_r2.simbench_new_service_metadata_result.json",
+  "execution": {
+    "tasks": 1,
+    "cpu_cores": 1,
+    "ram_mib": 4096,
+    "virtual_limit_bytes": 4294967296,
+    "timeout_seconds": 3600,
+    "blas_threads": 1,
+    "allowed_nodes": [
+      "node001",
+      "node002",
+      "node003",
+      "node004",
+      "node005",
+      "node006"
+    ],
+    "max_auto_retry": 0,
+    "result_sync": false
+  },
+  "primary_views": [
+    "all_network",
+    "fixed_sentinel"
+  ],
+  "secondary_views": [
+    "dynamic_unretained"
+  ],
+  "scoring": "all_original_finite_pu_truth; matched_reference_uses_same_retained_observations_and_raw_training_mean",
+  "output_policy": "predictions_and_site_scores_server_only; complete_json_max32768B_written_last",
+  "five_placement_comparison": false,
+  "count_selection": false,
+  "retraining": false,
+  "future_read": false
+}

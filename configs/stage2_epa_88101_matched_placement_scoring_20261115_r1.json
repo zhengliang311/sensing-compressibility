@@ -1,0 +1,36 @@
+{
+  "design": "epa_88101_matched_placement_20261115_r1",
+  "training_placement": "configs/stage2_epa_training_placement_ids_20261114_r1.json",
+  "training_placement_acceptance": "logs/sensing_epa_simbench_terminal_acceptance_20261115_r1.json",
+  "primary_daily_statistics": "configs/stage2_epa_88101_paired_inference_20261110_r1.json",
+  "case_budgets": {
+    "L1__full_training": [2, 4, 8, 11, 15, 23, 32, 38, 47, 53, 63],
+    "L2__full_training": [6, 16, 31, 47, 62, 94, 136, 156, 204, 218, 272]
+  },
+  "training_years": [2018, 2019, 2020, 2021],
+  "validation_interval_gmt_left_closed_right_open": ["2022-01-01T00:00:00", "2023-01-01T00:00:00"],
+  "sealed_years": [2023, 2024],
+  "decoder": "Per-case original frozen sample-LMMSE covariance and transformation",
+  "views": ["all_network", "fixed_sentinel"],
+  "truth_and_weights": "Original raw-valid cells only; equal weight per valid cell; model predictions must cover all of these cells; common truth mask per case and view across budgets and arms.",
+  "daily_statistics": "365 GMT-day model SSE, matched-information reference SSE (diagnostic only) and integer valid count; aggregate sums before division.",
+  "contrast": "Control minus prespecified multilayer-informed primary hourly MSE, separately by case, tested budget and view in (ug/m3)^2; positive favors primary.",
+  "random_control": "Arithmetic mean of loss across the 99 original frozen indexed random placements; no prediction averaging or sampling new placements; conditional on this panel.",
+  "alias_rule": "Reuse only exactly equal sorted retained row sets within the same case and budget. Preserve every coordinate and realization, including multiplicity. Defer file and physical row binding to execution admission.",
+  "ledger": {"nominal": 2266, "available": 2255, "unavailable_L2_physical_QR": 11, "accepted_primary_reuse": 22, "available_nonprimary_max_budget_aliases": 203, "maximum_new_scores": 2030},
+  "joint_inference": {
+    "time_resampling": "Use original frozen EPA paired day-index generator for a new family: common circular moving blocks within GMT quarters, no resampling of sites, cases or realizations.",
+    "quarter_day_counts": [90, 91, 92, 92],
+    "block_days": [28, 21, 21, 35],
+    "seed": 20261109,
+    "global_replicate_ids_left_closed_right_open": [0, 9999],
+    "alpha_one_sided_family": 0.05,
+    "critical_order_one_based": 9500,
+    "joint_nonmax_candidate_contrasts": 140,
+    "structural_zero_at_maximum_budget": 14,
+    "unavailable_L2_physical_QR_contrasts": 22,
+    "include_in_maximum": "One family across both cases, all available controls including the random mean, both views and all budgets except known identical-set comparisons. Max-stat of centered replicate differences scaled by their replicate standard deviations. Zero-count or nonpositive-SD estimates have no bound; distinguish them from exact identical-set zero and an unavailable method.",
+    "interpretation": "Conditional, approximate simultaneous one-sided lower bounds from one observed validation year, not exact coverage or a claim of between-network replication. Cross-scale shared contrasts exclude L1-only physical QR. No budget is selected from this placement comparison."
+  },
+  "execution_release": "A separate bound one-shot entry needs independent review, actual original paths and environment, fresh node admission and uniquely owned result coordinates. First measure one independent scoring block per eligible case before scaling. Do not open future data."
+}

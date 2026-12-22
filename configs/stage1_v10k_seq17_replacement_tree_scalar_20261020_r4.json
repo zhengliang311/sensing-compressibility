@@ -1,0 +1,237 @@
+{
+  "schema": "stage1_v10k_seq17_replacement_tree_scalar_20261020_r4",
+  "root": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007",
+  "sequence": 17,
+  "runtime": {
+    "python_executable": "/home/zhengliang01/scheduleurm_work/conda_envs/scomp-py310/bin/python",
+    "python_version": "3.10.14",
+    "numpy_version": "2.1.3"
+  },
+  "common_identity": {
+    "scale_id": "tamu_voltage_N10000",
+    "subset": "L1+L2+L3+L4",
+    "omega": 10,
+    "matrix_sha256": "ce40e2cc6a0d160bc7f79b32b43a1d9abeedb91327c813589c4d7cbbfc7a28c1",
+    "spectral_contract": "parseval_full_lifted_projector_v2",
+    "tol": 1e-9
+  },
+  "parseval_total_energy": 15915.344416774478,
+  "numerical_rules": {
+    "residual_gate_unchanged_not_recomputed": 1e-7,
+    "boundary_exclusion": 1e-8,
+    "spectral_atol": 1e-8,
+    "modal_atol": 0.000001,
+    "summary_sum_rtol": 1e-12,
+    "summary_sum_atol": 1e-9
+  },
+  "leaves": {
+    "first": {
+      "task_id": "t0264",
+      "prefix": "all4_w10_09500000_09562500_recert_r2",
+      "interval": [
+        0.95,
+        0.95625
+      ],
+      "count": 105,
+      "summary_role": "first_json",
+      "npz_role": "first_npz",
+      "acceptance_record": "logs/stage1_t0264_scientific_child_acceptance_20261016_r1.json",
+      "published_npz_identity_existing_not_rehashed": "f40b0441fd9c6d6b5805edd0cfe9009d901be0b1989069eea3dfaec031d3c97a"
+    },
+    "inner_lower": {
+      "task_id": "t8405",
+      "prefix": "all4_w10_09562500_09593750_recert_r3",
+      "interval": [
+        0.95625,
+        0.959375
+      ],
+      "count": 55,
+      "summary_role": "inner_lower_json",
+      "npz_role": "inner_lower_npz",
+      "acceptance_record": "logs/stage1_t8405_lower_scientific_child_acceptance_20261018_r1.json",
+      "published_npz_identity_existing_not_rehashed": "a96c967212c776dfc564516c7113d10efbd9917025cd604b4ed52e2c791ab238"
+    },
+    "inner_upper": {
+      "task_id": "t10575",
+      "prefix": "all4_w10_09593750_09625000_recert_r3",
+      "interval": [
+        0.959375,
+        0.9625
+      ],
+      "count": 59,
+      "summary_role": "inner_upper_json",
+      "npz_role": "inner_upper_npz",
+      "acceptance_record": "logs/stage1_t10575_upper_scientific_child_acceptance_20261020_r1.json",
+      "published_npz_identity_existing_not_rehashed": "8d0f7ea351f6b81b3596ab7d252bde1a01a230d6a6a894aad2498fd3880e6242"
+    }
+  },
+  "diagnostic_reference": {
+    "task_id": "t7322",
+    "role": "FAILED_REFERENCE_DIAGNOSTIC_ONLY_NOT_ACCEPTED_TRUTH",
+    "interval": [
+      0.95625,
+      0.9625
+    ],
+    "summary_role": "reference_json",
+    "npz_role": "reference_npz",
+    "value_key": "raw_eigenvalues",
+    "energy_key": "raw_modal_energy",
+    "existing_reference_count_record": 114,
+    "summary_identity": {
+      "scale_id": "tamu_voltage_N10000",
+      "subset": "L1+L2+L3+L4",
+      "omega": 10,
+      "spectral_contract": "parseval_full_lifted_projector_v2",
+      "tol": 1e-9,
+      "interval": [
+        0.95625,
+        0.9625
+      ],
+      "status": "reference_residual_failed",
+      "reference_only": true,
+      "system": "power",
+      "cache_path": "data/path_b_cache_fullscale/tamu_voltage_full2016_N10000.pkl",
+      "matrix_shape": [
+        40000,
+        40000
+      ],
+      "matrix_nnz": 67942238,
+      "source_solver": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/code_snapshots/stage1_v10k_seq17_half1_direct_20261015/scripts/revision/stage1_slepc_spectrum_slice.py",
+      "max_relative_residual_allowed": 1e-7,
+      "n_eigenpairs": 114,
+      "reference_scalar_archive": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/.scheduleurm_runs/stage1_v10k_reference/t4124_reference_postsolve_20261017_20261017T064059Z/staging/t4124_reference_postsolve_20261017_r2.npz",
+      "reference_scalar_archive_reference_only": true,
+      "runtime": {
+        "numpy": "2.1.3",
+        "petsc": "3.14.0",
+        "python": "3.10.14",
+        "slepc": "3.14.2"
+      }
+    },
+    "summary_binding_provenance": {
+      "retained_summary_record": "logs/stage1_t7322_terminal_small_text_observation_20261018_r1.disposition.json",
+      "retained_summary_bytes": 6748,
+      "original_manifest_record": "logs/stage1_t4124_reference_postsolve_preparation_20261017_r2.manifest.json",
+      "matrix_digest_present_in_summary": false,
+      "no_new_matrix_digest_claimed": true
+    }
+  },
+  "historical_parent": {
+    "prefix": "all4_w10_0950_0975",
+    "role": "HISTORICAL_ADVERSE_RESIDUAL_DIAGNOSTIC_ONLY",
+    "interval": [
+      0.95,
+      0.975
+    ],
+    "summary_role": "parent_json",
+    "npz_role": "parent_npz",
+    "boundary_to_observe": 0.9625,
+    "right_count": null,
+    "original_file_kind_observation": "logs/stage1_seq17_midpoint_parent_file_kind_observation_20261016_r1.receipt.json",
+    "json_identity_existing": "8d7b50301ad8f0467a12fbd72acdb784e0a986a58e2e68f6342e2753868e2c8a",
+    "npz_current_observed_identity_not_historical_pin": "d88aa8ac10325e3833b87dc0dcfe07c927a7ec4f1082291ed2e2b2c01fd734b1"
+  },
+  "settled_comparisons": {
+    "inner": {
+      "task_id": "t10388",
+      "acceptance_record": "logs/stage1_t4124_bisect_shared_boundary_acceptance_20261018_r1.json",
+      "source_reference_task": "t7322",
+      "lower_task": "t8405",
+      "boundary": 0.959375,
+      "accepted_lower_count": 55,
+      "diagnostic_reference_count": 114,
+      "conditional_reference_upper_count": 59,
+      "accepted_lower_max": 0.9593329462371347,
+      "diagnostic_upper_min": 0.9594028312811614,
+      "shared_gap": 0.00006988504402671847,
+      "spectral_match_max_abs": 4.8433146382365067e-11,
+      "modal_match_max_abs": 4.992907094436561e-7,
+      "boundary_review_passed": true
+    },
+    "outer_lower": {
+      "task_id": "t4112",
+      "acceptance_record": "logs/stage1_seq17_half1_midpoint_scientific_acceptance_20261016_r1.json",
+      "sequence": 17,
+      "parent_prefix": "all4_w10_0950_0975",
+      "boundary": 0.95625,
+      "accepted_leaf_prefixes": [
+        "all4_w10_09500000_09562500_recert_r2"
+      ],
+      "accepted_count": 105,
+      "parent_diagnostic_count": 462,
+      "diagnostic_lower_count": 105,
+      "diagnostic_upper_count": 357,
+      "left_max": 0.956191224430094,
+      "right_min": 0.9562746058257933,
+      "gap": 0.00008338139569930014,
+      "spectral_match_max_abs": 2.3544166616318307e-11,
+      "modal_match_max_abs": 4.1840899411837995e-8,
+      "boundary_review_passed": true
+    }
+  },
+  "files": {
+    "first_json": {
+      "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/figures/revision/stage1_parseval_v2/tamu_resolution_20260714/v10k_slepc_slices_r2/all4_w10_09500000_09562500_recert_r2.json",
+      "max_bytes": 65536
+    },
+    "first_npz": {
+      "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/figures/revision/stage1_parseval_v2/tamu_resolution_20260714/v10k_slepc_slices_r2/all4_w10_09500000_09562500_recert_r2.npz",
+      "max_bytes": 262144
+    },
+    "inner_lower_json": {
+      "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/figures/revision/stage1_parseval_v2/tamu_resolution_20260714/v10k_slepc_slices_r2/all4_w10_09562500_09593750_recert_r3.json",
+      "max_bytes": 65536
+    },
+    "inner_lower_npz": {
+      "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/figures/revision/stage1_parseval_v2/tamu_resolution_20260714/v10k_slepc_slices_r2/all4_w10_09562500_09593750_recert_r3.npz",
+      "max_bytes": 262144
+    },
+    "inner_upper_json": {
+      "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/figures/revision/stage1_parseval_v2/tamu_resolution_20260714/v10k_slepc_slices_r2/all4_w10_09593750_09625000_recert_r3.json",
+      "max_bytes": 65536
+    },
+    "inner_upper_npz": {
+      "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/figures/revision/stage1_parseval_v2/tamu_resolution_20260714/v10k_slepc_slices_r2/all4_w10_09593750_09625000_recert_r3.npz",
+      "max_bytes": 262144
+    },
+    "reference_json": {
+      "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/.scheduleurm_runs/stage1_v10k_reference/t4124_reference_postsolve_20261017_20261017T064059Z/staging/t4124_reference_postsolve_20261017_r2.json",
+      "max_bytes": 65536,
+      "existing_observed_size": 6748
+    },
+    "reference_npz": {
+      "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/.scheduleurm_runs/stage1_v10k_reference/t4124_reference_postsolve_20261017_20261017T064059Z/staging/t4124_reference_postsolve_20261017_r2.npz",
+      "max_bytes": 262144
+    },
+    "parent_json": {
+      "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/figures/revision/stage1_parseval_v2/tamu_resolution_20260714/v10k_slepc_slices/all4_w10_0950_0975.json",
+      "max_bytes": 65536,
+      "existing_observed_size": 1023
+    },
+    "parent_npz": {
+      "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/figures/revision/stage1_parseval_v2/tamu_resolution_20260714/v10k_slepc_slices/all4_w10_0950_0975.npz",
+      "max_bytes": 262144,
+      "existing_observed_size": 11886
+    }
+  },
+  "execution": {
+    "cpu": 1,
+    "memory_mib": 1024,
+    "blas_threads": 1,
+    "timeout_seconds": 300,
+    "new_eigensolver_or_residual_validator": false,
+    "array_fields_only": [
+      "eigenvalues",
+      "modal_energy",
+      "raw_eigenvalues",
+      "raw_modal_energy"
+    ],
+    "npz_or_arrays_returned_to_local": false,
+    "new_hashes": false
+  },
+  "interpretation": "New r4 scalar-only comparison repairs the t12241 summary-interface failure using the actual retained failed-reference source/cache/operator-shape/settings metadata. It reuses unchanged installed r3 tree math and the accepted t10388/t4112 lower comparisons. No solver, residual validator, accepted-leaf recomputation, failed-reference acceptance, independent completeness witness or full-Stage1 promotion is introduced.",
+  "original_tree_math": {
+    "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/code_snapshots/stage1_v10k_seq17_replacement_tree_scalar_20261020_r3/stage1_v10k_seq17_replacement_tree_scalar_20261020_r3.py",
+    "existing_observed_size": 18217
+  }
+}

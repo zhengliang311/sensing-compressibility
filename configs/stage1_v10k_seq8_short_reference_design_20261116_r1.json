@@ -1,0 +1,55 @@
+{
+  "schema": "stage1_v10k_seq8_short_reference_design_20261116_r1",
+  "state": "ANALYTIC_REFERENCE_FIXED_PHASE_INTERFACE_NOT_YET_BOUND_NO_EXECUTION",
+  "basis": "logs/stage1_v10k_seq8_method_next_decision_20261115_r1.json",
+  "purpose": "Establish that a short reference can distinguish factor/inertia, shift-invert application and outer iteration costs without changing spectral coverage. It is not a V10k result or a speedup forecast.",
+  "reference": {
+    "definition": "Real symmetric positive-definite Dirichlet path matrix A=tridiag(-1,2,-1), dimension 255, indices j=1..255.",
+    "shape": [255, 255],
+    "nonzero_count": 763,
+    "eigenvalues": "lambda(k)=2-2*cos(k*pi/256), k=1..255, strictly increasing",
+    "normalized_modes": "u(j,k)=sqrt(2/256)*sin(j*k*pi/256)",
+    "lower": "(lambda(64)+lambda(65))/2",
+    "upper": "(lambda(96)+lambda(97))/2",
+    "expected_mode_indices_inclusive": [65, 96],
+    "expected_count": 32,
+    "count_basis": "The analytic strictly increasing spectrum, not SLEPc nconv, a post-solve getter, or a failed V10k count.",
+    "boundary_basis": "Each endpoint lies strictly between consecutive simple eigenvalues. Runtime double-precision endpoint gaps must also exceed the unchanged 1e-8 exclusion.",
+    "input_files": [],
+    "role": "A non-diagonal sparse instrumentation/quality reference; its factorization fill and cost fractions do not model the 40000-dimensional supra operator."
+  },
+  "original_runtime": {
+    "accepted_build": "t30952",
+    "slepc_library": "/home/zhengliang01/scheduleurm_work/third_party/slepc-3.14.2-seq8-inner-progress-posix-clock-20261113-r1/src/test/lib/libslepc.so.3.14.2",
+    "petsc_library": "/cm/shared/apps/petsc-3.14.0/test/lib/libpetsc.so.3.14.0",
+    "solver_contract": "COMM_SELF; HEP; KRYLOVSCHUR; Which.ALL; SINVERT; PREONLY; CHOLESKY; original backend selected by the accepted runtime; outer and patched inner true residual; tol=1e-9; max_it=100000.",
+    "reuse": "No rebuild, environment replacement, backend change or replay of the accepted diagonal-interface test."
+  },
+  "phase_binding_missing": {
+    "facts_already_available": "The reviewed solver brackets eps.setUp and eps.solve; the accepted C hook times completed inner convergence calls. These do not separate factorization, inertia, triangular solves and outer iteration.",
+    "minimum_new_facts": [
+      "Actual installed PETSc 3.14 logging support and callable API for reading cumulative event counts/times during execution; do not assume current-release petsc4py methods exist.",
+      "Actual registered events or exact reviewed call boundaries for initial and shifted factorization, inertia, solve application and outer progress, including which records are nested.",
+      "A bounded safe-point reporting route that flushes before exit; ordinary final-only log_view does not satisfy interrupted-run evidence."
+    ],
+    "next_step": "Bind these facts from the original installed headers/source and runtime interfaces in a separately scoped short compute-node prerequisite. A metadata query must not construct the V10k matrix or run a solve. No such query or worker is released by this design.",
+    "failure_decision": "If phase attribution cannot be established without changing the original environment, retain this preparation and propose the smallest separately reviewed change; do not emit invented phase totals."
+  },
+  "event_and_quality_rules": {
+    "time_semantics": "Use independent enclosing monotonic wall time. Report inclusive nested events as nested; subtract only where actual call containment is proven. Any unexplained remainder stays unattributed, never relabeled Lanczos from a termination stack.",
+    "quality": "Require all 32 analytic eigenvalues exactly once, positive convergence reason, finite ordered outputs, all-record original relative residual <=1e-7, analytic spectral agreement <=1e-8 and original boundary exclusion. Internal progress counts are not acceptance.",
+    "small_reference_comparison": "Only after phase API binding: prescribe the same fixed problem with and without additional event reporting to assess overhead, keep numerical settings identical, and record peak memory. This comparison is not run or submitted here.",
+    "interpretation": "A successful reference establishes instrumentation and quality semantics only. It does not establish which phase dominates V10k or justify more cores, a backend switch, longer time, finer bisection or another long solve."
+  },
+  "status": {
+    "worker_implemented": false,
+    "runtime_interface_observed": false,
+    "installation": "NOT_RUN",
+    "reference_computation": "NOT_RUN",
+    "v10k_new_solve": "NOT_RUN",
+    "scientific_acceptance_or_upper_release": false,
+    "existing_sources_modified": false,
+    "stage1A_new_eligible_input": "No new accepted Stage1A input or source-readiness record was identified in the latest November 15-16 local plan/workorder update. The last V10k execution log remains the November 14 terminal disposition.",
+    "independent_lanes": "Other cases use their own train-only and validation prerequisites. This reference holds neither their Stage1B work nor Stage1B-guided Stage2; missing original sources still hold only the corresponding case."
+  }
+}

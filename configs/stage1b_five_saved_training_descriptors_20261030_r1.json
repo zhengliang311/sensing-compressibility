@@ -1,0 +1,16 @@
+{
+  "schema": "stage1b_five_saved_training_descriptors_20261030_r1",
+  "release_cases": ["pems_l0", "epa_l0", "eea_l0", "webtris_l0", "tamu_load"],
+  "bindings_source": "scripts/revision/stage1b_source_bound_train_only_guidance_20261020_r2.py",
+  "view": "full_training",
+  "allowed_nodes": ["node002", "node003", "node006"],
+  "cpu_cores": 1,
+  "ram_mib": 4096,
+  "timeout_seconds": 300,
+  "max_auto_retry": 0,
+  "result_sync": false,
+  "outputs": ["original_K_tail_fraction", "original_K_external_eigengap", "original_K_coherence", "original_K_certified_block_end"],
+  "no_new_graph_spectrum_ranking_or_K": true,
+  "no_observation_held_or_future_inputs": true,
+  "actual_submitted": false
+}

@@ -1,0 +1,41 @@
+{
+  "schema": "stage2_eea_train_only_tikhonov_calibration_20261125_r1",
+  "case": "eea_l0",
+  "N": 146,
+  "K_op": 103,
+  "training_rows": 35064,
+  "training_window_utc": ["2018-01-01T00:00:00Z", "2022-01-01T00:00:00Z"],
+  "boundary": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage1b_eea_germany_calendar_boundary_20261017_r1",
+  "graph": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage1b_eea_air_graph_20261017_r1__full_training",
+  "partition": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_three_mature_random_sentinel_ids_20261111_r1/three_cases",
+  "boundary_task": "t7160",
+  "graph_task": "t7273",
+  "partition_task": "t30932",
+  "physical_id_dtype": "<U7",
+  "candidate_capacity": 131,
+  "fixed_sentinel_count": 15,
+  "budgets": [3,7,15,22,29,44,52,73,77,102,103,129],
+  "lambda_grid": [0.0001,0.001,0.01,0.1,1.0,10.0,100.0],
+  "training_blocks": [
+    {"id":"training2018","row_slice":[0,8760]},
+    {"id":"training2019","row_slice":[8760,17520]},
+    {"id":"training2020","row_slice":[17520,26304]},
+    {"id":"training2021","row_slice":[26304,35064]}
+  ],
+  "training_binding_source": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/code_snapshots/stage2_three_mature_train_only_covariance_20261110_r1/stage2_three_mature_train_only_covariance_20261110_r1.py",
+  "mathematical_core": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/code_snapshots/stage2_epa_88101_train_only_tikhonov_calibration_20261108_r1/stage2_train_only_graph_signal_validation.py",
+  "objective": "pooled_original_observed_unretained_PM25_SSE_divided_by_count",
+  "tie": "exact_pooled_MSE_tie_then_smaller_lambda",
+  "calibration_role": "fixed_full_training_graph_parameter_calibration_not_independent_cross_validation",
+  "execution": {
+    "natural_shards": 12, "cpu_cores": 1, "ram_mib": 4096,
+    "virtual_limit_bytes": 4294967296, "proposed_pilot_timeout_seconds": 7200,
+    "pilot_budget": 3, "blas_threads": 1,
+    "allowed_nodes": ["node001","node002","node003","node004","node005","node006"],
+    "max_auto_retry": 0, "result_sync": false
+  },
+  "validation_or_future_read": false,
+  "graph_preprocessing_or_ranking_refit": false,
+  "count_or_deployment_selected": false,
+  "output": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_eea_train_only_tikhonov_calibration_20261125_r1"
+}

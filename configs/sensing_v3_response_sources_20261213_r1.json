@@ -1,0 +1,244 @@
+{
+  "state": "PREPARATION_METADATA_ONLY_NOT_A_RELEASE",
+  "production_ready": false,
+  "labels_included": false,
+  "purpose": "Development V3 normal availability, fixed multilayer prefix, sample-LMMSE only. No curve extraction, inference, sensor selection or external confirmation.",
+  "plan": "docs/sensing_compressibility_research_plan_20261213.md",
+  "execution": "docs/sensing_compressibility_unified_execution_20261213.md",
+  "grid": "docs/sensing_compressibility_v3_common_grid_20261213.csv",
+  "training_inputs": "configs/sensing_v3_training_inputs_20261213_r1.json",
+  "method": "sample_lmmse",
+  "views": ["all_network", "fixed_sentinel"],
+  "common_grid_fields": ["b02", "b05", "b10", "b15", "b20", "b30", "b50", "b70"],
+  "counts": {
+    "cases": 6,
+    "families": 5,
+    "operational_families": 3,
+    "accepted_summary_files": 8,
+    "full_budgets": 77,
+    "full_coordinates": 154,
+    "common_budgets": 48,
+    "common_coordinates": 96
+  },
+  "alignment": {
+    "source": "Each file entry identifies the original producer directory under data_root and its previously collected local small summary. Append /complete.json to the remote directory. These are alternate locations of the same evidence, not two observations. No new download is needed.",
+    "key": ["case_id", "budget", "view"],
+    "lookup": "Check producer schema/state and scheduler_task_id, case=source_case, method, output directory, validation calendar and expected_budgets against the named source. The notation results[budget] is a value lookup, not an array offset. Join results by exact integer budget, then use the specified view branch. The primary views are target subsets of one model and one fixed physical partition; never substitute dynamic_unretained.",
+    "prefix": "Join training_inputs.cases on case_id and source_case. Original b is a prefix of its saved candidate order. EPA uses the fixed training-ranking tail as sentinels; the other four remove their fixed random sentinels before taking the training-ranked prefix.",
+    "budgets": "full_budgets equals the ordered concatenation of the listed source budgets. common_indices_0based selects those same existing entries in the order of common_grid_fields. Use actual b/N from the physical network size, not b/K, b/candidate capacity or rounded nominal percentages.",
+    "loss": "For each view, use sum_squared_error and target_observation_count from the same record. RMSE = sqrt(sum_squared_error / target_observation_count) in that case’s original unit. Denominator must be positive and unchanged across budgets within one case and view. Use only raw-valid targets, including directly observed retained entries with zero error. No per-site averaging or matched-reference skill as the label.",
+    "normalization": "Only after separate acceptance of the training scalar: y = RMSE / s_tr, one denominator per case for both views. Missing or nonpositive scale leaves normalized results unavailable.",
+    "folds": "Group by holdout_family before joining any outcomes. EPA L1/L2 stay together. Fit only on the common budgets of the other eligible families. Keep synthetic sensitivity separate from operational primary. Evaluation joins the held-out family only after predictions have been saved; adverse and nonmonotone points remain.",
+    "status": "Source coverage is metadata-derived. Actual matched counts, availability of all labels, normalized responses and out-of-family predictions were not evaluated here."
+  },
+  "data_root": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data",
+  "layouts": {
+    "epa": {
+      "producer": "scripts/revision/stage2_epa_88101_validation_service_20261109_r1.py",
+      "schema": "stage2_epa_88101_validation_service_20261109_r1",
+      "state": "FIXED_2022_VALIDATION_SERVICE_SHARD_PUBLISHED_NOT_SELECTION",
+      "view_path": "results[budget].hourly[view]",
+      "row_requirements": {
+        "prediction_available": true,
+        "status": "scored_no_service_acceptance"
+      },
+      "report_requirements": {
+        "scoring_definition": "stage2_epa_guideline_scoring_20261109_r1",
+        "all_network_scoring_uses_matched_retained_observations": true,
+        "future_read": false
+      },
+      "timing": "validation_GMT is half-open, validation_rows is the number of hourly records.",
+      "restriction": "Use hourly pooled scores, not daily site-day guidance summaries. Per-view RMSE is derived from SSE/count. t30919 is prior 365-day closure evidence for the same endpoints, not additional response data.",
+      "acceptance": "logs/stage2_epa_88101_validation_service_complete_curves_acceptance_20261109_r1.json",
+      "low6_acceptance": "logs/stage2_epa_88101_validation_service_first_two_terminal_acceptance_20261109_r1.json",
+      "high5_independent": "logs/stage2_epa_88101_validation_service_remaining10_terminal_independent_qualification_20261109_r1.json",
+      "daily_closure": "logs/stage2_epa_88101_validation_daily_statistics_terminal_acceptance_20261110_r2.json"
+    },
+    "three_mature": {
+      "producer": "scripts/revision/stage2_three_mature_retained_service_20261112_r1.py",
+      "schema": "stage2_three_mature_retained_service_20261112_r1",
+      "state": "THREE_MATURE_FIXED_RANKING_VALIDATION_SERVICE_PUBLISHED_NOT_SELECTION",
+      "view_path": "results[budget].views[view]",
+      "report_requirements": {
+        "placement": "accepted_stage1_ranking_excluding_fixed_sentinels",
+        "raw_valid_truth_only": true,
+        "same_information_reference": true,
+        "future_read": false
+      },
+      "timing": "validation_interval is half-open in original time_basis, validation_rows counts original time steps.",
+      "note": "Summary retains rmse_original and prediction_coverage_given_observed_truth; summary_views omits prediction_on_observed_count. Use the common SSE/count definition."
+    },
+    "simbench": {
+      "producer": "scripts/revision/stage2_simbench_l0_retained_service_20261114_r1.py",
+      "scoring_producer": "scripts/revision/stage2_three_mature_retained_service_20261112_r1.py",
+      "schema": "stage2_simbench_l0_retained_service_20261114_r1",
+      "state": "SIMBENCH_FIXED_RANKING_VALIDATION_SERVICE_PUBLISHED_NOT_SELECTION",
+      "view_path": "results[budget].views[view]",
+      "report_requirements": {
+        "placement": "accepted_stage1_ranking_excluding_fixed_sentinels",
+        "raw_valid_truth_only": true,
+        "same_information_reference": true,
+        "all_finite_mask_from_original_boundary_semantics": true,
+        "future_read": false
+      },
+      "timing": "validation_first_timestamp_us and validation_last_timestamp_us are both inclusive; use the original sampling_seconds. Same score_coordinate and summary_views as three_mature."
+    }
+  },
+  "cases": [
+    {
+      "case_id": "epa_88101_L1",
+      "source_case": "L1__full_training",
+      "holdout_family": "EPA",
+      "layout": "epa",
+      "unit": "ug/m3",
+      "validation_rows": 8760,
+      "validation_GMT": ["2022-01-01T00:00:00", "2023-01-01T00:00:00"],
+      "full_budgets": [2, 4, 8, 11, 15, 23, 32, 38, 47, 53, 63],
+      "common_indices_0based": [0, 1, 2, 3, 4, 5, 7, 9],
+      "files": [
+        {
+          "scheduler_task_id": "t30797",
+          "shard": "low6",
+          "expected_budgets": [2, 4, 8, 11, 15, 23],
+          "remote_directory": "stage2_epa_88101_validation_service_20261109_r1/L1__full_training/sample_lmmse/low6",
+          "local_summary": "logs/stage2_epa_88101_validation_service_20261109_r1_originals/L1__full_training/sample_lmmse/low6/complete.json"
+        },
+        {
+          "scheduler_task_id": "t30802",
+          "shard": "high5",
+          "expected_budgets": [32, 38, 47, 53, 63],
+          "remote_directory": "stage2_epa_88101_validation_service_20261109_r1/L1__full_training/sample_lmmse/high5",
+          "local_summary": "logs/stage2_epa_88101_validation_service_20261109_r1_originals/L1__full_training/sample_lmmse/high5/complete.json"
+        }
+      ],
+      "missing_source_budgets": []
+    },
+    {
+      "case_id": "epa_88101_L2",
+      "source_case": "L2__full_training",
+      "holdout_family": "EPA",
+      "layout": "epa",
+      "unit": "ug/m3",
+      "validation_rows": 8760,
+      "validation_GMT": ["2022-01-01T00:00:00", "2023-01-01T00:00:00"],
+      "full_budgets": [6, 16, 31, 47, 62, 94, 136, 156, 204, 218, 272],
+      "common_indices_0based": [0, 1, 2, 3, 4, 5, 7, 9],
+      "files": [
+        {
+          "scheduler_task_id": "t30798",
+          "shard": "low6",
+          "expected_budgets": [6, 16, 31, 47, 62, 94],
+          "remote_directory": "stage2_epa_88101_validation_service_20261109_r1/L2__full_training/sample_lmmse/low6",
+          "local_summary": "logs/stage2_epa_88101_validation_service_20261109_r1_originals/L2__full_training/sample_lmmse/low6/complete.json"
+        },
+        {
+          "scheduler_task_id": "t30803",
+          "shard": "high5",
+          "expected_budgets": [136, 156, 204, 218, 272],
+          "remote_directory": "stage2_epa_88101_validation_service_20261109_r1/L2__full_training/sample_lmmse/high5",
+          "local_summary": "logs/stage2_epa_88101_validation_service_20261109_r1_originals/L2__full_training/sample_lmmse/high5/complete.json"
+        }
+      ],
+      "missing_source_budgets": []
+    },
+    {
+      "case_id": "eea_germany_L0",
+      "source_case": "eea_l0",
+      "holdout_family": "EEA",
+      "layout": "three_mature",
+      "unit": "ug/m3",
+      "validation_rows": 8760,
+      "validation_interval": ["2022-01-01T00:00:00", "2023-01-01T00:00:00"],
+      "time_basis": "UTC",
+      "original_above_capacity_requests": 4,
+      "acceptance": "logs/stage2_three_mature_retained_service_eea_l0_20261112_r1_main_acceptance.json",
+      "independent": "logs/stage2_three_mature_retained_service_eea_l0_20261112_r1_independent_acceptance.json",
+      "full_budgets": [3, 7, 15, 22, 29, 44, 52, 73, 77, 102, 103, 129],
+      "common_indices_0based": [0, 1, 2, 3, 4, 5, 7, 9],
+      "files": [
+        {
+          "scheduler_task_id": "t30944",
+          "expected_budgets": [3, 7, 15, 22, 29, 44, 52, 73, 77, 102, 103, 129],
+          "remote_directory": "stage2_three_mature_retained_service_20261112_r1/eea_l0",
+          "local_summary": "logs/stage2_three_mature_retained_service_20261112_r1_originals/eea_l0/complete.json"
+        }
+      ],
+      "missing_source_budgets": []
+    },
+    {
+      "case_id": "webtris_m25_L0",
+      "source_case": "webtris_l0",
+      "holdout_family": "WebTRIS",
+      "layout": "three_mature",
+      "unit": "vehicles_per_15_minute_reporting_interval",
+      "validation_rows": 2016,
+      "validation_interval": ["2024-02-12T00:00:00", "2024-03-04T00:00:00"],
+      "time_basis": "original_report_calendar_no_timezone_conversion",
+      "original_above_capacity_requests": 0,
+      "acceptance": "logs/sensing_stage2_tamu_webtris_terminal_acceptance_20261113_r1.json",
+      "independent": "logs/stage2_three_mature_retained_service_webtris_l0_20261113_r1_independent_acceptance.json",
+      "retain_points": "492 is full-grid only; 520 belongs to both grids.",
+      "full_budgets": [15, 37, 62, 74, 92, 111, 123, 149, 154, 185, 223, 246, 369, 372, 492, 520],
+      "common_indices_0based": [0, 1, 3, 5, 7, 10, 13, 15],
+      "files": [
+        {
+          "scheduler_task_id": "t30945",
+          "expected_budgets": [15, 37, 62, 74, 92, 111, 123, 149, 154, 185, 223, 246, 369, 372, 492, 520],
+          "remote_directory": "stage2_three_mature_retained_service_20261112_r1/webtris_l0",
+          "local_summary": "logs/stage2_three_mature_retained_service_20261112_r1_originals/webtris_l0/complete.json"
+        }
+      ],
+      "missing_source_budgets": []
+    },
+    {
+      "case_id": "tamu_load_N1125",
+      "source_case": "tamu_load_l0",
+      "holdout_family": "TAMU",
+      "layout": "three_mature",
+      "unit": "MW",
+      "validation_rows": 2208,
+      "validation_interval": ["2016-07-01T00:00:00", "2016-10-01T00:00:00"],
+      "time_basis": "source_unspecified_preserved_calendar_labels",
+      "original_above_capacity_requests": 5,
+      "acceptance": "logs/sensing_stage2_tamu_webtris_terminal_acceptance_20261113_r1.json",
+      "independent": "logs/stage2_three_mature_retained_service_tamu_load_l0_20261113_r1_independent_acceptance.json",
+      "full_budgets": [23, 56, 113, 169, 225, 338, 476, 563, 713, 788, 951],
+      "common_indices_0based": [0, 1, 2, 3, 4, 5, 7, 9],
+      "files": [
+        {
+          "scheduler_task_id": "t30946",
+          "expected_budgets": [23, 56, 113, 169, 225, 338, 476, 563, 713, 788, 951],
+          "remote_directory": "stage2_three_mature_retained_service_20261112_r1/tamu_load_l0",
+          "local_summary": "logs/stage2_three_mature_retained_service_20261112_r1_originals/tamu_load_l0/complete.json"
+        }
+      ],
+      "missing_source_budgets": []
+    },
+    {
+      "case_id": "simbench_power_L0",
+      "source_case": "simbench_l0",
+      "holdout_family": "SimBench",
+      "layout": "simbench",
+      "unit": "voltage_pu",
+      "validation_rows": 3514,
+      "validation_first_timestamp_us": 1470580200000000,
+      "validation_last_timestamp_us": 1473741900000000,
+      "sampling_seconds": 900,
+      "time_basis": "original_simulated_calendar_no_timezone_conversion",
+      "acceptance": "logs/sensing_epa_simbench_terminal_acceptance_20261115_r1.json",
+      "independent": "logs/stage2_simbench_l0_retained_service_20261114_r1_terminal_independent_acceptance_20261115_r1.json",
+      "full_budgets": [39, 41, 61, 81, 97, 101, 122, 162, 194, 243, 291, 324, 388, 583, 971, 1359],
+      "common_indices_0based": [0, 4, 8, 10, 12, 13, 14, 15],
+      "files": [
+        {
+          "scheduler_task_id": "t30954",
+          "expected_budgets": [39, 41, 61, 81, 97, 101, 122, 162, 194, 243, 291, 324, 388, 583, 971, 1359],
+          "remote_directory": "stage2_simbench_l0_retained_service_20261114_r1/simbench_l0",
+          "local_summary": "logs/stage2_simbench_l0_retained_service_20261114_r1_originals/complete.json"
+        }
+      ],
+      "missing_source_budgets": []
+    }
+  ],
+  "limitations": ["No missing source budget identified among the six frozen feasible grids. Original above-capacity requests in EEA and TAMU are not missing feasible service scores. No substitute or duplicate nearest prefix.", "The archive names and schemas locate accepted results; they do not certify a completed V3 response join. No raw observations, forecasts, service labels or future data are included."]
+}

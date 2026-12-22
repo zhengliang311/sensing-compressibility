@@ -1,0 +1,9 @@
+system,scale_id,N,T,epsilon,best_subset,best_subset_size,best_omega,best_rho,best_k_star,spectral_contract,resolved,best_single_rho,best_single_subset,delta_rho,best_certified,max_unresolved_rho_upper_bound
+traffic,webtris_m25_L0,735,8064,0.05,L1+L2+L3+L4,4,10.0,0.9517006802721089,35.5,parseval_full_lifted_projector_v2,True,0.793197278912,L2,0.158503401361,True,nan
+traffic,webtris_m25_L0,735,8064,0.1,L1+L2+L3+L4,4,5.0,0.9887755102040816,8.25,parseval_full_lifted_projector_v2,True,0.960544217687,L2,0.028231292517,True,nan
+traffic,webtris_m25_L0,735,8064,0.2,L1+L2+L3+L4,4,1.0,0.9976190476190476,1.75,parseval_full_lifted_projector_v2,True,0.990476190476,L2,0.00714285714286,True,nan
+traffic,webtris_m25_L0,735,8064,0.5,L1+L2+L3+L4,4,1.0,0.9996598639455783,0.25,parseval_full_lifted_projector_v2,True,0.998639455782,L3,0.00102040816327,True,nan
+traffic,webtris_major_motorways_L1,3229,8064,0.05,L1+L2+L3+L4,4,10.0,0.9500619386807061,161.25,parseval_full_lifted_projector_v2,True,0.76927841437,L2,0.180783524311,True,0.938061319293899
+traffic,webtris_major_motorways_L1,3229,8064,0.1,L1+L2+L3+L4,4,10.0,0.9883864973676061,37.5,parseval_full_lifted_projector_v2,True,0.961907711366,L2,0.0264787860019,True,nan
+traffic,webtris_major_motorways_L1,3229,8064,0.2,L1+L2+L3+L4,4,1.0,0.9989934964385259,3.25,parseval_full_lifted_projector_v2,True,0.995664292351,L2,0.00332920408795,True,nan
+traffic,webtris_major_motorways_L1,3229,8064,0.5,L1+L2+L3+L4,4,1.0,0.9999225766491173,0.25,parseval_full_lifted_projector_v2,True,0.999690306596,L3,0.000232270052648,True,nan

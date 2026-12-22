@@ -1,0 +1,9 @@
+{
+  "schema": "stage1_v10k_four_closure_verifiedfirst_20261030_r1",
+  "release_order": ["seq18_upper2", "seq14_lower1", "seq16_lower1", "seq20_lower1"],
+  "resource_reference": "configs/stage1_v10k_seq20_right_verifiedfirst_20261026_r1.json",
+  "numerical_publication_library": "code_snapshots/stage1_v10k_released_targets_verifiedfirst_20261026_r1__seq20_right/stage1_v10k_released_targets_verifiedfirst_20261026_r1.py",
+  "retained_unknown_nodes": ["node001", "node004", "node005"],
+  "expected_count": null,
+  "actual_new_scientific_execution": false
+}

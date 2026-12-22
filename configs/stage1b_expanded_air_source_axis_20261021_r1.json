@@ -1,0 +1,22 @@
+{
+  "schema": "stage1b_expanded_air_source_axis_20261021_r1",
+  "source_observation": "logs/stage1b_expanded_real_sources_metadata_20261020_r7.report.json",
+  "training_years": [2018, 2019, 2020, 2021],
+  "validation_years": [2022],
+  "future_years": [2023, 2024],
+  "source_rows": 61368,
+  "training_rows": 35064,
+  "resource": {"cpu": 1, "ram_mib": 512, "timeout_seconds": 1200},
+  "cases": [
+    {"key": "epa_west_us_L1", "family": "EPA", "view": "west_us_L1", "source_root": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007", "metadata": "data/epa/hourly_pm25_2018_2024/series/west_us_L1_2018_2024_gmt_site_metadata.csv", "metadata_bytes": 37193, "source": "data/epa/hourly_pm25_2018_2024/series/west_us_L1_2018_2024_gmt_site_hourly_arrays.pkl", "source_bytes": 83477668, "unit": "Micrograms/cubic meter (LC)"},
+    {"key": "epa_us_L2", "family": "EPA", "view": "us_L2", "source_root": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007", "metadata": "data/epa/hourly_pm25_2018_2024/series/us_L2_2018_2024_gmt_site_metadata.csv", "metadata_bytes": 140656, "source": "data/epa/hourly_pm25_2018_2024/series/us_L2_2018_2024_gmt_site_hourly_arrays.pkl", "source_bytes": 315495015, "unit": "Micrograms/cubic meter (LC)"},
+    {"key": "eea_west_central_europe_L1", "family": "EEA", "view": "west_central_europe_L1", "source_root": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-webtris", "metadata": "data/eea/metadata/eea_hourly_pm25_west_central_europe_L1_2018_2024_series_manifest.csv", "metadata_bytes": 587836, "series_directory": "data/eea/series/pm25_hourly_2018_2024/west_central_europe_L1/2018_2024", "unit": "ug/m3"},
+    {"key": "eea_europe_L2", "family": "EEA", "view": "europe_L2", "source_root": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-webtris", "metadata": "data/eea/metadata/eea_hourly_pm25_europe_L2_2018_2024_series_manifest.csv", "metadata_bytes": 1706570, "series_directory": "data/eea/series/pm25_hourly_2018_2024/europe_L2/2018_2024", "unit": "ug/m3"}
+  ],
+  "scope": "source physical axis, declared unit and hourly calendar only; no observation-value qualification, imputation, fitting, graphs or eigensolves",
+  "eea_calendar_basis": "eea_pm25_hourly_cache.hourly_index and parquet_to_hourly_series: fixed 2018-2024 UTC hourly reindex; timestamps absent from retained NPZ",
+  "eea_original_validity_filter_arguments_observed": false,
+  "epa_pickle_body_read": false,
+  "epa_actual_pickle_calendar_and_array_shapes": "UNOBSERVED_PENDING_TRAIN_PREFIX_BINDING",
+  "scientific_acceptance": false
+}

@@ -1,0 +1,31 @@
+{
+  "schema": "stage2_webtris_saved_output_formula_diagnostic_20261113_r1",
+  "target": {
+    "case": "webtris_l0",
+    "target_physical_id": "5622",
+    "target_observed_count": 1824,
+    "N": 743,
+    "validation_rows": 2016,
+    "budgets": [372,492,520],
+    "high_budgets": [492,520],
+    "top_times_per_high_budget": 2,
+    "maximum_union_times": 4,
+    "output": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_webtris_saved_output_formula_diagnostic_20261113_r1/webtris_l0",
+    "complete": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_webtris_saved_output_formula_diagnostic_20261113_r1/webtris_l0/complete.json"
+  },
+  "original_service_task": "t30945",
+  "fit_task": "t30921",
+  "partition_task": "t30932",
+  "input_task": "t28705",
+  "boundary_task": "t7278",
+  "unit": "vehicles_per_15_minute_reporting_interval",
+  "time_basis": "original_report_calendar_no_timezone_conversion",
+  "diagnostic": "existing_target_column_top_errors_then_sparse_direct_covariance_solve_and_single_expm1",
+  "execution": {"cpu_cores":1,"ram_mib":4096,"timeout_seconds":3600,"virtual_limit_bytes":4294967296,"blas_threads":1,"max_auto_retry":0,"result_sync":false,"allowed_nodes":["node001","node002","node003","node004","node005","node006"]},
+  "model_refit": false,
+  "new_full_predictions": false,
+  "clipping": false,
+  "retuning": false,
+  "future_read": false,
+  "output_policy": "new_exclusive_small_diagnostic_only_original_sources_read_only"
+}

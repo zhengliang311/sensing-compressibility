@@ -1,0 +1,115 @@
+{
+  "schema": "stage2_eea_position_decoder_interaction_20261213_r1",
+  "state": "DESIGN_FIXED_BEFORE_NEW_TIKHONOV_CONTROL_VALIDATION_NO_EXECUTION",
+  "case": "eea_l0",
+  "basis": [
+    "docs/sensing_compressibility_research_plan_20261213.md §4.1–4.2",
+    "docs/sensing_compressibility_unified_execution_20261213.md §5",
+    "logs/stage2_eea_placement_decoder_gap_20261213_r1.json",
+    "configs/stage2_eea_matched_placement_inference_20261120_r1.json",
+    "configs/stage2_eea_decoder_inference_20261205_r1.json"
+  ],
+  "question": "Does changing the reconstruction method change the effect of sensor placement at equal cost?",
+  "exposure": "The existing sample-LMMSE position contrasts and primary-only decoder comparisons were known. This is a retrospective extension defined before new Tikhonov control validation, not unseen-network confirmation.",
+  "periods": {
+    "training_utc_half_open": [
+      "2018-01-01",
+      "2022-01-01"
+    ],
+    "validation_utc_half_open": [
+      "2022-01-01T00:00:00",
+      "2023-01-01T00:00:00"
+    ],
+    "post_validation": "sealed"
+  },
+  "physical": {
+    "node_count": 146,
+    "candidate_count": 131,
+    "fixed_sentinels": 15,
+    "placement_owner": "t30979",
+    "partition_owner": "t30932",
+    "unchanged_prefixes": true,
+    "above_capacity_requests": 4
+  },
+  "primary": "multilayer_informed_primary",
+  "controls": [
+    "physical_degree",
+    "spatial_coverage",
+    "physical_only_QR",
+    "uniform_random_mean"
+  ],
+  "budgets": [
+    3,
+    7,
+    15,
+    22,
+    29,
+    44,
+    52,
+    73,
+    77,
+    102,
+    103,
+    129
+  ],
+  "views": [
+    "all_network",
+    "fixed_sentinel"
+  ],
+  "expected_valid_counts": [
+    1259446,
+    129892
+  ],
+  "unit": "(ug/m3)^2",
+  "decoders": [
+    "sample_lmmse",
+    "tikhonov"
+  ],
+  "conditions": "Normal observed availability only. Both decoders use the same physical prefix, hours, eligible inputs and original valid truth per view. Retained valid truth passthrough uses only available observations. No moving unretained-only view.",
+  "calibration": "Fit the pre-existing graph and covariance on original training data. Reuse accepted fits; for every new Tikhonov prefix independently select lambda from [0.0001,0.001,0.01,0.1,1,10,100] by pooled 2018–2021 unretained observed SSE divided by total unretained observed count, smaller on exact tie. Same full-training graph, four calendar-year score blocks; not temporal cross-validation. Numerical failure stays unresolved. No external tuning.",
+  "existing_owners": {
+    "sample_primary_original": "t30944",
+    "sample_deterministic_daily_including_reused_primary": "t30981",
+    "sample_random_coverage": "logs/stage2_eea_matched_placement_random_99_coverage_acceptance_20261120_r1.json",
+    "tikhonov_primary": "configs/stage2_eea_decoder_inference_20261205_r1.json"
+  },
+  "prerequisite": "36 separately accepted deterministic Tikhonov controls and exact training join before deterministic control scoring. Preserve primary 12 and all sample curves. For random controls require all 99 actual placement IDs × 12 budgets with their own eligible and calibrated parameters. Every original owner or alias must be mapped before pooling. Preserve all unavailable or failed coordinates.",
+  "validation_inputs": "Bind the identical retained prefix in the observation binding and graph-solver context. Before looking at new losses, check 8760 original 2022 hourly availability rows and at most 4096 retained-input patterns per tested prefix over the whole validation year. Annual training eligibility and chunked sample-LMMSE counts do not establish this. No chunk reset to bypass the limit.",
+  "first_technical_check": "Following the complete training join and validation mask check, use the original degree 52-site pilot as the first validation control. Technical release requires both views, all 365 daily counts and scores, original eligible mask and physical IDs, common sample/control daily counts and numerical checks; no directional criterion or interval at this stage. Reuse its output on expansion.",
+  "expected_cells": {
+    "each_decoder_placement_budget": 1236,
+    "deterministic_nonprimary": 36,
+    "uniform_random": 1188,
+    "existing_multilayer": 12,
+    "views_per_budget": 2,
+    "interaction_family": 96
+  },
+  "definitions": {
+    "D": "For each decoder and position: sum daily SSE divided by the sum of identical hourly valid counts in the view. Also show sqrt(D) in ug/m3.",
+    "P": "P_d = D_control,d - D_multilayer,d. Positive means lower MSE with the multilayer ordering under decoder d.",
+    "interaction": "I = P_sample_lmmse - P_tikhonov. Equivalently (D_control,sample - D_control,tikhonov) - (D_multilayer,sample - D_multilayer,tikhonov). Evaluate both identities on the same hours. Positive means a more positive placement effect under sample-LMMSE, not necessarily a beneficial effect or better absolute error.",
+    "report": "For each coordinate preserve four D values and RMSEs, two signed placement effects, I, SE, simultaneous bounds or reason unavailable. Do not subtract confidence limits from earlier comparisons."
+  },
+  "random": "Exact equal weights 1/99 on the fixed random placement losses within every draw, pairing the same order for both decoders. Restore nominal weights after physical-set aliases; aggregate loss, not predictions or RMSEs. No new randomization.",
+  "time_pairing": "Match identical UTC day index, original target-valid mask and per-day counts within each view across both decoders and all placements. Within the same physical prefix, also match the retained-input availability mask and daily matched_reference_sse across decoders; these inputs and reference losses may change across placements. Sum the signed daily four-cell SSE contrast using the shared resampled daily weights. Divide by the resampled common valid count; do not average per-day MSEs.",
+  "calendar_days": 365,
+  "quarter_day_counts": [
+    90,
+    91,
+    92,
+    92
+  ],
+  "block_days": 14,
+  "replicates": 9999,
+  "seed": 20261120,
+  "sampler": "Draw uniform circular starts independently within each ordered UTC quarter using one NumPy Generator(PCG64(seed)); in each quarter draw ceil(n_q/14) starts per replicate (replicate-major) then concatenate 14 consecutive days per start, modulo quarter length; trim to exactly n_q days. Concatenate quarters. Same sampled days and multiplicities jointly for all 4 controls, 12 budgets and 2 views. Whole-day vector keeps spatial pairing; do not resample stations or placements. Pair decoders within the same shared draws. Use common_draw_weights from stage2_eea_matched_placement_inference_20261120_r1 without invoking its old work order.",
+  "critical_order_one_based": 9500,
+  "simultaneous_alpha_two_sided": 0.05,
+  "interval": "Single new family I only: 4 controls × 12 budgets × 2 views in the listed order. Across all calculable coordinates in the 96-member family, compute bootstrap sd with ddof=1. For every draw form max_j |(I*_j - I_hat_j)/sd_j|. Use order statistic 9500 of 9999 maxima, no interpolation. Bounds I_hat +/- critical*sd. Label positive only lower>0, negative only upper<0, otherwise includes zero; do not interpret includes zero as equivalence.",
+  "invalid": "Fail the full accepted input panel on a missing, reordered, nonfinite or incompatible source or an empty resampled common denominator. Preserve every family member. A design-identical contrast is a structural zero only if source-set identity and paired losses agree; a nonidentical zero-variance coordinate has a point only and an explicit unavailable interval, not an artificial [0,0] or a substituted epsilon. No other filtering or re-tuning.",
+  "interim": "No confirmatory intervals from the deterministic 72-coordinate subset; technical checks and explicitly descriptive point summaries only. If the 99-order arm is unavailable, retain the gap rather than silently narrowing this family. The two previously accepted families remain separate.",
+  "interpretation": "Conditional time uncertainty for the fixed German 2022 panel and retained placements. No external generalization, business threshold, significance from budget counts or network-size choice.",
+  "new_validation_read": false,
+  "future_read": false,
+  "scientific_execution": false
+}

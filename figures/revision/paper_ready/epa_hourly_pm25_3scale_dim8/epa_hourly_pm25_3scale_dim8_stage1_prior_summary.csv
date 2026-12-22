@@ -1,0 +1,4 @@
+scale_label,scope,scale_id,N,T,epsilon,best_subset,best_omega,best_rho,best_k_star,baseline_l1_l4_rho,delta_rho_vs_best_l1_l4,l5_mean_edge_persistence
+L0,California,epa_hourly_pm25_california_L0,67,61368,0.05,L1+L2+L3+L4+L5,5.0,0.826865671641791,11.6,0.7873134328358209,0.0395522388059701,0.1956715354470965
+L1,Western US,epa_hourly_pm25_west_us_L1,152,61368,0.05,L1+L2+L3+L4+L5,10.0,0.8355263157894737,25.0,0.7911184210526316,0.044407894736842,0.108146196810042
+L2,United States,epa_hourly_pm25_us_L2,460,61368,0.05,L1+L2+L3+L4+L5,10.0,0.8352173913043478,75.8,0.7940217391304347,0.041195652173913,0.0670034480273238

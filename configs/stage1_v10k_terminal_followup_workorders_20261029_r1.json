@@ -1,0 +1,230 @@
+{
+  "schema": "stage1_v10k_terminal_followup_workorders_20261029_r1",
+  "state": "PREPARATION_ONLY_NOT_EXECUTABLE",
+  "scope": "Stage1A static V10k numerical closure after one accepted lower child and two residual failures.",
+  "authority_implied": false,
+  "remote_requests_performed_by_this_preparation": 0,
+  "new_scientific_computations": 0,
+  "new_source_installations": 0,
+  "new_submissions": 0,
+  "evidence": {
+    "main": "logs/stage1_three_v10k_terminal_main_disposition_20261029_r1.json",
+    "independent": "logs/stage1_three_v10k_terminal_independent_disposition_20261029_r1.json",
+    "first_original_readback": "logs/stage1_three_v10k_terminal_readback_20261029_r1.disposition.json"
+  },
+  "unchanged_science": {
+    "scale_id": "tamu_voltage_N10000",
+    "subset": "L1+L2+L3+L4",
+    "omega": 10.0,
+    "spectral_contract": "parseval_full_lifted_projector_v2",
+    "tol": 1e-9,
+    "residual_gate": 1e-7,
+    "boundary_exclusion": 1e-8,
+    "spectral_comparison_absolute_tolerance": 1e-8,
+    "per_mode_modal_comparison_absolute_tolerance": 1e-6,
+    "bisection": "midpoint_first_failed_child_only_lower_first",
+    "expected_count": null,
+    "failed_or_parent_counts_are_completeness_witnesses": false,
+    "original_solver_and_runtime": "Unchanged original directpy310 executable and frozen PETSc3.14.0/SLEPc3.14.2 lane; this preparation performs no new V10k Python/NumPy identity observation."
+  },
+  "unchanged_long_solve_resources": {
+    "scientific_physical_cores": 12,
+    "allocated_logical_cpus": 24,
+    "virtual_address_limit_bytes": 68719476736,
+    "minimum_live_available_memory_gib": 96,
+    "walltime_seconds": 86400,
+    "watchdog_seconds": 82800,
+    "heartbeat_seconds": 300,
+    "resource_locks": 13,
+    "max_jobs_per_node": 1,
+    "parallel_interval_limit": 6,
+    "eligible_node_assignment": null,
+    "actual_capacity_observed_for_these_workorders": false,
+    "resource_note": "These are retained long-solve requirements, not measured capacity or a resource request for the still-unprepared scalar comparator."
+  },
+  "required_before_any_execution": [
+    "Prepare and independently review the specific target-aware scalar comparator or numerical worker integration; this JSON contains no executable entry.",
+    "Obtain genuinely fresh complete own-account, selected-node, locks, coordinate-family intent/receipt/claim/snapshot/output/log/accounting reconciliation through the current approved route.",
+    "Confirm each proposed prefix and its entire coordinate family are genuinely fresh; proposed names below have not been remotely checked and must not be treated as absent.",
+    "Use a genuinely new one-shot identity and exact frozen dependency bindings; consumed original tasks, submits, initial observers and successful terminal readers cannot be replayed.",
+    "Resolve the current local scheduler-state lock access problem before any actual Scheduleurm creation/dispatch, without reinterpreting the denied request as a submitted task.",
+    "Any selected-session request failure or uncertainty stops later remote actions for that run; no reconnection or replay as recovery."
+  ],
+  "workorders": [
+    {
+      "key": "seq18_upper2_real_midpoint_and_modal_predecessor",
+      "kind": "PREPARATION_ONLY_SCALAR_COMPARATOR_NOT_SOLVER",
+      "comparison_task_id": null,
+      "compute_node": null,
+      "accepted_left": {
+        "task_id": "t21122",
+        "node_at_original_execution": "node002",
+        "run_id": "seq18_lower2_verifiedfirst_09687500_09718750_r2_scheduleurm_20261026T032314Z",
+        "prefix": "all4_w10_09687500_09718750_recert_r2",
+        "interval": [0.96875, 0.971875],
+        "state": "SCIENTIFICALLY_ACCEPTED_CHILD_ONLY",
+        "observed_eigenpairs": 62,
+        "expected_count": null,
+        "eigenvalue_min": 0.9687598662660625,
+        "eigenvalue_max": 0.9718305147260997,
+        "maximum_relative_residual": 1.1013422844820273e-8,
+        "original_copy_or_acceptance_to_be_repeated": false
+      },
+      "failed_diagnostic_parent": {
+        "task_id": "t19717",
+        "run_id": "seq18_upper1_verifiedfirst_09687500_09750000_r2_scheduleurm_20261025T073814Z",
+        "prefix": "all4_w10_09687500_09750000_recert_r2",
+        "interval": [0.96875, 0.975],
+        "failure_record": "logs/stage1_v10k_seq18_upper1_t19717_terminal_failure_observation_20261026_r1.json",
+        "scientific_acceptance": false,
+        "role": "Diagnostic source for original per-mode comparison and actual split geometry only; never an accepted parent result.",
+        "observed_diagnostic_eigenpairs": 124,
+        "count_used_to_infer_upper_count": false
+      },
+      "boundary": 0.971875,
+      "accepted_left_boundary_distance": 0.00004448527390032986,
+      "failed_parent_left_neighbor_at_new_boundary": null,
+      "failed_parent_right_neighbor_at_new_boundary": null,
+      "near_boundary_count": null,
+      "actual_shared_gap": null,
+      "spectral_difference": null,
+      "per_mode_modal_difference": null,
+      "new_boundary_or_comparison_observed": false,
+      "required_result": "Actual split-neighbor values and original boundary exclusion, accepted-left/failed-parent restricted per-mode spectral and modal agreement, all under unchanged tolerances. Preserve mismatch as HOLD; do not subtract diagnostic counts or promote failed data.",
+      "only_after_accepted_comparison": {
+        "key": "seq18_upper2_new_child",
+        "interval": [0.971875, 0.975],
+        "proposed_prefix": "all4_w10_09718750_09750000_recert_r3",
+        "prefix_status": "PROPOSED_ONLY_FRESH_COORDINATE_FAMILY_UNOBSERVED",
+        "new_run_id": null,
+        "scheduler_task_id": null,
+        "expected_count": null,
+        "execution_state": "NOT_PREPARED_NOT_SUBMITTED"
+      }
+    },
+    {
+      "key": "seq14_failed_right_bisection",
+      "kind": "PREPARATION_ONLY_FAILED_CHILD_BISECTION",
+      "failed_task": {
+        "task_id": "t21124",
+        "run_id": "seq14_right_verifiedfirst_09125000_09250000_r2_scheduleurm_20261028T005350Z",
+        "prefix": "all4_w10_09125000_09250000_recert_r2",
+        "interval": [0.9125, 0.925],
+        "observed_diagnostic_eigenpairs": 168,
+        "maximum_relative_residual": 3.5605861753788846e-7,
+        "state": "CONFIRMED_TERMINAL_NUMERICAL_RESIDUAL_FAILURE_NOT_ACCEPTED",
+        "scientific_acceptance": false,
+        "original_actual_identity_reusable": false
+      },
+      "retained_left_predecessor": {
+        "accepted_task_id": "19376",
+        "accepted_interval": [0.9, 0.9125],
+        "scalar_comparison_task_id": "t19722",
+        "source_manifest": "logs/stage1_v10k_seq14_right_verifiedfirst_20261026_r1.dispatch.manifest.json",
+        "old_left_boundary": 0.9125,
+        "old_predecessor_or_acceptance_to_be_repeated": false
+      },
+      "split": 0.91875,
+      "lower_first": true,
+      "lower": {
+        "key": "seq14_failed_right_lower1_new_child",
+        "interval": [0.9125, 0.91875],
+        "proposed_prefix": "all4_w10_09125000_09187500_recert_r3",
+        "prefix_status": "PROPOSED_ONLY_FRESH_COORDINATE_FAMILY_UNOBSERVED",
+        "new_run_id": null,
+        "scheduler_task_id": null,
+        "expected_count": null,
+        "execution_state": "NOT_PREPARED_NOT_SUBMITTED"
+      },
+      "shared_boundary": {
+        "value": 0.91875,
+        "new_lower_accepted": false,
+        "new_lower_maximum": null,
+        "failed_parent_left_neighbor": null,
+        "failed_parent_right_neighbor": null,
+        "near_boundary_count": null,
+        "actual_shared_gap": null,
+        "spectral_difference": null,
+        "per_mode_modal_difference": null,
+        "observed_or_accepted": false
+      },
+      "upper": {
+        "key": "seq14_failed_right_upper1_new_child",
+        "interval": [0.91875, 0.925],
+        "proposed_prefix": "all4_w10_09187500_09250000_recert_r3",
+        "prefix_status": "PROPOSED_ONLY_FRESH_COORDINATE_FAMILY_UNOBSERVED",
+        "new_run_id": null,
+        "scheduler_task_id": null,
+        "expected_count": null,
+        "execution_state": "HOLD_UNTIL_NEW_LOWER_ACCEPTED_AND_ACTUAL_SHARED_BOUNDARY_COMPARISON_ACCEPTED"
+      }
+    },
+    {
+      "key": "seq16_failed_right_bisection",
+      "kind": "PREPARATION_ONLY_FAILED_CHILD_BISECTION",
+      "failed_task": {
+        "task_id": "t21125",
+        "run_id": "seq16_right_verifiedfirst_08125000_08250000_r2_scheduleurm_20261028T005446Z",
+        "prefix": "all4_w10_08125000_08250000_recert_r2",
+        "interval": [0.8125, 0.825],
+        "observed_diagnostic_eigenpairs": 104,
+        "maximum_relative_residual": 1.4057788950456582e-7,
+        "state": "CONFIRMED_TERMINAL_NUMERICAL_RESIDUAL_FAILURE_NOT_ACCEPTED",
+        "scientific_acceptance": false,
+        "original_actual_identity_reusable": false
+      },
+      "retained_left_predecessor": {
+        "accepted_task_id": "19391",
+        "accepted_interval": [0.8, 0.8125],
+        "scalar_comparison_task_id": "t19723",
+        "source_manifest": "logs/stage1_v10k_seq16_right_verifiedfirst_20261026_r1.dispatch.manifest.json",
+        "old_left_boundary": 0.8125,
+        "old_predecessor_or_acceptance_to_be_repeated": false
+      },
+      "split": 0.81875,
+      "lower_first": true,
+      "lower": {
+        "key": "seq16_failed_right_lower1_new_child",
+        "interval": [0.8125, 0.81875],
+        "proposed_prefix": "all4_w10_08125000_08187500_recert_r3",
+        "prefix_status": "PROPOSED_ONLY_FRESH_COORDINATE_FAMILY_UNOBSERVED",
+        "new_run_id": null,
+        "scheduler_task_id": null,
+        "expected_count": null,
+        "execution_state": "NOT_PREPARED_NOT_SUBMITTED"
+      },
+      "shared_boundary": {
+        "value": 0.81875,
+        "new_lower_accepted": false,
+        "new_lower_maximum": null,
+        "failed_parent_left_neighbor": null,
+        "failed_parent_right_neighbor": null,
+        "near_boundary_count": null,
+        "actual_shared_gap": null,
+        "spectral_difference": null,
+        "per_mode_modal_difference": null,
+        "observed_or_accepted": false
+      },
+      "upper": {
+        "key": "seq16_failed_right_upper1_new_child",
+        "interval": [0.81875, 0.825],
+        "proposed_prefix": "all4_w10_08187500_08250000_recert_r3",
+        "prefix_status": "PROPOSED_ONLY_FRESH_COORDINATE_FAMILY_UNOBSERVED",
+        "new_run_id": null,
+        "scheduler_task_id": null,
+        "expected_count": null,
+        "execution_state": "HOLD_UNTIL_NEW_LOWER_ACCEPTED_AND_ACTUAL_SHARED_BOUNDARY_COMPARISON_ACCEPTED"
+      }
+    }
+  ],
+  "result_disposition": {
+    "failed_outputs": "Retain immutable adverse diagnostic evidence; no partial or failed science accepted.",
+    "new_children": "Original worker all-record validation, seven small publication/claim/canonical/exit/time/log agreement and independent focused child acceptance are still required per successful child.",
+    "joins": "Only complete non-overlapping accepted child coverage with actual shared-boundary comparisons can proceed to parent reconciliation; no global overwrite or duplicate merge.",
+    "count_arithmetic_used_as_completeness": false,
+    "parent_full_stage1_or_energy_promoted": false,
+    "static_stage1a": "17/18 unchanged",
+    "formal_stage2": "0/18 unchanged",
+    "training_or_future_inputs_used": false
+  }
+}

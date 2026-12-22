@@ -1,0 +1,30 @@
+{
+  "schema": "stage2_epa_88101_validation_daily_statistics_20261110_r2",
+  "case": "two_cases",
+  "cases": ["L1__full_training", "L2__full_training"],
+  "budgets": {"L1__full_training": [2,4,8,11,15,23,32,38,47,53,63], "L2__full_training": [6,16,31,47,62,94,136,156,204,218,272]},
+  "methods": ["sample_lmmse", "tikhonov", "strict_bandlimited"],
+  "views": ["all_network", "fixed_sentinel"],
+  "accepted_source_tasks": {
+    "L1__full_training": {"sample_lmmse": ["t30797","t30802"], "tikhonov": ["t30804","t30806"], "strict_bandlimited": ["t30808","t30810"]},
+    "L2__full_training": {"sample_lmmse": ["t30798","t30803"], "tikhonov": ["t30805","t30807"], "strict_bandlimited": ["t30809","t30811"]}
+  },
+  "root": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2",
+  "python": "/home/zhengliang01/scheduleurm_work/conda_envs/scomp-py310/bin/python",
+  "snapshot": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/code_snapshots/stage2_epa_88101_validation_daily_statistics_20261110_r2",
+  "output": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_88101_validation_daily_statistics_20261110_r2/two_cases",
+  "identity_module": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/code_snapshots/stage2_epa_88101_train_only_tikhonov_calibration_20261108_r1/stage2_epa_88101_train_only_tikhonov_calibration_20261108_r1.py",
+  "accepted_curves": "logs/stage2_epa_88101_validation_service_complete_curves_acceptance_20261109_r1.json",
+  "accepted_training_dependence": "logs/stage2_epa_88101_training_block_length_terminal_acceptance_20261110_r1.json",
+  "validation_GMT": ["2022-01-01T00:00:00", "2023-01-01T00:00:00"],
+  "validation_hours": 8760, "calendar_days": 365,
+  "reserved_primary_coordinates": 132, "potentially_scored_coordinates": 88, "explicit_unavailable_coordinates": 44,
+  "daily_statistics": "sum_of_raw_valid_hourly_squared_errors_and_count_not_daily_mean_error",
+  "reference": "saved_train_center_pm25_with_same_retained_observation_substitution_as_model",
+  "zero_count_days": "retained_in_calendar_with_zero_SSE_and_count; never_dropped_or_imputed",
+  "original_totals_closure": {"relative_tolerance": 1e-12, "absolute_tolerance": 1e-8, "count": "exact_integer"},
+  "accepted_quarter_block_days": [28,21,21,35], "block_diagnostic_repeated": false,
+  "execution": {"cpu_cores": 1, "ram_mib": 4096, "virtual_limit_bytes": 4294967296, "timeout_seconds": 3600, "blas_threads": 1, "allowed_nodes": ["node001","node002","node003","node004","node005","node006"], "max_auto_retry": 0, "result_sync": false},
+  "prediction_or_training": false, "bootstrap_or_count_selection": false, "future_read": false,
+  "output_policy": "365day_arrays_server_only; complete_json_max32768B"
+}

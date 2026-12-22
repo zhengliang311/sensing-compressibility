@@ -1,0 +1,12 @@
+{
+  "schema": "stage2_roll_forward_mechanism_input_binding_v1",
+  "scale_id": "simbench_power_L0",
+  "graph_artifact": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_simbench_power_l0_multilayer_graph_formal_20260912/simbench_power_L0__mechanism_roll_forward__7a51efa49337bc3f.pkl",
+  "graph_identity_sha256": "7a51efa49337bc3f2f14c8e2022bc46c780d5cfa6d436b40b7bffc4462467c76",
+  "training_graph_input": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_simbench_power_l0_boundary_v1/training_graph_input",
+  "training_manifest_identity_kind": "manifest_sha256",
+  "training_manifest_identity_sha256": "700da34467c1e281ec17514dcc3ac05bc91b822e369752f53e121898758139a8",
+  "fit_rows": [0, 10752],
+  "held_rows": [10752, 21082],
+  "epsilon": 0.05
+}

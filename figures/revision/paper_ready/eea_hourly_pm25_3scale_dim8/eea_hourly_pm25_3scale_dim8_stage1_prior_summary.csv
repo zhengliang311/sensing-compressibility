@@ -1,0 +1,4 @@
+scale_label,scope,scale_id,N,T,epsilon,best_subset,best_omega,best_rho,best_k_star,baseline_l1_l4_rho,delta_rho_vs_best_l1_l4,l5_mean_edge_persistence
+L0,Germany,eea_hourly_pm25_germany_L0,167,61368,0.05,L1+L2+L3+L4+L5,5.0,0.858682634730539,23.6,0.8188622754491017,0.0398203592814372,0.1512911839899254
+L1,Germany+France+Benelux,eea_hourly_pm25_west_central_europe_L1,359,61368,0.05,L1+L2+L3+L4+L5,10.0,0.8562674094707521,51.6,0.8175487465181058,0.0387186629526462,0.11562100456621
+L2,Europe-wide,eea_hourly_pm25_europe_L2,669,61368,0.05,L1+L2+L3+L4+L5,5.0,0.8023916292974589,132.2,0.7529895366218236,0.0494020926756353,0.0775655756747905

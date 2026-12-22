@@ -1,0 +1,49 @@
+{
+  "schema": "stage2_pems_raw_upload_runtime_contract_v1",
+  "document_class": "internal_reproducibility_control_only",
+  "formal_upload_approved": false,
+  "infrastructure_trust_boundary": {
+    "local_windows_os_and_python_startup": "externally_certified_infrastructure",
+    "gpu2_hpc_os_sshd_login_shell_and_system_tools": "externally_certified_infrastructure",
+    "system_tool_self_attestation_claimed": false
+  },
+  "local_controller": {
+    "python_executable": "D:/miniconda3/python.exe",
+    "python_executable_bytes": 105288,
+    "python_executable_sha256": "f77193cf0405ab440c39324bdb2f8864596321c1df888adbbe357f3d760f4716",
+    "required_flags": ["-I", "-B", "-S"],
+    "transport_closure_sha256": "7fb1265012014765212183a549f7af8c0f221c31acf75746a070d758adf25b29"
+  },
+  "remote_helper_runtime": {
+    "python_executable": "/home/zhengliang01/scheduleurm_work/conda_envs/scomp-py310/bin/python",
+    "python_executable_bytes": null,
+    "python_executable_sha256": null,
+    "runtime_manifest_path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/configs/stage2_pems_raw_upload_remote_runtime_manifest_v1.json",
+    "runtime_manifest_bytes": null,
+    "runtime_manifest_sha256": null,
+    "required_flags": ["-I", "-B", "-S"],
+    "clean_environment": {
+      "LANG": "C",
+      "LC_ALL": "C",
+      "PATH": "/usr/bin:/bin"
+    }
+  },
+  "internal_node_ssh": {
+    "node": "node006",
+    "algorithm": "ssh-ed25519",
+    "fingerprint_sha256": null,
+    "known_hosts_path": "/root/.ssh/known_hosts",
+    "known_hosts_bytes": null,
+    "known_hosts_sha256": null,
+    "sudo_path": "/usr/bin/sudo",
+    "env_path": "/usr/bin/env",
+    "ssh_path": "/usr/bin/ssh",
+    "runuser_path": "/usr/sbin/runuser",
+    "bash_path": "/bin/bash",
+    "sha256sum_path": "/usr/bin/sha256sum",
+    "stat_path": "/usr/bin/stat",
+    "test_path": "/usr/bin/test",
+    "ssh_config_path": "/dev/null",
+    "global_known_hosts_path": "/dev/null"
+  }
+}

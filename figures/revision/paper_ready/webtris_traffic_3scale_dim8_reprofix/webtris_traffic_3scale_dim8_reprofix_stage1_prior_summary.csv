@@ -1,0 +1,4 @@
+scale_label,scope,scale_id,N,T,epsilon,best_subset,best_omega,best_rho,best_k_star
+L0,M25,webtris_m25_L0,735,8064,0.05,L1+L2+L3+L4+L5,10.0,0.966530612244898,24.6
+L1,M25+M1+M6+M4+M62,webtris_major_motorways_L1,3229,8064,0.05,L1+L2+L3+L4+L5,1.0,0.9898420563641994,32.8
+L2,All active WebTRIS sites,webtris_all_active_L2,6521,8064,0.05,L1+L2+L3+L4+L5,1.0,0.9937739610489188,40.6

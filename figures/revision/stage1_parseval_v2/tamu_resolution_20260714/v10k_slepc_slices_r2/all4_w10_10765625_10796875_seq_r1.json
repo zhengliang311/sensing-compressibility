@@ -1,0 +1,41 @@
+{
+  "backend": "slepc-3.14.2-krylovschur-spectrum-slicing",
+  "cache_path": "data/path_b_cache_fullscale/tamu_voltage_full2016_N10000.pkl",
+  "captured_energy_fraction": 0.006845176147595015,
+  "eigenvalue_max": 1.079649997585583,
+  "eigenvalue_min": 1.0765867992983713,
+  "eps_converged_reason": 1,
+  "eps_iteration_count": 7,
+  "interval": [
+    1.0765625,
+    1.0796875
+  ],
+  "layer_count": 4,
+  "matrix_nnz": 67942238,
+  "matrix_sha256": "ce40e2cc6a0d160bc7f79b32b43a1d9abeedb91327c813589c4d7cbbfc7a28c1",
+  "matrix_shape": [
+    40000,
+    40000
+  ],
+  "max_relative_residual_allowed": 1e-07,
+  "modal_energy_sum": 108.94333598246415,
+  "n_eigenpairs": 115,
+  "omega": 10.0,
+  "parseval_total_energy": 15915.344416774478,
+  "relative_residual_max": 2.7071702215461084e-08,
+  "relative_residual_median": 1.7483946904080666e-09,
+  "run_finished_utc": "2026-08-28T12:24:45Z",
+  "run_started_utc": "2026-08-28T02:43:35Z",
+  "scale_id": "tamu_voltage_N10000",
+  "setup_time_s": 27199.626059602975,
+  "solve_time_s": 7647.272415411018,
+  "spectral_contract": "parseval_full_lifted_projector_v2",
+  "status": "complete",
+  "subset": "L1+L2+L3+L4",
+  "system": "power",
+  "tol": 1e-09,
+  "validation": {
+    "performed": false,
+    "reason": "not requested"
+  }
+}

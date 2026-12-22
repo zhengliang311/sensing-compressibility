@@ -1,0 +1,49 @@
+{
+  "schema": "stage1_v10k_postpilot_siblings_v1",
+  "batch_id": "stage1_v10k_parallel_v3_20260901",
+  "release_relative_path": "logs/stage1_v10k_post_pilot_sequence2_release_20261006_r1.json",
+  "allocated_logical_cpus": 24,
+  "scientific_physical_cores": 12,
+  "memory_gib": 64,
+  "minimum_live_available_memory_gib": 96,
+  "walltime_seconds": 86400,
+  "watchdog_seconds": 82800,
+  "heartbeat_seconds": 300,
+  "tol": 1e-9,
+  "residual_gate": 1e-7,
+  "max_parallel_jobs": 6,
+  "max_jobs_per_node": 1,
+  "tasks": [
+    {
+      "sequence": 4,
+      "prefix": "all4_w10_10531250_10562500_recert_r2",
+      "interval": [1.053125, 1.05625],
+      "parent_prefix": "all4_w10_105000_105625",
+      "dependency_sequence": 3,
+      "dependency_prefix": "all4_w10_10500000_10531250_recert_r2",
+      "accepted_dependency_prefixes": ["all4_w10_10500000_10531250_recert_r3"]
+    },
+    {
+      "sequence": 6,
+      "prefix": "all4_w10_07750000_08000000_recert_r2",
+      "interval": [0.775, 0.8],
+      "parent_prefix": "all4_w10_075_080",
+      "dependency_sequence": 5,
+      "dependency_prefix": "all4_w10_07500000_07750000_recert_r2",
+      "accepted_dependency_prefixes": ["all4_w10_07500000_07750000_recert_r3"]
+    },
+    {
+      "sequence": 8,
+      "prefix": "all4_w10_09875000_10000000_recert_r2",
+      "interval": [0.9875, 1.0],
+      "parent_prefix": "all4_w10_0975_1000",
+      "dependency_sequence": 7,
+      "dependency_prefix": "all4_w10_09750000_09875000_recert_r2",
+      "accepted_dependency_prefixes": [
+        "all4_w10_09750000_09781250_recert_r5",
+        "all4_w10_09781250_09812500_recert_r5",
+        "all4_w10_09812500_09875000_recert_r4"
+      ]
+    }
+  ]
+}

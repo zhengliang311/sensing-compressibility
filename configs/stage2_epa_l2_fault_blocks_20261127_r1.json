@@ -1,0 +1,157 @@
+{
+  "schema": "stage2_epa_l2_fault_blocks_20261127_r1",
+  "case": "L2__full_training",
+  "root": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2",
+  "python": "/home/zhengliang01/scheduleurm_work/conda_envs/scomp-py310/bin/python",
+  "snapshot": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/code_snapshots/stage2_epa_l2_fault_blocks_20261127_r1",
+  "output": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_l2_fault_plan_20261126_r1/L2__full_training/batches",
+  "owner_plan": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_l2_fault_plan_20261126_r1/L2__full_training/owner_plan",
+  "owner_plan_task": "t39085",
+  "original_plan_source": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/code_snapshots/stage2_epa_l2_fault_plan_20261126_r1/stage2_epa_l2_fault_plan_20261126_r1.py",
+  "pure_owner_math_source": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/code_snapshots/stage2_epa_l1_fault_blocks_20261125_r1/stage2_epa_l1_fault_blocks_20261125_r1.py",
+  "batches": {
+    "k0006_p000": {
+      "batch": "k0006_p000",
+      "case": "L2__full_training",
+      "output": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_l2_fault_plan_20261126_r1/L2__full_training/batches/k0006_p000",
+      "complete": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_l2_fault_plan_20261126_r1/L2__full_training/batches/k0006_p000/complete.json",
+      "resources": {
+        "cpu_cores": 1,
+        "ram_mib": 4096,
+        "timeout_seconds": 14400
+      },
+      "expected_complete": {
+        "schema": "stage2_epa_l2_fault_blocks_20261127_r1",
+        "state": "L2_FAULT_BATCH_DIRECT_OWNERS_PUBLISHED_PENDING_STORED_ACCEPTANCE",
+        "case": "L2__full_training",
+        "batch": "k0006_p000",
+        "original_budget": 6,
+        "owner_plan_task": "t39085",
+        "computed_owner_coordinates": 32,
+        "daily_columns": 64,
+        "calendar_days": 365,
+        "original_sample_fit_task": "t28713",
+        "original_graph_task": "t26960",
+        "calibration_shards": 6,
+        "normal_daily_task": "t30919",
+        "accepted_pilot_task": "t38232",
+        "accepted_pilot_read": false,
+        "accepted_pilot_recomputed": false,
+        "normal_prediction_recomputed": false,
+        "peer_results_read": false,
+        "truth_counts_exactly_equal_to_original_daily": true,
+        "original_random_weights_preserved": true,
+        "future_read": false,
+        "formal_inference_or_selection": false,
+        "full_panel_assembled": false
+      }
+    },
+    "k0031_p000": {
+      "batch": "k0031_p000",
+      "case": "L2__full_training",
+      "output": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_l2_fault_plan_20261126_r1/L2__full_training/batches/k0031_p000",
+      "complete": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_l2_fault_plan_20261126_r1/L2__full_training/batches/k0031_p000/complete.json",
+      "resources": {
+        "cpu_cores": 1,
+        "ram_mib": 4096,
+        "timeout_seconds": 14400
+      },
+      "expected_complete": {
+        "schema": "stage2_epa_l2_fault_blocks_20261127_r1",
+        "state": "L2_FAULT_BATCH_DIRECT_OWNERS_PUBLISHED_PENDING_STORED_ACCEPTANCE",
+        "case": "L2__full_training",
+        "batch": "k0031_p000",
+        "original_budget": 31,
+        "owner_plan_task": "t39085",
+        "computed_owner_coordinates": 32,
+        "daily_columns": 64,
+        "calendar_days": 365,
+        "original_sample_fit_task": "t28713",
+        "original_graph_task": "t26960",
+        "calibration_shards": 6,
+        "normal_daily_task": "t30919",
+        "accepted_pilot_task": "t38232",
+        "accepted_pilot_read": false,
+        "accepted_pilot_recomputed": false,
+        "normal_prediction_recomputed": false,
+        "peer_results_read": false,
+        "truth_counts_exactly_equal_to_original_daily": true,
+        "original_random_weights_preserved": true,
+        "future_read": false,
+        "formal_inference_or_selection": false,
+        "full_panel_assembled": false
+      }
+    },
+    "k0272_p000": {
+      "batch": "k0272_p000",
+      "case": "L2__full_training",
+      "output": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_l2_fault_plan_20261126_r1/L2__full_training/batches/k0272_p000",
+      "complete": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_l2_fault_plan_20261126_r1/L2__full_training/batches/k0272_p000/complete.json",
+      "resources": {
+        "cpu_cores": 1,
+        "ram_mib": 4096,
+        "timeout_seconds": 14400
+      },
+      "expected_complete": {
+        "schema": "stage2_epa_l2_fault_blocks_20261127_r1",
+        "state": "L2_FAULT_BATCH_DIRECT_OWNERS_PUBLISHED_PENDING_STORED_ACCEPTANCE",
+        "case": "L2__full_training",
+        "batch": "k0272_p000",
+        "original_budget": 272,
+        "owner_plan_task": "t39085",
+        "computed_owner_coordinates": 32,
+        "daily_columns": 64,
+        "calendar_days": 365,
+        "original_sample_fit_task": "t28713",
+        "original_graph_task": "t26960",
+        "calibration_shards": 6,
+        "normal_daily_task": "t30919",
+        "accepted_pilot_task": "t38232",
+        "accepted_pilot_read": false,
+        "accepted_pilot_recomputed": false,
+        "normal_prediction_recomputed": false,
+        "peer_results_read": false,
+        "truth_counts_exactly_equal_to_original_daily": true,
+        "original_random_weights_preserved": true,
+        "future_read": false,
+        "formal_inference_or_selection": false,
+        "full_panel_assembled": false
+      }
+    }
+  },
+  "unreleased_batches": 242,
+  "accepted_plan_counts": {
+    "nominal": 8800,
+    "unique": 7798,
+    "new_owners": 7782,
+    "pilot": 16,
+    "aliases": 1002,
+    "batches": 245
+  },
+  "nominal_weights": "Preserve every original ledger reference: random numerator1/denominator99; leverage separately weight1",
+  "owner_rule": "Read only plan.batches[batch].owner_keys; preserve original direct IDs, budget, method and output; no pilot or peer result read",
+  "reference_rule": "Original normal daily statistics reused; only surviving valid retained inputs substituted in model and training-mean baseline",
+  "score_rule": "Original 2022 truth mask,8760hours,312stations and40 fixed sentinels; input failures never delete scoring truth",
+  "numerical_limits": {
+    "sample_normalized_backward": 1e-10,
+    "sample_conservative_forward": 0.0001,
+    "tikhonov_backward": 1e-09
+  },
+  "execution": {
+    "allowed_nodes": [
+      "node001",
+      "node002",
+      "node003",
+      "node004",
+      "node005",
+      "node006"
+    ],
+    "blas_threads": 1,
+    "virtual_limit_bytes": 4294967296,
+    "max_auto_retry": 0,
+    "result_sync": false
+  },
+  "new_environment": false,
+  "retraining": false,
+  "future_read": false
+}

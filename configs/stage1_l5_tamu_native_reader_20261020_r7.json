@@ -1,0 +1,394 @@
+{
+  "schema": "stage1_l5_tamu_native_reader_20261020_r7",
+  "scope": "descriptive_static_full_window_stable_L5_only_not_training_guidance_or_Stage2",
+  "original_snapshot": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/code_snapshots/stage1_l5_missing_three_scales_20261020_r2",
+  "original_worker": "stage1_l5_missing_three_scales_20261020_r2.py",
+  "reader_tool": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/software_readers/stage1_l5_tamu_pandas232_reader_20261020_r7",
+  "reader_target": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/software_readers/stage1_l5_tamu_pandas232_reader_20261020_r7/site",
+  "original_numerical_paths": {
+    "node001": {
+      "numpy": "/home/zhengliang01/scheduleurm_work/conda_envs/scomp-py310/lib/python3.10/site-packages/numpy/__init__.py",
+      "scipy": "/home/zhengliang01/scheduleurm_work/conda_envs/scomp-py310/lib/python3.10/site-packages/scipy/__init__.py"
+    },
+    "node002": {
+      "numpy": "/home/zhengliang01/scheduleurm_work/conda_envs/scomp-py310/lib/python3.10/site-packages/numpy/__init__.py",
+      "scipy": "/home/zhengliang01/scheduleurm_work/conda_envs/scomp-py310/lib/python3.10/site-packages/scipy/__init__.py"
+    },
+    "node003": {
+      "numpy": "/home/zhengliang01/scheduleurm_work/conda_envs/scomp-py310/lib/python3.10/site-packages/numpy/__init__.py",
+      "scipy": "/home/zhengliang01/scheduleurm_work/conda_envs/scomp-py310/lib/python3.10/site-packages/scipy/__init__.py"
+    },
+    "node004": {
+      "numpy": "/home/zhengliang01/scheduleurm_work/conda_envs/scomp-py310/lib/python3.10/site-packages/numpy/__init__.py",
+      "scipy": "/home/zhengliang01/scheduleurm_work/conda_envs/scomp-py310/lib/python3.10/site-packages/scipy/__init__.py"
+    },
+    "node005": {
+      "numpy": "/home/zhengliang01/scheduleurm_work/conda_envs/scomp-py310/lib/python3.10/site-packages/numpy/__init__.py",
+      "scipy": "/home/zhengliang01/scheduleurm_work/conda_envs/scomp-py310/lib/python3.10/site-packages/scipy/__init__.py"
+    },
+    "node006": {
+      "numpy": "/home/zhengliang01/scheduleurm_work/conda_envs/scomp-py310/lib/python3.10/site-packages/numpy/__init__.py",
+      "scipy": "/home/zhengliang01/scheduleurm_work/conda_envs/scomp-py310/lib/python3.10/site-packages/scipy/__init__.py"
+    }
+  },
+  "cases": {
+    "tamu_load": {
+      "scale_id": "tamu_load_N1125",
+      "system": "power",
+      "N": 1125,
+      "T": 8784,
+      "cache": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/data/path_b_cache_fullscale/tamu_full2016_N1125.pkl",
+      "observed_cache_bytes": 174655419,
+      "accepted_baseline": "figures/revision/stage1_parseval_v2/us_power_load_certified_v2/stage1_us_power_load_parseval_v2_certified_best_summary.csv",
+      "snapshot_baseline": "baselines/tamu_load.csv",
+      "accepted_static_r95_reference": 964,
+      "n_modes_max": 1600,
+      "cpu": 2,
+      "ram_mib": 8192,
+      "timeout_seconds": 86400,
+      "expected_natural_shards": 10
+    },
+    "tamu_v2k": {
+      "scale_id": "tamu_voltage_N2000",
+      "system": "power",
+      "N": 2000,
+      "T": 8784,
+      "cache": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/data/path_b_cache_fullscale/tamu_voltage_full2016_N2000.pkl",
+      "observed_cache_bytes": 316739361,
+      "accepted_baseline": "figures/revision/stage1_parseval_v2/tamu_resolution_20260714/v2k_certified_v2/stage1_tamu_v2k_parseval_v2_certified_best_summary.csv",
+      "snapshot_baseline": "baselines/tamu_v2k.csv",
+      "accepted_static_r95_reference": 1728,
+      "n_modes_max": 2400,
+      "cpu": 2,
+      "ram_mib": 8192,
+      "timeout_seconds": 86400,
+      "expected_natural_shards": 13
+    }
+  },
+  "targets": [
+    {
+      "target": {
+        "case": "tamu_load",
+        "scale_id": "tamu_load_N1125",
+        "role": "l5_alone",
+        "subset": "L5",
+        "omega": 1,
+        "key": "tamu_load__L5__w1",
+        "output": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage1_l5_tamu_native_reader_20261020_r7__tamu_load__L5__w1"
+      },
+      "original_failed_task_id": "t12239",
+      "original_output": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage1_l5_missing_three_scales_20261020_r2__tamu_load__L5__w1",
+      "phase": "pilot"
+    },
+    {
+      "target": {
+        "case": "tamu_load",
+        "scale_id": "tamu_load_N1125",
+        "role": "best_l1_l4_plus_l5",
+        "subset": "L1+L2+L3+L4+L5",
+        "omega": 1,
+        "key": "tamu_load__L1_L2_L3_L4_L5__w1",
+        "output": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage1_l5_tamu_native_reader_20261020_r7__tamu_load__L1_L2_L3_L4_L5__w1"
+      },
+      "original_failed_task_id": "t12255",
+      "original_output": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage1_l5_missing_three_scales_20261020_r2__tamu_load__L1_L2_L3_L4_L5__w1",
+      "phase": "HELD_UNATTEMPTED_AFTER_PILOT_ACCEPTANCE"
+    },
+    {
+      "target": {
+        "case": "tamu_load",
+        "scale_id": "tamu_load_N1125",
+        "role": "best_l1_l4_plus_l5",
+        "subset": "L1+L2+L3+L4+L5",
+        "omega": 5,
+        "key": "tamu_load__L1_L2_L3_L4_L5__w5",
+        "output": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage1_l5_tamu_native_reader_20261020_r7__tamu_load__L1_L2_L3_L4_L5__w5"
+      },
+      "original_failed_task_id": "t12256",
+      "original_output": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage1_l5_missing_three_scales_20261020_r2__tamu_load__L1_L2_L3_L4_L5__w5",
+      "phase": "HELD_UNATTEMPTED_AFTER_PILOT_ACCEPTANCE"
+    },
+    {
+      "target": {
+        "case": "tamu_load",
+        "scale_id": "tamu_load_N1125",
+        "role": "best_l1_l4_plus_l5",
+        "subset": "L1+L2+L3+L4+L5",
+        "omega": 10,
+        "key": "tamu_load__L1_L2_L3_L4_L5__w10",
+        "output": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage1_l5_tamu_native_reader_20261020_r7__tamu_load__L1_L2_L3_L4_L5__w10"
+      },
+      "original_failed_task_id": "t12257",
+      "original_output": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage1_l5_missing_three_scales_20261020_r2__tamu_load__L1_L2_L3_L4_L5__w10",
+      "phase": "HELD_UNATTEMPTED_AFTER_PILOT_ACCEPTANCE"
+    },
+    {
+      "target": {
+        "case": "tamu_load",
+        "scale_id": "tamu_load_N1125",
+        "role": "l2_plus_l5",
+        "subset": "L2+L5",
+        "omega": 1,
+        "key": "tamu_load__L2_L5__w1",
+        "output": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage1_l5_tamu_native_reader_20261020_r7__tamu_load__L2_L5__w1"
+      },
+      "original_failed_task_id": "t12258",
+      "original_output": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage1_l5_missing_three_scales_20261020_r2__tamu_load__L2_L5__w1",
+      "phase": "HELD_UNATTEMPTED_AFTER_PILOT_ACCEPTANCE"
+    },
+    {
+      "target": {
+        "case": "tamu_load",
+        "scale_id": "tamu_load_N1125",
+        "role": "l2_plus_l5",
+        "subset": "L2+L5",
+        "omega": 5,
+        "key": "tamu_load__L2_L5__w5",
+        "output": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage1_l5_tamu_native_reader_20261020_r7__tamu_load__L2_L5__w5"
+      },
+      "original_failed_task_id": "t12259",
+      "original_output": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage1_l5_missing_three_scales_20261020_r2__tamu_load__L2_L5__w5",
+      "phase": "HELD_UNATTEMPTED_AFTER_PILOT_ACCEPTANCE"
+    },
+    {
+      "target": {
+        "case": "tamu_load",
+        "scale_id": "tamu_load_N1125",
+        "role": "l2_plus_l5",
+        "subset": "L2+L5",
+        "omega": 10,
+        "key": "tamu_load__L2_L5__w10",
+        "output": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage1_l5_tamu_native_reader_20261020_r7__tamu_load__L2_L5__w10"
+      },
+      "original_failed_task_id": "t12260",
+      "original_output": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage1_l5_missing_three_scales_20261020_r2__tamu_load__L2_L5__w10",
+      "phase": "HELD_UNATTEMPTED_AFTER_PILOT_ACCEPTANCE"
+    },
+    {
+      "target": {
+        "case": "tamu_load",
+        "scale_id": "tamu_load_N1125",
+        "role": "l1_l2_plus_l5",
+        "subset": "L1+L2+L5",
+        "omega": 1,
+        "key": "tamu_load__L1_L2_L5__w1",
+        "output": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage1_l5_tamu_native_reader_20261020_r7__tamu_load__L1_L2_L5__w1"
+      },
+      "original_failed_task_id": "t12261",
+      "original_output": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage1_l5_missing_three_scales_20261020_r2__tamu_load__L1_L2_L5__w1",
+      "phase": "HELD_UNATTEMPTED_AFTER_PILOT_ACCEPTANCE"
+    },
+    {
+      "target": {
+        "case": "tamu_load",
+        "scale_id": "tamu_load_N1125",
+        "role": "l1_l2_plus_l5",
+        "subset": "L1+L2+L5",
+        "omega": 5,
+        "key": "tamu_load__L1_L2_L5__w5",
+        "output": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage1_l5_tamu_native_reader_20261020_r7__tamu_load__L1_L2_L5__w5"
+      },
+      "original_failed_task_id": "t12262",
+      "original_output": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage1_l5_missing_three_scales_20261020_r2__tamu_load__L1_L2_L5__w5",
+      "phase": "HELD_UNATTEMPTED_AFTER_PILOT_ACCEPTANCE"
+    },
+    {
+      "target": {
+        "case": "tamu_load",
+        "scale_id": "tamu_load_N1125",
+        "role": "l1_l2_plus_l5",
+        "subset": "L1+L2+L5",
+        "omega": 10,
+        "key": "tamu_load__L1_L2_L5__w10",
+        "output": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage1_l5_tamu_native_reader_20261020_r7__tamu_load__L1_L2_L5__w10"
+      },
+      "original_failed_task_id": "t12263",
+      "original_output": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage1_l5_missing_three_scales_20261020_r2__tamu_load__L1_L2_L5__w10",
+      "phase": "HELD_UNATTEMPTED_AFTER_PILOT_ACCEPTANCE"
+    },
+    {
+      "target": {
+        "case": "tamu_v2k",
+        "scale_id": "tamu_voltage_N2000",
+        "role": "l5_alone",
+        "subset": "L5",
+        "omega": 1,
+        "key": "tamu_v2k__L5__w1",
+        "output": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage1_l5_tamu_native_reader_20261020_r7__tamu_v2k__L5__w1"
+      },
+      "original_failed_task_id": "t12264",
+      "original_output": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage1_l5_missing_three_scales_20261020_r2__tamu_v2k__L5__w1",
+      "phase": "pilot"
+    },
+    {
+      "target": {
+        "case": "tamu_v2k",
+        "scale_id": "tamu_voltage_N2000",
+        "role": "best_l1_l4_plus_l5",
+        "subset": "L1+L2+L3+L4+L5",
+        "omega": 1,
+        "key": "tamu_v2k__L1_L2_L3_L4_L5__w1",
+        "output": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage1_l5_tamu_native_reader_20261020_r7__tamu_v2k__L1_L2_L3_L4_L5__w1"
+      },
+      "original_failed_task_id": "t12265",
+      "original_output": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage1_l5_missing_three_scales_20261020_r2__tamu_v2k__L1_L2_L3_L4_L5__w1",
+      "phase": "HELD_UNATTEMPTED_AFTER_PILOT_ACCEPTANCE"
+    },
+    {
+      "target": {
+        "case": "tamu_v2k",
+        "scale_id": "tamu_voltage_N2000",
+        "role": "best_l1_l4_plus_l5",
+        "subset": "L1+L2+L3+L4+L5",
+        "omega": 5,
+        "key": "tamu_v2k__L1_L2_L3_L4_L5__w5",
+        "output": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage1_l5_tamu_native_reader_20261020_r7__tamu_v2k__L1_L2_L3_L4_L5__w5"
+      },
+      "original_failed_task_id": "t12266",
+      "original_output": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage1_l5_missing_three_scales_20261020_r2__tamu_v2k__L1_L2_L3_L4_L5__w5",
+      "phase": "HELD_UNATTEMPTED_AFTER_PILOT_ACCEPTANCE"
+    },
+    {
+      "target": {
+        "case": "tamu_v2k",
+        "scale_id": "tamu_voltage_N2000",
+        "role": "best_l1_l4_plus_l5",
+        "subset": "L1+L2+L3+L4+L5",
+        "omega": 10,
+        "key": "tamu_v2k__L1_L2_L3_L4_L5__w10",
+        "output": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage1_l5_tamu_native_reader_20261020_r7__tamu_v2k__L1_L2_L3_L4_L5__w10"
+      },
+      "original_failed_task_id": "t12267",
+      "original_output": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage1_l5_missing_three_scales_20261020_r2__tamu_v2k__L1_L2_L3_L4_L5__w10",
+      "phase": "HELD_UNATTEMPTED_AFTER_PILOT_ACCEPTANCE"
+    },
+    {
+      "target": {
+        "case": "tamu_v2k",
+        "scale_id": "tamu_voltage_N2000",
+        "role": "best_l1_l4_plus_l5",
+        "subset": "L1+L3+L4+L5",
+        "omega": 1,
+        "key": "tamu_v2k__L1_L3_L4_L5__w1",
+        "output": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage1_l5_tamu_native_reader_20261020_r7__tamu_v2k__L1_L3_L4_L5__w1"
+      },
+      "original_failed_task_id": "t12268",
+      "original_output": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage1_l5_missing_three_scales_20261020_r2__tamu_v2k__L1_L3_L4_L5__w1",
+      "phase": "HELD_UNATTEMPTED_AFTER_PILOT_ACCEPTANCE"
+    },
+    {
+      "target": {
+        "case": "tamu_v2k",
+        "scale_id": "tamu_voltage_N2000",
+        "role": "best_l1_l4_plus_l5",
+        "subset": "L1+L3+L4+L5",
+        "omega": 5,
+        "key": "tamu_v2k__L1_L3_L4_L5__w5",
+        "output": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage1_l5_tamu_native_reader_20261020_r7__tamu_v2k__L1_L3_L4_L5__w5"
+      },
+      "original_failed_task_id": "t12269",
+      "original_output": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage1_l5_missing_three_scales_20261020_r2__tamu_v2k__L1_L3_L4_L5__w5",
+      "phase": "HELD_UNATTEMPTED_AFTER_PILOT_ACCEPTANCE"
+    },
+    {
+      "target": {
+        "case": "tamu_v2k",
+        "scale_id": "tamu_voltage_N2000",
+        "role": "best_l1_l4_plus_l5",
+        "subset": "L1+L3+L4+L5",
+        "omega": 10,
+        "key": "tamu_v2k__L1_L3_L4_L5__w10",
+        "output": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage1_l5_tamu_native_reader_20261020_r7__tamu_v2k__L1_L3_L4_L5__w10"
+      },
+      "original_failed_task_id": "t12270",
+      "original_output": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage1_l5_missing_three_scales_20261020_r2__tamu_v2k__L1_L3_L4_L5__w10",
+      "phase": "HELD_UNATTEMPTED_AFTER_PILOT_ACCEPTANCE"
+    },
+    {
+      "target": {
+        "case": "tamu_v2k",
+        "scale_id": "tamu_voltage_N2000",
+        "role": "l2_plus_l5",
+        "subset": "L2+L5",
+        "omega": 1,
+        "key": "tamu_v2k__L2_L5__w1",
+        "output": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage1_l5_tamu_native_reader_20261020_r7__tamu_v2k__L2_L5__w1"
+      },
+      "original_failed_task_id": "t12271",
+      "original_output": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage1_l5_missing_three_scales_20261020_r2__tamu_v2k__L2_L5__w1",
+      "phase": "HELD_UNATTEMPTED_AFTER_PILOT_ACCEPTANCE"
+    },
+    {
+      "target": {
+        "case": "tamu_v2k",
+        "scale_id": "tamu_voltage_N2000",
+        "role": "l2_plus_l5",
+        "subset": "L2+L5",
+        "omega": 5,
+        "key": "tamu_v2k__L2_L5__w5",
+        "output": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage1_l5_tamu_native_reader_20261020_r7__tamu_v2k__L2_L5__w5"
+      },
+      "original_failed_task_id": "t12272",
+      "original_output": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage1_l5_missing_three_scales_20261020_r2__tamu_v2k__L2_L5__w5",
+      "phase": "HELD_UNATTEMPTED_AFTER_PILOT_ACCEPTANCE"
+    },
+    {
+      "target": {
+        "case": "tamu_v2k",
+        "scale_id": "tamu_voltage_N2000",
+        "role": "l2_plus_l5",
+        "subset": "L2+L5",
+        "omega": 10,
+        "key": "tamu_v2k__L2_L5__w10",
+        "output": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage1_l5_tamu_native_reader_20261020_r7__tamu_v2k__L2_L5__w10"
+      },
+      "original_failed_task_id": "t12273",
+      "original_output": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage1_l5_missing_three_scales_20261020_r2__tamu_v2k__L2_L5__w10",
+      "phase": "HELD_UNATTEMPTED_AFTER_PILOT_ACCEPTANCE"
+    },
+    {
+      "target": {
+        "case": "tamu_v2k",
+        "scale_id": "tamu_voltage_N2000",
+        "role": "l1_l2_plus_l5",
+        "subset": "L1+L2+L5",
+        "omega": 1,
+        "key": "tamu_v2k__L1_L2_L5__w1",
+        "output": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage1_l5_tamu_native_reader_20261020_r7__tamu_v2k__L1_L2_L5__w1"
+      },
+      "original_failed_task_id": "t12274",
+      "original_output": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage1_l5_missing_three_scales_20261020_r2__tamu_v2k__L1_L2_L5__w1",
+      "phase": "HELD_UNATTEMPTED_AFTER_PILOT_ACCEPTANCE"
+    },
+    {
+      "target": {
+        "case": "tamu_v2k",
+        "scale_id": "tamu_voltage_N2000",
+        "role": "l1_l2_plus_l5",
+        "subset": "L1+L2+L5",
+        "omega": 5,
+        "key": "tamu_v2k__L1_L2_L5__w5",
+        "output": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage1_l5_tamu_native_reader_20261020_r7__tamu_v2k__L1_L2_L5__w5"
+      },
+      "original_failed_task_id": "t12275",
+      "original_output": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage1_l5_missing_three_scales_20261020_r2__tamu_v2k__L1_L2_L5__w5",
+      "phase": "HELD_UNATTEMPTED_AFTER_PILOT_ACCEPTANCE"
+    },
+    {
+      "target": {
+        "case": "tamu_v2k",
+        "scale_id": "tamu_voltage_N2000",
+        "role": "l1_l2_plus_l5",
+        "subset": "L1+L2+L5",
+        "omega": 10,
+        "key": "tamu_v2k__L1_L2_L5__w10",
+        "output": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage1_l5_tamu_native_reader_20261020_r7__tamu_v2k__L1_L2_L5__w10"
+      },
+      "original_failed_task_id": "t12276",
+      "original_output": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage1_l5_missing_three_scales_20261020_r2__tamu_v2k__L1_L2_L5__w10",
+      "phase": "HELD_UNATTEMPTED_AFTER_PILOT_ACCEPTANCE"
+    }
+  ],
+  "scientific_acceptance": false,
+  "remaining21_execution": "HELD_NOT_IMPLEMENTED_IN_THIS_TWO_PILOT_ENTRY"
+}

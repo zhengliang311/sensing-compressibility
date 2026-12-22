@@ -1,0 +1,104 @@
+{
+  "schema": "stage2_epa_l1_fault_join_20261126_r1",
+  "specification": {
+    "case": "L1__full_training",
+    "output": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_l1_fault_join_20261126_r1/L1__full_training",
+    "complete": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_epa_l1_fault_join_20261126_r1/L1__full_training/complete.json",
+    "resources": {
+      "cpu_cores": 1,
+      "ram_mib": 4096,
+      "timeout_seconds": 900
+    },
+    "expected_complete": {
+      "schema": "stage2_epa_l1_fault_join_20261126_r1",
+      "state": "L1_NOMINAL_FAULT_PANEL_DESCRIPTIVE_JOIN_PUBLISHED_NOT_INFERRED",
+      "case": "L1__full_training",
+      "owner_plan_task": "t38233",
+      "nominal_fault_coordinates": 8800,
+      "unique_owner_coordinates": 5888,
+      "logical_alias_coordinates": 2912,
+      "accepted_pilot_owners_reused": 16,
+      "random_replicates": 99,
+      "fault_summary_coordinates": 352,
+      "normal_reference_coordinates": 44,
+      "combined_condition_coordinates": 396,
+      "future_read": false,
+      "formal_inference_or_selection": false,
+      "prediction_or_training_recomputed": false
+    }
+  },
+  "new_stored_verification_blocks": [
+    "random23_33",
+    "random34_44",
+    "random45_55",
+    "random56_66",
+    "random67_77",
+    "random78_88",
+    "random89_98"
+  ],
+  "accepted_blocks_reused": [
+    "base",
+    "random01_11",
+    "random12_22"
+  ],
+  "accepted_pilot": "t38209",
+  "normal_reference": "t30919",
+  "original_budgets": [
+    2,
+    4,
+    8,
+    11,
+    15,
+    23,
+    32,
+    38,
+    47,
+    53,
+    63
+  ],
+  "methods": [
+    "sample_lmmse",
+    "tikhonov"
+  ],
+  "views": [
+    "all_network",
+    "fixed_sentinel"
+  ],
+  "percentages": [
+    5,
+    10,
+    20,
+    30
+  ],
+  "random_rule": "Restore all99 nominal replicates with1/99 weights before summing daily SSE; never average RMSE or unique owners.",
+  "leverage_rule": "Training-leverage stress is a separate deterministic scenario at each nominal rate.",
+  "normal_rule": "Reuse44 original L1 normal coordinates once; no new normal columns or prediction.",
+  "retained_verifier": "Unchanged verify_stored function from verify_stage2_epa_l1_first_three_stored_once_20261125_r2.py; only7 new targets, original30s bound.",
+  "aggregation": {
+    "relative_tolerance": 1e-12,
+    "absolute_tolerance": 1e-08
+  },
+  "resource_scope": {
+    "allowed_nodes": [
+      "node001",
+      "node002",
+      "node003",
+      "node004",
+      "node005",
+      "node006"
+    ],
+    "blas_threads": 1,
+    "virtual_limit_bytes": 4294967296,
+    "max_auto_retry": 0,
+    "result_sync": false
+  },
+  "evidence_required_locally": [
+    "accepted t38233 ownership plan",
+    "accepted t38209 pilot",
+    "accepted first3 stored checks",
+    "seven original exit0 and small-summary reviews"
+  ],
+  "summary_byte_limit": 32768,
+  "joint_L1_L2_792_inference": false,
+  "future_read": false
+}

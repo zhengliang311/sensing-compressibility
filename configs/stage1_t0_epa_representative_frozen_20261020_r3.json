@@ -1,0 +1,71 @@
+{
+  "schema": "stage1_t0_epa_representative_20261020_r3",
+  "state": "FROZEN_DEFINITION_NOT_EXECUTED",
+  "root": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2",
+  "representative": {
+    "scale_id": "epa_hourly_pm25_california_L0", "graph_task": "t7161", "boundary_task": "t6698",
+    "graph_schema": "stage1b_epa_air_training_graph_20261017_r1",
+    "boundary_schema": "stage1b_epa_california_calendar_boundary_20261017_r1",
+    "view": "full_training", "N": 81, "K": 69, "T": 35064, "axis_dtype": "<U11",
+    "source_unit": "Micrograms/cubic meter (LC)", "training_years": [2018, 2019, 2020, 2021],
+    "layers": ["W_dist", "W_corr", "W_mi", "W_gran", "W_layer5"],
+    "original_singleton_weight_hex": "0x1.999999999999ap-3"
+  },
+  "source_refs": {
+    "graph_directory": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage1b_epa_air_graph_20261017_r1__full_training",
+    "boundary_directory": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage1b_epa_california_calendar_boundary_20261017_r1/full_training",
+    "boundary_root_complete": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage1b_epa_california_calendar_boundary_20261017_r1/complete.json",
+    "graph_source_view": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage1b_epa_california_calendar_boundary_20261017_r1/full_training",
+    "training_input": "train_model_input_z.npy", "timestamps": "train_timestamps_us.npy", "axis": "node_ids.npy",
+    "center": "analysis_center_z.npy", "node_basis": "node_basis.npy", "node_operator": "normalized_node_operator.npz",
+    "node_eigenvalues": "eigenvalues.npy", "saved_node_modal_energy": "training_modal_energy.npy",
+    "temporal": {"kind": "month", "first": "2018-01", "count": 48},
+    "single_core": "code_snapshots/stage1b_all_single_layer_samek_20261020_r2/stage1b_all_single_layer_samek_20261020_r2.py",
+    "dropout_core": "code_snapshots/stage1b_layer_dropout_samek_20261020_r4/stage1b_layer_dropout_samek_20261020_r4.py",
+    "control_core": "code_snapshots/stage1b_fixed_basis_paired_controls_20261018_r1/stage1b_fixed_basis_paired_controls_20261018.py",
+    "node_math": "code_snapshots/stage1b_epa_air_graph_20261017_r1/scripts/revision/stage2_actionable_node_bandwidth.py"
+  },
+  "runtime": {"python": "3.10.14", "numpy": "2.1.3", "scipy": "1.13.1"},
+  "coupling": {"omega_grid": [0, 0.001, 1, 100], "graph": "unweighted_path", "supra_normalized": false,
+    "formula": "blockdiag(L_l)+omega*kron(L_path,I_N)", "J": "kron(ones(L),I_N)/sqrt(L)",
+    "path_lambda2": "2-2*cos(pi/L)", "record_actual_heterogeneity_and_node_supra_gaps": true},
+  "rank_rules": {
+    "primary": 69, "primary_unchanged_for_L10": true, "secondary_epsilon": 0.05,
+    "kernel": "H_r=J^T P_r J", "block_relative_tolerance": 1e-8,
+    "complete_block_rule": "original_control_relative_gap_plus_twice_spectral_perturbation_bound",
+    "cut_primary_block": "not_identified; report_adjacent_complete_block_endpoints",
+    "endpoint_energy_is_interval": true, "endpoint_angles_are_bounds": false,
+    "secondary": "first_complete_block_reaching_0.95_of_trace_C_in_complete_sup_spectrum"
+  },
+  "metrics": {
+    "angles": "singular_values(U_r^T J U_node69); report_min_rank_angle_max_and_RMS_plus_unmatched_rank_abs(r-69)",
+    "unequal_rank_sup_operator_norm": 1, "sup_frobenius_denominator": "sqrt(2*69)",
+    "sup_frobenius_label": "equal_K_reference_normalized_norm; may_exceed_one_when_r_differs",
+    "node_kernel": ["norm(H_r-P69,2)", "trace(H_r)", "1-trace(H_r)/r"],
+    "energy": ["trace(H_r*C)/trace(C)", "saved_node_energy_at_K69", "sup_minus_node_energy", "r_sup_star", "r_sup_star/L_descriptive_only"],
+    "deterministic_energy_bound": "abs(energy_delta)<=norm(H_r-P69,2)<=norm(P_r-J*P69*J^T,2)",
+    "H_is_orthogonal_projector_claimed": false
+  },
+  "permutation": {
+    "orders": "all_120_permutations_of_original_layer_indices_0_to_4_with_path_fixed",
+    "orbit_representative": "lexicographic_min(tuple,reverse(tuple)); sorted_60_representatives",
+    "derived": "reverse_conjugacy;60_additional_orders_reference_representative_metrics",
+    "interpretation": "order_topology_sensitivity_not_independent_trials; ranges_and_worst_not_best_order",
+    "cyclic_identity": {"omega_index": 3, "indices": [1, 2, 3, 4, 0], "operation": "permute_layers_and_coupling_together;operator_conjugacy_only", "extra_eigh": 0}
+  },
+  "replication": {
+    "whole_layer_indices": [0, 1, 2, 3, 4, 0, 1, 2, 3, 4], "whole_coupling": "path10", "whole_J": "uniform_J10",
+    "whole_interpretation": "same_arithmetic_mean; changed_path_gap_and_middle_W_layer5_to_W_dist_edge_not_unchanged_coupling",
+    "single_node_identity": {"omega_index": 0, "layers": "each_of_five", "split": "0.2_to_0.1_plus_0.1", "extra_eigh": 0, "uniform_J6_bridge_claimed": false}
+  },
+  "computation": {"omega_indices": [0, 1, 2, 3], "natural_shards": 4, "supra_eigh_per_shard": 61,
+    "total_new_supra_eigh": 244, "dense_sizes": [405, 810], "C_computations_per_shard": 1,
+    "C": "X_centered.T@X_centered; subtract_saved_center_only; no_new_standardization",
+    "cpu": 2, "ram_mib": 4096, "blas_threads": 2, "timeout_seconds": 7200, "auto_retry": 0, "result_sync": false},
+  "output": {"pattern": "data/stage1_t0_epa_representative_20261020_r3__omega<index>",
+    "files": ["details.json", "complete.json"], "details_max_bytes": 1048576, "complete_max_bytes": 65536,
+    "details_remain_remote": true, "complete_content": "coverage_ranges_and_worst_cases_by_omega"},
+  "scope": {"algebraic_identities_are_scientific_hypotheses": false, "independent_trials_or_p_values": false,
+    "old_node_basis_refit": false, "graph_refit": false, "new_hashes": false, "held_validation_future_read": false,
+    "minimum_sensor_number_or_service_claim": false, "scientific_acceptance": false, "global_stage_count_promotion": false}
+}

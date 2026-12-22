@@ -1,0 +1,103 @@
+{
+  "schema": "stage2_pems_l1_validation_resample_preparation_plan_v1",
+  "plan_id": "stage2_pems_l1_validation_resample_plan_20260930",
+  "status": "NOT_RUN",
+  "plan_only": true,
+  "worker": "scripts/revision/stage2_pems_l1_validation_resample_file_worker.py",
+  "required_nodes": "node001-node006",
+  "process_memory_limit_bytes": 171798691840,
+  "inputs": {
+    "service_manifest": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_pems_l1_stage1_guided_service_py310_r1/service_manifest.json",
+    "service_binding": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_pems_l1_stage1_guided_service_py310_r1/service_binding.json",
+    "scientific_requirements": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_pems_l1_scientific_requirements_formal_20260913_r2/scientific_requirements.json"
+  },
+  "output_directory": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_pems_l1_validation_resample_formal_20260930_r1",
+  "output_directory_status": "PROPOSED_NOT_CHECKED",
+  "formal_budget_ks": [19, 47, 73, 94, 109, 140, 145, 181, 187, 218, 281, 290, 435, 468, 580, 655],
+  "required_decoder_bundle_count": 5,
+  "required_decoder_seed_run_count": 17,
+  "required_budget_count_per_run": 16,
+  "required_prediction_coordinate_count": 272,
+  "resampling": {
+    "scheme": "paired_spatiotemporal_block_bootstrap",
+    "replicate_count": 639,
+    "root_seed": 20260912,
+    "time_block_length": 288,
+    "definition_source": "existing_scientific_requirements_unchanged"
+  },
+  "dependencies": {
+    "graph_seed_extension": {"array_job_id": "19225", "status": "ACTIVE", "model_seeds": [2, 3, 4], "complete_inventories": "PENDING"},
+    "baseline_seed_extension": {"status": "PREPARED_NOT_SUBMITTED", "decoder_seed_run_count": 8},
+    "all_required_prediction_inventories": "NOT_YET_COMPLETE",
+    "paired_analysis": "NOT_RUN",
+    "isolated_future_evaluation": "NOT_STARTED"
+  },
+  "decoder_bundles": [
+    {
+      "decoder_id": "train_only_sample_lmmse",
+      "decoder_stochasticity": "deterministic_single_run",
+      "model_seeds": [0],
+      "runs": [
+        {"model_seed": 0, "status": "ACCEPTED_EXISTING", "prediction_directory": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_pems_l1_sample_lmmse_predictions_formal_20260912_r1"}
+      ]
+    },
+    {
+      "decoder_id": "train_only_laplacian_tikhonov",
+      "decoder_stochasticity": "deterministic_single_run",
+      "model_seeds": [0],
+      "runs": [
+        {"model_seed": 0, "status": "ACCEPTED_EXISTING", "prediction_directory": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_pems_l1_graph_signal_predictions_formal_20260913_r2"}
+      ]
+    },
+    {
+      "decoder_id": "true_none",
+      "decoder_stochasticity": "stochastic_fixed_seed_ensemble",
+      "model_seeds": [0, 1, 2, 3, 4],
+      "runs": [
+        {"model_seed": 0, "status": "ACCEPTED_EXISTING", "prediction_directory": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_pems_l1_transformer_all_true_none_seed0_formal_20260923_r1"},
+        {"model_seed": 1, "status": "PREPARED_NOT_SUBMITTED", "prediction_directory": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_pems_l1_transformer_all_true_none_seed1_formal_20260930_baseline_extension"},
+        {"model_seed": 2, "status": "PREPARED_NOT_SUBMITTED", "prediction_directory": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_pems_l1_transformer_all_true_none_seed2_formal_20260930_baseline_extension"},
+        {"model_seed": 3, "status": "PREPARED_NOT_SUBMITTED", "prediction_directory": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_pems_l1_transformer_all_true_none_seed3_formal_20260930_baseline_extension"},
+        {"model_seed": 4, "status": "PREPARED_NOT_SUBMITTED", "prediction_directory": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_pems_l1_transformer_all_true_none_seed4_formal_20260930_baseline_extension"}
+      ]
+    },
+    {
+      "decoder_id": "spectral_only",
+      "decoder_stochasticity": "stochastic_fixed_seed_ensemble",
+      "model_seeds": [0, 1, 2, 3, 4],
+      "runs": [
+        {"model_seed": 0, "status": "ACCEPTED_EXISTING", "prediction_directory": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_pems_l1_transformer_all_spectral_only_seed0_formal_20260923_r1"},
+        {"model_seed": 1, "status": "PREPARED_NOT_SUBMITTED", "prediction_directory": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_pems_l1_transformer_all_spectral_only_seed1_formal_20260930_baseline_extension"},
+        {"model_seed": 2, "status": "PREPARED_NOT_SUBMITTED", "prediction_directory": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_pems_l1_transformer_all_spectral_only_seed2_formal_20260930_baseline_extension"},
+        {"model_seed": 3, "status": "PREPARED_NOT_SUBMITTED", "prediction_directory": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_pems_l1_transformer_all_spectral_only_seed3_formal_20260930_baseline_extension"},
+        {"model_seed": 4, "status": "PREPARED_NOT_SUBMITTED", "prediction_directory": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_pems_l1_transformer_all_spectral_only_seed4_formal_20260930_baseline_extension"}
+      ]
+    },
+    {
+      "decoder_id": "train_only_graph_support",
+      "decoder_stochasticity": "stochastic_fixed_seed_ensemble",
+      "model_seeds": [0, 1, 2, 3, 4],
+      "runs": [
+        {"model_seed": 0, "status": "ACCEPTED_EXISTING", "prediction_directory": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_pems_l1_transformer_all_train_only_graph_support_seed0_formal_20260929_r3"},
+        {"model_seed": 1, "status": "ACCEPTED_EXISTING", "prediction_directory": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_pems_l1_transformer_all_train_only_graph_support_seed1_formal_20260929_r3"},
+        {"model_seed": 2, "status": "RUNNING_INVENTORY_PENDING", "prediction_directory": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_pems_l1_transformer_all_train_only_graph_support_seed2_formal_20260930_extension"},
+        {"model_seed": 3, "status": "RUNNING_INVENTORY_PENDING", "prediction_directory": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_pems_l1_transformer_all_train_only_graph_support_seed3_formal_20260930_extension"},
+        {"model_seed": 4, "status": "PENDING_JOB_ARRAY_TASK_LIMIT", "prediction_directory": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_pems_l1_transformer_all_train_only_graph_support_seed4_formal_20260930_extension"}
+      ]
+    }
+  ],
+  "retained_extra": {
+    "decoder_id": "strict_graph_bandlimited_least_squares",
+    "prediction_directory": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_pems_l1_graph_signal_predictions_formal_20260913_r2",
+    "available_budget_count": 6,
+    "unavailable_budget_count": 10,
+    "required_bundle": false,
+    "scientific_panel_member": false
+  },
+  "source_configs": [
+    "configs/stage2_pems_l1_transformer_gpu_batch_20260923.json",
+    "configs/stage2_pems_l1_transformer_graph_recovery_20260929_r3.json",
+    "configs/stage2_pems_l1_transformer_graph_seed_extension_20260930.json",
+    "configs/stage2_pems_l1_transformer_baseline_seed_extension_20260930.json"
+  ]
+}

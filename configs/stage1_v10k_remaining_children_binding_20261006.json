@@ -1,0 +1,31 @@
+{
+  "schema": "stage1_v10k_remaining_children_preparation_v1",
+  "batch_id": "stage1_v10k_parallel_v3_20260901",
+  "batch_relative_path": "configs/stage1_v10k_parallel_batch_20260901.csv",
+  "pilot_release_relative_path": "logs/stage1_v10k_post_pilot_sequence2_release_20261006_r1.json",
+  "allocated_logical_cpus": 24,
+  "scientific_physical_cores": 12,
+  "memory_gib": 64,
+  "minimum_live_available_memory_gib": 96,
+  "walltime_seconds": 86400,
+  "watchdog_seconds": 82800,
+  "heartbeat_seconds": 300,
+  "tol": 1e-9,
+  "residual_gate": 1e-7,
+  "max_parallel_jobs": 6,
+  "max_jobs_per_node": 1,
+  "tasks": [
+    {"sequence": 9, "phase": "P1", "prefix": "all4_w10_10125000_10187500_recert_r2", "interval": [1.0125, 1.01875], "parent_prefix": "all4_w10_10125_10250", "child_index": 1, "execution_role": "parallel_v3_regular", "dependency_sequence": null, "dependency_prefix": null},
+    {"sequence": 10, "phase": "P1", "prefix": "all4_w10_10187500_10250000_recert_r2", "interval": [1.01875, 1.025], "parent_prefix": "all4_w10_10125_10250", "child_index": 2, "execution_role": "parallel_v3_sibling", "dependency_sequence": 9, "dependency_prefix": "all4_w10_10125000_10187500_recert_r2"},
+    {"sequence": 11, "phase": "P1", "prefix": "all4_w10_10250000_10312500_recert_r2", "interval": [1.025, 1.03125], "parent_prefix": "all4_w10_10250_10375", "child_index": 1, "execution_role": "parallel_v3_regular", "dependency_sequence": null, "dependency_prefix": null},
+    {"sequence": 12, "phase": "P1", "prefix": "all4_w10_10312500_10375000_recert_r2", "interval": [1.03125, 1.0375], "parent_prefix": "all4_w10_10250_10375", "child_index": 2, "execution_role": "parallel_v3_sibling", "dependency_sequence": 11, "dependency_prefix": "all4_w10_10250000_10312500_recert_r2"},
+    {"sequence": 13, "phase": "P2", "prefix": "all4_w10_09000000_09125000_recert_r2", "interval": [0.9, 0.9125], "parent_prefix": "all4_w10_0900_0925", "child_index": 1, "execution_role": "parallel_v3_regular", "dependency_sequence": null, "dependency_prefix": null},
+    {"sequence": 14, "phase": "P2", "prefix": "all4_w10_09125000_09250000_recert_r2", "interval": [0.9125, 0.925], "parent_prefix": "all4_w10_0900_0925", "child_index": 2, "execution_role": "parallel_v3_sibling", "dependency_sequence": 13, "dependency_prefix": "all4_w10_09000000_09125000_recert_r2"},
+    {"sequence": 15, "phase": "P2", "prefix": "all4_w10_08000000_08125000_recert_r2", "interval": [0.8, 0.8125], "parent_prefix": "all4_w10_080_0825", "child_index": 1, "execution_role": "parallel_v3_regular", "dependency_sequence": null, "dependency_prefix": null},
+    {"sequence": 16, "phase": "P2", "prefix": "all4_w10_08125000_08250000_recert_r2", "interval": [0.8125, 0.825], "parent_prefix": "all4_w10_080_0825", "child_index": 2, "execution_role": "parallel_v3_sibling", "dependency_sequence": 15, "dependency_prefix": "all4_w10_08000000_08125000_recert_r2"},
+    {"sequence": 17, "phase": "P2", "prefix": "all4_w10_09500000_09625000_recert_r2", "interval": [0.95, 0.9625], "parent_prefix": "all4_w10_0950_0975", "child_index": 1, "execution_role": "parallel_v3_regular", "dependency_sequence": null, "dependency_prefix": null},
+    {"sequence": 18, "phase": "P2", "prefix": "all4_w10_09625000_09750000_recert_r2", "interval": [0.9625, 0.975], "parent_prefix": "all4_w10_0950_0975", "child_index": 2, "execution_role": "parallel_v3_sibling", "dependency_sequence": 17, "dependency_prefix": "all4_w10_09500000_09625000_recert_r2"},
+    {"sequence": 19, "phase": "P2", "prefix": "all4_w10_10000000_10062500_recert_r2", "interval": [1.0, 1.00625], "parent_prefix": "all4_w10_10000_10125", "child_index": 1, "execution_role": "parallel_v3_regular", "dependency_sequence": null, "dependency_prefix": null},
+    {"sequence": 20, "phase": "P2", "prefix": "all4_w10_10062500_10125000_recert_r2", "interval": [1.00625, 1.0125], "parent_prefix": "all4_w10_10000_10125", "child_index": 2, "execution_role": "parallel_v3_sibling", "dependency_sequence": 19, "dependency_prefix": "all4_w10_10000000_10062500_recert_r2"}
+  ]
+}

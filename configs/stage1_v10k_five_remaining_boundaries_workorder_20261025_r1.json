@@ -1,0 +1,208 @@
+{
+  "schema": "stage1_v10k_five_remaining_boundaries_workorder_20261025_r1",
+  "state": "LOCAL_WORKORDER_MATRIX_PENDING_FIRST_TEN_EXACT_PARENT_STATS",
+  "frozen_rows": "configs/stage1_v10k_remaining_children_binding_20261006.json",
+  "frozen_parent_json_pins": "configs/stage1_v10k_parallel_batch_20260901.csv",
+  "precedent_only_not_replayed": "configs/stage1_v10k_seq18_midpoint_scalar_20261023_r1.json",
+  "sequence20_dependency_route": "logs/stage1_v10k_seq20_dependency_route_preparation_20261022_r1.json",
+  "root": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007",
+  "common_identity": {
+    "scale_id": "tamu_voltage_N10000",
+    "subset": "L1+L2+L3+L4",
+    "omega": 10,
+    "matrix_sha256_existing": "ce40e2cc6a0d160bc7f79b32b43a1d9abeedb91327c813589c4d7cbbfc7a28c1",
+    "spectral_contract": "parseval_full_lifted_projector_v2",
+    "tol": 1e-9,
+    "parseval_total_energy": 15915.344416774478
+  },
+  "recorded_comparison_runtime": {
+    "python_executable": "/home/zhengliang01/scheduleurm_work/conda_envs/scomp-py310/bin/python",
+    "python_version": "3.10.14",
+    "numpy_version": "2.1.3",
+    "evidence": "logs/stage1_v10k_seq18_midpoint_t19682_main_scalar_acceptance_20261025_r1.json",
+    "historical_parent_producer_runtime_inferred": false
+  },
+  "existing_pure_helper_candidates": {
+    "comparator": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/code_snapshots/stage1_v10k_parent_reconciliation_scheduleurm_20261020_r1/stage1_v10k_postpilot_parent_comparison_20261007.py",
+    "scalar_helpers": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/code_snapshots/stage1_v10k_seq17_replacement_tree_scalar_20261020_r3/stage1_v10k_seq17_replacement_tree_scalar_20261020_r3.py",
+    "scalar_helpers_recorded_bytes": 18217,
+    "binding_evidence": "configs/stage1_v10k_seq18_midpoint_scalar_20261023_r1.json",
+    "new_worker_or_installed_source": null
+  },
+  "proposed_new_comparison": {
+    "one_natural_task_per_parent": true,
+    "natural_task_count": 5,
+    "reason": "Five disjoint historical-parent/accepted-left pairs have different real cuts and independent outcomes; no cross-pair numerical dependency. A future parameterized source may serve five separately identified outputs.",
+    "array_fields_only": ["eigenvalues", "modal_energy"],
+    "spectral_atol": 1e-8,
+    "modal_atol": 1e-6,
+    "boundary_exclusion": 1e-8,
+    "residual_gate_unchanged_not_recomputed": 1e-7,
+    "proposed_cpu": 1,
+    "proposed_memory_mib": 1024,
+    "proposed_blas_threads": 1,
+    "proposed_timeout_seconds": 300,
+    "actual_nodes_or_capacity": null,
+    "scope": "One new per-mode match of the accepted left spectrum/energy against its historical-parent left subset, plus actual neighbors at the real cut. No old eigensolve, residual validation or accepted-leaf acceptance is repeated.",
+    "comparison_false_or_unknown": "HOLD_DEPENDENT_RIGHT_CHILD",
+    "parent_right_count_is_expected_right_child_count": false,
+    "right_expected_count": null,
+    "historical_parent_is_independent_completeness_witness": false,
+    "historical_parent_acceptance_or_global_energy_promotion": false
+  },
+  "targets": [
+    {
+      "right_sequence": 10,
+      "right_prefix": "all4_w10_10187500_10250000_recert_r2",
+      "right_interval": [1.01875, 1.025],
+      "split": 1.01875,
+      "accepted_left": {
+        "sequence": 9, "job_id": "19347", "run_id": "seq9_10125000_10187500_r2_slurm_20261009T113448Z",
+        "prefix": "all4_w10_10125000_10187500_recert_r2", "interval": [1.0125, 1.01875], "n_eigenpairs": 202,
+        "eigenvalue_min": 1.012534713680751, "eigenvalue_max": 1.0187479148360024,
+        "state": "SCIENTIFICALLY_ACCEPTED_CHILD_ONLY",
+        "acceptance": "logs/stage1_v10k_remaining_seq9_19347_terminal_20261010_r1/terminal_acceptance.json",
+        "publication_metadata": "logs/stage1_v10k_remaining_seq9_19347_terminal_20261010_r1/run_published.json",
+        "producer_runtime": null,
+        "json": {"path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/figures/revision/stage1_parseval_v2/tamu_resolution_20260714/v10k_slepc_slices_r2/all4_w10_10125000_10187500_recert_r2.json", "recorded_bytes": 1256, "existing_sha256": "0282deda555f3deaa4f464455c09058c2836ee2843dabfd5916081f95d10deb3"},
+        "npz": {"path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/figures/revision/stage1_parseval_v2/tamu_resolution_20260714/v10k_slepc_slices_r2/all4_w10_10125000_10187500_recert_r2.npz", "recorded_bytes": null, "existing_sha256": "7ce2ba1d97615348cca2125c2e6a7bf959c413f3ddc51a59c21ddce038060ebc"}
+      },
+      "historical_parent": {
+        "prefix": "all4_w10_10125_10250", "interval": [1.0125, 1.025],
+        "role": "HISTORICAL_ADVERSE_RESIDUAL_DIAGNOSTIC_ONLY", "recorded_residual_max": 4.900140504663089e-7, "producer_runtime": null,
+        "json": {"path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/figures/revision/stage1_parseval_v2/tamu_resolution_20260714/v10k_slepc_slices/all4_w10_10125_10250.json", "recorded_bytes": null, "existing_sha256": "45bfaba6dfa0bb7775b837a5cf104a67b0d73ed4eaee17aefabb7ff2948a74b6"},
+        "npz": {"path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/figures/revision/stage1_parseval_v2/tamu_resolution_20260714/v10k_slepc_slices/all4_w10_10125_10250.npz", "recorded_bytes": null, "existing_sha256": null, "recorded_file_kind": null}
+      },
+      "new_comparison_result": null, "actual_historical_right_min": null, "actual_shared_gap": null, "right_expected_count": null,
+      "execution_binding_available": false
+    },
+    {
+      "right_sequence": 12,
+      "right_prefix": "all4_w10_10312500_10375000_recert_r2",
+      "right_interval": [1.03125, 1.0375],
+      "split": 1.03125,
+      "accepted_left": {
+        "sequence": 11, "job_id": "19372", "run_id": "seq11_10250000_10312500_r2_slurm_20261010T005910Z",
+        "prefix": "all4_w10_10250000_10312500_recert_r2", "interval": [1.025, 1.03125], "n_eigenpairs": 246,
+        "eigenvalue_min": 1.025001271339265, "eigenvalue_max": 1.0312483840855275,
+        "state": "SCIENTIFICALLY_ACCEPTED_CHILD_ONLY",
+        "acceptance": "logs/stage1_v10k_seq11_19372_scientific_child_acceptance_20261011_0005_r1.json",
+        "publication_metadata": "logs/stage1_v10k_seq11_19372_terminal_20261010_2335_r1/run_published.json",
+        "summary_size_evidence": "logs/sensing_stage1_seq11_19372_terminal_readback_20261011_0005_r1.json:report.copy_inventory",
+        "producer_runtime": null,
+        "json": {"path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/figures/revision/stage1_parseval_v2/tamu_resolution_20260714/v10k_slepc_slices_r2/all4_w10_10250000_10312500_recert_r2.json", "recorded_bytes": 1253, "existing_sha256": "b7cbae263b4c76f600737c42f17396269b451ee7de585f21a0528492f323a0c6"},
+        "npz": {"path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/figures/revision/stage1_parseval_v2/tamu_resolution_20260714/v10k_slepc_slices_r2/all4_w10_10250000_10312500_recert_r2.npz", "recorded_bytes": null, "existing_sha256": "9c0b2adafc474cfa6cf014f76ba3c09d082d62dff5fbce0f6df24452d6ac5e6d"}
+      },
+      "historical_parent": {
+        "prefix": "all4_w10_10250_10375", "interval": [1.025, 1.0375],
+        "role": "HISTORICAL_ADVERSE_RESIDUAL_DIAGNOSTIC_ONLY", "recorded_residual_max": 5.119625289974417e-7, "producer_runtime": null,
+        "json": {"path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/figures/revision/stage1_parseval_v2/tamu_resolution_20260714/v10k_slepc_slices/all4_w10_10250_10375.json", "recorded_bytes": null, "existing_sha256": "318f8ab56afa3117001647341ae7608c6224b11f43304d14e3efe724c78e6bd0"},
+        "npz": {"path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/figures/revision/stage1_parseval_v2/tamu_resolution_20260714/v10k_slepc_slices/all4_w10_10250_10375.npz", "recorded_bytes": null, "existing_sha256": null, "recorded_file_kind": null}
+      },
+      "new_comparison_result": null, "actual_historical_right_min": null, "actual_shared_gap": null, "right_expected_count": null,
+      "execution_binding_available": false
+    },
+    {
+      "right_sequence": 14,
+      "right_prefix": "all4_w10_09125000_09250000_recert_r2",
+      "right_interval": [0.9125, 0.925],
+      "split": 0.9125,
+      "accepted_left": {
+        "sequence": 13, "job_id": "19376", "run_id": "seq13_09000000_09125000_r2_slurm_20261010T041036Z",
+        "prefix": "all4_w10_09000000_09125000_recert_r2", "interval": [0.9, 0.9125], "n_eigenpairs": 157,
+        "eigenvalue_min": 0.90003527866327, "eigenvalue_max": 0.9124877295563378,
+        "state": "SCIENTIFICALLY_ACCEPTED_CHILD_ONLY",
+        "acceptance": "logs/stage1_v10k_seq13_19376_scientific_child_acceptance_20261011_0035_r1.json",
+        "publication_metadata": "logs/stage1_v10k_seq13_19376_terminal_20261010_2335_r1/run_published.json",
+        "summary_size_evidence": "logs/sensing_stage1_seq13_19376_terminal_readback_20261011_0035_r1.json:report.copy_inventory",
+        "producer_runtime": null,
+        "json": {"path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/figures/revision/stage1_parseval_v2/tamu_resolution_20260714/v10k_slepc_slices_r2/all4_w10_09000000_09125000_recert_r2.json", "recorded_bytes": 1252, "existing_sha256": "79adf26e7656e6242cf1e4687e90225e6988d2955a0d071194902b3deefc72be"},
+        "npz": {"path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/figures/revision/stage1_parseval_v2/tamu_resolution_20260714/v10k_slepc_slices_r2/all4_w10_09000000_09125000_recert_r2.npz", "recorded_bytes": null, "existing_sha256": "9de164b487776bbf5093ff32905b4b6ceeb83ba674257c3a35577889f9d3c74c"}
+      },
+      "historical_parent": {
+        "prefix": "all4_w10_0900_0925", "interval": [0.9, 0.925],
+        "role": "HISTORICAL_ADVERSE_RESIDUAL_DIAGNOSTIC_ONLY", "recorded_residual_max": 3.20882550734735e-7, "producer_runtime": null,
+        "json": {"path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/figures/revision/stage1_parseval_v2/tamu_resolution_20260714/v10k_slepc_slices/all4_w10_0900_0925.json", "recorded_bytes": null, "existing_sha256": "e15cb730f2e4899a6f9129b7a10cc65e47e5d1d7bb44a7f18701e59076c6d644"},
+        "npz": {"path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/figures/revision/stage1_parseval_v2/tamu_resolution_20260714/v10k_slepc_slices/all4_w10_0900_0925.npz", "recorded_bytes": null, "existing_sha256": null, "recorded_file_kind": null}
+      },
+      "new_comparison_result": null, "actual_historical_right_min": null, "actual_shared_gap": null, "right_expected_count": null,
+      "execution_binding_available": false
+    },
+    {
+      "right_sequence": 16,
+      "right_prefix": "all4_w10_08125000_08250000_recert_r2",
+      "right_interval": [0.8125, 0.825],
+      "split": 0.8125,
+      "accepted_left": {
+        "sequence": 15, "job_id": "19391", "run_id": "seq15_08000000_08125000_r2_slurm_20261010T170942Z",
+        "prefix": "all4_w10_08000000_08125000_recert_r2", "interval": [0.8, 0.8125], "n_eigenpairs": 93,
+        "eigenvalue_min": 0.8001366405047114, "eigenvalue_max": 0.8123392420851485,
+        "state": "SCIENTIFICALLY_ACCEPTED_CHILD_ONLY",
+        "acceptance": "logs/stage1_v10k_seq15_19391_scientific_child_acceptance_20261015_r1.json",
+        "publication_metadata": "logs/stage1_v10k_seq15_19391_terminal_20261015_r1/run_published.json",
+        "summary_size_evidence": "logs/sensing_stage1_seq15_19391_terminal_readback_20261015_r1.json:copy_inventory",
+        "producer_runtime": null,
+        "json": {"path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/figures/revision/stage1_parseval_v2/tamu_resolution_20260714/v10k_slepc_slices_r2/all4_w10_08000000_08125000_recert_r2.json", "recorded_bytes": 1251, "existing_sha256": "0420077b35db36091295232ba6d2ae01c7f5240925b66dcf8fd771e120330cb5"},
+        "npz": {"path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/figures/revision/stage1_parseval_v2/tamu_resolution_20260714/v10k_slepc_slices_r2/all4_w10_08000000_08125000_recert_r2.npz", "recorded_bytes": null, "existing_sha256": "791d52afa22f58d002d7436ca3e9d2a93701f08d0b5ac91562efdb1e1f004de0"}
+      },
+      "historical_parent": {
+        "prefix": "all4_w10_080_0825", "interval": [0.8, 0.825],
+        "role": "HISTORICAL_ADVERSE_RESIDUAL_DIAGNOSTIC_ONLY", "recorded_residual_max": 1.4057788950456582e-7, "producer_runtime": null,
+        "json": {"path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/figures/revision/stage1_parseval_v2/tamu_resolution_20260714/v10k_slepc_slices/all4_w10_080_0825.json", "recorded_bytes": null, "existing_sha256": "95a93d243396dee4db66b891b71002c49e796ea2bd308703c8da39add9d6f126"},
+        "npz": {"path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/figures/revision/stage1_parseval_v2/tamu_resolution_20260714/v10k_slepc_slices/all4_w10_080_0825.npz", "recorded_bytes": null, "existing_sha256": null, "recorded_file_kind": null}
+      },
+      "new_comparison_result": null, "actual_historical_right_min": null, "actual_shared_gap": null, "right_expected_count": null,
+      "execution_binding_available": false
+    },
+    {
+      "right_sequence": 20,
+      "right_prefix": "all4_w10_10062500_10125000_recert_r2",
+      "right_interval": [1.00625, 1.0125],
+      "split": 1.00625,
+      "accepted_left": {
+        "sequence": 19, "task_id": "t18093", "run_id": "seq19_10000000_10062500_r2_scheduleurm_20261020T032446Z",
+        "prefix": "all4_w10_10000000_10062500_recert_r2", "interval": [1.0, 1.00625], "n_eigenpairs": 191,
+        "eigenvalue_min": 1.0000014067544718, "eigenvalue_max": 1.0062419726425251,
+        "state": "SCIENTIFICALLY_ACCEPTED_CHILD_ONLY",
+        "acceptance": "logs/stage1_v10k_seq19_scientific_child_acceptance_20261022_r1.json",
+        "publication_metadata": "logs/stage1_v10k_seq19_terminal_originals_20261020_r3/run_published.json",
+        "summary_size_evidence": "logs/stage1_v10k_seq19_terminal_readback_20261020_r3.disposition.json:files",
+        "producer_runtime": null,
+        "json": {"path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/figures/revision/stage1_parseval_v2/tamu_resolution_20260714/v10k_slepc_slices_r2/all4_w10_10000000_10062500_recert_r2.json", "recorded_bytes": 1253, "existing_sha256": "73d0276bcf4dbf395b48f321480dcf99777905883170f4526bc51c9bde8ee612"},
+        "npz": {"path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/figures/revision/stage1_parseval_v2/tamu_resolution_20260714/v10k_slepc_slices_r2/all4_w10_10000000_10062500_recert_r2.npz", "recorded_bytes": null, "existing_sha256": "04a3d6c669131134fb7ade4cbb66fa77dd92d2fdac099090279fa5e574ced4ea"}
+      },
+      "historical_parent": {
+        "prefix": "all4_w10_10000_10125", "interval": [1.0, 1.0125],
+        "role": "HISTORICAL_ADVERSE_RESIDUAL_DIAGNOSTIC_ONLY", "recorded_residual_max": 1.1981402390501624e-7, "producer_runtime": null,
+        "json": {"path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/figures/revision/stage1_parseval_v2/tamu_resolution_20260714/v10k_slepc_slices/all4_w10_10000_10125.json", "recorded_bytes": null, "existing_sha256": "266088a887f4623c654e725362c5bc45d95e8f762ea7aed3e450630e9bbc52b5"},
+        "npz": {"path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/figures/revision/stage1_parseval_v2/tamu_resolution_20260714/v10k_slepc_slices/all4_w10_10000_10125.npz", "recorded_bytes": null, "existing_sha256": null, "recorded_file_kind": null}
+      },
+      "new_comparison_result": null, "actual_historical_right_min": null, "actual_shared_gap": null, "right_expected_count": null,
+      "execution_binding_available": false
+    }
+  ],
+  "next_necessary_first_metadata_observation": {
+    "entry": "scripts/revision/observe_stage1_v10k_five_parent_scalar_metadata_once_20261025_r1.py --observe-only",
+    "exact_files": 10,
+    "roles": "Five historical-parent JSON/NPZ pairs only",
+    "operation": "One login request; exact path stat for regular-file kind and byte count only. No directory scan, file bodies, NPZ opening, digest or producer-runtime import.",
+    "reason": "Bind the actual preserved scalar paths and sizes before a new compute-node comparison; do not transplant the observed seq17 parent size or assume these files have been newly observed.",
+    "no_new_whole_file_pin_or_old_producer_reconstruction_required": true
+  },
+  "remaining_preparation": [
+    "Historical-parent JSON/NPZ byte counts and stat file kinds are not supplied by the local binding records selected here. The next ten exact stats provide only these necessary new observations.",
+    "Whole-file historical NPZ pins and per-file producer runtimes remain null where unrecorded. They are not promoted into new scientific prerequisites; no new hash or historical environment reconstruction is requested.",
+    "The compute comparison uses the frozen operator/input definitions and original JSON identity, finite/ordered scalar fields and summary consistency under the existing helper mathematics and tolerances. It does not require a newly invented historical digest.",
+    "Accepted-left NPZ byte counts are not supplied here and are not inferred from eigenpair counts. A concrete worker may use the existing bounded scalar reader and original publication/JSON binding rather than introduce a duplicate old acceptance audit.",
+    "Each future comparison still needs reviewed source/file binding, a new exclusive output identity, actual using-node visibility and measured-resource Scheduleurm admission.",
+    "Only a new scalar comparison can determine the actual parent right neighbor and gap at each real split. Counts remain diagnostic, never an expected right count or completeness witness."
+  ],
+  "decision": "Root reviews this matrix and the prepared first exact-ten-stat scope. No parameterized scientific worker/controller is implemented before the necessary source metadata is actually observed; absent optional old NPZ pins or producer versions are not new hard gates.",
+  "new_worker_or_controller_created": false,
+  "remote_or_stat_or_install_or_submission": false,
+  "array_or_npz_content_read": false,
+  "accepted_leaf_revalidation_or_rehash": false,
+  "new_hashes": false,
+  "new_tests": false,
+  "science_or_stage_counter_changes": false
+}

@@ -1,0 +1,154 @@
+{
+  "schema": "stage1_v10k_seq16_seq18_missing_energy_fields_20261103_r1",
+  "root": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007",
+  "scientific_identity": {
+    "scale_id": "tamu_voltage_N10000",
+    "subset": "L1+L2+L3+L4",
+    "omega": 10.0,
+    "spectral_contract": "parseval_full_lifted_projector_v2"
+  },
+  "new_fields": {
+    "19391": {
+      "parent": "seq16",
+      "prefix": "all4_w10_08000000_08125000_recert_r2",
+      "interval": [
+        0.8,
+        0.8125
+      ]
+    },
+    "t23094": {
+      "parent": "seq16",
+      "prefix": "all4_w10_08125000_08187500_recert_r3",
+      "interval": [
+        0.8125,
+        0.81875
+      ]
+    },
+    "t23168": {
+      "parent": "seq16",
+      "prefix": "all4_w10_08187500_08250000_recert_r3",
+      "interval": [
+        0.81875,
+        0.825
+      ]
+    },
+    "t18549": {
+      "parent": "seq18",
+      "prefix": "all4_w10_09625000_09687500_recert_r2",
+      "interval": [
+        0.9625,
+        0.96875
+      ]
+    },
+    "t23092": {
+      "parent": "seq18",
+      "prefix": "all4_w10_09718750_09750000_recert_r3",
+      "interval": [
+        0.971875,
+        0.975
+      ]
+    }
+  },
+  "inputs": {
+    "19391": {
+      "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/figures/revision/stage1_parseval_v2/tamu_resolution_20260714/v10k_slepc_slices_r2/all4_w10_08000000_08125000_recert_r2.json",
+      "max_bytes": 65536
+    },
+    "t23094": {
+      "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/figures/revision/stage1_parseval_v2/tamu_resolution_20260714/v10k_slepc_slices_r2/all4_w10_08125000_08187500_recert_r3.json",
+      "max_bytes": 65536
+    },
+    "t23168": {
+      "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/figures/revision/stage1_parseval_v2/tamu_resolution_20260714/v10k_slepc_slices_r2/all4_w10_08187500_08250000_recert_r3.json",
+      "max_bytes": 65536
+    },
+    "t18549": {
+      "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/figures/revision/stage1_parseval_v2/tamu_resolution_20260714/v10k_slepc_slices_r2/all4_w10_09625000_09687500_recert_r2.json",
+      "max_bytes": 65536
+    },
+    "t23092": {
+      "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/figures/revision/stage1_parseval_v2/tamu_resolution_20260714/v10k_slepc_slices_r2/all4_w10_09718750_09750000_recert_r3.json",
+      "max_bytes": 65536
+    }
+  },
+  "existing_energy_references": {
+    "t0264": {
+      "parent": "seq18",
+      "prefix": "all4_w10_09500000_09562500_recert_r2",
+      "interval": [
+        0.95,
+        0.95625
+      ],
+      "modal_energy_sum": 106.27360362719769,
+      "parseval_total_energy": 15915.344416774478,
+      "reference": "logs/stage1_v10k_seq16_seq18_parent_scalar_packages_20261101_r1.json#/parents/seq18/active_leaves/0"
+    },
+    "t8405": {
+      "parent": "seq18",
+      "prefix": "all4_w10_09562500_09593750_recert_r3",
+      "interval": [
+        0.95625,
+        0.959375
+      ],
+      "modal_energy_sum": 55.46356855219978,
+      "parseval_total_energy": 15915.344416774478,
+      "reference": "logs/stage1_v10k_seq16_seq18_new_existing_energy_links_20261103_r1.json#/new_links/0"
+    },
+    "t10575": {
+      "parent": "seq18",
+      "prefix": "all4_w10_09593750_09625000_recert_r3",
+      "interval": [
+        0.959375,
+        0.9625
+      ],
+      "modal_energy_sum": 59.532069162067195,
+      "parseval_total_energy": 15915.344416774478,
+      "reference": "logs/stage1_v10k_seq16_seq18_new_existing_energy_links_20261103_r1.json#/new_links/1"
+    },
+    "t21122": {
+      "parent": "seq18",
+      "prefix": "all4_w10_09687500_09718750_recert_r2",
+      "interval": [
+        0.96875,
+        0.971875
+      ],
+      "modal_energy_sum": 62.45735969711961,
+      "parseval_total_energy": 15915.344416774478,
+      "reference": "logs/stage1_v10k_seq16_seq18_existing_energy_reference_supplement_20261101_r1.json#/new_existing_energy_link"
+    }
+  },
+  "parent_intervals": {
+    "seq16": [
+      0.8,
+      0.825
+    ],
+    "seq18": [
+      0.95,
+      0.975
+    ]
+  },
+  "common_parseval_total_energy": 15915.344416774478,
+  "accepted_scalar_lineage_reference": "logs/stage1_v10k_seq16_seq18_parent_scalar_packages_20261101_r1.json",
+  "seq20_already_accepted_reference": "logs/stage1ab_two_posix_successors_main_scientific_acceptance_20261103_r1.json#/seq20",
+  "runtime": {
+    "python_executable": "/home/zhengliang01/scheduleurm_work/conda_envs/scomp-py310/bin/python",
+    "python_version": "3.10.14"
+  },
+  "execution": {
+    "cpu_cores": 1,
+    "ram_mib": 1024,
+    "timeout_seconds": 300,
+    "allowed_nodes": [
+      "node001",
+      "node002",
+      "node003",
+      "node004",
+      "node005",
+      "node006"
+    ],
+    "blas_threads": 1,
+    "max_auto_retry": 0,
+    "result_sync": false
+  },
+  "scope": "Five previously unaggregated energy-field links plus mechanical unique-leaf sums. No old acceptance or original-file-copy consumer is replayed."
+}

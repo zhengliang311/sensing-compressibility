@@ -1,0 +1,36 @@
+{
+  "schema": "stage1b_layer_dropout_samek_20261020_r4",
+  "root": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2",
+  "base_source": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/code_snapshots/stage1b_all_single_layer_samek_20261020_r2/stage1b_all_single_layer_samek_20261020_r2.py",
+  "base_config": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/code_snapshots/stage1b_all_single_layer_samek_20261020_r2/stage1b_all_single_layer_samek_20261020_r2.json",
+  "accepted_predecessor": "logs/stage1b_all_single_layer_samek_scientific_acceptance_20261020_r3.json",
+  "definition": "drop_each_original_primary_logical_layer_once; L_minus_l = saved_L_main - saved_alpha_l * original_normalized_L_component_l; keep_all_other_original_weights_without_renormalization",
+  "scope": "original_training_internal_held_representation_mechanism_not_sensor_quantity_service_or_future_confirmation",
+  "selection_using_held": false,
+  "main_basis_or_main_projection_recomputed": false,
+  "primary_logical_coordinates": 54,
+  "new_dropout_eigensolves": 54,
+  "original_construction_groups": {
+    "epa": {"weight_hex": "0x1.999999999999ap-3", "singleton_logical_names": ["W_dist", "W_corr", "W_mi", "W_gran", "W_layer5"]},
+    "eea": {"weight_hex": "0x1.999999999999ap-3", "singleton_logical_names": ["W_dist", "W_corr", "W_mi", "W_gran", "W_layer5"]},
+    "webtris": {"weight_hex": "0x1.999999999999ap-3", "singleton_logical_names": ["W_road", "W_corr", "W_mi", "W_gran", "W_layer5"]},
+    "pems_l0": {"weight_hex": "0x1.0000000000000p-2", "singleton_logical_names": ["W_road", "W_corr", "W_mi", "W_gran"]},
+    "tamu_load": {"weight_hex": "0x1.999999999999ap-3", "singleton_logical_names": ["W_dist", "W_corr", "W_mi", "W_gran", "W_layer5"]}
+  },
+  "cases": {
+    "epa_train2018_hold2019": {"graph_task": "t7162", "primary_task": "t7309", "construction_record": "logs/stage1b_epa_four_graph_originals_20261017_r1/train2018_hold2019__complete.json"},
+    "epa_train2018_2019_hold2020": {"graph_task": "t7163", "primary_task": "t7310", "construction_record": "logs/stage1b_epa_four_graph_originals_20261017_r1/train2018_2019_hold2020__complete.json"},
+    "epa_train2018_2020_hold2021": {"graph_task": "t7164", "primary_task": "t7311", "construction_record": "logs/stage1b_epa_four_graph_originals_20261017_r1/train2018_2020_hold2021__complete.json"},
+    "eea_train2018_hold2019": {"graph_task": "t7274", "primary_task": "t8386", "construction_record": "logs/stage1b_eea_four_graph_originals_20261017_r1/train2018_hold2019__complete.json"},
+    "eea_train2018_2019_hold2020": {"graph_task": "t7275", "primary_task": "t8387", "construction_record": "logs/stage1b_eea_four_graph_originals_20261017_r1/train2018_2019_hold2020__complete.json"},
+    "eea_train2018_2020_hold2021": {"graph_task": "t7276", "primary_task": "t8388", "construction_record": "logs/stage1b_eea_four_graph_originals_20261017_r1/train2018_2020_hold2021__complete.json"},
+    "webtris_train2w_hold2w": {"graph_task": "t8398", "primary_task": "t8439", "construction_record": "logs/stage1b_webtris_t8398_graph_original_20261018_r1/complete.json"},
+    "webtris_train4w_hold2w": {"graph_task": "t8399", "primary_task": "t8440", "construction_record": "logs/stage1b_webtris_t8399_graph_original_20261018_r1/complete.json"},
+    "pems_l0": {"graph_task": "t8514", "primary_task": "t9762", "construction_record": "logs/stage1b_pems_l0_t8514_graph_original_20261018_r1/complete.json"},
+    "tamu_janfeb": {"graph_task": "t10576", "primary_task": "t11423", "construction_record": "logs/stage1b_tamu_load_graph_final_originals_20261019_r1/train_janfeb_hold_marapr/complete.json"},
+    "tamu_janapr": {"graph_task": "t10577", "primary_task": "t11424", "construction_record": "logs/stage1b_tamu_load_graph_final_originals_20261019_r1/train_janapr_hold_mayjun/complete.json"}
+  },
+  "numerical_rules": {"PSD_tolerance": 1e-9, "eigenspace_tolerance": 1e-8, "relative_residual_limit": 1e-7, "Gram_tolerance": 1e-8, "energy_tolerance": 1e-8, "cut_degenerate_block": "not_identified_with_lower_upper_complete_block_energy_bounds"},
+  "execution": {"natural_shard": "one_original_system_and_fold_all_primary_logical_dropouts", "cpu": 1, "memory_mib": 4096, "blas_threads": 1, "timeout_seconds": 7200, "automatic_retry": 0, "result_sync": false},
+  "interpretation": "All 54 removals are fixed by the predecessor work order and original primary layers, not selected from the six adverse single-layer comparisons. Old8 and new3 panels remain separate. Recorded 11-fold construction groups are singleton; any changed group definition holds this fixed entry instead of silently deleting a shared component. General logical removal subtracts only its saved entry weight, never its whole alias group."
+}

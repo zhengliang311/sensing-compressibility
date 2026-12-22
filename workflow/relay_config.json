@@ -1,0 +1,44 @@
+{
+  "project_name": "sensing-compressibility",
+  "wsl_project_root": "D:\\FFFFFFFFFFFFFFF\\NaturePaper_SensorCompress\\sensing-compressibility",
+  "codex_model": "gpt-6.3-astra",
+  "codex_effort": "ultra",
+  "codex_project": {
+    "codex_project_id": "01a05ac6-e4fc-7a22-99b1-c54bedcbf099",
+    "codex_project_title": "sensing-compressibility",
+    "root_path": "D:\\FFFFFFFFFFFFFFF\\NaturePaper_SensorCompress\\sensing-compressibility"
+  },
+  "web_expected_model": "6.3 Astra Pro",
+  "web_aliases": {
+    "default": "sensing-compressibility-code-gpt",
+    "diagnosis": "sensing-compressibility-code-gpt",
+    "plan": "sensing-compressibility-code-gpt",
+    "brainstorm": "sensing-compressibility-code-gpt"
+  },
+  "model_routing": {
+    "antigravity": {
+      "harness_and_triage": "Neon",
+      "code_and_experiments": "Neon Harness + Codex gpt-6.3-astra (ultra)",
+      "analysis_writing_push": "Neon"
+    },
+    "codex_audit": {
+      "purpose": "code_project_data_verification",
+      "model": "gpt-6.3-astra",
+      "deep_effort": "ultra",
+      "quick_effort": "xhigh"
+    },
+    "web_reviewers": {
+      "diagnosis_and_strategy": {
+        "provider": "chatgpt_web",
+        "expected_model": "6.3 Astra Pro",
+        "effort": "max"
+      },
+      "paper_review": {
+        "provider": "gemini_web",
+        "expected_model": null
+      }
+    }
+  },
+  "updated_at": "2026-12-22T11:25:06+0800",
+  "web_alias": "sensing-compressibility-code-gpt"
+}

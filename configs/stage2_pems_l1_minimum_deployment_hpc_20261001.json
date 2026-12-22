@@ -1,0 +1,33 @@
+{
+  "schema": "stage2_pems_l1_minimum_deployment_hpc_preparation_v1",
+  "preparation_id": "stage2_pems_l1_minimum_deployment_20261001",
+  "remote_root": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2",
+  "snapshot_relative": "code_snapshots/stage2_pems_l1_minimum_deployment_20261001",
+  "snapshot_status": "PROPOSED_NOT_INSTALLED",
+  "worker_module": "scripts.revision.stage2_pems_l1_minimum_deployment_file_worker_20261001",
+  "runtime": {
+    "python": "/home/zhengliang01/scheduleurm_work/conda_envs/scomp-selector-py313-np244/bin/python",
+    "python_version": "3.13",
+    "numpy_version": "2.4.4",
+    "provisioning_status": "UNPROVISIONED",
+    "verification_status": "UNVERIFIED"
+  },
+  "prediction_preparation_plan_relative": "configs/stage2_pems_l1_validation_resample_plan_20260930.json",
+  "paired_directory": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_pems_l1_validation_resample_formal_20260930_r1",
+  "output_directory": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_pems_l1_minimum_deployment_formal_20261001_r1",
+  "output_directory_status": "PROPOSED_NOT_CHECKED",
+  "selector_source_binding": "approved_original_bytes_worker_root_adaptation_in_memory",
+  "service_source_input_sha256": "2db0a86ef16ff97c7a68db98ed81b3c7db6b2ecd0bf95ecd42dc52f556359730",
+  "source_files": {
+    "scripts/revision/stage2_service_constrained_minimum_deployment.py": "20bb3e61bf56ff7cc00c397578c61aeecc3f1c0b9826768591347f838cbd34a8",
+    "scripts/revision/stage2_retention_service_validation.py": "6941c6dfd0a3a200fe63d8c3736c9cae942394c10faf2b37be32b71325954c68",
+    "scripts/revision/stage2_stage1_guided_complete_ranking.py": "3227c0732aa94139c8f9913142e813381929f9ac9bad028819eb1ed568178b1d",
+    "scripts/revision/hpc_compute_guard.py": "dc1156abc0d37deae3a570a960a000b54a189998d6014a3fca474800ba8f5ba2",
+    "scripts/revision/stage2_pems_l1_validation_resample_file_worker.py": "432346e7bc9c7d0ec2bbdbc01ae261eedc9da1b91b6948c8e1d0d2d679b34cbf",
+    "scripts/revision/stage2_validation_curve_resample_bundle.py": "f6750d102d2f00c10b0ef674ba71e05d0c4b999ae5a4c37aeba006bfffc302bc",
+    "scripts/revision/stage2_pems_l1_minimum_deployment_file_worker_20261001.py": "9dcdde24edddd112045cc67de1bb24e9717809fc3e8a9a414203e1b82101325d"
+  },
+  "runtime_installation_performed": false,
+  "submission_status": "NOT_SUBMITTED",
+  "scientific_status": "NOT_RUN"
+}

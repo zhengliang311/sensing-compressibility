@@ -1,0 +1,149 @@
+{
+  "schema": "stage2_epa_placement_fault_pilots_20261213_r1",
+  "state": "REVIEWED_TWO_PILOT_INPUTS",
+  "production_ready": true,
+  "data_root": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data",
+  "python": "/home/zhengliang01/scheduleurm_work/conda_envs/scomp-py310/bin/python",
+  "method": "sample_lmmse",
+  "primary": "multilayer_informed_primary",
+  "partition_task": "t30664",
+  "views": [
+    "all_network",
+    "fixed_sentinel"
+  ],
+  "validation_GMT": [
+    "2022-01-01T00:00:00",
+    "2023-01-01T00:00:00"
+  ],
+  "validation_hours": 8760,
+  "days": 365,
+  "future_read": false,
+  "normal_primary": {
+    "task": "t30919",
+    "directory": "stage2_epa_88101_validation_daily_statistics_20261110_r2/two_cases"
+  },
+  "nominal_percent": [
+    5,
+    10,
+    20,
+    30
+  ],
+  "priorities": [
+    "random00",
+    "leverage"
+  ],
+  "cases": {
+    "L1__full_training": {
+      "case_code": 601,
+      "N": 76,
+      "K": 63,
+      "sentinels": 13,
+      "training": {
+        "boundary": "t26116",
+        "graph": "t26934",
+        "guidance": "t26964",
+        "fit": "t28712"
+      },
+      "budget": 23,
+      "failed_counts": [
+        2,
+        3,
+        5,
+        7
+      ],
+      "controls": [
+        "physical_degree",
+        "spatial_coverage",
+        "physical_only_QR"
+      ],
+      "nominal_new_controls": 24,
+      "nominal_new_view_columns": 48,
+      "valid_counts": [
+        628980,
+        110248
+      ],
+      "placement": {
+        "task": "t30955",
+        "directory": "stage2_epa_training_placement_ids_20261114_r1/L1__full_training"
+      },
+      "normal_controls": {
+        "task": "t30957",
+        "directory": "stage2_epa_matched_placement_scoring_20261115_r1/L1__full_training/deterministic"
+      },
+      "priority_plan": {
+        "task": "t38233",
+        "directory": "stage2_epa_persistent_fault_panel_20261125_r2/L1__full_training/owner_plan"
+      },
+      "primary_fault": {
+        "task": "t38238",
+        "owner_field": "owner_block",
+        "owner_group": "base",
+        "directory": "stage2_epa_persistent_fault_panel_20261125_r2/L1__full_training/blocks/base",
+        "source_columns": 272,
+        "observed_seconds": 84.391,
+        "observed_peak_rss_KiB": 171732,
+        "evidence": [
+          "logs/stage2_epa_l1_fault_blocks_20261125_r1_first_three.accepted.json",
+          "docs/sensing_compressibility_parallel_workplan_20261017.md section containing t38238/136 owners"
+        ]
+      }
+    },
+    "L2__full_training": {
+      "case_code": 602,
+      "N": 312,
+      "K": 272,
+      "sentinels": 40,
+      "training": {
+        "boundary": "t26120",
+        "graph": "t26960",
+        "guidance": "t28489",
+        "fit": "t28713"
+      },
+      "budget": 94,
+      "failed_counts": [
+        5,
+        10,
+        19,
+        29
+      ],
+      "controls": [
+        "physical_degree",
+        "spatial_coverage"
+      ],
+      "unavailable": {
+        "physical_only_QR": "HOLD_CANDIDATE_BASIS_RANK"
+      },
+      "nominal_new_controls": 16,
+      "nominal_new_view_columns": 32,
+      "valid_counts": [
+        2561885,
+        328882
+      ],
+      "placement": {
+        "task": "t30956",
+        "directory": "stage2_epa_training_placement_ids_20261114_r1/L2__full_training"
+      },
+      "normal_controls": {
+        "task": "t30958",
+        "directory": "stage2_epa_matched_placement_scoring_20261115_r1/L2__full_training/deterministic"
+      },
+      "priority_plan": {
+        "task": "t39085",
+        "directory": "stage2_epa_l2_fault_plan_20261126_r1/L2__full_training/owner_plan"
+      },
+      "primary_fault": {
+        "task": "t42273",
+        "owner_field": "owner_batch",
+        "owner_group": "k0094_p000",
+        "directory": "stage2_epa_l2_fault_plan_20261126_r1/L2__full_training/batches/k0094_p000",
+        "source_columns": 64,
+        "observed_seconds": 279.0381309725344,
+        "observed_peak_rss_KiB": 372112,
+        "evidence": [
+          "configs/stage2_epa_l2_fault_join_20261205_r1.accepted_batches.json",
+          "logs/stage2_epa_l2_remaining_wave1_results_acceptance_20261128_r1.json"
+        ]
+      }
+    }
+  }
+}

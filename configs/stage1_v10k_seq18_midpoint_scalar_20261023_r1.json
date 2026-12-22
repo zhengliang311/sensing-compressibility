@@ -1,0 +1,22 @@
+{
+  "schema": "stage1_v10k_seq18_midpoint_scalar_20261023_r1",
+  "root": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007",
+  "sequence": 18,
+  "split": 0.96875,
+  "runtime": {"python_executable": "/home/zhengliang01/scheduleurm_work/conda_envs/scomp-py310/bin/python", "python_version": "3.10.14", "numpy_version": "2.1.3"},
+  "common_identity": {"scale_id": "tamu_voltage_N10000", "subset": "L1+L2+L3+L4", "omega": 10, "matrix_sha256": "ce40e2cc6a0d160bc7f79b32b43a1d9abeedb91327c813589c4d7cbbfc7a28c1", "spectral_contract": "parseval_full_lifted_projector_v2", "tol": 1e-9},
+  "parseval_total_energy": 15915.344416774478,
+  "numerical_rules": {"boundary_exclusion": 1e-8, "spectral_atol": 1e-8, "modal_atol": 1e-6, "residual_gate_unchanged_not_recomputed": 1e-7},
+  "accepted_lower": {"task_id": "t18549", "run_id": "seq18_lower1_verifiedfirst_09625000_09687500_r2_scheduleurm_20261022T022519Z", "prefix": "all4_w10_09625000_09687500_recert_r2", "interval": [0.9625, 0.96875], "n_eigenpairs": 119, "eigenvalue_min": 0.9625058426192565, "eigenvalue_max": 0.9686627669865958},
+  "child_acceptance": {"main": "logs/stage1_v10k_seq18_lower1_t18549_scientific_child_acceptance_20261023_r1.json", "independent": "logs/stage1_v10k_seq18_lower1_t18549_independent_scientific_child_acceptance_20261023_r1.json"},
+  "historical_parent": {"prefix": "all4_w10_0950_0975", "interval": [0.95, 0.975], "role": "HISTORICAL_ADVERSE_RESIDUAL_DIAGNOSTIC_ONLY", "original_binding": "configs/stage1_v10k_seq17_replacement_tree_scalar_20261020_r4.json:files.parent_json,parent_npz", "independent_completeness_witness": false},
+  "files": {
+    "lower_json": {"path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/figures/revision/stage1_parseval_v2/tamu_resolution_20260714/v10k_slepc_slices_r2/all4_w10_09625000_09687500_recert_r2.json", "max_bytes": 65536, "existing_observed_size": 1257},
+    "lower_npz": {"path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/figures/revision/stage1_parseval_v2/tamu_resolution_20260714/v10k_slepc_slices_r2/all4_w10_09625000_09687500_recert_r2.npz", "max_bytes": 262144},
+    "parent_json": {"path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/figures/revision/stage1_parseval_v2/tamu_resolution_20260714/v10k_slepc_slices/all4_w10_0950_0975.json", "max_bytes": 65536, "existing_observed_size": 1023},
+    "parent_npz": {"path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/figures/revision/stage1_parseval_v2/tamu_resolution_20260714/v10k_slepc_slices/all4_w10_0950_0975.npz", "max_bytes": 262144, "existing_observed_size": 11886}
+  },
+  "original_sources": {"comparator": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/code_snapshots/stage1_v10k_parent_reconciliation_scheduleurm_20261020_r1/stage1_v10k_postpilot_parent_comparison_20261007.py", "tree": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/code_snapshots/stage1_v10k_seq17_replacement_tree_scalar_20261020_r3/stage1_v10k_seq17_replacement_tree_scalar_20261020_r3.py", "tree_existing_observed_bytes": 18217},
+  "execution": {"cpu": 1, "memory_mib": 1024, "blas_threads": 1, "timeout_seconds": 300, "scalar_fields": ["eigenvalues", "modal_energy"], "arrays_returned_to_local": false, "new_hashes": false},
+  "interpretation": "One new119-mode match and actual0.96875 neighbors only. Historical parent and t13492 remain adverse. Counts are observed diagnostics, not a subtraction-based expected upper count. Separate focused comparison acceptance and target-aware upper preparation are still required."
+}

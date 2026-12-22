@@ -1,0 +1,11 @@
+artifact,source_script,input_cache,status,notes
+pems_04013_0510_multweek_cache,scripts/revision/pems_d4d7_multweek_cache.py,raw PeMS D4-D7 daily files,planned,"28 days, D4-D7, 5-min"
+tamu_load_full2016_cache,scripts/path_b_tamu_cache.py,ACTIVISg2000_load_time_series_MW.csv,generated,"Generated tamu_full2016_N1125.pkl; verified X/X_raw=(8784,1125), total_load_mw=(8784,)"
+tamu_v2k_full2016_cache,scripts/path_b_tamu_voltage_cache.py,voltage_2016_N2000.npy,planned,"T=8784 hourly, N=2000"
+tamu_v10k_full2016_voltage,scripts/tamu_acpf_10k.py,voltage_2016_N10000.npy,recovered,"Recovered from server3112080; verified shape (8784, 10000), float64"
+temporal_split_stage2,scripts/revision/stage2_temporal_split.py,new full-data caches,planned,"Fit covariance/selection on train; evaluate on test"
+main_figures_rebuilt,figure scripts,new result CSV/PKL,blocked,"Do after full-data and split reruns"
+cache_xraw_leakage_control,cache scripts + stage2_temporal_split.py,new full-data caches,implemented,"New caches store X_raw; Stage 2 centers/fits/selects on train only"
+stage2_split_modes,scripts/revision/stage2_temporal_split.py,new full-data caches,implemented,"Supports chronological,date,week,peak,season,year,load-quantile splits"
+tamu_total_load_mw,TAMU cache scripts,TAMU load time series,implemented,"New TAMU caches store total_load_mw for voltage/load load-regime stress"
+stage1_revision_outputs,scripts/path_b_layer_subset.py,new full-data caches,implemented,"Writes revision all-config/best-summary/omega-stability CSVs under figures/revision/stage1_full; help and py_compile verified; heavy sweep not run"

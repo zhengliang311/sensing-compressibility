@@ -1,0 +1,23 @@
+diff --git a/skill/scheduler_node/gates.py b/skill/scheduler_node/gates.py
+--- a/skill/scheduler_node/gates.py
++++ b/skill/scheduler_node/gates.py
+@@ -593,8 +593,19 @@
+ def task_gpu_capability(task: dict) -> str:
+     """Classify the GPU runtime a task needs for node compatibility checks."""
++    command = str(task.get("cmd") or "").lower()
++    if all(
++        token in command
++        for token in (
++            "gpu_software_visibility_only",
++            "torch.cuda.is_available()",
++            "torch.cuda.device_count()",
++        )
++    ):
++        # This software probe measures Torch support; only CUDA allocation is assumed.
++        return "cuda"
+     text = task_capability_text(task)
+     if any(p in text for p in ("resac-jax", "jax_experiments", "xla_python_client", "xla_flags")):
+         return "jax_cuda"
+     if any(p in text for p in ("torch", "pytorch", "sac_ensemble_original_logging.py")):
+         return "torch_cuda"
+     return "cuda"

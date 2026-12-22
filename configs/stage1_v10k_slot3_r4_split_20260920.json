@@ -1,0 +1,102 @@
+{
+  "schema": "stage1_v10k_slot3_r4_midpoint_split_v1",
+  "created_at_utc": "2026-09-20T13:36:23Z",
+  "document_class": "internal_reproducibility_control_only",
+  "immutable": true,
+  "scientific_contract": {
+    "scale_id": "tamu_voltage_N10000",
+    "spectral_contract": "parseval_full_lifted_projector_v2",
+    "matrix_sha256": "ce40e2cc6a0d160bc7f79b32b43a1d9abeedb91327c813589c4d7cbbfc7a28c1",
+    "subset": "L1+L2+L3+L4",
+    "omega": 10.0,
+    "parseval_total_energy": 15915.344416774478,
+    "tol": 1e-09,
+    "residual_gate": 1e-07
+  },
+  "failed_attempt": {
+    "logical_sequence": 7,
+    "prefix": "all4_w10_09750000_09875000_recert_r3",
+    "run_id": "slot3_09750000_09875000_r3_slurm_20260919T163121Z",
+    "slurm_job_id": "19122",
+    "interval": [
+      0.975,
+      0.9875
+    ],
+    "node": "node002",
+    "execution_protocol": "slurm_managed_v1",
+    "terminal_status": "solver_failed",
+    "scheduler_state": "FAILED",
+    "scheduler_exit": "1:0",
+    "solver_returncode": 1,
+    "quality_status": "quality_gate_failed",
+    "n_eigenpairs": 267,
+    "relative_residual_max": 1.4489974908017947e-07,
+    "relative_residual_exceedance_count": 5,
+    "scientific_result_published": false,
+    "prefix_reusable": false,
+    "local_evidence_root": "logs/stage1_v10k_slurm_r3_slot3_09750000_09875000_failure_20260920",
+    "transfer_manifest": "logs/stage1_v10k_slurm_r3_slot3_09750000_09875000_failure_manifest_20260920.csv"
+  },
+  "decomposition": {
+    "strategy": "midpoint_first_then_failed_child_only_bisection",
+    "original_interval": [
+      0.975,
+      0.9875
+    ],
+    "split": 0.98125,
+    "coverage_gap": 0.0,
+    "coverage_overlap": 0.0,
+    "replacement_requires_both_children": true,
+    "recovery_depth_from_r3_failure": 1,
+    "recovery_depth_from_historical_parent": 2
+  },
+  "children": [
+    {
+      "child_index": 1,
+      "lower": 0.975,
+      "upper": 0.98125,
+      "width": 0.00625,
+      "prefix": "all4_w10_09750000_09812500_recert_r4",
+      "run_id_prefix": "slot3_09750000_09812500_r4_slurm_",
+      "prefix_revision": 4,
+      "execution_role": "slot3_r4_lower_recovery",
+      "launch_status": "eligible_after_full_preflight",
+      "depends_on": "r3_terminal_quality_failure_reconciled",
+      "release_condition": "full_preflight_pass"
+    },
+    {
+      "child_index": 2,
+      "lower": 0.98125,
+      "upper": 0.9875,
+      "width": 0.00625,
+      "prefix": "all4_w10_09812500_09875000_recert_r4",
+      "run_id_prefix": "slot3_09812500_09875000_r4_slurm_",
+      "prefix_revision": 4,
+      "execution_role": "slot3_r4_upper_sibling",
+      "launch_status": "dependency_blocked",
+      "depends_on": "all4_w10_09750000_09812500_recert_r4:child_pass_and_boundary_review",
+      "release_condition": "lower_child_terminal_pass_and_shared_boundary_clear"
+    }
+  ],
+  "downstream_dependency_rebinding": {
+    "base_sequence": 8,
+    "base_prefix": "all4_w10_09875000_10000000_recert_r2",
+    "old_dependency": "all4_w10_09750000_09875000_recert_r2:child_pass_and_boundary_review",
+    "effective_dependency": "both_r4_children_pass_and_boundaries_0.98125_and_0.9875_clear"
+  },
+  "resource_contract": {
+    "partition": "cpu",
+    "nodes": 1,
+    "tasks": 1,
+    "allocated_logical_cpus": 24,
+    "scientific_physical_cores": 12,
+    "memory_gib": 64,
+    "walltime_seconds": 86400,
+    "watchdog_seconds": 82800,
+    "heartbeat_seconds": 300,
+    "slurm_singleton": true,
+    "slurm_no_requeue": true,
+    "force_allowed": false
+  },
+  "submission_evidence_status": "provisional_excluded"
+}

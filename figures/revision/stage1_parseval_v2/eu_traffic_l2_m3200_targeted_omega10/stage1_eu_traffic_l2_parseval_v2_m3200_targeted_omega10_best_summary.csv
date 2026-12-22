@@ -1,0 +1,5 @@
+system,scale_id,N,T,epsilon,best_subset,best_subset_size,best_omega,best_rho,best_k_star,best_single_rho,best_single_subset,delta_rho,best_certified,max_unresolved_rho_upper_bound
+traffic,webtris_all_active_L2,6521,8064,0.05,L1+L2+L3+L4,4,10.0,0.909216377856157,592.0,nan,unresolved,nan,True,nan
+traffic,webtris_all_active_L2,6521,8064,0.1,L1+L2+L3+L4,4,10.0,0.9746587946633952,165.25,nan,unresolved,nan,True,nan
+traffic,webtris_all_active_L2,6521,8064,0.2,L1+L2+L3+L4,4,10.0,0.9981597914430302,12.0,nan,unresolved,nan,True,nan
+traffic,webtris_all_active_L2,6521,8064,0.5,L1+L2+L3+L4,4,10.0,0.9999616623217298,0.25,nan,unresolved,nan,True,nan

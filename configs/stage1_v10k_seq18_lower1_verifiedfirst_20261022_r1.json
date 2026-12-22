@@ -1,0 +1,200 @@
+{
+  "schema": "stage1_v10k_seq18_lower1_verifiedfirst_20261022_r1",
+  "execution_protocol": "scheduleurm_seq18_failed_child_lower1_verifiedfirst_20261022_r1",
+  "sequence": 18,
+  "prefix": "all4_w10_09625000_09687500_recert_r2",
+  "interval": [
+    0.9625,
+    0.96875
+  ],
+  "parent_prefix": "all4_w10_09625000_09750000_recert_r2",
+  "child_index": 1,
+  "execution_role": "failed_child_bisection_lower",
+  "dependency_sequence": 17,
+  "dependency_prefix": "all4_w10_09500000_09625000_recert_r2",
+  "requested_node": null,
+  "allowed_nodes": [
+    "node001",
+    "node002",
+    "node003",
+    "node004",
+    "node005",
+    "node006"
+  ],
+  "logical_cpu_list": null,
+  "code_snapshot": "code_snapshots/stage1_v10k_seq18_lower1_verifiedfirst_20261022_r1",
+  "scheduler_task_id": null,
+  "frozen_task_record": "configs/stage1_v10k_remaining_children_binding_20261006.json",
+  "original_files": {
+    "code_snapshots/stage1_v10k_seq17_half1_direct_20261015/scripts/revision/stage1_slepc_spectrum_slice.py": "450459815d115f22a819183c1c8420529ab4c75b51083eea831d62e787d81390",
+    "code_snapshots/stage1_v10k_seq17_half1_direct_20261015/scripts/revision/stage1_v10k_parallel_runner_v3.py": "79213ab96763aea48d267dae53d435a4810674d49800bf75946cbfadb7c9925f",
+    "code_snapshots/stage1_v10k_seq17_half1_direct_20261015/scripts/revision/stage1_v10k_slurm_runner_v1.py": "380215ad0d828cef2bf01981e4bb888db32c08c768043ae5f578a2694e153167",
+    "code_snapshots/stage1_v10k_seq17_half2_freshcore_20261016/scripts/revision/stage1_v10k_seq17_half2_freshcore_worker_20261016.py": "75450c7057d1a9119a071218c589b422d134b9f9be5a8ed419ec5f13166e577a"
+  },
+  "scientific_dependencies": {
+    "configs/fullscale_systems_registry.csv": "ad1622168d27a0a3673c39062155c2d9808e369294e7913a3604921cff517cb8",
+    "data/path_b_cache_fullscale/tamu_voltage_full2016_N10000.pkl": "23dd4c0181dba6e2de842699bd5d0fd3f0d8da9dda403b29dca0f6f8c591c1b6",
+    "scripts/revision/stage1_fullscale_sweep.py": "ed16b4ebdcdb947ef2ca952dbeed8dcd6c2eb0d56fa8aed58c1b26a27c9bde9d",
+    "scripts/revision/stage2_temporal_split.py": "8efcd75fd939bf91b37eed7f84043e04a59c209ed42e9e44e7e801496919446f",
+    "sensingcompress/__init__.py": "64a164971cf9c982ad4d8d46620885e139c3851bafe6af093052dda85f1e8f3b",
+    "sensingcompress/theory/__init__.py": "dd7033dae8d8e145842d5164cf991d1962db6d7b571bf08e5a940957cd721386",
+    "sensingcompress/theory/directed_gsp.py": "5e73e7af6f5849593bc2e62bf1388f37a8778b85d4e15e79f7ab0a97a007607f",
+    "sensingcompress/theory/gsp.py": "241c37c62ff0f047025b790f50e5aab9b5502e5ff32f5eeb2c8318e410370f49",
+    "sensingcompress/theory/multilayer_gsp.py": "38257159519d0890a9b7cd4416af99932ce0fbf818bb04254b64e4afdf7e713f"
+  },
+  "admission": {
+    "actual_target_admission": "AT_WORKER_BEFORE_SCIENCE",
+    "cpu_resource_policy": "human_authorized_measured_cpu_pool_20261016_r3",
+    "parallel_interval_limit": 6
+  },
+  "allocated_logical_cpus": 24,
+  "scientific_physical_cores": 12,
+  "memory_gib": 64,
+  "minimum_live_available_memory_gib": 96,
+  "load_is_independent_veto": false,
+  "walltime_seconds": 86400,
+  "watchdog_seconds": 82800,
+  "heartbeat_seconds": 300,
+  "tol": 1e-9,
+  "residual_gate": 1e-7,
+  "cpu_resource_policy": "human_authorized_measured_cpu_pool_20261016_r3",
+  "max_parallel_jobs": 6,
+  "max_jobs_per_node": 1,
+  "source_runtime_reused": "Accepted fixed Python3.10.14/NumPy2.1.3/PETSc3.14.0/SLEPc3.14.2 lane; no environment reinstallation or new backend.",
+  "new_hashes_computed_by_preparation": false,
+  "scientific_acceptance": false,
+  "dependency_acceptance_record": "logs/stage1_v10k_seq17_replacement_tree_scientific_acceptance_20261020_r4.json",
+  "preceding_replacement_acceptance": {
+    "state": "SCIENTIFICALLY_ACCEPTED_SEQ17_REPLACEMENT_TREE_AND_REAL_BOUNDARY_ONLY",
+    "main": "PASS",
+    "independent": "logs/stage1_v10k_seq17_replacement_tree_scalar_independent_qualification_20261020_r4.json",
+    "task_id": "t13261",
+    "readback": "logs/stage1_v10k_seq17_replacement_tree_scalar_20261020_r4.readback.disposition.json",
+    "original_complete": "logs/stage1_v10k_seq17_replacement_tree_scalar_20261020_r4.originals/complete.json",
+    "original_exit_and_token": "MATCHED_ZERO",
+    "first_copied_bytes": 6761,
+    "replacement_interval": [
+      0.95,
+      0.9625
+    ],
+    "accepted_leaf_counts": [
+      105,
+      55,
+      59
+    ],
+    "replacement_count": 219,
+    "new_per_mode_comparisons": 2,
+    "upper_to_failed_reference_diagnostic": {
+      "count": 59,
+      "spectral_difference": 0,
+      "modal_energy_difference": 6.661338147750939e-16
+    },
+    "inner_to_historical_middle": {
+      "count": 114,
+      "spectral_difference": 1.6523338253193742e-11,
+      "modal_energy_difference": 3.2238422598140914e-8
+    },
+    "real_historical_boundary": {
+      "split": 0.9625,
+      "left_count": 219,
+      "right_count": 243,
+      "gap": 0.00008041170914419027,
+      "right_min": 0.9625058426148624
+    },
+    "original_spectral_and_boundary_tolerance": 1e-8,
+    "original_per_mode_energy_tolerance": 0.000001,
+    "judgment": "The accepted105/55/59 leaves form a scalar-consistent219-mode replacement subtree, and the original462-mode historical diagnostic supplies the actual219/243 split and real0.9625 boundary. Existing lower comparisons are reused. This resolves the previously missing replacement-tree/boundary evidence, not independent spectral completeness or acceptance of the diagnostic references. The reference summary never contained matrix_sha256; the linked repair binds its actual source, cache path, matrix shape/nnz, settings and runtime without inventing a digest.",
+    "retained_historical_parent_residual": 1.2468685920143873e-7,
+    "failed_reference_or_462_mode_parent_accepted": false,
+    "independent_spectral_completeness_witness": false,
+    "sequence18_actual_submission_or_automatic_authority": false,
+    "old_failed_t12241_preserved": true,
+    "new_eigensolve_residual_validator_or_leaf_revalidation": false,
+    "arrays_or_new_hashes": false,
+    "this_comparison_readback_and_acceptance_scope_retired": true,
+    "static_Stage1A": "17/18",
+    "full_Stage1_or_provisional_energy_promoted": false
+  },
+  "real_boundary": {
+    "boundary": 0.9625,
+    "accepted_lower_max": 0.9624254309057182,
+    "historical_right_min": 0.9625058426148624,
+    "left_margin": 0.0000745690942818289,
+    "right_margin": 0.000005842614862361373,
+    "shared_gap": 0.00008041170914419027,
+    "observed_lower_count": 219,
+    "observed_right_count": 243,
+    "geometry_passed": true
+  },
+  "preparation_scope": "Human explicitly authorized a new lower-child startup opportunity on2026-10-22 after the t18098 pre-science resource rejection. The original numerical problem, interval, accepted dependency, locks and resource/numerical limits are unchanged. Mandatory dependency verification occurs before fresh placement, eliminating its observed selection-to-recheck delay; no automatic retry or resource-limit relaxation. New snapshot/run/actual identity only; all old sources and consumed opportunities preserved.",
+  "diagnostic_count_policy": "Failed parent243 modes trigger no return-count requirement or completeness claim. Lower accepted output plus a new actual midpoint comparison are required before any upper target integration.",
+  "failed_parent": {
+    "task_id": "t13492",
+    "node": "node004",
+    "run_id": "seq18_09625000_09750000_r2_scheduleurm_20261020T145819Z",
+    "prefix": "all4_w10_09625000_09750000_recert_r2",
+    "interval": [
+      0.9625,
+      0.975
+    ],
+    "solver_returncode": 1,
+    "original_exit_code": 1,
+    "status": "quality_gate_failed",
+    "max_relative_residual": 1.2468685920143873e-7,
+    "tol": 1e-9,
+    "residual_gate": 1e-7,
+    "scientific_acceptance": false,
+    "diagnostic_n_eigenpairs": 243,
+    "original_submission_consumed": true
+  },
+  "bisection": {
+    "split": 0.96875,
+    "child_index": 1,
+    "lower_interval": [
+      0.9625,
+      0.96875
+    ],
+    "upper_interval": [
+      0.96875,
+      0.975
+    ],
+    "lower_first": true,
+    "upper_state": "HOLD_UNTIL_LOWER_ACCEPTED_AND_REAL_BOUNDARY_REVIEWED",
+    "shared_midpoint_observed": false,
+    "required_child_count": null,
+    "parent_count_is_diagnostic_only": true
+  },
+  "failure_observation_record": "logs/sensing_stage1_seq18_t13492_terminal_failure_status_20261021_r1.json",
+  "prescience_predecessor": {
+    "task_id": "t18098",
+    "node": "node002",
+    "run_id": "seq18_lower1_09625000_09687500_r2_scheduleurm_20261021T101129Z",
+    "prefix": "all4_w10_09625000_09687500_recert_r2",
+    "interval": [
+      0.9625,
+      0.96875
+    ],
+    "original_exit_code": 1,
+    "exit_status_path": "/tmp/scheduleurm_exit_t18098_6eeab7ad57f4488a41bf7405.status",
+    "exit_status_token": "1792578017968083500:45308:52228",
+    "scientific_solver_started": false,
+    "worker_receipt": null,
+    "worker_exit": null,
+    "heartbeat_count": 0,
+    "solver_stdout_present": false,
+    "solver_stderr_present": false,
+    "failure_kind": "PRE_SCIENCE_SELECTED_CPU_RESOURCE_RECHECK",
+    "selected_cpu44_busy": 1,
+    "unchanged_max_busy_limit": 0.9,
+    "old_actual_identity_consumed": true,
+    "qualification_record": "logs/stage1_seq18_lower1_t18098_prescience_resource_failure_qualification_20261021_r1.json"
+  },
+  "startup_order": [
+    "verify_dependency_hashes",
+    "observe_cpu_placement",
+    "acquire_locks",
+    "fresh_target_admission",
+    "setaffinity",
+    "run_science"
+  ]
+}

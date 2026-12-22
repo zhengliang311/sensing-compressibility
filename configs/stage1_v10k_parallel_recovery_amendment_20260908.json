@@ -1,0 +1,131 @@
+{
+  "schema": "stage1_v10k_parallel_recovery_amendment_v1",
+  "created_at_utc": "2026-09-08T01:28:16.9371203Z",
+  "creation_method": "apply_patch_add_file_non_overwriting",
+  "immutable": true,
+  "base_batch": {
+    "batch_id": "stage1_v10k_parallel_v3_20260901",
+    "path": "configs/stage1_v10k_parallel_batch_20260901.csv",
+    "sha256": "42787f0051b204355e8fc87db6c4bdf0fe8831222031f3b58a331656256ae632",
+    "row_count": 20,
+    "mutated": false
+  },
+  "claim_only_reconciliation": {
+    "path": "logs/stage1_v10k_claim_only_reconciliation_all4_w10_07500000_07750000_recert_r2_v1.json",
+    "sha256": "bc77eced7d85ea22ad12e02adefd3e9178a8ca4f21e0b7c11094926413b1d33e",
+    "ledger_payload_sha256": "72f40182bbff3a57249bb113b95a1d77581caf05564f7915f480443c78974a37",
+    "observations_sha256": "3844225ad00902b313301495dc99112e0a2d1f7f4b375d25e3878cd1136f0a48",
+    "conclusion": "pre_intent_claim_consumed_no_scientific_run",
+    "scientific_run_started": false,
+    "scientific_result_published": false,
+    "original_prefix_reusable": false,
+    "automatic_retry_forbidden": true
+  },
+  "logical_replacements": [
+    {
+      "logical_sequence": 5,
+      "base_row": {
+        "sequence": "5",
+        "phase": "P1",
+        "parent_prefix": "all4_w10_075_080",
+        "parent_lower": "0.75",
+        "parent_upper": "0.8",
+        "parent_json_sha256": "9bf4c9f9a48e16eba513bb7a93c124dafbc475fb38ddaee2c63bb8d2b6d1cbdc",
+        "parent_relative_residual_max": "6.361223717022188e-07",
+        "child_index": "1",
+        "lower": "0.75",
+        "upper": "0.775",
+        "width": "0.025",
+        "proposed_prefix": "all4_w10_07500000_07750000_recert_r2",
+        "prefix_revision": "2",
+        "execution_role": "parallel_v3_pilot_slot2",
+        "depends_on": "active_legacy_terminal_evidence|all4_w10_10500000_10531250_recert_r2:first_heartbeat_verified",
+        "parallel_release_gate": "launch_only_after_pilot_slot1_first_heartbeat",
+        "eligible_nodes": "node001|node002|node003|node004|node005|node006",
+        "max_parallel_jobs": "3",
+        "max_jobs_per_node": "1",
+        "cpu_count": "12",
+        "memory_gib": "64",
+        "minimum_live_available_memory_gib": "96",
+        "walltime_seconds": "86400",
+        "watchdog_seconds": "82800",
+        "heartbeat_seconds": "300",
+        "tol": "1e-9",
+        "residual_gate": "1e-7",
+        "split_strategy": "midpoint_first_then_failed_child_only_bisection",
+        "launch_status": "planned_activation_blocked",
+        "result_status": "not_started",
+        "parent_reconciliation_status": "pending",
+        "submission_evidence_status": "provisional_excluded"
+      },
+      "effective_row": {
+        "sequence": "5",
+        "phase": "P1",
+        "parent_prefix": "all4_w10_075_080",
+        "parent_lower": "0.75",
+        "parent_upper": "0.8",
+        "parent_json_sha256": "9bf4c9f9a48e16eba513bb7a93c124dafbc475fb38ddaee2c63bb8d2b6d1cbdc",
+        "parent_relative_residual_max": "6.361223717022188e-07",
+        "child_index": "1",
+        "lower": "0.75",
+        "upper": "0.775",
+        "width": "0.025",
+        "proposed_prefix": "all4_w10_07500000_07750000_recert_r3",
+        "prefix_revision": "3",
+        "execution_role": "parallel_v3_pilot_slot2_recovery",
+        "depends_on": "active_legacy_terminal_evidence|all4_w10_10500000_10531250_recert_r2:first_heartbeat_verified",
+        "parallel_release_gate": "launch_only_after_pilot_slot1_first_heartbeat",
+        "eligible_nodes": "node001|node002|node003|node004|node005|node006",
+        "max_parallel_jobs": "3",
+        "max_jobs_per_node": "1",
+        "cpu_count": "12",
+        "memory_gib": "64",
+        "minimum_live_available_memory_gib": "96",
+        "walltime_seconds": "86400",
+        "watchdog_seconds": "82800",
+        "heartbeat_seconds": "300",
+        "tol": "1e-9",
+        "residual_gate": "1e-7",
+        "split_strategy": "midpoint_first_then_failed_child_only_bisection",
+        "launch_status": "planned_recovery_blocked",
+        "result_status": "not_started",
+        "parent_reconciliation_status": "pending",
+        "submission_evidence_status": "provisional_excluded"
+      },
+      "supersedes": {
+        "prefix": "all4_w10_07500000_07750000_recert_r2",
+        "run_id": "pv3_07500000_07750000_20260901T152801Z_1e962d78",
+        "transition_id": "11583e40e4b1796629df96661df8ba1738714885c5c251f0e22f081099281a01",
+        "transition_evidence_sha256": "12a725c2a83ac13423c42d2215df7d66c0efc25ce12b145cfa15b51cbbfde621",
+        "transition_claim_sha256": "c5658c876e3f8197b69ad557196d796ea9498071d0262a2dc12c98033cd03208",
+        "disposition": "pre_intent_claim_consumed_no_scientific_run",
+        "scientific_run_started": false,
+        "scientific_result_published": false,
+        "recovery_depth": 1
+      }
+    }
+  ],
+  "dependency_rebindings": [
+    {
+      "logical_sequence": 6,
+      "field": "depends_on",
+      "base_value": "all4_w10_07500000_07750000_recert_r2:child_pass_and_boundary_review",
+      "effective_value": "all4_w10_07500000_07750000_recert_r3:child_pass_and_boundary_review"
+    },
+    {
+      "logical_sequence": 7,
+      "field": "depends_on",
+      "base_value": "active_legacy_terminal_evidence|all4_w10_07500000_07750000_recert_r2:first_heartbeat_verified",
+      "effective_value": "active_legacy_terminal_evidence|all4_w10_07500000_07750000_recert_r3:first_heartbeat_verified"
+    }
+  ],
+  "effective_pilot_prefixes": [
+    "all4_w10_10500000_10531250_recert_r2",
+    "all4_w10_07500000_07750000_recert_r3",
+    "all4_w10_09750000_09875000_recert_r2"
+  ],
+  "scientific_contract_unchanged": true,
+  "base_prefix_permanently_consumed": true,
+  "base_prefix_can_satisfy_scientific_dependencies": false,
+  "submission_evidence_status": "provisional_excluded"
+}

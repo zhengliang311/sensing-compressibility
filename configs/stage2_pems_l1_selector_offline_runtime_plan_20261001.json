@@ -1,0 +1,127 @@
+{
+  "schema": "stage2_pems_l1_selector_offline_runtime_preparation_v1",
+  "route_id": "scomp-selector-offline-20261001-r1",
+  "status": "PREPARATION_ONLY_NOT_AUTHORIZED_NOT_EXECUTED",
+  "review_status": "INDEPENDENT_PROPOSAL_REVIEW_COMPLETE_NOT_EXECUTION_REVIEW",
+  "executable_entry_status": "NOT_IMPLEMENTED",
+  "scientific_computation_performed": false,
+  "package_resolution_performed": false,
+  "software_download_performed": false,
+  "software_transfer_performed": false,
+  "runtime_installation_performed": false,
+  "runtime_verification_performed": false,
+  "human_direction_required_before_remote_mutation": true,
+  "software_write_scope": "The held action covers new dedicated software tool/cache/archive/prefix paths, plus the already-prescribed exception that normal environment registration may append the existing user registry. It does not permit changing existing environment contents, system libraries, condarc or failed online records.",
+  "preserved_failed_online_tool_root": "/home/zhengliang01/scheduleurm_work/runtime_tools/scomp-selector-20261001",
+  "preserved_original_selector_config": "configs/stage2_pems_l1_minimum_deployment_hpc_20261001.json",
+  "gpu2": {
+    "hostname": "erzhu419-Super-Server",
+    "authenticated_home_status": "READ_ONLY_CONFIRMATION_REQUIRED",
+    "tool_root_relative_to_authenticated_home": "scheduleurm_work/runtime_tools/scomp-selector-offline-20261001-r1",
+    "tool_subdirectories": ["bin", "root/pkgs", "root/envs", "cache", "tmp", "archives"],
+    "dry_run_prefix_relative_to_tool_root": "resolve-prefix",
+    "download_only_prefix_relative_to_tool_root": "download-prefix",
+    "directory_existence_policy": "All named targets must be absent; create exclusively after human authorization. Existing paths or ambiguous prior attempts stop this route without replacement or automatic replay."
+  },
+  "hpc": {
+    "tool_root": "/home/zhengliang01/scheduleurm_work/runtime_tools/scomp-selector-offline-20261001-r1",
+    "archive_directory": "/home/zhengliang01/scheduleurm_work/runtime_tools/scomp-selector-offline-20261001-r1/archives",
+    "runtime_prefix": "/home/zhengliang01/scheduleurm_work/conda_envs/scomp-selector-py313-np244-offline-20261001-r1",
+    "node": "node004",
+    "uid": 1004,
+    "gid": 1008,
+    "partition": "cpu",
+    "installation_context": "New software-only Slurm allocation, not login-node or root-SSH execution",
+    "allocation_status": "NOT_SELECTED_NOT_SUBMITTED",
+    "allocation_choice": "Choose CPUs, memory and time from bounded read-only node004 capacity and package-closure size before reviewing the software launcher; do not borrow the paired scientific allocation as evidence.",
+    "directory_existence_policy": "Tool/archive/runtime targets must be absent and installed exclusively; preserve all failed or uncertain intents and receipts."
+  },
+  "software_contract": {
+    "platform": "linux-64",
+    "allowed_package_subdirectories": ["linux-64", "noarch"],
+    "channel": "conda-forge",
+    "specifications": ["python=3.13", "python_abi=3.13=*_cp313", "numpy=2.4.4=py313hf6604e3_0"],
+    "python_abi": "Conventional CPython 3.13; no free-threaded t ABI",
+    "glibc_target": "2.17",
+    "cpu_archspec_target": "x86_64",
+    "cuda_virtual_package": "absent",
+    "node004_linux_release_status": "READ_ONLY_CONFIRMATION_REQUIRED_BEFORE_RESOLUTION",
+    "micromamba": {
+      "version": "2.9.0",
+      "url": "https://api.anaconda.org/download/conda-forge/micromamba/2.9.0/linux-64/micromamba-2.9.0-0.tar.bz2",
+      "sha256": "8761c382127e6363bd9e0a2451aa3ef90d071a79133f736e2f759a3bf13040dd",
+      "member": "bin/micromamba"
+    }
+  },
+  "gpu2_process_environment": {
+    "CONDA_OVERRIDE_GLIBC": "2.17",
+    "CONDA_OVERRIDE_CUDA": "",
+    "CONDA_OVERRIDE_ARCHSPEC": "x86_64",
+    "CONDA_OVERRIDE_LINUX": "{confirmed_node004_linux_release}",
+    "MAMBA_ROOT_PREFIX": "{gpu2_tool_root}/root",
+    "CONDA_PKGS_DIRS": "{gpu2_tool_root}/root/pkgs",
+    "CONDA_ENVS_PATH": "{gpu2_tool_root}/root/envs",
+    "XDG_CACHE_HOME": "{gpu2_tool_root}/cache",
+    "TMPDIR": "{gpu2_tool_root}/tmp",
+    "PYTHONNOUSERSITE": "1",
+    "PATH": "{gpu2_tool_root}/bin:/usr/bin:/bin"
+  },
+  "environment_cleanup": ["PYTHONHOME", "PYTHONPATH", "LD_LIBRARY_PATH", "CONDA_PREFIX", "CONDA_DEFAULT_ENV", "CONDA_SHLVL", "CONDA_PYTHON_EXE", "MAMBARC", "CONDARC", "GPU2_PASSWORD", "HPC_PASSWORD"],
+  "planned_phases": [
+    {
+      "phase": "gpu2_software_resolution",
+      "planned_remote_writes": true,
+      "intent": "Exclusive software preparation intent before downloading the pinned micromamba archive and extracting only bin/micromamba into the new tool root.",
+      "argv_template": ["{gpu2_tool_root}/bin/micromamba", "--no-rc", "--root-prefix", "{gpu2_tool_root}/root", "create", "--dry-run", "--json", "--copy", "--prefix", "{gpu2_tool_root}/resolve-prefix", "--platform", "linux-64", "--override-channels", "--channel", "conda-forge", "--strict-channel-priority", "python=3.13", "python_abi=3.13=*_cp313", "numpy=2.4.4=py313hf6604e3_0"],
+      "write_boundary": "Micromamba/tool files, repodata/cache and small solver evidence only. A dry-run is not a read-only promise. No science or project data is visible or consumed."
+    },
+    {
+      "phase": "freeze_complete_software_closure",
+      "planned_remote_writes": true,
+      "freeze_fields": ["name", "version", "build", "subdir", "filename", "source_url", "archive_size", "sha256", "depends", "constrains"],
+      "requirements": "Record every resolved package and target virtual dependency, not only Python/NumPy. Require the exact NumPy build and conventional cp313 ABI, glibc2.17 compatibility, linux-64/noarch conda-forge sources and no CUDA dependency. Preserve solver output and write closure.json plus source_explicit.txt exclusively. Missing closure fields or incompatibility stop preparation, not change the version requirement.",
+      "source_explicit_format": "@EXPLICIT followed by the frozen original archive URLs; package SHA256 verification uses closure.json. No additional solver run during download or installation."
+    },
+    {
+      "phase": "gpu2_download_frozen_archives",
+      "planned_remote_writes": true,
+      "argv_template": ["{gpu2_tool_root}/bin/micromamba", "--no-rc", "--root-prefix", "{gpu2_tool_root}/root", "create", "--yes", "--download-only", "--copy", "--prefix", "{gpu2_tool_root}/download-prefix", "--platform", "linux-64", "--file", "{gpu2_tool_root}/source_explicit.txt"],
+      "write_boundary": "Downloads and extracts a private package cache and can create target-prefix metadata. It does not establish a working runtime. Retain only the complete frozen archives for transfer; do not transfer an environment or extracted cache.",
+      "completion": "Every frozen archive exists with its expected size/SHA256; otherwise preserve evidence and stop without automatic replay."
+    },
+    {
+      "phase": "direct_gpu2_to_hpc_software_transfer",
+      "planned_remote_writes": true,
+      "transport": "Existing pinned GPU2/HPC sessions and exclusive SFTP destinations; package bodies remain server-to-server and never land on the workstation.",
+      "allowed_files": ["pinned micromamba archive", "frozen dependency archives", "closure.json", "source_explicit.txt", "small software intents and receipts"],
+      "completion": "Verify transferred archive bytes against the frozen closure on HPC. Generate local_explicit.txt exclusively with @EXPLICIT and file:/// absolute paths to verified HPC archives; never leave remote https URLs in the offline install input."
+    },
+    {
+      "phase": "node004_offline_install_and_identity",
+      "planned_remote_writes": true,
+      "context": "Software-only Slurm node004 UID1004/GID1008; guard context before runtime loads. New launcher and one-shot software receipt integration require focused tests and independent review before submission.",
+      "environment": "Use dedicated HPC tool root/pkgs/envs/cache/tmp and runtime/bin PATH; --no-rc and --copy; remove inherited Python/Conda/library/credential pollution and GPU2 target override variables. Existing environments, system libraries and condarc remain untouched; normal user environment registration may append the registry.",
+      "argv_template": ["{hpc_tool_root}/bin/micromamba", "--no-rc", "--root-prefix", "{hpc_tool_root}/root", "create", "--yes", "--offline", "--copy", "--prefix", "{hpc_runtime_prefix}", "--platform", "linux-64", "--file", "{hpc_tool_root}/local_explicit.txt"],
+      "completion": "Reuse the approved runtime identity checks: Python3.13, NumPy2.4.4, exact NumPy conda build, conventional ABI and executable/NumPy loaded from the dedicated prefix. Match installed conda-meta package identities to the complete frozen closure. Publish a software-only receipt last; failures and unknown submission outcomes are retained and never automatically replayed."
+    }
+  ],
+  "reuse_without_replay": {
+    "transport": "Pinned Session/python_command helpers used by the existing online provisioner",
+    "contracts": "Exclusive intent/receipt mechanics, isolated process environment and RUNTIME_IDENTITY_SOURCE from the online provisioner; reuse their mechanisms in a distinct reviewed software entry, never invoke the attempted --provision request again.",
+    "scientific_submitters": "Unchanged; this plan does not create, invoke or replace a paired/selection/future scientific submitter."
+  },
+  "remaining_requirements": [
+    "Human direction for this distinct software download/transfer/install action",
+    "Bounded read-only confirmation of GPU2 authenticated home, new path absence, node004 Linux target and installation capacity",
+    "Complete resolved package closure and actual verified archives; currently none exist",
+    "Focused new-entry tests and independent review of the software-only Slurm launcher and once-only installation entry",
+    "A new reviewed selector runtime binding preserving the current config and all failed online records",
+    "Separate administrator-confirmed allocation-local root authority plus real isolation bindings/integration before dependent science; ordinary user software installation does not resolve it"
+  ],
+  "primary_mechanism_sources": [
+    "https://mamba.readthedocs.io/en/stable/user_guide/micromamba.html",
+    "https://raw.githubusercontent.com/mamba-org/mamba/2.9.0/micromamba/src/common_options.cpp",
+    "https://raw.githubusercontent.com/mamba-org/mamba/2.9.0/libmamba/src/core/virtual_packages.cpp",
+    "https://raw.githubusercontent.com/mamba-org/mamba/2.9.0/libmamba/src/api/configuration.cpp"
+  ]
+}

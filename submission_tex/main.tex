@@ -1,0 +1,1318 @@
+% Options for packages loaded elsewhere
+\PassOptionsToPackage{unicode}{hyperref}
+\PassOptionsToPackage{hyphens}{url}
+\documentclass[
+  11pt,
+]{article}
+\usepackage{xcolor}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb}
+\setcounter{secnumdepth}{-\maxdimen} % remove section numbering
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage{textcomp} % provide euro and other symbols
+\else % if luatex or xetex
+  \usepackage{unicode-math} % this also loads fontspec
+  \defaultfontfeatures{Scale=MatchLowercase}
+  \defaultfontfeatures[\rmfamily]{Ligatures=TeX,Scale=1}
+\fi
+\usepackage{lmodern}
+\ifPDFTeX\else
+  % xetex/luatex font selection
+\fi
+% Use upquote if available, for straight quotes in verbatim environments
+\IfFileExists{upquote.sty}{\usepackage{upquote}}{}
+\IfFileExists{microtype.sty}{% use microtype if available
+  \usepackage[]{microtype}
+  \UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts
+}{}
+\makeatletter
+\@ifundefined{KOMAClassName}{% if non-KOMA class
+  \IfFileExists{parskip.sty}{%
+    \usepackage{parskip}
+  }{% else
+    \setlength{\parindent}{0pt}
+    \setlength{\parskip}{6pt plus 2pt minus 1pt}}
+}{% if KOMA class
+  \KOMAoptions{parskip=half}}
+\makeatother
+\usepackage{graphicx}
+\makeatletter
+\newsavebox\pandoc@box
+\newcommand*\pandocbounded[1]{% scales image to fit in text height/width
+  \sbox\pandoc@box{#1}%
+  \Gscale@div\@tempa{\textheight}{\dimexpr\ht\pandoc@box+\dp\pandoc@box\relax}%
+  \Gscale@div\@tempb{\linewidth}{\wd\pandoc@box}%
+  \ifdim\@tempb\p@<\@tempa\p@\let\@tempa\@tempb\fi% select the smaller of both
+  \ifdim\@tempa\p@<\p@\scalebox{\@tempa}{\usebox\pandoc@box}%
+  \else\usebox{\pandoc@box}%
+  \fi%
+}
+% Set default figure placement to htbp
+\def\fps@figure{htbp}
+\makeatother
+\setlength{\emergencystretch}{3em} % prevent overfull lines
+\providecommand{\tightlist}{%
+  \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+\usepackage{bookmark}
+\IfFileExists{xurl.sty}{\usepackage{xurl}}{} % add URL line breaks if available
+\urlstyle{same}
+\hypersetup{
+  hidelinks,
+  pdfcreator={LaTeX via pandoc}}
+
+\author{}
+\date{}
+
+\begin{document}
+
+\section{From over-sensing to smart-sensing: multilayer compressibility
+of large-scale infrastructure sensor
+networks}\label{from-over-sensing-to-smart-sensing-multilayer-compressibility-of-large-scale-infrastructure-sensor-networks}
+
+\textbf{Authors}: \{\{Author 1\}\}\(^{1,*}\), \{\{Author 2\}\}\(^{1}\),
+\{\{\ldots\}\}
+
+\(^{1}\)\{\{Department, Institution, City, Country\}\} \(^*\)
+Correspondence: \{\{corresponding.author@institution.edu\}\}
+
+\begin{center}\rule{0.5\linewidth}{0.5pt}\end{center}
+
+\subsection{Abstract}\label{abstract}
+
+Civil infrastructure has entered a state of \emph{over-sensing}:
+traffic, power-grid and air-quality networks have accumulated sensor
+populations of \(10^4\)--\(10^6\) units per system, accruing capital,
+operational and environmental costs that scale with the deployed count.
+Yet the fraction of these sensors that is essential for downstream
+reconstruction has never been characterised across infrastructure types
+with a single quantitative framework. We introduce the \textbf{sensing
+compressibility} of an infrastructure network as that quantity, and use
+it to formalise the gap between over-sensing and \emph{smart-sensing}. A
+multilayer graph framework combines physical-topology,
+statistical-correlation, mutual-information and Granger-causal sensor
+relations into a single super-Laplacian, and defines a basis-invariant
+compressibility ratio \(\rho(\varepsilon)\) via its spectral projectors;
+a correspondence theorem connects the multilayer ratio to that of an
+averaged Laplacian on the same sensors in the strong-coupling limit.
+Applied to nine sensor systems (\(N\) from 103 to 10 000) spanning
+traffic (PeMS California D4--D7), synthetic power grids (TAMU
+ACTIVSg2000 and ACTIVSg10k) and air quality (EPA AQS), the multilayer
+construction yields strictly greater compressibility than the best
+single-layer baseline on \textbf{every} system at the strictest
+tolerance \(\varepsilon = 0.05\) (gains \(+6\) to \(+87.5\) percentage
+points). Two algorithmically distinct selection methods --- submodular
+mutual-information greedy and spectral D-optimal column-pivoted QR ---
+reach indistinguishable held-out reconstruction quality while sharing
+only \(11\%\) of selected sensors on average, at the random-subset
+chance baseline. A logistic-regression rule transferred across
+California traffic districts degrades native selection by \({\sim}1\)
+percentage point. One regime (TAMU voltage at \(N = 2\,000\)) where the
+multilayer spectral basis and the empirical-covariance basis disagree
+fixes the operational reach of linear-MMSE reconstruction. A
+US-deployment scenario at \(\varepsilon = 0.20\) yields O\&M savings of
+\({\sim}\$24\) M/yr, capex avoidance of \({\sim}\$308\) M and CO\(_2\)
+reduction of \({\sim}180\) t/yr --- the smart-sensing dividend visible
+once compressibility is measured rather than assumed.
+
+\begin{center}\rule{0.5\linewidth}{0.5pt}\end{center}
+
+\subsection{Introduction}\label{introduction}
+
+Civil infrastructure has entered a regime of \emph{over-sensing}. The
+California Performance Measurement System (PeMS) operates over 40 000
+loop detectors\(^{1}\); the United States Environmental Protection
+Agency (EPA) maintains 4 600 fine-particulate monitors\(^{2}\);
+continental power grids deploy thousands of phasor measurement units
+(PMUs)\(^{3}\). Sensor deployment, calibration and operations are
+capital-intensive\(^{4,5}\), the environmental footprint of the sensing
+layer itself is non-trivial, and a recurring question for operators is
+how many of these sensors are \emph{essential} --- that is, how the
+redundancy in a real network compares with what the underlying signal
+structure permits. We refer to the answer as the \textbf{sensing
+compressibility} of an infrastructure network, and use it to
+characterise the gap between over-sensing --- operating at deployed
+counts --- and \emph{smart-sensing} --- operating at the smallest sensor
+budget consistent with a target reconstruction tolerance.
+
+Compressibility of graph-supported signals has been studied along three
+established lines. Krause and colleagues\(^{6}\) introduced submodular
+mutual-information optimisation for Gaussian-process sensor placement
+with a \((1 - 1/e)\) approximation guarantee. Chen et al.\(^{7}\)
+formulated bandlimited graph signal sampling, showing that
+\(k\)-bandlimited signals can be exactly recovered from \(k\)
+appropriately chosen samples, with extensions to noisy\(^{8,9}\) and
+stationary\(^{10}\) regimes within the broader graph-signal-processing
+framework\(^{11,12}\). These methods operate on a single graph,
+typically derived from one type of relational information (spatial
+proximity, empirical correlation, or causal structure). Real
+infrastructure signals are coupled by physical, statistical and
+dynamical relations \emph{simultaneously}, suggesting that the natural
+sparsity structure lives in a \emph{multilayer} signal subspace --- a
+setting studied in multilayer-network theory\(^{13,14}\) but not, to our
+knowledge, in operational sensor selection.
+
+In this work we (i) construct a multilayer super-Laplacian that combines
+four relational layers --- topology, Pearson correlation, mutual
+information, and Granger causality --- into a single PSD operator, and
+define a basis-invariant compressibility ratio \(\rho(\varepsilon)\) via
+spectral projectors of the lifted signal (Fig. 1); (ii) characterise
+\(\rho(\varepsilon)\) across nine real and synthetic sensor systems
+spanning traffic (PeMS), electricity (TAMU ACTIVSg2000 and ACTIVSg10k)
+and air quality (EPA AQS), and prove (Methods, Supplementary Note 1)
+that as inter-layer coupling grows the multilayer ratio converges to
+that of an averaged Laplacian on the same sensors (Fig. 3); (iii) trace
+the structural origin of compressibility to a sharp low-frequency
+concentration of signal energy on the multilayer eigenbasis (Fig. 4a),
+and show that this spectral prediction matches empirical reconstruction
+on eight of nine systems with a single diagnostic outlier (Fig. 4b--c);
+(iv) compare two algorithmically distinct selection methods ---
+submodular mutual-information greedy and spectral D-optimal
+column-pivoted QR --- and find that they achieve indistinguishable
+held-out reconstruction quality while choosing systematically
+\emph{non-overlapping} sensor subsets at the chance-level baseline; (v)
+test cross-city transfer within California PeMS districts; and (vi)
+translate the measured compressibility into an order-of-magnitude
+smart-sensing dividend at the US scale (Fig. 5).
+
+The contributions together give a cross-system picture of how
+informational redundancy depends on multilayer graph structure in
+infrastructure sensing, identify a single mechanistically interpretable
+regime in which spectral compressibility outpaces the reach of linear
+reconstruction, and place a defensible lower bound on the operational
+and environmental cost of over-sensing under current US deployments.
+
+\begin{center}\rule{0.5\linewidth}{0.5pt}\end{center}
+
+\subsection{Results}\label{results}
+
+\subsubsection{A multilayer graph framework for sensing
+compressibility}\label{a-multilayer-graph-framework-for-sensing-compressibility}
+
+A useful theory of sensing compressibility must do two things: it must
+aggregate the \emph{several} relational sources by which infrastructure
+sensors are coupled into a single operator whose spectral structure can
+be analysed, and it must produce a ratio that is invariant under
+arbitrary rotations within degenerate eigenspaces of that operator. We
+accomplish both with a multilayer super-Laplacian and a
+spectral-projector definition of \(\rho(\varepsilon)\).
+
+For each system we construct four sensor-relational layers --- physical
+topology (\(L_1\)), Pearson correlation (\(L_2\)), mutual information
+(\(L_3\), KSG estimator) and Granger causality (\(L_4\)) --- together
+with a fifth caching layer of temporal-slice snapshots used only as
+preprocessing context, not in the compressibility analysis below
+(Methods). We combine the four relational layers into a single
+positive-semidefinite super-Laplacian
+
+\[
+\mathcal L_\omega \;=\; \underbrace{\operatorname{block-diag}(L_1, \dots, L_L)}_{L_{\mathrm{intra}}} \;+\; \omega\,\underbrace{(L^{(c)} \otimes I_N)}_{L_{\mathrm{inter}}},
+\]
+
+where \(L_\ell\) is the normalised graph Laplacian of layer \(\ell\),
+\(L^{(c)}\) is the Laplacian of a path graph that couples adjacent
+layers (so \(L_{\mathrm{inter}}\) is itself a Laplacian and
+\(\mathcal L_\omega\) is PSD), and \(\omega > 0\) tunes the inter-layer
+mixing. We lift a node-domain signal \(\mathbf x \in \mathbb R^N\) to
+the super-graph via the consensus map
+\(\tilde{\mathbf x} = \mathbf 1_L \otimes \mathbf x\). The
+compressibility ratio is defined in terms of \emph{spectral projectors}
+of \(\mathcal L_\omega\), making it invariant under arbitrary orthogonal
+rotations within degenerate eigenspaces. Let
+\(r^\ast_\omega(\varepsilon)\) be the dimension of the smallest
+invariant subspace spanned by the lowest-eigenvalue spectral projectors
+of \(\mathcal L_\omega\) that captures \((1-\varepsilon)\) of
+\(\tilde{\mathbf x}\)'s energy. Because the lifted signal lives in an
+\(N\)-dimensional consensus subspace, the natural per-sensor-equivalent
+bandwidth is
+
+\[
+k^\ast_\omega(\varepsilon) \;:=\; r^\ast_\omega(\varepsilon)\,/\,L, \qquad
+\rho_\omega(\varepsilon) \;=\; 1 - k^\ast_\omega(\varepsilon)/N \;=\; 1 - r^\ast_\omega(\varepsilon)/(NL).
+\]
+
+We use \(k^\ast\) throughout for the per-sensor-equivalent effective
+bandwidth (directly comparable to the single-layer bandwidth
+\(r^\ast_\ell\) on \(\mathbb R^N\)) and \(\rho\) for the fraction of
+sensors discardable at tolerance \(\varepsilon\). Supplementary Note 1
+contains precise definitions, the basis-invariance discussion, and a
+theorem (Theorem 1, with explicit Schur-complement and Davis--Kahan
+bounds) showing that as \(\omega \to \infty\) the multilayer ratio
+converges to the corresponding ratio of an \emph{averaged Laplacian}
+\(\bar L = (1/L)\sum_\ell L_\ell\) on the same \(N\) sensors.
+
+For each system and each \(\varepsilon \in \{0.05, 0.10, 0.20, 0.50\}\)
+we exhaustively evaluate all 15 non-empty subsets of
+\(\{L_1, L_2, L_3, L_4\}\) across \(\omega \in \{1, 5, 10\}\) (45
+configurations) and report the best multilayer \(\rho_\omega\) alongside
+the best single-layer \(\rho_\ell\) (Methods, Supplementary Table S2).
+
+Figure 3 details the nine-system results. The structural origin of
+compressibility is visible in the cumulative spectral energy of each
+system, which concentrates on the low-frequency modes of the relational
+operators across all nine systems (Fig. 4a): half the signal energy on
+most systems lies within the first \({\sim}5{-}15\%\) of eigenmodes, and
+95\% within \({\sim}20{-}40\%\). Multilayer compressibility
+\(\rho_\omega(\varepsilon = 0.05)\) ranges from 0.27 (EPA monitoring at
+\(N=103\)) to 0.939 (TAMU voltage at \(N=10\,000\)). At the strictest
+tolerance \(\varepsilon = 0.05\), the multilayer increment
+\(\Delta\rho = \rho_\omega - \rho_\ell\) over the best single-layer
+baseline is \textbf{strictly positive on all nine systems}, ranging from
+\(+6\) pp (EPA California) to \(+87.5\) pp (TAMU V 10k); intermediate
+values are EPA US 2024 \(+10\), EPA US 18--24 \(+6\), PeMS L0 \(+11\),
+PeMS D4 L1 \(+37.5\), PeMS L2 \(+43.6\), TAMU load \(+27\), TAMU V 2k
+\(+57\) pp.~At the looser tolerance \(\varepsilon = 0.20\), used as the
+retention threshold for Stage 2 reconstruction below (Supplementary
+Table S2), \(\rho\) saturates near 1 on the high-redundancy PeMS
+configurations (so \(\Delta\rho\) collapses to \(< 1\) pp), shrinks to
+\(-1\) pp on EPA California (within the eigensolver tolerance of
+\(\sim 1\) pp; Methods), and remains substantially positive elsewhere
+(TAMU V 10k \(+74\) pp, TAMU V 2k \(+47\) pp, TAMU load \(+19\) pp, EPA
+US 2024 \(+7\) pp). The systems with the largest multilayer gain are
+precisely those with the lowest single-layer baseline, where the layers
+carry complementary low-frequency information; in saturated systems no
+improvement is possible.
+
+We deliberately do not claim a scaling law relating \(k^\ast\) to \(N\).
+A log--log least-squares fit across the nine systems at
+\(\varepsilon = 0.05\) gives a multilayer slope \(\hat\alpha = 0.25\),
+but the 9-system non-parametric bootstrap 95\% confidence interval is
+\([-0.61, 0.64]\) (Methods) --- wide enough to include both zero and
+approximately-linear scaling. Leave-one-system-out slopes vary from
+\(-0.08\) (dropping EPA CA) to \(0.40\) (dropping PeMS L2). The 9
+systems are heterogeneous in infrastructure type, sample size, and
+construction pipeline, and the multilayer best-of-45 configuration is
+selected per system, so the slope is not a clean estimate of a
+population-level exponent. The qualitative observation that \(k^\ast\)
+can be substantially smaller than \(N\) across all systems --- i.e.,
+signals are compressible --- is robust; the rate at which
+compressibility improves with \(N\) is not statistically resolved on
+this dataset.
+
+\subsubsection{Selection algorithms and reconstruction
+performance}\label{selection-algorithms-and-reconstruction-performance}
+
+Spectral compressibility characterises an \emph{operator and a signal};
+deployment requires a concrete \emph{selection} of \(k\) sensors and a
+method to reconstruct the remaining \(N-k\). We use covariance-based
+linear minimum-MSE reconstruction throughout: given a selection \(S\)
+and the empirical covariance \(\widehat\Sigma\), the unselected nodes
+are predicted by
+\(\widehat{\mathbf X}_{V\setminus S} = \widehat\Sigma_{V\setminus S, S}\,\widehat\Sigma_{S, S}^{-1}\,\mathbf X_{S}\)
+(the conditional-mean estimator under joint Gaussianity, with a
+\(10^{-6}\) ridge for numerical stability; Methods).
+
+We compare two principled and algorithmically distinct selection methods
+on the same reconstruction backbone: - \textbf{MI-greedy (submodular).}
+Greedy maximisation of
+\(\sum_{v \in S}\log\sigma^2_{v\,|\,S\setminus\{v\}}\) with rank-1
+Schur-complement downdates, the canonical Gaussian-process near-optimal
+placement of ref. 6. - \textbf{GSP-QR (spectral D-optimal).}
+Column-pivoted QR on the bottom-\(K\) eigenvectors of the Pearson
+Laplacian, a D-optimal greedy of the bandlimited-recovery framework of
+ref. 7.
+
+The two methods optimise different objectives but share the same
+downstream reconstruction. A 30-seed uniform-random baseline is included
+as a null. Held-out reconstruction quality is reported as
+
+\[
+R^2_{\mathrm{unsel}} \;=\; 1 - \frac{\sum_{t,\,i \in V \setminus S}(X_{ti} - \widehat X_{ti})^2}{\sum_{t,\,i \in V \setminus S}X_{ti}^2}.
+\]
+
+At \(k/N = 0.20\), MI-greedy attains
+\(R^2_{\mathrm{unsel}} \in [0.39, 1.00]\) across nine systems and
+exceeds the 30-seed random baseline (mean \(\pm 2\,\)SD) on seven of
+nine systems (ED Fig. 4, Supplementary Table S3). The two principled
+selection methods agree to within 1 percentage point on six of nine
+systems and within 1.7 pp on every system --- strong evidence that the
+achievable reconstruction is set by the underlying signal structure, not
+the choice between these two algorithms.
+
+Three configurations sit below \(R^2 = 0.80\) at \(\varepsilon = 0.20\)
+and deserve mechanistic attention:
+
+\begin{itemize}
+\item
+  \textbf{EPA CA (\(N=103\), \(R^2 = 0.73\)).} Budget exhaustion. At
+  \(k/N = 0.20\) the absolute count is \(k = 21\), below the multilayer
+  effective bandwidth \(r^\ast(\varepsilon=0.20) = 34\). By the
+  bandlimited-recovery threshold of ref. 7, no linear reconstruction can
+  recover better than residual energy of \(1 - r^\ast/N \approx 0.67\)
+  in this regime, which is consistent with the observed \(R^2\).
+\item
+  \textbf{EPA US 2018--2024 (\(N=689\), \(R^2 = 0.75\)).} The achievable
+  \(R^2\) sits a few percentage points below the multilayer
+  \(1 - \varepsilon = 0.80\) ceiling. We do not have a sharp theoretical
+  decomposition of this gap; the magnitude is consistent with the
+  submodular sub-optimality known for non-modular log-determinant
+  maximisation\(^{17}\) but a tight constant for this dataset is not
+  available.
+\item
+  \textbf{TAMU voltage 2k (\(N=2\,000\), \(R^2 = 0.48\)).} A pronounced
+  divergence between spectral compressibility and linear reconstruction
+  quality: the multilayer \(\rho_\omega(\varepsilon=0.20) = 0.93\) gives
+  per-sensor-equivalent bandwidth \(k^\ast \approx 140\), but the
+  selection budget at \(k/N = 0.20\) is \(k = 400\) and
+  \(R^2_{\mathrm{unsel}}\) is only 0.48. Fig. 4b makes the dissociation
+  explicit: on this system the empirical sensor count needed to reach
+  \(R^2 \geq 1 - \varepsilon\) lies far above the diagonal, whereas the
+  other eight systems cluster on or below it. We diagnose the mechanism
+  with the effective rank of the empirical covariance \(\widehat\Sigma\)
+  at the 95\% energy threshold (Methods). For linear-MMSE reconstruction
+  to succeed, the selection budget \(k\) must approximately reach this
+  effective rank; otherwise the inverted block
+  \(\widehat\Sigma_{S,S}^{-1}\) cannot resolve the remaining covariance
+  structure of unselected sensors. Across the nine systems,
+  \(\mathrm{rank}_{0.95}(\widehat\Sigma)/k\) is \(\leq 1\) on eight
+  systems (so \(k\) is sufficient) but equals \(930/400 = 2.3\) on TAMU
+  V 2k --- the unique case where
+  \(k < \mathrm{rank}_{0.95}(\widehat\Sigma)\). The diagnostic isolates
+  this regime as the operational reach of covariance-based linear
+  reconstruction.
+\end{itemize}
+
+\subsubsection{Robustness of selected sensors to failure
+modes}\label{robustness-of-selected-sensors-to-failure-modes}
+
+Real sensor networks fail. We test the robustness of MI-greedy-selected
+subsets at \(k/N = 0.20\) under three deployment-relevant failure modes
+(ED Fig. 5). \emph{Uniform random dropout} removes a random fraction
+\(p \in \{0.05, 0.10, 0.20, 0.30, 0.50\}\) of the selected sensors and
+is averaged over 30 seeds; it models component-level reliability
+failures (e.g.~communication, calibration, individual-unit faults).
+\emph{Worst-case adversarial removal} drops the
+top-\(\lfloor pk \rfloor\) sensors by conditional-variance score
+\(\ell_v = 1/(\widehat\Sigma_{S,S}^{-1})_{vv}\), a standard linear-time
+proxy for full greedy adversarial removal\(^{23,29}\), and models
+targeted attack on the most informative sensors. \emph{Spatial-cluster
+outage} removes all sensors within a random geographic radius and models
+physical disasters (power outages, flooding) that disable contiguous
+sub-regions of a network.
+
+At 30\% random sensor-failure rate, six of nine systems retain
+\(R^2_{\mathrm{unsel}} > 0.97\) of the no-failure baseline (ED Fig. 5a,
+b). The TAMU voltage 10k configuration is the singular exception:
+\(R^2_{\mathrm{unsel}}\) declines from 0.92 (no failure) to 0.73 (30\%)
+and 0.57 (50\%). To separate fragility forced by the spectral structure
+of the underlying signal from fragility introduced by linear-MMSE
+reconstruction, we write the local response as
+\(R^2(p) \approx R^2(0)\cdot(1 - \alpha p)\) and decompose the empirical
+slope \(\alpha_{\mathrm{actual}}\) into a \emph{spectral-ceiling}
+component \(\alpha_{\mathrm{ceiling}}\) --- derived by interpolating the
+multilayer \(\rho(\varepsilon)\) curve under the assumption that fewer
+sensors corresponds to a larger residual tolerance --- and a residual
+\(\alpha_{\mathrm{residual}} = \alpha_{\mathrm{actual}} - \alpha_{\mathrm{ceiling}}\)
+that captures reconstruction-induced fragility.
+
+Across the nine systems, \(\alpha_{\mathrm{residual}}\) exceeds \(+0.1\)
+in exactly one case --- TAMU voltage at \(N=10\,000\)
+(\(\alpha_{\mathrm{residual}} = +0.59\), ED Fig. 5c) --- and is bounded
+by 0.10 in absolute value elsewhere, with six negative residuals
+indicating that linear reconstruction marginally outperforms the
+spectral-ceiling reference. The decomposition isolates TAMU V 10k as the
+regime where linear-MMSE fragility exceeds the spectral-ceiling
+prediction, consistent with the covariance effective-rank diagnostic of
+the previous section and locating the operational limit of the
+linear-MMSE backbone at this regime. Worst-case adversarial removal and
+spatial-cluster outage give qualitatively similar pictures (ED Fig. 5b):
+selected subsets are robust to roughly 20\% loss without substantial
+\(R^2\) degradation, with TAMU V 10k again the outlier under adversarial
+removal.
+
+\subsubsection{Cross-city transferability of selection
+rules}\label{cross-city-transferability-of-selection-rules}
+
+A practical question for deployment is whether per-city selection
+requires per-city training data. We partitioned the PeMS dataset into
+four California districts --- D4 Bay Area (\(N=2\,291\)), D5 Central
+Coast (\(N=439\)), D6 Central Valley (\(N=651\)), D7 Los Angeles
+(\(N=1\,914\)) --- and constructed independent caches for each district.
+Spectral compressibility \(\rho_\omega(\varepsilon)\) and \(R^2(k/N)\)
+curves are consistent across districts (ED Fig. 6a--b), suggesting that
+the underlying signal structure is shared and a transferable selection
+rule should be feasible.
+
+We trained an \(L_2\)-regularised logistic-regression rule on three
+districts to predict
+\(\Pr[\,\text{sensor } v \in \mathrm{MI\text{-}greedy}(D_{\text{train}})\,]\)
+from 23 per-sensor features: geographic (latitude, longitude),
+topological (along-freeway post-mile, lane count), categorical
+(direction, major-freeway one-hot, interstate indicator) and
+traffic-statistical (log standard deviation, log mean, daily-cycle
+amplitude, peak-to-off-peak amplitude). The rule was then applied to the
+held-out district, picking the top-\(k\) sensors by predicted
+probability. In leave-one-district-out validation, the transferred rule
+degrades \(R^2_{\mathrm{unsel}}\) by 0.5--1.1 percentage points relative
+to native MI-greedy run on the held-out district (ED Fig. 6b). A
+\emph{cold-start} variant excluding the four traffic-statistical
+features --- usable in a city with no flow observations yet --- degrades
+by an additional 0.7--1.1 pp, for a total of 1.2--2.0 pp degradation
+against native selection.
+
+We also explored transfer between two synthetic power-grid test cases,
+training on TAMU ACTIVSg2000 (Texas, \(N = 2\,000\)) and applying the
+rule to ACTIVSg10k (WECC-scale, \(N = 10\,000\)). The transferred rule
+degrades by 1.2 pp (1.0 pp cold-start) relative to native MI-greedy on
+the 10k case. We note an important caveat for this result: both datasets
+are TAMU synthetic test cases generated under a common modelling
+pipeline and simulated by us using a shared AC power-flow setup; the
+result therefore demonstrates transfer between \emph{related} synthetic
+configurations rather than between independently operating power grids.
+Validation on a real PMU stream is beyond the data-access scope of this
+study and is left to future work.
+
+\subsubsection{Equivalent sparse
+representations}\label{equivalent-sparse-representations}
+
+The transferred logistic-regression rule agrees with native MI-greedy in
+only 12--25\% of selected sensors across districts, while reproducing
+the reconstruction quality of native selection. To probe this
+systematically, we computed pairwise Jaccard overlaps between four
+selection methods --- MI-greedy, GSP-QR, the 23-feature transferred
+rule, and the 19-feature cold-start rule --- at \(k/N = 0.20\) across
+the four PeMS districts (ED Fig. 6c).
+
+A useful reference point: for two uniformly random subsets of size \(k\)
+drawn independently from \(N\) sensors, the expected Jaccard overlap is
+\(k/(2N-k)\), which evaluates to \(\approx 0.111\) at \(k/N = 0.20\).
+Across our 24 pairwise comparisons (four districts × six method pairs),
+the \emph{measured} mean Jaccard overlap is 0.16 --- slightly
+\emph{above} the random baseline. Different selection rules thus do show
+modest mutual preference for similar sensors on average. But the picture
+changes when we focus on the two principled, theoretically distinct
+algorithms: MI-greedy (information-theoretic) and GSP-QR (spectral
+D-optimal) share only 10.9\% of selected sensors on average ---
+\emph{essentially equal to} the random baseline of 0.11, indicating that
+the two algorithms sample the low-frequency subspace at chance-level
+overlap, neither systematically agreeing nor systematically avoiding
+each other across the four districts. The cross-district mean masks
+substantial system-to-system variation: PeMS D4 is at 0.145 (slightly
+above random), D5 and D6 cluster near 0.11, and PeMS D7 collapses to
+0.001 (one shared sensor out of 765 in the union).
+
+The D7 result is the striking outlier. We confirmed it is not an
+indexing artefact --- selections were regenerated from the released code
+and matched bit-for-bit. On the Los Angeles district, the spectral
+D-optimal and information-theoretic objectives select almost entirely
+\emph{disjoint} sensor subsets, far below the chance-level overlap of
+0.11, while achieving indistinguishable reconstruction quality. This is
+a stronger pattern than mere independence; one would have to ascribe it
+either to a high-redundancy signal subspace structure in which many
+disjoint subsets reach the same reconstruction fidelity, or to
+systematic bias in one or both objectives. We have not isolated the
+mechanism and report it as an empirical observation worth further
+attention.
+
+The broader practical implication, conservative relative to a ``multiple
+equivalent sparse representations'' claim, is that within an
+infrastructure class two principled selection objectives can choose
+substantially different sensor subsets and yet deliver indistinguishable
+reconstruction. Deployment can accommodate cost, geographic
+accessibility, regulatory restrictions or political feasibility without
+measurably degrading reconstruction quality, as long as the selected
+subset comes from a recognised principled algorithm.
+
+\subsubsection{Cost-saving potential at sensor-system
+scale}\label{cost-saving-potential-at-sensor-system-scale}
+
+The compressibility ratios above can be translated into per-sensor
+savings only after fixing per-sensor cost and deployment-count
+assumptions, which vary widely across infrastructure types and
+operators. We provide a transparent scenario analysis (Methods;
+Supplementary Table S1 lists the per-sensor unit costs and deployment
+counts used, with sources) at the \emph{per-system} level --- keeping
+the analysis close to what our experiments actually measure --- rather
+than extrapolating to global headline figures.
+
+For a representative US deployment scenario with \(50\,000\)
+inductive-loop traffic detectors at \$300/yr O\&M, \(4\,000\) PMUs at
+\$500/yr O\&M, and \(4\,600\) EPA-grade PM\(_{2.5}\) monitors at
+\$2,000/yr O\&M (Supplementary Table S1), the per-class annual O\&M
+baseline is approximately \$15M, \$2M and \$9M respectively, summing to
+\({\sim}\$26\) million per year. Applying compressibility-aware
+reductions at \(\varepsilon = 0.20\) within each system class --- taking
+the multilayer \(\rho_\omega(\varepsilon=0.20)\) at face value per class
+(with the basis-mismatch caveat of the previous section retained for the
+PMU class), the per-class annual O\&M savings are \$2M (PMU), \$15M
+(inductive loops), and \$7M (PM\(_{2.5}\) monitors), summing to
+\({\sim}\$24\)M per year at the US scale (Fig. 5a). Avoided capital
+expenditure on these counts is approximately \$308M as a one-time figure
+(Fig. 5b), and class-specific CO\(_2\)-equivalent reductions sum to
+\({\sim}180\) t per year (Fig. 5c) using a per-sensor lifecycle estimate
+of 5 t CO\(_2\)-eq amortised over a 10-year service life. Per-class
+compressibility ratios at \(\varepsilon = 0.20\) --- PMU
+\(\rho_\omega = 0.995\), inductive loop \(\rho_\omega = 1.000\),
+PM\(_{2.5}\) monitor \(\rho_\omega = 0.81\) --- are summarised in Fig.
+5d.
+
+Global figures depend on uncertain extrapolations from
+infrastructure-count inventories that are not publicly available at the
+level of detail needed; we therefore restrict our headline estimates to
+the US scenario above. The figures should be read as order-of-magnitude
+scenario estimates conditional on the compressibility ratios we measure,
+not as audited deployment-savings projections; regulatory, redundancy
+and operational constraints not captured here will modulate actual
+deployable savings.
+
+\begin{center}\rule{0.5\linewidth}{0.5pt}\end{center}
+
+\subsection{Discussion}\label{discussion}
+
+We have introduced and characterised, across nine sensor systems
+spanning three infrastructure classes, a multilayer graph framework for
+sensor compressibility. The framework places the topological,
+statistical, mutual-information and Granger-causal structure of a sensor
+network on the same operator and exposes a basis-invariant spectral
+compressibility ratio. The construction is theoretically anchored by a
+perturbation-style theorem (Supplementary Note 1) that, in the
+large-coupling limit, identifies the multilayer ratio with that of an
+averaged Laplacian on the same sensors. Empirically, this multilayer
+construction yields strictly greater compressibility than the best
+single-layer baseline on all nine systems at the strictest tolerance
+\(\varepsilon = 0.05\) (range \(+6\) to \(+87.5\) pp), with saturation
+on the high-redundancy PeMS configurations at looser tolerances.
+
+The contribution of our framework relative to established
+sensor-placement literature is to combine multiple relational sources of
+structure on the same set of sensors. Krause and colleagues' submodular
+mutual-information placement\(^{6}\) and Chen et al.'s bandlimited
+graph-signal sampling\(^{7}\) operate on a single relational source ---
+covariance and a chosen Laplacian, respectively. Joshi \& Boyd's convex
+sensor selection\(^{15}\) minimises an estimator-variance criterion
+under a sparsity constraint. Kalman-filter formulations\(^{24}\)
+optimise placement for state estimation in dynamical systems.
+Determinantal-point-process samplers\(^{22}\) provide diversity
+guarantees. Our multilayer construction is orthogonal to this body of
+work: it does not replace any of these objectives but reorganises the
+\emph{input operator} by combining several relational matrices that
+prior work treats separately, and asks whether the combined operator
+exposes additional structure. Theorem 1 (Supplementary Note 1) shows
+that the combined operator's compressibility coincides with that of an
+averaged Laplacian on the same sensors, providing a principled reduction
+that connects to and complements the single-graph literature.
+
+Three findings emerge from a careful comparison of spectral
+compressibility against deployable reconstruction.
+
+First, \emph{spectral compressibility does not in itself guarantee that
+a sensor budget at \(k/N\) is sufficient to reconstruct the unselected
+sensors under linear MMSE}. On eight of nine systems the selection
+budget \(k = 0.2N\) exceeds the empirical-covariance 95\%-energy
+effective rank, and either selection algorithm achieves reconstruction
+quality close to the spectral ceiling. On one system (TAMU V 2k) the
+covariance has effective rank \({\sim}930\) at 95\% energy ---
+substantially larger than \(k = 400\) --- and reconstruction stalls at
+\(R^2 = 0.48\) despite the multilayer compressibility analysis
+predicting that 140 sensors should suffice in principle. The
+covariance-rank diagnostic identifies the regime where the inversion
+needed for linear MMSE is under-determined, marking the operational
+reach of linear reconstruction; closing this regime would require
+nonlinear graph-aware reconstruction, which is beyond the present scope.
+
+Second, two algorithmically distinct principled selection methods ---
+submodular MI-greedy and spectral D-optimal QR --- achieve
+indistinguishable reconstruction quality while sampling the
+low-frequency subspace at chance-level pairwise overlap (mean Jaccard
+0.11, matching the random-subset baseline \(k/(2N-k) \approx 0.11\) at
+\(k/N=0.20\)). On one district (PeMS D7) the overlap collapses to 0.001
+--- far below random --- yet reconstruction quality is preserved. We
+have not isolated the mechanism behind the D7 outlier and report it as
+worth further attention. Practically, the broader observation that two
+principled algorithms reach indistinguishable reconstruction from
+non-overlapping sensor subsets means planners can accommodate cost,
+geographic, regulatory and political constraints without sacrificing
+reconstruction quality, provided the selected subset comes from a
+recognised principled algorithm.
+
+Third, \emph{cross-city transfer of selection rules works robustly
+within the same infrastructure class}. A logistic-regression rule
+trained on three California traffic districts predicts informative
+sensors in a held-out district within \({\sim}1\) percentage point of
+native selection, with a cold-start variant (no flow data) within
+\({\sim}2\) pp.~Transfer between two TAMU synthetic power-grid test
+cases is similarly successful; we note that those two cases share a
+common construction pipeline, so the result demonstrates transfer
+between related synthetic systems rather than between independently
+operating grids.
+
+Several limitations deserve note. Our power-grid data uses synthetic
+test cases\(^{3,20}\), not direct PMU observations from operating grids;
+data-access restrictions on real PMU streams (NERC compliance\(^{21}\))
+preclude direct verification. Train/test temporal splitting was not
+enforced separately for graph construction and reconstruction --- the
+same time window was used for both --- so reported \(R^2\) values may be
+modestly optimistic; we report this as a methodological caveat and a
+target for follow-up work. Our selection benchmark is restricted to four
+methods (MI-greedy, entropy-greedy, GSP-QR, random); a broader
+comparison against the convex-optimisation\(^{15}\),
+Kalman-filter\(^{24}\), and determinantal-point-process\(^{22}\)
+traditions would strengthen the algorithmic claims. The cost and
+CO\(_2\) figures are scenario estimates conditional on the per-sensor
+cost and deployment-count assumptions documented in Supplementary Table
+S1; they should not be interpreted as audited deployment-savings
+projections.
+
+A natural follow-up is to replace the linear-MMSE reconstruction
+backbone with a learned nonlinear estimator --- e.g., a masked
+spatio-temporal transformer\(^{18,19}\) --- that could in principle
+exploit multilayer spectral compressibility on systems where the
+multilayer basis and the empirical-covariance basis disagree. A
+preliminary end-to-end differentiable (Gumbel-Softmax) selector built on
+the linear backbone matches the principled algorithms on eight of the
+nine systems but actively under-performs uniform random selection on the
+TAMU 10 000-bus voltage configuration (ED Fig. 3) --- the same system
+that shows the largest reduction in linear-MMSE robustness under sensor
+failure (ED Fig. 5). This is consistent with the basis-misalignment
+diagnosis above: when the loss surface visible to a gradient-based
+selector is misaligned with the underlying signal subspace, gradient
+information becomes actively misleading rather than merely
+uninformative. The exploration confirms that nonlinear reconstruction is
+structurally necessary, rather than merely beneficial, in the regimes
+where linear MMSE reaches its operational limit.
+
+Taken together, these results give a cross-system characterisation of
+multilayer redundancy in infrastructure sensing and a transferable
+selection rule with quantifiable per-city degradation. They also
+identify a precise regime --- operationally captured by the
+empirical-covariance effective-rank diagnostic --- in which spectral
+compressibility analysis is necessary but not sufficient for
+sample-efficient deployment under linear estimation. By making
+\emph{sensing compressibility} a measurable property of an
+infrastructure network rather than an aspirational claim, the framework
+provides operators with a principled basis for moving deployments from
+over-sensing --- accumulated by historical inertia --- towards
+smart-sensing budgets calibrated to the structure each network actually
+carries.
+
+\begin{center}\rule{0.5\linewidth}{0.5pt}\end{center}
+
+\subsection{Methods}\label{methods}
+
+\subsubsection{Data sources}\label{data-sources}
+
+\textbf{PeMS traffic data.} Caltrans Performance Measurement System
+(PeMS) 5-minute station data were downloaded from
+https://pems.dot.ca.gov for districts 4, 5, 6 and 7 (D4--D7) over the
+7-day window 13--19 April 2026 (2 016 timesteps per station). Mainline
+detectors (\texttt{Type==ML}) were retained, yielding 2 291 (D4), 439
+(D5), 651 (D6) and 1 914 (D7) stations. Stations with \(<70\%\) non-NaN
+completeness were dropped (this threshold removes sensors that are
+persistently offline while retaining sensors that miss occasional
+5-minute samples; sensitivity to thresholds in \(\{60\%, 70\%, 80\%\}\)
+changed the retained station count by under 5\%). The remaining time
+series were interpolated bidirectionally, log-transformed via
+\(\log(1+x)\) to stabilise the variance of vehicle counts, and
+mean-centred per station so the covariance estimator sees zero-mean
+inputs. \emph{Naming convention.} The cross-system Stage 1 analysis uses
+three PeMS configurations: PeMS L0 (\(N=673\), US-101 Bay Area mainline
+subset), PeMS D4 L1 (\(N=2\,291\), D4 mainline, identical to the D4
+cache used in the cross-city analysis), and PeMS L2 (\(N=5\,295\),
+D4--D7 combined mainline). The cross-city transfer analysis (Results §4)
+re-uses the D4 cache and additionally builds independent D5, D6, D7
+caches.
+
+\textbf{EPA air-quality data.} Daily PM\(_{2.5}\) observations from the
+EPA Air Quality System (AQS), with reference- and
+federal-equivalent-method measurements (parameter codes 88101 and 88502)
+merged. We construct three deployments: California 2024 (\(N=103\),
+\(T=366\), regional monitor coverage), continental US 2024 (\(N=807\),
+\(T=366\), all active US monitors with sufficient completeness), and a
+multi-year continental US set 2018--2024 (\(N=689\), \(T=2557\)).
+Monitors with \(<70\%\) daily completeness over the relevant time window
+are excluded. Daily PM\(_{2.5}\) concentrations are mean-centred per
+monitor; no further transformation is applied as values are already on a
+normal-distribution-friendly \(\mu\mathrm{g}/\mathrm{m}^3\) scale.
+
+\textbf{TAMU power-grid data.} Synthetic AC-power-flow simulations on
+Texas A\&M reliability test cases\(^{3,20}\) ACTIVSg2000 (\(N=2\,000\),
+Texas synthetic grid) and ACTIVSg10k (\(N=10\,000\), WECC-scale
+synthetic grid). Hourly load profiles derived from ERCOT historical
+aggregates\(^{25}\) were assigned proportionally to PQ buses; AC power
+flow was solved via PyPower\(^{26}\) with a 0.5\% Gaussian PMU noise
+model consistent with the IEEE C37.118-2011 standard\(^{27}\). The first
+2 016 contiguous hours of 2016 voltage magnitudes \(|V|\) in per-unit
+were extracted to match the time index of the PeMS and EPA datasets. The
+corresponding 1 125-bus load time series at the same time index forms
+the \texttt{TAMU\ load} dataset.
+
+\subsubsection{Multilayer graph
+construction}\label{multilayer-graph-construction}
+
+For each system, we construct four relational layers used in the
+compressibility analysis, plus a fifth temporal-snapshot layer cached as
+preprocessing context but not entered into the Stage 1 subset search
+below (so the 15 non-empty subsets searched are subsets of the four
+relational layers). The four relational layers expose complementary
+information: \(L_1\) encodes physical incidence relationships (which
+sensors are spatially or topologically adjacent), \(L_2\)--\(L_3\)
+encode statistical co-variation (linear and nonlinear), and \(L_4\)
+encodes directed temporal precedence (Granger causality).
+Hyperparameters: \(K = 8\) nearest neighbours per node (chosen to
+balance graph connectivity against estimation noise --- sparser graphs
+miss real correlations, denser graphs become noise-dominated), Pearson
+kernel width \(\sigma = 1\) standard deviation, Haversine kernel width
+\(\sigma_{\mathrm{km}} = 2\) km, KSG neighbour count
+\(k_{\mathrm{nn}} = 5\) (standard choice in mutual-information
+estimation literature).
+
+\begin{itemize}
+\tightlist
+\item
+  \(L_1\) \emph{physical topology}: along-freeway \(K\)-nearest
+  neighbours by Caltrans Abs\_PM (PeMS), Dijkstra-distance \(K\)-NN on
+  the reactance-weighted electrical graph (TAMU), Haversine \(K\)-NN
+  (EPA).
+\item
+  \(L_2\) \emph{Pearson correlation}: Gaussian kernel
+  \(\exp(-(1-r_{ij})^2/2\sigma^2)\) on the absolute correlation,
+  thresholded to top-\(K\) neighbours per node. Negative correlations
+  are mapped via \(|r|\) before kernelisation to guarantee non-negative
+  edge weights and a PSD Laplacian.
+\item
+  \(L_3\) \emph{mutual information}: KSG estimator\(^{28}\) with
+  \(k_{\mathrm{nn}} = 5\). For systems with \(N > 1\,500\), MI is
+  computed only on \(K\)-nearest spatial-correlation candidates rather
+  than all \(\binom{N}{2}\) pairs, both to control cost and to match the
+  \(K\)-NN sparsity of the other layers; this approximation is
+  documented in the released code.
+\item
+  \(L_4\) \emph{Granger causality}: pairwise OLS\(^{30}\) with
+  \(\max{}\text{-lag} = 3\) and BH-corrected \(\alpha = 0.05\)
+  significance threshold; symmetrised via \(\max(W^\top, W)\) before
+  Laplacian construction. For \(N \geq 5\,000\) we restrict the Granger
+  evaluation to within a 50-NN candidate set per node to keep the
+  computation tractable.
+\end{itemize}
+
+The symmetric normalised Laplacian is
+\(L_\ell = I - D_\ell^{-1/2} W_\ell D_\ell^{-1/2}\) for each layer (with
+isolated-vertex convention \(D_{ii}^{-1/2} = 0\) when \(d_i = 0\)). The
+inter-layer coupling is the Laplacian of a path graph on \(L\) vertices
+that links adjacent layer-blocks: for each pair of adjacent layer-blocks
+\((\ell, \ell+1)\) and each sensor \(v\) we add coupling weight
+\(\omega\) between the replicas of \(v\) in those two blocks, giving
+inter-layer Laplacian \(L_{\mathrm{inter}} = L^{(c)} \otimes I_N\) where
+\(L^{(c)}\) is the path-graph Laplacian. The super-Laplacian
+\(\mathcal L_\omega = L_{\mathrm{intra}} + \omega L_{\mathrm{inter}}\)
+is PSD. Supplementary Note 1 contains the precise definitions of the
+spectral projectors \(P_j(\mathcal L_\omega)\) and the compressibility
+ratio \(\rho_\omega(\varepsilon)\).
+
+\subsubsection{Stage 1: spectral
+compressibility}\label{stage-1-spectral-compressibility}
+
+For each candidate subset \(S \subseteq \{L_1, L_2, L_3, L_4\}\) and
+each \(\omega \in \{1, 5, 10\}\), we construct \(\mathcal L_{S,\omega}\)
+and compute its smallest \(\min(800, |S|\cdot N - 1)\) eigenpairs by
+sparse Lanczos (\texttt{scipy.sparse.linalg.eigsh}). When the truncation
+\(r_{\max} = 800\) is reached without satisfying the energy threshold
+for a given \(\varepsilon\), we record \(r^\ast \geq 800\) and exclude
+that \((\varepsilon, S, \omega)\) from the best-\(\rho\) optimisation;
+this affects only the largest-\(N\) smallest-\(\varepsilon\) corners on
+TAMU V 10k. The signal is lifted as
+\(\tilde{\mathbf x}_t = \mathbf 1_{|S|} \otimes \mathbf x_t\). The
+projector-cumulative energy is computed using spectral-projector
+grouping (Supplementary Note 1) rather than per-eigenvector ranking,
+making the resulting \(\rho\) invariant under arbitrary orthogonal
+rotations within degenerate eigenspaces. Single-layer baselines
+\(\rho_\ell\) are computed by the same pipeline with \(|S| = 1\)
+(\(\omega\) is degenerate). Up to eigensolver tolerance (numerically of
+order 1 pp), the multilayer optimum is at least the best single-layer
+baseline because the singleton subsets are members of the search; one
+\(-1\,\text{pp}\) residual on EPA California at \(\varepsilon = 0.20\)
+falls within this tolerance band.
+
+\textbf{Bootstrap for the log--log slope.} For Fig. 3c we fit
+\(\log_{10} k^\ast = \hat\alpha\,\log_{10} N + \hat\beta\) across the
+nine systems by ordinary least squares. The reported
+\(\hat\alpha = 0.25\) is the point estimate; the bootstrap 95\% CI
+{[}\(-0.61\), \(0.64\){]} is obtained by resampling the 9 systems with
+replacement 2 000 times and refitting. Leave-one-system-out slopes range
+from \(-0.08\) to \(+0.40\). Given the wide CI and the heterogeneity of
+the 9 sources, we do not interpret the slope as a population-level
+scaling exponent.
+
+\textbf{Computational cost.} Stage 1 cache construction (per-system
+Pearson, MI, Granger, temporal layers) takes 5 minutes to 4 hours per
+system depending on \(N\) and \(T\), dominated by the KSG
+mutual-information estimator on large systems. For \(N \geq 5\,000\) the
+MI and Granger evaluations are restricted to \(K\)-nearest spatial
+neighbours rather than all \(\binom{N}{2}\) pairs, bringing TAMU V 10k
+from a projected \({\sim}50\) hours to under 4 hours. Stage 1 spectral
+analysis (per-subset, per-\(\omega\) Lanczos eigendecomposition) takes
+seconds to minutes per configuration; the 45 configurations per system
+are evaluated serially with negligible total cost. Stage 2 MI-greedy and
+GSP-QR are dominated by the \(O(k N^2)\) cost of Schur complement / QR
+updates; on TAMU V 10k the slowest end of our grid (\(k = 7\,000\))
+takes approximately 3 hours single-threaded. All caches are saved to
+disk and re-used across Stage 1, Stage 2, robustness, and cross-city
+stages.
+
+\subsubsection{Stage 2: selection
+algorithms}\label{stage-2-selection-algorithms}
+
+All selection algorithms operate on the time-domain signal matrix
+\(\mathbf X \in \mathbb R^{T \times N}\) and the empirical covariance
+\(\widehat\Sigma = (T-1)^{-1}\,\mathbf X^\top \mathbf X\) (mean-removed
+per sensor).
+
+\begin{itemize}
+\item
+  \emph{MI-greedy} (informative-Gaussian-process placement). Greedy
+  maximisation of
+  \(\sum_{v \in S} \log\sigma^2_{v \mid S \setminus \{v\}}\) with rank-1
+  Schur-complement downdates after each selection. This is the canonical
+  near-optimal Gaussian-process placement of ref. 6.
+\item
+  \emph{GSP-QR} (spectral D-optimal). Compute the smallest
+  \(K = \max(k, 32)\) eigenvectors of \(L_2\) (Pearson Laplacian) and
+  apply QR with column pivoting on \(\mathbf U_K\). The pivot row
+  indices form the selection \(S\), following ref. 7.
+\item
+  \emph{Entropy-greedy} (variant Gaussian-process placement). Greedy
+  maximisation of \(H(X_S) = \tfrac{1}{2}\log\det\widehat\Sigma_{S,S}\).
+\item
+  \emph{Random baseline}. Uniform random permutation, top-\(k\) prefix;
+  30 seeds, summarised as mean \(\pm 2\sigma\).
+\end{itemize}
+
+The retention grid is
+\(k/N \in \{0.05, 0.10, 0.20, 0.30, 0.50, 0.70\}\).
+
+\subsubsection{Reconstruction: covariance-based linear
+MMSE}\label{reconstruction-covariance-based-linear-mmse}
+
+For each selection \(S\) of size \(k\) and each time \(t\), the linear
+minimum-MSE reconstruction of unselected sensors is
+
+\[
+\widehat{\mathbf X}[t, V \setminus S] \;=\; \widehat\Sigma_{V\setminus S, S}\,\widehat\Sigma_{S, S}^{-1}\,\mathbf X[t, S],
+\]
+
+with diagonal ridge \(10^{-6}\) added to \(\widehat\Sigma_{S, S}\)
+before inversion. This is the covariance-based linear MMSE predictor ---
+equivalently a kriging predictor under joint Gaussianity\(^{16}\) ---
+and we report it without claiming additional unbiasedness guarantees,
+which would require a parametric model and a noise assumption beyond
+what our data justify. Reconstruction quality is measured by
+
+\[
+R^2_{\mathrm{unsel}} \;=\; 1 - \frac{\sum_{t,\,i \in V \setminus S}(X_{ti} - \widehat X_{ti})^2}{\sum_{t,\,i \in V\setminus S}X_{ti}^2}.
+\]
+
+\textbf{Covariance effective rank.} For the TAMU V 2k discussion in
+Results, we report the empirical-covariance 95\%-energy effective rank,
+defined as the smallest \(r\) such that
+\(\sum_{i=1}^r \mu_i \geq 0.95\,\sum_i \mu_i\), where
+\(\mu_1 \geq \mu_2 \geq \cdots\) are the eigenvalues of
+\(\widehat\Sigma\). This quantity bounds the rank that any
+\(\widehat\Sigma_{S,S}\)-based reconstruction must resolve to recover
+unselected sensors; for linear MMSE at retention \(k/N\) to succeed in
+full, \(k\) should be comparable to or exceed this rank.
+
+\subsubsection{Robustness experiments}\label{robustness-experiments}
+
+For each system and each of three selection methods (MI-greedy, GSP-QR,
+uniform random), we evaluate three failure modes plus a spectral-ceiling
+diagnostic:
+
+\begin{itemize}
+\tightlist
+\item
+  \emph{Random failure}. 30 random subsets of size \(k\cdot(1-p)\) for
+  \(p \in \{0, 0.05, 0.10, 0.20, 0.30, 0.50\}\).
+\item
+  \emph{Worst-case removal by conditional variance}. Remove the
+  top-\(\lfloor pk \rfloor\) sensors by score
+  \(\ell_v = 1/(\widehat\Sigma_{S,S}^{-1})_{vv}\), equal to the
+  conditional variance of sensor \(v\) given the other selected sensors.
+  This is a linear-time proxy for greedy adversarial
+  removal\(^{23,29}\); we use the conditional-variance terminology
+  rather than ``leverage score'' because the formula is the conditional
+  variance under joint Gaussianity, not the standard statistical
+  leverage score.
+\item
+  \emph{Spatial-cluster outage}. Pick a random sensor as the cluster
+  centre; remove all sensors within an adaptive radius targeting \(pk\)
+  removals.
+\item
+  \emph{Spectral-ceiling reference}.
+  \(R^2_{\mathrm{ceiling}}(k_{\mathrm{remaining}}/N)\) is computed by
+  interpolating the Stage-1 curve \(\rho_\omega(\varepsilon)\) at the
+  \(\varepsilon\) value satisfying
+  \(\rho_\omega(\varepsilon) = 1 - k_{\mathrm{remaining}}/N\). This is a
+  heuristic upper-bound reference, not a proven ceiling; we use it only
+  to decompose the empirical fragility slope into a spectrally-predicted
+  component and a residual.
+\end{itemize}
+
+\subsubsection{Cross-city transfer}\label{cross-city-transfer}
+
+For each held-out district \(D_{\mathrm{out}}\) in PeMS D4--D7, we train
+an \(L_2\)-regularised logistic regression for the binary target
+\(\mathbb 1\{v \in \mathrm{MI\text{-}greedy}(D_{\mathrm{in}})\}\) on the
+union
+\(D_{\mathrm{in}} = \{D4, D5, D6, D7\} \setminus \{D_{\mathrm{out}}\}\),
+with class-weight balancing and inverse regularisation \(C = 1.0\). The
+23 features per sensor are: latitude, longitude (Haversine-scaled),
+along-freeway post-mile (Abs\_PM), lane count, 4-direction one-hot
+(N/S/E/W), 10-major-freeway one-hot, interstate-or-US indicator,
+log-standard-deviation, log-mean, daily-cycle amplitude and
+peak-to-off-peak amplitude. The cold-start variant drops the four
+traffic-statistical features (log-std, log-mean, daily-cycle, peak-off),
+yielding 19 static-only features.
+
+The trained rule is applied to \(D_{\mathrm{out}}\); the top-\(k\)
+sensors by predicted probability form \(S_{\mathrm{transferred}}\).
+Linear-MMSE reconstruction (above) on \(S_{\mathrm{transferred}}\)
+yields \(R^2_{\mathrm{transferred}}\), compared with
+\(R^2_{\mathrm{native}}\) from running MI-greedy independently on
+\(D_{\mathrm{out}}\).
+
+For the synthetic-grid transfer experiment (TAMU ACTIVSg2000 →
+ACTIVSg10k), 10 grid-specific features are used: \(\log_{10}\) BASE\_KV,
+four voltage-class one-hot bins (distribution / sub-transmission /
+transmission / extra-high voltage), area rank (0--1), big-area
+indicator, log voltage standard deviation, daily-cycle amplitude and
+peak-to-off-peak amplitude.
+
+\subsubsection{Cost-saving scenario
+estimation}\label{cost-saving-scenario-estimation}
+
+Per-sensor unit-cost estimates were compiled from public records
+(Supplementary Table S1 with sources): inductive-loop traffic detectors
+(\$3 500 capital, \$300/yr O\&M), EPA-grade PM\(_{2.5}\) continuous
+federal-reference monitors (\$25 000 capital, \$2 000/yr O\&M), and PMUs
+(\$10 000 capital, \$500/yr O\&M). Representative US deployment counts
+of \(50\,000\) loop detectors, \(4\,600\) EPA monitors and \(4\,000\)
+PMUs are used (Supplementary Table S1); for the loop and PMU class these
+are operator-published counts, while EPA AQS counts are from the EPA.
+Per-class compressibility-aware reductions are obtained from
+\(\rho_\omega(0.20)\) on the corresponding system. CO\(_2\) savings use
+a per-sensor lifecycle estimate of 5 t CO\(_2\)-equivalent amortised
+over a 10-year service life. These figures are scenario estimates
+conditional on the cost and count assumptions; we do not attempt to
+estimate global savings, which would require deployment inventories that
+are not publicly available at the level of detail needed.
+
+\begin{center}\rule{0.5\linewidth}{0.5pt}\end{center}
+
+\subsection{Data availability}\label{data-availability}
+
+The PeMS\(^{1}\), EPA AQS\(^{2}\) and TAMU ACTIVSg\(^{3,20}\) data
+underlying this study are derived from publicly available sources.
+Processed cache files, Stage 1 spectral analyses, Stage 2 selection
+vectors, all result CSVs and the random-subset null-model outputs are
+deposited at \{\{https://doi.org/10.5281/zenodo.\}\}. Approximately 1 GB
+total; individual cache pickles range from a few MB to 152 MB.
+
+\subsection{Code availability}\label{code-availability}
+
+The \texttt{sensingcompress} Python package --- implementing the
+multilayer-graph framework, the Theorem 1 spectral analysis, the
+selection algorithms (MI-greedy, GSP-QR, entropy-greedy), the
+covariance-based linear-MMSE reconstruction backbone, the robustness
+simulator and the cross-city transfer rule --- is publicly available at
+\{\{https://github.com//sensingcompress\}\} under an open-source licence
+(MIT). All Stage 1, Stage 2, Stage 3 and cross-city scripts that
+reproduce the figures and tables in this paper are included. Analyses
+were performed in Python 3.11 using NumPy\(^{32}\), SciPy\(^{33}\),
+pandas, scikit-learn\(^{31}\) and Matplotlib.
+
+\begin{center}\rule{0.5\linewidth}{0.5pt}\end{center}
+
+\subsection{References}\label{references}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  California Department of Transportation. Caltrans Performance
+  Measurement System (PeMS). https://pems.dot.ca.gov (accessed 2026).
+\item
+  US Environmental Protection Agency. Air Quality System (AQS) database.
+  https://www.epa.gov/aqs (accessed 2026).
+\item
+  Birchfield, A. B., Xu, T., Gegner, K. M., Shetye, K. S. \& Overbye, T.
+  J. Grid structural characteristics as validation criteria for
+  synthetic networks. \emph{IEEE Trans. Power Syst.} \textbf{32},
+  3258--3265 (2017).
+\item
+  American Society of Civil Engineers. \emph{2025 Report Card for
+  America's Infrastructure} (ASCE, Reston, VA, 2025).
+\item
+  International Energy Agency. \emph{World Energy Investment 2024}
+  (OECD/IEA, Paris, 2024).
+\item
+  Krause, A., Singh, A. \& Guestrin, C. Near-optimal sensor placements
+  in Gaussian processes: Theory, efficient algorithms and empirical
+  studies. \emph{J. Mach. Learn. Res.} \textbf{9}, 235--284 (2008).
+\item
+  Chen, S., Varma, R., Sandryhaila, A. \& Kovačević, J. Discrete signal
+  processing on graphs: Sampling theory. \emph{IEEE Trans. Signal
+  Process.} \textbf{63}, 6510--6523 (2015).
+\item
+  Anis, A., Gadde, A. \& Ortega, A. Efficient sampling set selection for
+  bandlimited graph signals using graph spectral proxies. \emph{IEEE
+  Trans. Signal Process.} \textbf{64}, 3775--3790 (2016).
+\item
+  Tsitsvero, M., Barbarossa, S. \& Di Lorenzo, P. Signals on graphs:
+  Uncertainty principle and sampling. \emph{IEEE Trans. Signal Process.}
+  \textbf{64}, 4845--4860 (2016).
+\item
+  Marques, A. G., Segarra, S., Leus, G. \& Ribeiro, A. Stationary graph
+  processes and spectral estimation. \emph{IEEE Trans. Signal Process.}
+  \textbf{65}, 5911--5926 (2017).
+\item
+  Shuman, D. I., Narang, S. K., Frossard, P., Ortega, A. \&
+  Vandergheynst, P. The emerging field of signal processing on graphs.
+  \emph{IEEE Signal Process. Mag.} \textbf{30}, 83--98 (2013).
+\item
+  Sandryhaila, A. \& Moura, J. M. F. Discrete signal processing on
+  graphs. \emph{IEEE Trans. Signal Process.} \textbf{61}, 1644--1656
+  (2013).
+\item
+  Boccaletti, S. et al.~The structure and dynamics of multilayer
+  networks. \emph{Phys. Rep.} \textbf{544}, 1--122 (2014).
+\item
+  Kivelä, M. et al.~Multilayer networks. \emph{J. Complex Netw.}
+  \textbf{2}, 203--271 (2014).
+\item
+  Joshi, S. \& Boyd, S. Sensor selection via convex optimization.
+  \emph{IEEE Trans. Signal Process.} \textbf{57}, 451--462 (2009).
+\item
+  Cressie, N. \emph{Statistics for Spatial Data}, rev. edn. (Wiley, New
+  York, 1993).
+\item
+  Bian, A. A., Buhmann, J. M., Krause, A. \& Tschiatschek, S. Guarantees
+  for greedy maximization of non-submodular functions with applications.
+  \emph{Proc. ICML} \textbf{70}, 498--507 (2017).
+\item
+  He, K. et al.~Masked autoencoders are scalable vision learners.
+  \emph{Proc. IEEE/CVF CVPR} 16000--16009 (2022).
+\item
+  Vaswani, A. et al.~Attention is all you need. \emph{Adv. Neural Inf.
+  Process. Syst.} \textbf{30}, 5998--6008 (2017).
+\item
+  Birchfield, A. B., Xu, T. \& Overbye, T. J. Power flow convergence and
+  reactive power planning in the creation of large synthetic grids.
+  \emph{IEEE Trans. Power Syst.} \textbf{33}, 6667--6674 (2018).
+\item
+  Phadke, A. G. \& Thorp, J. S. \emph{Synchronized Phasor Measurements
+  and Their Applications}, 2nd edn. (Springer, New York, 2017).
+\item
+  Kulesza, A. \& Taskar, B. Determinantal point processes for machine
+  learning. \emph{Found. Trends Mach. Learn.} \textbf{5}, 123--286
+  (2012).
+\item
+  Drineas, P., Magdon-Ismail, M., Mahoney, M. W. \& Woodruff, D. P. Fast
+  approximation of matrix coherence and statistical leverage. \emph{J.
+  Mach. Learn. Res.} \textbf{13}, 3475--3506 (2012).
+\item
+  Tzoumas, V., Carlone, L., Bullo, F. \& Pappas, G. J. Sensor placement
+  for optimal Kalman filtering: Fundamental limits, submodularity, and
+  algorithms. \emph{Proc. Am. Control Conf.} 191--196 (2016).
+\item
+  Electric Reliability Council of Texas. \emph{Hourly Load Data
+  Archives}. https://www.ercot.com (accessed 2026).
+\item
+  Lincoln, R. \& Zimmerman, R. D. PyPower --- Power flow and optimal
+  power flow in Python. https://pypi.org/project/PYPOWER (accessed
+  2026).
+\item
+  IEEE Power and Energy Society. \emph{IEEE Standard for Synchrophasor
+  Measurements for Power Systems} IEEE Std C37.118.1-2011 (IEEE, New
+  York, 2011).
+\item
+  Kraskov, A., Stögbauer, H. \& Grassberger, P. Estimating mutual
+  information. \emph{Phys. Rev.~E} \textbf{69}, 066138 (2004).
+\item
+  Mahoney, M. W. \& Drineas, P. CUR matrix decompositions for improved
+  data analysis. \emph{Proc. Natl Acad. Sci. USA} \textbf{106}, 697--702
+  (2009).
+\item
+  Granger, C. W. J. Investigating causal relations by econometric models
+  and cross-spectral methods. \emph{Econometrica} \textbf{37}, 424--438
+  (1969).
+\item
+  Pedregosa, F. et al.~Scikit-learn: Machine learning in Python.
+  \emph{J. Mach. Learn. Res.} \textbf{12}, 2825--2830 (2011).
+\item
+  Harris, C. R. et al.~Array programming with NumPy. \emph{Nature}
+  \textbf{585}, 357--362 (2020).
+\item
+  Virtanen, P. et al.~SciPy 1.0: Fundamental algorithms for scientific
+  computing in Python. \emph{Nat. Methods} \textbf{17}, 261--272 (2020).
+\end{enumerate}
+
+\begin{center}\rule{0.5\linewidth}{0.5pt}\end{center}
+
+\subsection{Acknowledgements}\label{acknowledgements}
+
+The authors thank \{\{collaborator names\}\} for helpful discussions on
+\{\{topics\}\}. This work was supported by \{\{funding source 1\}\}
+(grant \{\{grant ID\}\}) and \{\{funding source 2\}\} (grant \{\{grant
+ID\}\}). Computational resources were provided by \{\{computing facility
+/ institution\}\}. The Caltrans Performance Measurement System (PeMS) is
+operated by the California Department of Transportation; we thank the
+Caltrans Division of Traffic Operations for maintaining the public-data
+interface. The TAMU ACTIVSg test cases were created by the Texas A\&M
+Smart Grid Center.
+
+\subsection{Author contributions}\label{author-contributions}
+
+\{\{Author 1\}\} conceived the multilayer-graph framework, designed the
+experiments, proved Theorem 1 and wrote the manuscript. \{\{Author 2\}\}
+implemented the selection-algorithm benchmarks and the cross-city
+transfer pipeline. \{\{Author 3\}\} carried out the TAMU power-flow
+simulations and the robustness experiments. \{\{Author N\}\} supervised
+the project. All authors discussed the results and reviewed the
+manuscript.
+
+\subsection{Competing interests}\label{competing-interests}
+
+The authors declare no competing interests.
+
+\subsection{Additional information}\label{additional-information}
+
+\textbf{Supplementary information} is available for this paper at
+\{\{https://doi.org/\ldots\}\}.
+
+\textbf{Correspondence and requests for materials} should be addressed
+to \{\{corresponding author\}\}.
+
+\textbf{Peer review information} \emph{Nature Communications} thanks the
+anonymous reviewers for their contribution to the peer review of this
+work.
+
+\textbf{Reprints and permissions information} is available at
+www.nature.com/reprints.
+
+\textbf{Publisher's note} Springer Nature remains neutral with regard to
+jurisdictional claims in published maps and institutional affiliations.
+
+\begin{center}\rule{0.5\linewidth}{0.5pt}\end{center}
+
+\subsection{Figures}\label{figures}
+
+\includegraphics[width=0.95\linewidth,height=\textheight,keepaspectratio]{main_figures/Figure_1_overview.png}
+
+\textbf{Fig. 1 \textbar{} Cross-system overview: from over-sensing to
+smart-sensing.} Graphical synthesis of the framework on three
+representative deployments at their \emph{largest available scale}.
+\emph{Top-left}: sample time series of one sensor per class (PMU
+voltage, \(N = 10\,000\) on TAMU ACTIVSg10k; inductive-loop flow,
+\(N = 5\,295\) on PeMS D4--D7 mainline; PM\(_{2.5}\) daily, \(N = 807\)
+on EPA US 2024). \emph{Top-centre}: continental-US map of the combined
+deployment (\(N_\mathrm{total} = 16\,102\) sensors). \emph{Top-right}:
+representative Stage 1 compressibility \(\rho(\varepsilon)\) curve
+(multilayer solid, best single-layer dashed) and Stage 2 reconstruction
+\(R^2\) versus retention \(k/N\). \emph{Bottom-left}: the multilayer
+super-Laplacian
+\(\mathcal L_\omega = \mathrm{block\text{-}diag}(L_1, \dots, L_L) + \omega L_{\mathrm{inter}}\),
+where four relational layers (topology, Pearson, mutual information,
+Granger) and an inter-layer coupling combine into a single PSD operator
+whose spectral projectors define the compressibility ratio (Methods,
+Supplementary Note 1). \emph{Bottom-right}: the over-sensing →
+smart-sensing compression cascade --- retaining \(k = 0.20\,N\) of a
+US-scale deployment yields a scenario saving of \(\sim \$24\)M/yr in
+O\&M plus \(\sim \$308\)M in avoided capital expenditure (Methods;
+Supplementary Table S1). Bottom banner reports the headline cross-system
+finding.
+
+\newpage
+
+\includegraphics[width=0.92\linewidth,height=\textheight,keepaspectratio]{main_figures/Figure_2_geographic.png}
+
+\textbf{Fig. 2 \textbar{} Geographic deployment of sensors and the
+resulting key-sensor selections.} Three-row × two-column comparison of
+full-network deployment (left, dark dots) versus the top-\(k\) key
+sensors selected by GSP-QR at \(k/N = 0.20\) (right, viridis-coloured by
+greedy rank --- lighter = picked first). Each row uses the largest
+available configuration for its sensor class. \textbf{a}, TAMU
+ACTIVSg10k synthetic WECC western US grid: 10 000 buses \(\to\) 2 000
+key buses. \textbf{b}, PeMS D4--D7 mainline freeways across all four
+California districts: 5 295 loop detectors \(\to\) 1 059 key detectors.
+\textbf{c}, EPA AQS PM\(_{2.5}\) continental US 2024: 807 monitors
+\(\to\) 161 key monitors. The retained key sensors preserve held-out
+reconstruction \(R^2 \geq 0.95\) on b and c (ED Fig. 5; Supplementary
+Table S3). Selections are basis-invariant only up to the chance-level
+overlap with alternative principled algorithms (ED Fig. 6c); the
+geographic pattern of retention varies meaningfully across systems.
+
+\newpage
+
+\includegraphics[width=0.92\linewidth,height=\textheight,keepaspectratio]{main_figures/Figure_3_compressibility.png}
+
+\textbf{Fig. 3 \textbar{} Multilayer sensing compressibility across nine
+infrastructure systems.} \textbf{a}, Compressibility ratio
+\(\rho(\varepsilon)\) versus tolerance \(\varepsilon\) on a
+log-\(\varepsilon\) axis for the nine sensor systems. Solid lines:
+multilayer Theorem 1 winner over the 15 non-empty subsets of
+\(\{L_1, L_2, L_3, L_4\}\) and \(\omega \in \{1, 5, 10\}\) (45
+configurations). Dashed lines: best single-layer baseline on the same
+sensors. The vertical separation between solid and dashed lines is the
+multilayer increment \(\Delta\rho\). \textbf{b}, Held-out reconstruction
+\(R^2\) versus retention \(k/N\) for each system under both selection
+methods (solid: MI-greedy; dashed: GSP-QR). Dotted horizontal line marks
+\(R^2 = 0.95\). \textbf{c}, Essential-sensor count
+\(k^\ast(\varepsilon = 0.05)\) versus network size \(N\) on log--log
+axes. Filled markers: multilayer construction. Hollow markers:
+single-layer best. Lines: ordinary-least-squares fits with annotated
+point estimates \(\hat\alpha\) and 9-system bootstrap 95\% CI on the
+multilayer slope. The proposal's prior expectation \(N^{0.6}\) is drawn
+as a reference and labelled as \emph{not replicated}. \textbf{d},
+Multilayer increment \(\Delta\rho = \rho_\omega - \rho_\ell\) at
+\(\varepsilon = 0.05\) versus \(N\). All nine points lie above zero,
+ranging from \(+6\) pp (EPA California) to \(+87.5\) pp (TAMU V 10k).
+
+\newpage
+
+\includegraphics[width=0.92\linewidth,height=\textheight,keepaspectratio]{main_figures/Figure_4_theory_empirical.png}
+
+\textbf{Fig. 4 \textbar{} Spectral compressibility: theoretical
+prediction versus empirical reconstruction.} \textbf{a}, Cumulative
+spectral energy of each system's signal projected onto its single-layer
+(Pearson) eigenbasis, plotted against the fractional eigenmode index
+\(r/N\). Horizontal dotted lines mark the \(1 - \varepsilon\) targets
+that define the effective bandwidth \(r^\ast(\varepsilon)\). The
+pronounced low-frequency concentration on every system is the structural
+reason compressibility is possible. \textbf{b}, Theoretical effective
+bandwidth \(r^\ast(\varepsilon)\) (from the spectral cumulant of panel
+a) versus empirical sensor count \(k\) required for MI-greedy +
+covariance-MMSE reconstruction to attain \(R^2 \geq 1 - \varepsilon\) at
+each \(\varepsilon \in \{0.05, 0.10, 0.20\}\) (opacity increases with
+strictness). Diagonal: theory \(=\) empirical. Points clustering on the
+diagonal indicate that the empirical-covariance basis aligns with the
+multilayer spectral basis; the dispersion below--right of the diagonal
+localises TAMU V 2k as the regime where the two bases disagree and
+empirical \(k\) must exceed the spectral \(r^\ast\) for adequate
+reconstruction. \textbf{c}, Per-system comparison of multilayer
+\(\rho_\omega\) (saturated bars) versus best single-layer \(\rho_\ell\)
+(faded bars) at \(\varepsilon = 0.05\). The strictly positive gap is the
+empirical content of Theorem 1; the magnitude reflects the structural
+complementarity of the four relational layers.
+
+\newpage
+
+\includegraphics[width=0.85\linewidth,height=\textheight,keepaspectratio]{main_figures/Figure_5_impact.png}
+
+\textbf{Fig. 5 \textbar{} Economic and CO\(_2\) impact of sensing
+compressibility at the US scale.} \textbf{a}, Annual O\&M savings (USD M
+/ yr) at the US deployment scale per sensor class, using per-sensor cost
+estimates and operator-published deployment counts (Supplementary Table
+S1). \textbf{b}, One-time capital-expenditure avoidance (USD M) on the
+next deployment cycle, US scenario. \textbf{c}, Annual
+CO\(_2\)-equivalent savings (t / yr) per class, amortised over a 10-yr
+deployment cycle. The inductive-loop class dominates a--c because of its
+high US deployment count (50 000). \textbf{d}, Per-class compressibility
+ratios \(\rho_\omega(\varepsilon=0.20)\) from the multilayer Theorem 1
+winner: PMU 99.5\%, inductive loop 100.0\% (saturated), PM\(_{2.5}\)
+monitor 81.0\%. Global figures are omitted; the global
+infrastructure-count inventories needed for a defensible aggregation are
+not publicly available (see Methods).
+
+\end{document}

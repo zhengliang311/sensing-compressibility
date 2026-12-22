@@ -1,0 +1,13 @@
+system,scale_id,N,T,epsilon,best_subset,best_subset_size,best_omega,best_rho,best_k_star,spectral_contract,resolved,best_single_rho,best_single_subset,delta_rho,best_certified,max_unresolved_rho_upper_bound
+air,eea_hourly_pm25_europe_L2,669,61368,0.05,L1+L2+L3+L4,4,5.0,0.7529895366218236,165.25,parseval_full_lifted_projector_v2,True,0.0568011958146,L2,0.696188340807,True,nan
+air,eea_hourly_pm25_europe_L2,669,61368,0.1,L1+L2+L3+L4,4,10.0,0.7742899850523168,151.0,parseval_full_lifted_projector_v2,True,0.142002989537,L2,0.632286995516,True,nan
+air,eea_hourly_pm25_europe_L2,669,61368,0.2,L1+L2+L3+L4,4,5.0,0.843796711509716,104.5,parseval_full_lifted_projector_v2,True,0.467862481315,L2,0.375934230194,True,nan
+air,eea_hourly_pm25_europe_L2,669,61368,0.5,L1+L2+L3+L4,4,5.0,0.9446935724962631,37.0,parseval_full_lifted_projector_v2,True,0.829596412556,L4,0.11509715994,True,nan
+air,eea_hourly_pm25_germany_L0,167,61368,0.05,L1+L2+L3+L4,4,10.0,0.8188622754491017,30.25,parseval_full_lifted_projector_v2,True,0.239520958084,L1,0.579341317365,True,nan
+air,eea_hourly_pm25_germany_L0,167,61368,0.1,L1+L2+L3+L4,4,10.0,0.8877245508982036,18.75,parseval_full_lifted_projector_v2,True,0.491017964072,L3,0.396706586826,True,nan
+air,eea_hourly_pm25_germany_L0,167,61368,0.2,L1+L2+L3+L4,4,5.0,0.9595808383233533,6.75,parseval_full_lifted_projector_v2,True,0.832335329341,L2,0.127245508982,True,nan
+air,eea_hourly_pm25_germany_L0,167,61368,0.5,L1+L2+L3+L4,4,1.0,0.9970059880239521,0.5,parseval_full_lifted_projector_v2,True,0.988023952096,L1,0.00898203592814,True,nan
+air,eea_hourly_pm25_west_central_europe_L1,359,61368,0.05,L1+L2+L3+L4,4,10.0,0.8175487465181058,65.5,parseval_full_lifted_projector_v2,True,0.236768802228,L1,0.58077994429,True,nan
+air,eea_hourly_pm25_west_central_europe_L1,359,61368,0.1,L1+L2+L3+L4,4,10.0,0.8857938718662952,41.0,parseval_full_lifted_projector_v2,True,0.481894150418,L3,0.403899721448,True,nan
+air,eea_hourly_pm25_west_central_europe_L1,359,61368,0.2,L1+L2+L3+L4,4,10.0,0.9616991643454039,13.75,parseval_full_lifted_projector_v2,True,0.844011142061,L2,0.117688022284,True,nan
+air,eea_hourly_pm25_west_central_europe_L1,359,61368,0.5,L1+L2+L3+L4,4,1.0,0.9979108635097493,0.75,parseval_full_lifted_projector_v2,True,0.991643454039,L2,0.00626740947075,True,nan

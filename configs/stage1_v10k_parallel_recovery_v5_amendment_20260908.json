@@ -1,0 +1,106 @@
+{
+  "schema": "stage1_v10k_parallel_recovery_v5_amendment_v1",
+  "created_at_utc": "2026-09-08T11:00:00Z",
+  "document_class": "internal_reproducibility_control_only",
+  "immutable": true,
+  "base_control": {
+    "base_batch_path": "configs/stage1_v10k_parallel_batch_20260901.csv",
+    "base_batch_sha256": "42787f0051b204355e8fc87db6c4bdf0fe8831222031f3b58a331656256ae632",
+    "v4_amendment_path": "configs/stage1_v10k_parallel_recovery_amendment_20260908.json",
+    "v4_amendment_sha256": "e42fe942dfa40bd61d404050e34bb41edb9e2047d2115bdb2a0e7d8a755e4e6f",
+    "v4_coordinator_path": "scripts/revision/run_stage1_v10k_parallel_batch_v4.py",
+    "v4_coordinator_sha256": "4502adfc8225054dd01edf3ff4433ebba6d68140d39770d1eeaf5437638ed0da",
+    "v4_collector_path": "scripts/revision/collect_stage1_v10k_parallel_evidence_v2.py",
+    "v4_collector_sha256": "b92a294a644603f4011a0a988a90986b314ef6d4402b60984f7b970d5fdc3e9b",
+    "v4_dispatcher_path": "scripts/revision/dispatch_stage1_v10k_parallel_v4_via_gpu2.py",
+    "v4_dispatcher_sha256": "d38ff6c0c2f3f62bcf5b668b14a3cc3bdc81b98870a9e27f9a69444efaa9cf3c",
+    "mutated": false
+  },
+  "terminal_reconciliation": {
+    "path": "logs/stage1_v10k_terminal_failure_reconciliation_all4_w10_10500000_10531250_recert_r2_v1.json",
+    "sha256": "c76ef64131bd7b6a704962ebc5dfa141785d2cdf191783d23b5b3ea21abd7713",
+    "ledger_payload_sha256": "8b1bdeb6b901733205bad4ed4eb08bc03b12e5a8b6390b8d720fbc7d35ced51b",
+    "conclusion": "terminal_scheduler_conflict_no_scientific_publication",
+    "scientific_run_started": true,
+    "scientific_result_published": false,
+    "scientific_dependency_eligible": false,
+    "original_prefix_reusable": false,
+    "replacement_requires_fresh_prefix": true
+  },
+  "logical_replacements": [
+    {
+      "logical_sequence": 3,
+      "base_prefix": "all4_w10_10500000_10531250_recert_r2",
+      "effective_prefix": "all4_w10_10500000_10531250_recert_r3",
+      "prefix_revision": 3,
+      "effective_execution_role": "parallel_v5_pilot_slot1_recovery",
+      "effective_launch_status": "planned_recovery_blocked",
+      "interval": ["1.05", "1.053125"],
+      "supersedes": {
+        "prefix": "all4_w10_10500000_10531250_recert_r2",
+        "run_id": "pv3_10500000_10531250_20260901T130244Z_9f946a31",
+        "transition_id": "e9277bcbc64ddf82e661d58a285a5ba347b89dac125911fe7af09cc2191887b7",
+        "transition_evidence_sha256": "8bd3355bb8c25ea4042c31a343cf3605092d3fe35b1108c3a73ae0aee45fc328",
+        "transition_claim_sha256": "4c8cf966755845cbbc4079d26d4181ea38c2c1709dfdcdbe142b490d3c19b558",
+        "terminal_record_sha256": "67a8642f7d252486f41e0d7516272d63042b66261d351efc87340c844ae76c68",
+        "disposition": "terminal_scheduler_conflict_no_scientific_publication",
+        "scientific_run_started": true,
+        "scientific_result_published": false,
+        "scientific_dependency_eligible": false,
+        "recovery_depth": 1
+      }
+    }
+  ],
+  "dependency_rebindings": [
+    {
+      "logical_sequence": 4,
+      "base_value": "all4_w10_10500000_10531250_recert_r2:child_pass_and_boundary_review",
+      "effective_value": "all4_w10_10500000_10531250_recert_r3:child_pass_and_boundary_review"
+    },
+    {
+      "logical_sequence": 5,
+      "base_value": "active_legacy_terminal_evidence|all4_w10_10500000_10531250_recert_r2:first_heartbeat_verified",
+      "effective_value": "active_legacy_terminal_evidence|all4_w10_10500000_10531250_recert_r3:first_heartbeat_verified"
+    },
+    {
+      "logical_sequence": 6,
+      "base_value": "all4_w10_07500000_07750000_recert_r2:child_pass_and_boundary_review",
+      "effective_value": "all4_w10_07500000_07750000_recert_r3:child_pass_and_boundary_review"
+    },
+    {
+      "logical_sequence": 7,
+      "base_value": "active_legacy_terminal_evidence|all4_w10_07500000_07750000_recert_r2:first_heartbeat_verified",
+      "effective_value": "active_legacy_terminal_evidence|all4_w10_07500000_07750000_recert_r3:first_heartbeat_verified"
+    }
+  ],
+  "effective_pilot_prefixes": [
+    "all4_w10_10500000_10531250_recert_r3",
+    "all4_w10_07500000_07750000_recert_r3",
+    "all4_w10_09750000_09875000_recert_r2"
+  ],
+  "pilot_release_order": [
+    "slot1_r3_first_heartbeat_releases_slot2_r3",
+    "slot2_r3_first_heartbeat_releases_slot3_sequence7",
+    "slot3_sequence7_first_heartbeat_then_terminal_success_and_boundary_review"
+  ],
+  "post_pilot_release_requires_all_three_terminal_success_and_boundary_review": true,
+  "pilot_maximum_concurrent_v10k": 3,
+  "post_pilot_maximum_concurrent_v10k": 6,
+  "distinct_node_per_active_v10k": true,
+  "resource_contract": {
+    "cpu_count": 12,
+    "memory_gib": 64,
+    "walltime_seconds": 86400,
+    "watchdog_seconds": 82800,
+    "heartbeat_seconds": 300,
+    "tol": "1e-9",
+    "residual_gate": "1e-7",
+    "force_allowed": false
+  },
+  "permanently_barred_prefixes": [
+    "all4_w10_10500000_10531250_recert_r2",
+    "all4_w10_07500000_07750000_recert_r2"
+  ],
+  "scientific_contract_unchanged": true,
+  "submission_evidence_status": "provisional_excluded"
+}

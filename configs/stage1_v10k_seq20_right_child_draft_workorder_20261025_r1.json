@@ -1,0 +1,144 @@
+{
+  "schema": "stage1_v10k_seq20_right_child_draft_workorder_20261025_r1",
+  "state": "SCALAR_DEPENDENCY_AVAILABLE_DRAFT_EXECUTION_NOT_RELEASED",
+  "date": "2026-10-25",
+  "root": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007",
+  "frozen_scientific_rows": "configs/stage1_v10k_remaining_children_binding_20261006.json",
+  "new_scalar_binding": "configs/stage1_v10k_five_parent_scalar_comparisons_20261025_r1.json",
+  "new_scalar_mechanical_merge": "logs/stage1_v10k_five_parent_scalar_t19720_24_mechanical_merge_20261025_r1.json",
+  "scalar_main_acceptance_record": "logs/stage1_v10k_five_parent_scalar_main_disposition_20261025_r1.json",
+  "scalar_independent_acceptance_record": "logs/stage1_v10k_five_parent_scalar_independent_disposition_20261025_r1.json",
+  "scalar_dependency_available": true,
+  "scalar_main_and_independent_pair_disposition": "ACCEPTED_SCALAR_PREDECESSOR_ONLY",
+  "execution_released": false,
+  "execution_not_released_reason": "The scientific scalar predecessor is accepted. A new target-aware worker/entry and genuinely fresh per-target actual resource/account/coordinate admission are still absent.",
+  "new_worker_or_dispatcher_created": false,
+  "draft_correction": "Before any execution, corrected the draft thread count from scalar1CPU value1 to the existing12-physical-core long-spectrum OMP/OPENBLAS/MKL=12 lane recorded in the actual t19717 dispatch receipt; no existing actual result changed.",
+  "actual_task_id": null,
+  "actual_run_id": null,
+  "actual_node": null,
+  "rules": {
+    "tol": 1e-9,
+    "residual_gate": 1e-7,
+    "boundary_exclusion": 1e-8,
+    "spectral_atol": 1e-8,
+    "per_mode_modal_atol": 0.000001,
+    "expected_count": null
+  },
+  "resources_unchanged": {
+    "scheduleurm_physical_cpu_request": 12,
+    "scheduleurm_ram_mib": 65536,
+    "allocated_logical_cpus": 24,
+    "scientific_physical_cores": 12,
+    "virtual_address_limit_bytes": 68719476736,
+    "minimum_live_available_memory_gib": 96,
+    "walltime_seconds": 86400,
+    "watchdog_seconds": 82800,
+    "heartbeat_seconds": 300,
+    "blas_threads": 12,
+    "max_auto_retry": 0,
+    "max_parallel_v10k_intervals": 6,
+    "max_v10k_per_node": 1
+  },
+  "scheduling": {
+    "order": [
+      14,
+      16,
+      20
+    ],
+    "policy": "Release in frozen14 then16 then20 order, asynchronously only when a distinct genuinely eligible compute node is freshly established; do not assume three simultaneous placements exist.",
+    "approved_nodes": [
+      "node001",
+      "node002",
+      "node003",
+      "node004",
+      "node005",
+      "node006"
+    ],
+    "target_node_or_capacity_inferred": false,
+    "last_known_running_v10k": {
+      "task_id": "t19717",
+      "node": "node003",
+      "effect": "Exclude while active. Only a genuinely fresh terminal/account reconciliation may change this exclusion; the scalar jobs completing onnode003 do not free or transfer the long-spectrum allocation."
+    },
+    "unknown_nodes_not_promoted": [
+      "node001",
+      "node004",
+      "node005"
+    ],
+    "required_before_each_actual": "Fresh complete own-account/node/coordinate-family intents, receipts, claims, logs, output and prior-task reconciliation; fixed source/environment visibility; measured24logical to12physical placement and96GiB available; oneV10k/node and sixinterval policy. Acquire the inherited13locks, then immediate fresh admission/affinity before science.",
+    "if_no_eligible_node": "Wait without submitting into an occupied V10k node, changing resources/tolerances or creating a duplicate/recovery identity."
+  },
+  "runtime_reused": "Established Python3.10.14/NumPy2.1.3/PETSc3.14.0/SLEPc3.14.2 lane; exact dependencies and installed source must be bound by the later reviewed target-aware entry. No environment reinstallation implied.",
+  "required_remaining_preparation": [
+    "Bind the now-available actual main and independent scalar acceptance records in the later target-aware entry, without rechecking retired copies or redoing accepted-left science. This is not a missing scientific predecessor.",
+    "Reviewed target-aware right-child worker/config and sole actual entry under a new unattempted identity. This workorder contains no executable dispatch route.",
+    "Per-target fresh full-account/coordinate/node admission and fixed dependency verification before locks, followed by immediate resource recheck before the long computation.",
+    "New solver and original outer all-record validation/publication, then necessary small original readback and independent child-only acceptance; scheduler exit0 alone is insufficient."
+  ],
+  "held_targets": {
+    "sequences": [
+      10,
+      12
+    ],
+    "reason": "New modal differences1.4509664816308998e-6 and1.1865298037427863e-6 exceed the unchanged1e-6 per-mode rule despite counts/spectrum/geometry agreement.",
+    "action": "Retain adverse comparisons and hold their right-child route. Do not relax tolerances, rerun a consumed scalar identity, overturn accepted-left children or import an unreviewed recovery."
+  },
+  "parent_full_stage1_or_energy_promoted": false,
+  "diagnostic_upper_count_is_completeness_witness": false,
+  "remote_or_scheduler_action_by_workorder": false,
+  "sequence": 20,
+  "prefix": "all4_w10_10062500_10125000_recert_r2",
+  "interval": [
+    1.00625,
+    1.0125
+  ],
+  "parent_prefix": "all4_w10_10000_10125",
+  "execution_role": "parallel_v3_sibling",
+  "child_index": 2,
+  "accepted_left": {
+    "sequence": 19,
+    "original_id": "t18093",
+    "run_id": "seq19_10000000_10062500_r2_scheduleurm_20261020T032446Z",
+    "prefix": "all4_w10_10000000_10062500_recert_r2",
+    "interval": [
+      1,
+      1.00625
+    ],
+    "n_eigenpairs": 191,
+    "eigenvalue_min": 1.0000014067544718,
+    "eigenvalue_max": 1.0062419726425251,
+    "state": "SCIENTIFICALLY_ACCEPTED_CHILD_ONLY",
+    "acceptance_record": "logs/stage1_v10k_seq19_scientific_child_acceptance_20261022_r1.json",
+    "acceptance_or_copy_repeated": false
+  },
+  "new_scalar_predecessor": {
+    "task_id": "t19724",
+    "node": "node003",
+    "original_exit_code": 0,
+    "original_exit_token_matches": true,
+    "original_complete": "logs/stage1_v10k_five_parent_scalar_t19720_24_originals_20261025_r1/seq20.complete.json",
+    "remote_complete": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/logs/stage1_v10k_five_parent_scalar_comparisons_20261025_r1__seq20/complete.json",
+    "reported_comparison_passed": true,
+    "spectral_match_max_abs": 1.871969246280969e-11,
+    "modal_match_max_abs": 1.8853172467636625e-7,
+    "accepted_left_count": 191,
+    "focused_acceptance_pending": false,
+    "main_and_independent_scalar_acceptance_available": true
+  },
+  "real_cut": {
+    "boundary": 1.00625,
+    "accepted_left_max": 1.0062419726425251,
+    "historical_left_neighbor": 1.0062419726375884,
+    "historical_right_min": 1.006268523809792,
+    "accepted_left_gap": 0.000008027357474960084,
+    "historical_right_gap": 0.00001852380979183721,
+    "actual_shared_gap": 0.000026551167266797293,
+    "near_start_count": 0,
+    "near_midpoint_count": 0,
+    "reported_geometry_passed": true,
+    "diagnostic_upper_count": 190,
+    "expected_right_count": null,
+    "diagnostic_count_is_completeness_evidence": false
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "schema": "stage1_l5_missing_three_scales_20261020_r2",
+  "scope": "descriptive_static_full_window_stable_L5_only_not_training_guidance_or_Stage2",
+  "root": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2",
+  "python": "/home/zhengliang01/scheduleurm_work/conda_envs/scomp-py310/bin/python",
+  "layer5_collapse": "stable",
+  "spectral_contract": "parseval_full_lifted_projector_v2",
+  "epsilons": [0.05, 0.1, 0.2, 0.5],
+  "omegas": [1.0, 5.0, 10.0],
+  "solver": "eigsh-sm",
+  "solver_protocol": "unchanged_original_calls; sparse_single_layer_tol_1e-5; sparse_supra_ARPACK_default_tol_0; original_dense_single_layer_when_N_at_most_2500_and_cap_covers_N_minus_2",
+  "quality_diagnostics": {
+    "same_decomposition_only": true,
+    "relative_residual_formula": "norm(Lu-lambda*u)/max(1,abs(lambda))/norm(u)",
+    "candidate_max_relative_residual": 1e-7,
+    "candidate_gram_max_abs_error": 1e-7,
+    "spectral_block_relative_tolerance": 1e-8,
+    "failed_quality_or_cap_hit": "retain_adverse_or_unresolved_candidate; no_automatic_retry_or_stage_count_promotion"
+  },
+  "cases": {
+    "tamu_load": {
+      "scale_id": "tamu_load_N1125", "system": "power", "N": 1125, "T": 8784,
+      "cache": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/data/path_b_cache_fullscale/tamu_full2016_N1125.pkl",
+      "observed_cache_bytes": 174655419,
+      "accepted_baseline": "figures/revision/stage1_parseval_v2/us_power_load_certified_v2/stage1_us_power_load_parseval_v2_certified_best_summary.csv",
+      "snapshot_baseline": "baselines/tamu_load.csv",
+      "accepted_static_r95_reference": 964, "n_modes_max": 1600, "cpu": 2, "ram_mib": 8192, "timeout_seconds": 86400,
+      "expected_natural_shards": 10
+    },
+    "tamu_v2k": {
+      "scale_id": "tamu_voltage_N2000", "system": "power", "N": 2000, "T": 8784,
+      "cache": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/data/path_b_cache_fullscale/tamu_voltage_full2016_N2000.pkl",
+      "observed_cache_bytes": 316739361,
+      "accepted_baseline": "figures/revision/stage1_parseval_v2/tamu_resolution_20260714/v2k_certified_v2/stage1_tamu_v2k_parseval_v2_certified_best_summary.csv",
+      "snapshot_baseline": "baselines/tamu_v2k.csv",
+      "accepted_static_r95_reference": 1728, "n_modes_max": 2400, "cpu": 2, "ram_mib": 8192, "timeout_seconds": 86400,
+      "expected_natural_shards": 13
+    },
+    "webtris_l2": {
+      "scale_id": "webtris_all_active_L2", "system": "traffic", "N": 6521, "T": 8064,
+      "cache": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-webtris/data/path_b_cache_external/webtris_all_active_L2_20240101_20240324.pkl",
+      "observed_cache_bytes": 872413793,
+      "accepted_baseline": "figures/revision/stage1_parseval_v2/eu_traffic_l2_certified_v2/stage1_eu_traffic_l2_parseval_v2_certified_best_summary.csv",
+      "snapshot_baseline": "baselines/webtris_l2.csv",
+      "accepted_static_r95_reference": 2368, "n_modes_max": 3200, "cpu": 2, "ram_mib": 16384, "timeout_seconds": 86400,
+      "expected_natural_shards": 10
+    }
+  },
+  "baseline_recomputed": false,
+  "epsilon_shares_same_decomposition": true,
+  "task_rule": "original_targeted_configs_filter_L5_present_then_original_omegas_for_subset; unique_scale_subset_omega; no_static_only_task",
+  "auto_retry": 0,
+  "result_sync": false,
+  "v10k_L5": "HELD_SEPARATELY_NOT_INCLUDED",
+  "scientific_acceptance": false
+}

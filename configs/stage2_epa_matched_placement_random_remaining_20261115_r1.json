@@ -1,0 +1,58 @@
+{
+  "schema": "stage2_epa_matched_placement_random_remaining_20261115_r1",
+  "worker": "stage2_epa_matched_placement_scoring_20261115_r1",
+  "verification": "logs/stage2_epa_matched_placement_random_second_wave_verification_20261115_r1.accepted.json",
+  "pending_case_groups": {
+    "L1__full_training": [
+      "random_33_43",
+      "random_44_54",
+      "random_55_65",
+      "random_66_76",
+      "random_77_87",
+      "random_88_98"
+    ],
+    "L2__full_training": [
+      "random_44_54",
+      "random_55_65",
+      "random_66_76",
+      "random_77_87",
+      "random_88_98"
+    ]
+  },
+  "total_new_opportunities": 11,
+  "accepted_predecessors": {
+    "L1__full_training/random_00_10": "t30960",
+    "L1__full_training/random_11_21": "t30962",
+    "L2__full_training/random_00_10": "t30959",
+    "L2__full_training/random_11_21": "t30961",
+    "L1__full_training/random_22_32": "t30964",
+    "L2__full_training/random_22_32": "t30963",
+    "L2__full_training/random_33_43": "t30965"
+  },
+  "max_active_random_per_node": 1,
+  "max_active_random_total": 4,
+  "cpu_cores": 1,
+  "ram_mib": 4096,
+  "timeout_seconds": 3600,
+  "virtual_limit_bytes": 4294967296,
+  "allowed_nodes": [
+    "node001",
+    "node002",
+    "node003",
+    "node004",
+    "node005",
+    "node006"
+  ],
+  "max_auto_retry": 0,
+  "result_sync": false,
+  "source_reinstalled": false,
+  "predecessor_rule": "case_local_earlier_groups_accepted_or_original_receipt_and_current_archive_task_confirmed_without_known_failure",
+  "confirmation_is_scientific_acceptance": false,
+  "monitoring_or_automatic_dispatch": false,
+  "one_call": "one_explicit_case_group_node; no loops and no changes to old entries",
+  "resource_rule": "unchanged_first_queue_admission_plus_fresh_same_node_CPU_RAM_reservations",
+  "source_and_old_acceptance": "unchanged_second_require_acceptance",
+  "scientific_parameters_changed": false,
+  "future_read": false,
+  "scientific_acceptance": false
+}

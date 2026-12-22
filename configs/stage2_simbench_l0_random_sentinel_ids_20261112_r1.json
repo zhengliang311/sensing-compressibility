@@ -1,0 +1,70 @@
+{
+  "schema": "stage2_simbench_l0_random_sentinel_ids_20261112_r1",
+  "target": {
+    "case": "simbench_l0",
+    "scale_id": "simbench_power_L0",
+    "N": 1942,
+    "K_op": 81,
+    "sentinel_count": 195,
+    "candidate_capacity": 1747,
+    "physical_dtype": "int64",
+    "budgets": [
+      39,
+      41,
+      61,
+      81,
+      97,
+      101,
+      122,
+      162,
+      194,
+      243,
+      291,
+      324,
+      388,
+      583,
+      971,
+      1359
+    ],
+    "seed_sequence": [
+      20261112,
+      104,
+      0
+    ],
+    "output": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/data/stage2_simbench_l0_random_sentinel_ids_20261112_r1/simbench_l0"
+  },
+  "adoption": "logs/stage2_simbench_l0_random_sentinel_rule_adopted_20261112_r1.json",
+  "baseline_extra_mandatory_physical_ids": [],
+  "rng": "Generator(PCG64(SeedSequence(seed_fields)))",
+  "sample": "choice(N,size=ceil(N/10),replace=False); one draw; sorted original-row sentinel storage",
+  "candidate_order": "original_ranking_with_sampled_sentinels_removed",
+  "constrained_full_order": "candidate_order_followed_by_sentinels_in_original_ranking_order",
+  "execution": {
+    "cpu_cores": 1,
+    "ram_mib": 1024,
+    "virtual_limit_bytes": 1073741824,
+    "timeout_seconds": 300,
+    "blas_threads": 1,
+    "allowed_nodes": [
+      "node001",
+      "node002",
+      "node003",
+      "node004",
+      "node005",
+      "node006"
+    ],
+    "max_auto_retry": 0,
+    "result_sync": false
+  },
+  "guidance_members_read": [
+    "bus_ids",
+    "complete_ranking",
+    "ranked_bus_ids"
+  ],
+  "training_histories_remain_in_existing_fit": true,
+  "validation_or_future_read": false,
+  "basis_or_scientific_observation_arrays_read": false,
+  "graph_K_ranking_or_model_refit": false,
+  "old_EPA_or_three_case_partitions_changed": false,
+  "output_policy": "six_identity_arrays_server_only; complete_json_at_most32768B_contains195_sentinel_IDs"
+}

@@ -1,0 +1,7 @@
+case_id,holdout_family,network_type,N,sentinel_policy,n_sentinel,n_candidate,b02,b05,b10,b15,b20,b30,b50,b70,full_grid_n,grid_source
+epa_88101_L1,EPA,operational,76,training_tail,13,63,2,4,8,11,15,23,38,53,11,configs/stage2_epa_service_fault_protocol_20261125_r1.json
+epa_88101_L2,EPA,operational,312,training_tail,40,272,6,16,31,47,62,94,156,218,11,configs/stage2_epa_service_fault_protocol_20261125_r1.json
+eea_germany_L0,EEA,operational,146,fixed_random,15,131,3,7,15,22,29,44,73,102,12,logs/stage2_three_mature_retained_service_eea_l0_20261112_r1_main_acceptance.json
+webtris_m25_L0,WebTRIS,operational,743,fixed_random,75,668,15,37,74,111,149,223,372,520,16,logs/sensing_stage2_tamu_webtris_terminal_acceptance_20261113_r1.json
+tamu_load_N1125,TAMU,synthetic,1125,fixed_random,113,1012,23,56,113,169,225,338,563,788,11,logs/sensing_stage2_tamu_webtris_terminal_acceptance_20261113_r1.json
+simbench_power_L0,SimBench,synthetic,1942,fixed_random,195,1747,39,97,194,291,388,583,971,1359,16,configs/stage2_simbench_l0_retained_service_20261114_r1.json

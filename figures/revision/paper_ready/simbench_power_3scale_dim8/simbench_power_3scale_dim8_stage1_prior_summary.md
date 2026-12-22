@@ -1,0 +1,5 @@
+| scale_label | scope | scale_id | simbench_code | N | T | epsilon | best_l1_l4_subset | best_l1_l4_omega | best_l1_l4_rho | best_l1_l4_k_star | best_stable_l5_subset | best_stable_l5_omega | best_stable_l5_rho | best_stable_l5_k_star | delta_rho_vs_l1_l4 | delta_k_star_vs_l1_l4 | l5_mean_edge_persistence |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| L0 | HVMV mixed all | simbench_power_L0 | 1-HVMV-mixed-all-0-sw | 1942 | 35136 | 0.050 | L1+L2+L3+L4 | 1.000 | 0.996 | 7.500 | L1+L2+L3+L4+L5 | 1.000 | 0.997 | 5.200 | 0.001 | -2.300 | 0.692 |
+| L1 | MVLV rural all | simbench_power_L1 | 1-MVLV-rural-all-0-sw | 5479 | 35136 | 0.050 | L1+L2+L3+L4 | 1.000 | 0.999 | 5.000 | L1+L2+L3+L4+L5 | 1.000 | 0.999 | 4.000 | 1.83e-04 | -1.000 | 0.749 |
+| L2 | MVLV urban all | simbench_power_L2 | 1-MVLV-urban-all-0-sw | 10458 | 35136 | 0.050 | L1+L2+L3+L4 | 1.000 | 0.999 | 6.000 | L1+L2+L3+L4+L5 | 10.000 | 1.000 | 4.600 | 1.34e-04 | -1.400 | 0.704 |

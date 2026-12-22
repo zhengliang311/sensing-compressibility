@@ -1,0 +1,21 @@
+{
+  "scope": "PREPARED_NEW_COORDINATES_ONLY_NO_CONTROL_SUBMISSION",
+  "primary_entry": "stage1b_epa_88101_six_fixed_basis_held_20261102_r1",
+  "original_control_math": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-stage2-formal-20260912-r2/code_snapshots/stage1b_fixed_basis_paired_controls_20261018_r1/stage1b_fixed_basis_paired_controls_20261018.py",
+  "original_root_seed": 20261018,
+  "seed_sequence_fields": ["root_seed", "family", "fold", "replicate"],
+  "replicate_indices": {"start_inclusive": 0, "stop_exclusive": 99},
+  "new_coordinates": {
+    "L1__train2018_hold2019": {"family": 5, "fold": 0},
+    "L1__train2018_2019_hold2020": {"family": 5, "fold": 1},
+    "L1__train2018_2020_hold2021": {"family": 5, "fold": 2},
+    "L2__train2018_hold2019": {"family": 6, "fold": 0},
+    "L2__train2018_2019_hold2020": {"family": 6, "fold": 1},
+    "L2__train2018_2020_hold2021": {"family": 6, "fold": 2}
+  },
+  "coordinate_reason": "Existing0-4 family indices belong to historical EPA L0, EEA, WebTRIS, PeMS and TAMU publications. New5/6 distinguish primary88101 EPA L1/L2 cohorts without relabelling or rerunning historical random draws. Rolling folds remain dependent observations, not independent networks.",
+  "primary_requirement": "Before controls: exactly one accepted new primary complete.json per case, with its actual task ID, fixed own-basis/K/center, captured_fraction_at_fixed_K and complete held_operational_input_energy. No primary task ID or numerical result is invented here.",
+  "control_objects": "Original own-fit W_dist physical operator at fixed K with complete-eigenspace bounds when exact rank is not identified; original exact-zero-block-matched random controls at the same K and same full held denominator. Do not rescore or refit the accepted main basis.",
+  "time_and_truth": "Only each case's2019/2020/2021 held operational filled-z window, centered by its own saved fitting analysis center; raw mask remains coverage-only. No observed-truth reconstruction or future-period claim.",
+  "still_required": "Independent review of these new coordinates, actual accepted primary result binding and original input/runtime/resource admission, plus a separately reviewed one-shot control execution entry. No controls are ready or dispatched by this definition alone."
+}
