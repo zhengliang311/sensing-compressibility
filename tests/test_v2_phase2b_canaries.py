@@ -430,3 +430,26 @@ def test_end_to_end_phase2b_four_stage_hydrology_and_signed_power(tmp_path, monk
     assert rc.load(out / "restart/restart_check.json") == {"changed_scientific_fields": 0}
     assert rc.load(out / run.RESULTS) == rc.load(out / "restart" / run.RESULTS)
     assert set(rc.load(out / "phase2b_resources.json")) == {"fit", "score", "aggregate"}
+
+
+def test_feederbw_timestamped_metadata_cutoff_and_padded_ids(tmp_path):
+    from datetime import date
+
+    csv_path = tmp_path / "feeder_metadata.csv"
+    csv_path.write_text(
+        "feeder,date,housing_units_count,batteries_kW,PV_systems_kW,EV_chargers_kW\n"
+        "1,2023-04-01,70,0.0,0.0,0.0\n"
+        "1,2024-06-18,72,0.0,20.0,0.0\n"
+        "1,2024-11-06,73,0.0,20.0,999.0\n"
+        "2,2023-04-01,22,23.6,75.0,11.0\n",
+        encoding="utf-8",
+    )
+    sites = prep._load_feeder_metadata(csv_path, date(2024, 6, 30))
+    assert list(sites.index) == ["1", "2"]
+    assert sites.loc["1", "pvsystemskw"] == "20.0"
+    assert sites.loc["1", "evchargerskw"] == "0.0"  # Locked-window 999.0 upgrade excluded!
+    assert prep._match_feeder_id("data/feeder_001.parquet", sites.index) == "1"
+    assert prep._match_feeder_id("002.parquet", sites.index) == "2"
+    graph, note = prep._feeder_graph(tmp_path, sites, pd.date_range("2023-04-01", periods=2, freq="h"),
+                                     pd.Timestamp("2024-07-01"))
+    assert "pre-cutoff feeder_metadata.csv asset" in note and graph.nnz > 0

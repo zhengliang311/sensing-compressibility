@@ -382,8 +382,9 @@ def _feeder_graph(root, sites, dates, val_start):
     source = "train-window weather_data.parquet"
     if profiles.empty or profiles.isna().all(axis=1).any() or not (profiles.nunique() > 1).any():
         source = "pre-cutoff feeder_metadata.csv asset"
-        assets = sites.filter(regex="pv|photovoltaic|solar|battery|storage|hp|heatpump|ev|charg|"
-                                    "capacity|asset|customer|consumer|household|meter|connection|length")
+        assets = sites.filter(regex="pv|photovoltaic|solar|batter|storage|hp|heatpump|heater|ev|charg|"
+                                    "capacity|asset|customer|consumer|house|housing|industry|chp|"
+                                    "lighting|kwh|kw|meter|connection|length")
         profiles = assets.apply(pd.to_numeric, errors="coerce")
     sd = profiles.std(ddof=0)
     profiles = profiles.loc[:, sd > 0]
@@ -395,14 +396,48 @@ def _feeder_graph(root, sites, dates, val_start):
     return csr_matrix(_adjacency(weights)), note + f"Standardized {source} profiles, Gaussian k=8 proxy."
 
 
-def feederbw(args, manifest):
-    root = args.data_root / "feederbw"
-    sites = pd.read_csv(root / "feeder_metadata.csv", sep=None, engine="python", dtype=str)
+def _load_feeder_metadata(path, train_end):
+    """Collapse time-varying FeederBW metadata strictly to the latest row <= train_end."""
+    sites = pd.read_csv(path, sep=None, engine="python", dtype=str)
     sites.columns = [_field_name(name) for name in sites]
     id_col = next((name for name in ("feederid", "feeder", "id") if name in sites), sites.columns[0])
-    sites = sites.set_index(id_col)
-    if not sites.index.is_unique:
-        raise ValueError("Expected one metadata row per feeder")
+    sites[id_col] = sites[id_col].astype(str).str.strip()
+    date_col = next((name for name in ("date", "timestamp", "validfrom") if name in sites), None)
+    if date_col is not None:
+        parsed = pd.to_datetime(sites[date_col], errors="raise").dt.date
+        cutoff = parsed <= train_end
+        if not cutoff.any():
+            raise ValueError(f"No metadata rows on or before train_end={train_end}")
+        sites = sites.loc[cutoff].assign(_meta_date=parsed[cutoff])
+        sites = sites.sort_values([id_col, "_meta_date"], kind="mergesort").drop(columns=["_meta_date"])
+        sites = sites.groupby(id_col, sort=False).last()
+    else:
+        sites = sites.set_index(id_col)
+        if not sites.index.is_unique:
+            raise ValueError("Expected one metadata row per feeder")
+    return sites
+
+
+def _match_feeder_id(member_name, index):
+    site = Path(member_name).stem
+    if site in index:
+        return site
+    stripped = re.sub(r"^feeder(?:_measurement_data)?[_-]", "", site, flags=re.I)
+    if stripped in index:
+        return stripped
+    if stripped.isdigit():
+        unpadded = stripped.lstrip("0") or "0"
+        if unpadded in index:
+            return unpadded
+        padded = stripped.zfill(3)
+        if padded in index:
+            return padded
+    return stripped
+
+
+def feederbw(args, manifest):
+    root = args.data_root / "feederbw"
+    sites = _load_feeder_metadata(root / "feeder_metadata.csv", args.feederbw_train_end)
     train, val = _calendar(args, "feederbw")
     dates = train.append(val)
     # Separate subset requests may extend the same signed/apparent comparison.
@@ -422,9 +457,7 @@ def feederbw(args, manifest):
             for name in archive.namelist():
                 if not name.lower().endswith(".parquet"):
                     continue
-                site = Path(name).stem
-                if site not in sites.index:
-                    site = re.sub(r"^feeder(?:_measurement_data)?[_-]", "", site, flags=re.I)
+                site = _match_feeder_id(name, sites.index)
                 if site not in sites.index or site in readings:
                     raise ValueError(f"Expected one metadata record and one Parquet member for {name}")
                 with archive.open(name) as stream:
