@@ -240,15 +240,47 @@ def test_feeder_failed_verification_keeps_partial_and_records_failure(tmp_path, 
     assert report["md5_ledger"][entry["key"]]["verified"] is False
 
 
+def test_feeder_normalizes_utc_instants():
+    cutoff = datetime(2024, 11, 1)
+    for value in ("2024-11-01 00:00:00", "2024-11-01T00:00:00Z",
+                  "2024-10-31T20:00:00-04:00", cutoff, cutoff.replace(tzinfo=timezone.utc)):
+        assert feeder._naive_utc(value) == cutoff
+
+
+@pytest.mark.parametrize("as_strings", [True, False])
+def test_feeder_locked_mutations_do_not_change_sample(as_strings):
+    pa = pytest.importorskip("pyarrow")
+    pq = pytest.importorskip("pyarrow.parquet")
+    cutoff = datetime(2024, 11, 1)
+    dev = [cutoff - timedelta(minutes=15*i) for i in range(4, 0, -1)]
+
+    def sample(seconds, power):
+        timestamps = dev + [cutoff + timedelta(seconds=s) for s in seconds]
+        if as_strings:
+            timestamps = [t.isoformat(" " if i % 2 else "T") for i, t in enumerate(timestamps)]
+        buf = io.BytesIO()
+        pq.write_table(pa.table({"timestamp": timestamps, "P": [1., -1., 0., None] + power}), buf)
+        return feeder._sample("A.parquet", buf)
+
+    before = sample(range(5), [0.] * 5)
+    after = sample(range(0, 50, 10), [-1e9, None, -1e9, None, -1e9])
+    assert before == after
+    assert after["n_rows_file_footer"] == 9 and after["n_rows"] == 4
+    assert after["p_negative_fraction"] == after["p_zero_fraction"] == after["p_nan_fraction"] == .25
+    assert after["max_timestamp"] == dev[-1].isoformat()
+    assert after["step_seconds"] == 900 and after["n_intervals_for_step"] == 3
+
+
 def test_feeder_zip_signed_power_utc_gaps_and_bounded_sample(tmp_path):
     pa = pytest.importorskip("pyarrow")
     pq = pytest.importorskip("pyarrow.parquet")
     metadata = tmp_path / "feeder_metadata.csv"
     metadata.write_bytes(b"feeder_id,substation_id,pv_kw,hp,ev,battery\nA,01,5,0,1,2\nB,01,,1,0,1\n")
     start = datetime(2021, 12, 31, 23, tzinfo=timezone.utc)
-    table = pa.table({"timestamp": [start + timedelta(minutes=15*i) for i in range(4)],
-                      "P": [4., -3., 0., float("nan")], "Q": [1.] * 4,
-                      "S": [2.] * 4, "U": [230.] * 4})
+    times = [start + timedelta(minutes=15*i) for i in range(4)]
+    table = pa.table({"timestamp": times + [datetime(2024, 11, 1, tzinfo=timezone.utc)],
+                      "P": [4., -3., 0., float("nan"), -1e9], "Q": [1.] * 5,
+                      "S": [2.] * 5, "U": [230.] * 5})
     buf = io.BytesIO()
     pq.write_table(table, buf, row_group_size=2)
     shard = tmp_path / "feeder_measurement_data_01.zip"
@@ -270,6 +302,9 @@ def test_feeder_zip_signed_power_utc_gaps_and_bounded_sample(tmp_path):
     assert (info["n_feeders"], info["n_parquet"], info["n_csv"]) == (5, 4, 1)
     assert len(info["samples"]) == 3
     sample = info["samples"][0]
+    assert report["dev_cutoff_exclusive_utc"] == sample["dev_cutoff_exclusive_utc"] == "2024-11-01T00:00:00"
+    assert report["p_fraction_denominator"] == "development rows (< dev_cutoff_exclusive_utc) including missing P"
+    assert sample["n_rows_file_footer"] == 5
     assert sample["columns"] == table.column_names and sample["n_rows"] == 4
     assert sample["p_column"] == "P" and sample["p_negative_fraction"] == .25
     assert sample["p_nan_fraction"] == sample["p_zero_fraction"] == .25
@@ -280,6 +315,11 @@ def test_feeder_zip_signed_power_utc_gaps_and_bounded_sample(tmp_path):
     assert not list(tmp_path.rglob("*.parquet"))
     feeder.main(["--out-dir", str(tmp_path), "--audit-only"])
     assert json.loads((tmp_path / "raw_provenance_audit.json").read_text()) == report
+    feeder.main(["--out-dir", str(tmp_path), "--audit-only", "--dev-cutoff-utc", times[1].isoformat()])
+    earlier = json.loads((tmp_path / "raw_provenance_audit.json").read_text())
+    first = earlier["shards"][0]["samples"][0]
+    assert earlier["dev_cutoff_exclusive_utc"] == first["dev_cutoff_exclusive_utc"] == "2021-12-31T23:15:00"
+    assert first["n_rows"] == 1 and first["p_negative_fraction"] == 0
 
 
 def test_lamah_only_tail_dates_are_visible(tmp_path):

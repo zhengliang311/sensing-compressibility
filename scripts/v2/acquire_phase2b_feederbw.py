@@ -14,6 +14,7 @@ import time
 import zipfile
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from datetime import datetime, timezone
 from http.client import IncompleteRead
 from pathlib import Path
 from urllib.error import HTTPError, URLError
@@ -25,6 +26,7 @@ AGENT = "sensing-compressibility/2.0"
 CA_BUNDLE = Path("/etc/ssl/certs/ca-certificates.crt")
 METADATA = "feeder_metadata.csv"
 SHARDS = "feeder_measurement_data_*.zip"
+DEFAULT_DEV_CUTOFF_UTC = "2024-11-01T00:00:00"
 
 
 def _ca_file():
@@ -177,10 +179,20 @@ def _channel(names, *patterns):
     return None
 
 
-def _sample(member, stream):
+def _naive_utc(value):
+    """Treat offset-free timestamps as UTC and convert aware instants to UTC."""
+    if isinstance(value, str):
+        value = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    if value.tzinfo is not None:
+        value = value.astimezone(timezone.utc).replace(tzinfo=None)
+    return value
+
+
+def _sample(member, stream, dev_cutoff_utc=DEFAULT_DEV_CUTOFF_UTC):
     import pyarrow as pa
     import pyarrow.parquet as pq
 
+    cutoff_dt = _naive_utc(dev_cutoff_utc)
     parquet = pq.ParquetFile(stream)
     schema = parquet.schema_arrow
     names = schema.names
@@ -191,60 +203,68 @@ def _sample(member, stream):
         timestamp = next((n for n in names if re.search(r"timestamp|date|time", n, re.I)), None)
     # Prefer the signed aggregate P. Never substitute reactive power or a single phase.
     power = _channel(names, "p", "(p|activepower)(tot|total|sum)?([km]?w)?")
-    n = parquet.metadata.num_rows
-    negative = zero = missing = 0
+    n_dev = negative = zero = missing = 0
     first = last = previous = None
     zones, offsets, dst = set(), set(), set()
     steps = Counter()
     n_steps = 0
     columns = [name for name in (timestamp, power) if name]
-    for batch in parquet.iter_batches(batch_size=32768, columns=columns, use_threads=False):
+    batches = parquet.iter_batches(batch_size=32768, columns=columns, use_threads=False)
+    for batch in batches if timestamp else ():
         # A pandas timestamp index may be stored as a physical parquet column.
         frame = batch.to_pandas(ignore_metadata=True)
+        dev_rows = []
+        for index, raw in frame[timestamp].dropna().items():
+            stamp = pd.Timestamp(raw)
+            instant = _naive_utc(stamp)
+            if not instant < cutoff_dt:
+                continue
+            dev_rows.append(index)
+            if stamp.tzinfo is not None:
+                zones.add(str(stamp.tzinfo))
+                offsets.add(int(stamp.utcoffset().total_seconds()))
+                delta = stamp.dst()
+                if delta is not None:
+                    dst.add(int(delta.total_seconds()))
+            # Compare UTC instants while retaining the source offsets in the report.
+            if first is None or instant < first[0]:
+                first = instant, stamp
+            if last is None or instant > last[0]:
+                last = instant, stamp
+            # Bound cadence inference independently of timestamp precision or jitter.
+            if n_steps < 32768 and previous is not None and instant > previous:
+                steps[(instant - previous).total_seconds()] += 1
+                n_steps += 1
+            previous = instant
+        n_dev += len(dev_rows)
         if power:
-            values = pd.to_numeric(frame[power], errors="raise")
+            values = pd.to_numeric(frame.loc[dev_rows, power], errors="raise")
             negative += int((values < 0).sum())
             zero += int((values == 0).sum())
             missing += int(values.isna().sum())
-        if timestamp:
-            for raw in frame[timestamp].dropna():
-                instant = pd.Timestamp(raw)
-                if instant.tzinfo is not None:
-                    zones.add(str(instant.tzinfo))
-                    offsets.add(int(instant.utcoffset().total_seconds()))
-                    delta = instant.dst()
-                    if delta is not None:
-                        dst.add(int(delta.total_seconds()))
-                if first is None or instant < first:
-                    first = instant
-                if last is None or instant > last:
-                    last = instant
-                # Bound cadence inference independently of timestamp precision or jitter.
-                if n_steps < 32768 and previous is not None and instant > previous:
-                    steps[(instant - previous).total_seconds()] += 1
-                    n_steps += 1
-                previous = instant
     return {
         "member": member, "columns": names, "schema": {f.name: str(f.type) for f in schema},
-        "n_rows": n, "timestamp_column": timestamp,
-        "min_timestamp": first.isoformat() if first is not None else None,
-        "max_timestamp": last.isoformat() if last is not None else None,
+        "dev_cutoff_exclusive_utc": cutoff_dt.isoformat(),
+        "n_rows_file_footer": parquet.metadata.num_rows, "n_rows": n_dev,
+        "timestamp_column": timestamp,
+        "min_timestamp": first[1].isoformat() if first else None,
+        "max_timestamp": last[1].isoformat() if last else None,
         "timezone": next(iter(zones)) if len(zones) == 1 else sorted(zones) or None,
         "utc_offsets_seconds": sorted(offsets), "dst_offsets_seconds": sorted(dst),
         "is_utc": offsets == {0} if offsets else None,
         "has_offset_change": len(offsets) > 1 if offsets else None,
         "step_seconds": steps.most_common(1)[0][0] if steps else None,
         "n_intervals_for_step": n_steps,
-        "p_column": power, "p_negative_fraction": negative / n if power and n else None,
-        "p_zero_fraction": zero / n if power and n else None,
-        "p_nan_fraction": missing / n if power and n else None,
+        "p_column": power, "p_negative_fraction": negative / n_dev if power and n_dev else None,
+        "p_zero_fraction": zero / n_dev if power and n_dev else None,
+        "p_nan_fraction": missing / n_dev if power and n_dev else None,
         "has_reactive_power": bool(_channel(names, "(q|reactivepower)(total|l?[123])?([km]?var)?")),
         "has_apparent_power": bool(_channel(names, "(s|apparentpower)(total|l?[123])?([km]?va)?")),
         "has_voltage": bool(_channel(names, "(u|v|voltage)(onephase|l?[123]|phase[123])?(k?v)?")),
     }
 
 
-def _shard(path):
+def _shard(path, dev_cutoff_utc=DEFAULT_DEV_CUTOFF_UTC):
     with zipfile.ZipFile(path) as archive:
         members = [p for p in archive.namelist() if p.lower().endswith((".parquet", ".csv"))]
         parquets = [p for p in members if p.lower().endswith(".parquet")]
@@ -252,15 +272,16 @@ def _shard(path):
         for member in parquets[:3]:
             # ZipExtFile is seekable. Arrow reads the footer and selected columns in batches.
             with archive.open(member) as stream:
-                samples.append(_sample(member, stream))
+                samples.append(_sample(member, stream, dev_cutoff_utc))
     return {
         "filename": path.name, "n_feeders": len({Path(p).stem for p in members}),
         "n_parquet": len(parquets), "n_csv": len(members) - len(parquets), "samples": samples,
     }
 
 
-def audit_feederbw_dir(out_dir, receipts=None):
-    """Inspect local files only. All P fractions use all sample rows as denominator."""
+def audit_feederbw_dir(out_dir, receipts=None, dev_cutoff_utc=DEFAULT_DEV_CUTOFF_UTC):
+    """Inspect local files and compute sample statistics strictly before the UTC cutoff."""
+    cutoff_dt = _naive_utc(dev_cutoff_utc)
     root = Path(out_dir)
     cache = root / "zenodo_record.json"
     record = json.loads(cache.read_text(encoding="utf-8")) if cache.is_file() else {}
@@ -275,8 +296,9 @@ def audit_feederbw_dir(out_dir, receipts=None):
     report = {
         "zenodo_record_id": record.get("id"), "md5_ledger": ledger,
         "metadata": _metadata(metadata) if usable(metadata) else None,
-        "p_fraction_denominator": "all sample rows including missing P",
-        "shards": [_shard(path) for path in sorted(root.glob(SHARDS)) if usable(path)],
+        "dev_cutoff_exclusive_utc": cutoff_dt.isoformat(),
+        "p_fraction_denominator": "development rows (< dev_cutoff_exclusive_utc) including missing P",
+        "shards": [_shard(path, cutoff_dt) for path in sorted(root.glob(SHARDS)) if usable(path)],
     }
     _write_json(root / "raw_provenance_audit.json", report)
     return report
@@ -290,6 +312,8 @@ def main(argv=None):
     parser.add_argument("--workers", type=int, default=3)
     parser.add_argument("--max-resume-attempts", type=int, default=120)
     parser.add_argument("--audit-only", action="store_true")
+    parser.add_argument("--dev-cutoff-utc", type=_naive_utc, default=DEFAULT_DEV_CUTOFF_UTC,
+                        help="Exclusive ISO-8601 UTC cutoff for sample statistics (default: %(default)s)")
     args = parser.parse_args(argv)
     if args.workers < 1 or args.max_resume_attempts < 1:
         parser.error("--workers and --max-resume-attempts must be positive")
@@ -326,7 +350,7 @@ def main(argv=None):
                         "expected_size": entry["size"], "checksum": entry["checksum"],
                     }
                 print(name, receipts[name]["status"], flush=True)
-    report = audit_feederbw_dir(root, receipts)
+    report = audit_feederbw_dir(root, receipts, args.dev_cutoff_utc)
     print(root / "raw_provenance_audit.json", flush=True)
     if any(item["verified"] is False for item in report["md5_ledger"].values()):
         raise SystemExit("Zenodo download or verification failed. See the audit ledger.")

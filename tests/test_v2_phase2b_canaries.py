@@ -97,7 +97,9 @@ def test_materialize_usgs_huc05_cutoff_and_units_and_sealed_tail(tmp_path):
     assert (train.domain, train.unit, train.nonnegative, train.n_test_locked) == (
         "hydrology", "m^3/s", True, 731)
     assert np.isnan(train.y[:3, 0]).all() and train.mask[:, 0].sum() == 7
-    assert train.metadata["train_invalid"] == {"negative": 1, "nonfinite": 2}
+    assert train.metadata["train_invalid"] == {
+        "negative": 1, "nonfinite": 2, "duplicate_site_days": 0, "duplicate_value_conflicts": 0,
+    }
     assert train.y[3, 0] == pytest.approx(4 * .028316846592)
     assert train.metadata["drainage_area_km2"][0] == pytest.approx(10 * 2.589988110336)
     assert train.metadata["huc8"][0] == "05010001" and train.metadata["state_name"][0] == "Ohio"
@@ -111,6 +113,40 @@ def test_materialize_usgs_huc05_cutoff_and_units_and_sealed_tail(tmp_path):
         assert clean.shape == val.mask.shape and not clean[:, 2].any()
         np.testing.assert_array_equal(clean[:, 0], [False, False, True, False])
     _verify_inventory(splits, [USGS])
+
+
+def test_usgs_duplicate_site_days_are_order_independent(tmp_path):
+    daily = tmp_path / "daily_by_site"
+    daily.mkdir()
+    dates = pd.date_range("2022-01-01", periods=6)
+
+    def reading(day, flow, *flags, status="Approved"):
+        return [f"2022-01-{day:02d}", str(flow), "ft^3/s", status, flags]
+
+    rows = [
+        reading(1, 10), reading(1, 90, "BACKWATER"), reading(1, 20, "ESTIMATED"),
+        reading(2, 4), reading(2, 12), reading(2, 99, status="Provisional"),
+        reading(3, 5, "backwater"), reading(3, 70, status="Provisional"),
+        reading(4, 6, "BACKWATER"), reading(4, 10, "E"),
+        reading(5, 3, "ICE"), reading(5, 3, "ICE"),
+        reading(6, 7, "BACKWATER"), reading(6, -1), reading(6, "NaN"),
+    ]
+
+    def window(records, validation=True):
+        _gzip_json(daily / "A.json.gz", {"data": records})
+        return prep._usgs_window(tmp_path, ["A"], dates, validation=validation)
+
+    y, clean, counts = window(rows)
+    reversed_y, reversed_clean, reversed_counts = window(rows[::-1])
+    assert y.tobytes() == reversed_y.tobytes()
+    assert clean.tobytes() == reversed_clean.tobytes()
+    np.testing.assert_allclose(y[:, 0], np.array([10, 8, 5, 8, 3, 7]) * .028316846592)
+    np.testing.assert_array_equal(clean[:, 0], [True, True, True, False, False, True])
+    assert counts == reversed_counts == {
+        "negative": 1, "nonfinite": 1, "duplicate_site_days": 5, "duplicate_value_conflicts": 4,
+    }
+    train_y, train_clean, train_counts = window(rows, validation=False)
+    assert train_y.tobytes() == y.tobytes() and train_clean is None and train_counts == counts
 
 
 def test_materialize_lamah_ce_restores_minus_999_and_seals_locked_tail(tmp_path, monkeypatch):
@@ -236,6 +272,7 @@ def test_materialize_feederbw_hourly_coverage_and_signed_vs_apparent(tmp_path, m
     assert (p.W_phys != s.W_phys).nnz == 0 and p.W_phys.nnz
     assert "GDPR" in p.metadata["graph"] and "feeder_metadata" in p.metadata["graph"]
     assert p.metadata["group_ids"] == ["01", "01", "03"]
+    assert p.metadata["locked_length"] == "Unknown, no locked observations decoded"
     np.testing.assert_allclose(p.y[:2], [[np.nan, np.nan, 3], [-6, -6, -6]])
     np.testing.assert_allclose(s.y[:2], [[4, 4, 7], [7, 7, 7]])
     vp, vs = (dl.load_validation(panel, splits) for panel in (POWER, APPARENT))
@@ -516,6 +553,7 @@ def test_feederbw_string_utc_single_rowgroup_and_weather_feeder_col(tmp_path):
         encoding="utf-8",
     )
     stamps = pd.date_range("2024-01-01", periods=72, freq="h")
+    dates, locked = stamps[:48], stamps[48]
     ts_str = [t.strftime("%Y-%m-%d %H:%M:%S") for t in stamps]
     # Long multi-feeder weather_data.parquet ordered by feeder in a SINGLE straddling row group
     w_rows = {
@@ -536,6 +574,10 @@ def test_feederbw_string_utc_single_rowgroup_and_weather_feeder_col(tmp_path):
                 "active_power_kW": p,
                 "apparent_power_kVA": s,
             }), buf)
+            pf = pq.ParquetFile(buf)
+            frame = prep._parquet_window(pf, dates, allow_straddling=True)
+            assert len(frame) == len(dates) > 0
+            assert frame.index.max() < locked
             zf.writestr(f"feeder_measurement_data_001-040/feeder_{fid:03d}.parquet", buf.getvalue())
 
     args = _materialize(tmp_path, POWER, APPARENT) + [
@@ -550,4 +592,7 @@ def test_feederbw_string_utc_single_rowgroup_and_weather_feeder_col(tmp_path):
     assert list(tr_p.site_ids) == ["1", "2"]
     assert "train-window weather_data.parquet" in tr_p.metadata["graph"]
     assert tr_p.metadata["row_group_cutoff_isolation"] == "stream_filtered_before_aggregation_locked_discarded"
+    assert tr_p.metadata["locked_length"] == (
+        "Unknown; single-row-group Parquet batches stream-filtered at < locked UTC prior to aggregation"
+    )
     assert float(np.nanmax(va_p.y)) < 100.0  # Locked 999999.0 strictly excluded!

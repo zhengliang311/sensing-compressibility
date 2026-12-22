@@ -1,7 +1,7 @@
 """Build cutoff-only river and distribution feeder panels from acquisition caches.
 
-FeederBW requires timestamp statistics and a Parquet row-group boundary between
-validation and any locked observations.
+FeederBW requires cutoff-aligned row groups by default. With straddling groups
+enabled, it filters streamed batches before aggregation.
 """
 import argparse
 from collections import Counter
@@ -195,9 +195,10 @@ def _usgs_window(root, ids, dates, *, validation=False):
     offsets = {day.encode(): i for i, day in enumerate(dates.strftime("%Y-%m-%d"))}
     y = np.full((len(dates), len(ids)), np.nan)
     clean = np.zeros(y.shape, dtype=bool) if validation else None
-    counts = dict(negative=0, nonfinite=0)
+    counts = dict(negative=0, nonfinite=0, duplicate_site_days=0, duplicate_value_conflicts=0)
     for j, site in enumerate(ids):
         path = root / "daily_by_site" / f"{site}.json.gz"
+        by_day = {}
         for i, (day, raw, unit, status, qualifiers) in _usgs_records(path, offsets):
             flow = lama._number(raw)
             if flow is None:
@@ -207,10 +208,29 @@ def _usgs_window(root, ids, dates, *, validation=False):
             elif unit != "ft^3/s":
                 raise ValueError(f"{site} {day}: expected ft^3/s, found {unit!r}")
             else:
-                y[i, j] = flow * .028316846592
-                if validation:
-                    flags = {str(q).upper() for q in qualifiers}
-                    clean[i, j] = status == "Approved" and not {"ICE", "E", "ESTIMATED"} & flags
+                flags = {str(q).upper() for q in qualifiers}
+                approved = status == "Approved"
+                is_clean = approved and not {"ICE", "E", "ESTIMATED"} & flags
+                by_day.setdefault(i, []).append((flow * .028316846592, is_clean, approved, flags))
+        for i, records in by_day.items():
+            if len(records) == 1:
+                value, is_clean, _, _ = records[0]
+            else:
+                counts["duplicate_site_days"] += 1
+                flows = [record[0] for record in records]
+                if max(flows) - min(flows) > 1e-12:
+                    counts["duplicate_value_conflicts"] += 1
+                tiers = {}
+                for flow, is_clean, approved, flags in records:
+                    # BACKWATER lowers priority but does not itself invalidate the clean mask.
+                    tier = 2 if is_clean and "BACKWATER" not in flags else int(approved)
+                    tiers.setdefault(tier, []).append((flow, is_clean))
+                tier_flows, tier_clean = zip(*tiers[max(tiers)])
+                value = float(np.median(tier_flows))
+                is_clean = all(tier_clean)
+            y[i, j] = value
+            if validation:
+                clean[i, j] = is_clean
     return y, clean, counts
 
 
@@ -538,6 +558,7 @@ def _match_feeder_id(member_name, index):
 
 def feederbw(args, manifest):
     root = args.data_root / "feederbw"
+    allow_straddling = getattr(args, "allow_straddling_row_groups", False)
     sites = _load_feeder_metadata(root / "feeder_metadata.csv", args.feederbw_train_end)
     train, val = _calendar(args, "feederbw")
     dates = train.append(val)
@@ -564,7 +585,7 @@ def feederbw(args, manifest):
                 with archive.open(name) as stream:
                     readings[site] = _hourly_power(
                         stream, dates, val[0], args.min_hour_coverage,
-                        allow_straddling=getattr(args, "allow_straddling_row_groups", False),
+                        allow_straddling=allow_straddling,
                     )
     if not readings:
         raise ValueError(f"No feeder Parquet members in {root}")
@@ -578,16 +599,18 @@ def feederbw(args, manifest):
     sites = sites.loc[ids]
     graph, description = _feeder_graph(
         root, sites, dates, val[0],
-        allow_straddling=getattr(args, "allow_straddling_row_groups", False),
+        allow_straddling=allow_straddling,
     )
     meta = dict(source="Netze BW, Zenodo 17831177", graph=description, timezone="UTC",
                 min_hour_coverage=args.min_hour_coverage, membership="Training active power (P)",
                 row_group_cutoff_isolation=(
                     "stream_filtered_before_aggregation_locked_discarded"
-                    if getattr(args, "allow_straddling_row_groups", False)
-                    else "strict_row_group_boundary"
+                    if allow_straddling else "strict_row_group_boundary"
                 ),
-                locked_length="Unknown, no locked observations decoded")
+                locked_length=(
+                    "Unknown; single-row-group Parquet batches stream-filtered at < locked UTC prior to aggregation"
+                    if allow_straddling else "Unknown, no locked observations decoded"
+                ))
     for key in ("groupid", "substationid", "transformerid", "electricalgridid"):
         if key in sites and sites[key].notna().any():
             meta.update(group_column=key, group_ids=sites[key].fillna(pd.Series(ids, index=ids)).tolist())
