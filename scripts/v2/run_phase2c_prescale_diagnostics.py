@@ -20,6 +20,7 @@ if __name__ == "__main__":
 from scripts.v2.run_phase2c_l0_controls import _training, _validation, _weather_graphs
 from sensingcompress.v2 import data_loading as dl, phase2a, phase2c_controls as controls
 from sensingcompress.v2 import placement, receipts
+from sensingcompress.v2.scaling_protocol import LEGACY_BUDGET_CONVENTION, canonical_budget_grid
 
 
 USGS = "usgs_huc05_L0_q"
@@ -46,10 +47,18 @@ def _weather(panel, root, train):
 
 def mechanistic(panel, root):
     train = _training(panel, root)
-    trial = controls.fit_prescale_mechanisms(train, _weather(panel, root, train))
+    trial = controls.fit_prescale_mechanisms(train, _weather(panel, root, train),
+                                            scaling_grid=canonical_budget_grid)
     val = _validation(panel, root)
     scores = controls.score_prescale_mechanisms(trial, val)
-    return dict(panel=panel, unit=train.unit, train_rows=len(train.y), validation_rows=len(val.y),
+    q3 = scores["q3"]
+    q3["budget_convention"] = LEGACY_BUDGET_CONVENTION
+    if "budget_sufficiency" in q3:
+        q3["recency_equivalence"] = {
+            row["predictor"]: row.pop("recency_equivalence")
+            for row in q3["budget_sufficiency"] if "recency_equivalence" in row}
+    return dict(budget_convention=LEGACY_BUDGET_CONVENTION, panel=panel, unit=train.unit,
+                train_rows=len(train.y), validation_rows=len(val.y),
                 n_supported=int(trial.fit.support.sum()), **scores)
 
 
@@ -112,9 +121,11 @@ def _d4_group(panels, roots, args):
                                   nonnegative=train.nonnegative, **options)
         for row in scores["per_seed"]:
             row["reached_epoch_cap"] = row["epochs"] == args.epochs
-        results[panel] = dict(unit=train.unit, train_rows=len(train.y), validation_rows=len(val.y),
+        results[panel] = dict(budget_convention=LEGACY_BUDGET_CONVENTION,
+                              unit=train.unit, train_rows=len(train.y), validation_rows=len(val.y),
                               **scores)
-    return dict(n_fits=sum(len(v) for v in fits.values()), variants=variants, seeds=SEEDS,
+    return dict(budget_convention=LEGACY_BUDGET_CONVENTION,
+                n_fits=sum(len(v) for v in fits.values()), variants=variants, seeds=SEEDS,
                 max_epochs=args.epochs, batch_size=args.batch_size, device=args.device,
                 placement="P2_phys", placement_panel=panels[0], covariance=params, budget=budget,
                 retained=sites, sentinels=held, sentinel_ids=first.site_ids[held], panels=results)

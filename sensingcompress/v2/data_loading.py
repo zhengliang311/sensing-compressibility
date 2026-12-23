@@ -98,21 +98,46 @@ def causal_fill(Y_raw, mask, init_mean, max_gap_steps: int | None = None, *,
     return out
 
 
+def _column_blocks(y):
+    """Bound training temporaries, keeping each column's full time axis together."""
+    n = y.shape[1]
+    if y.size < 1_000_000:
+        yield slice(None)
+        return
+    # Balance the last block to avoid a one-column tail changing NumPy's reduction order.
+    blocks = (n + 511) // 512
+    for i in range(blocks):
+        yield slice(n * i // blocks, n * (i + 1) // blocks)
+
+
 def window_stats(filled):
     """Return the training mean and scale, using unit scale for constant sites."""
-    scale = filled.std(axis=0)
-    return filled.mean(axis=0), np.where(scale > 0, scale, 1.)
+    means, scales = [], []
+    for cols in _column_blocks(filled):
+        block = filled[:, cols]
+        means.append(block.mean(axis=0))
+        scales.append(block.std(axis=0))
+    scale = np.concatenate(scales)
+    return np.concatenate(means), np.where(scale > 0, scale, 1.)
 
 
 def _observed_mean(Y, valid):
     counts = valid.sum(0)
-    return counts, np.sum(Y, axis=0, dtype=float, where=valid) / counts.clip(min=1)
+    sums = np.empty(Y.shape[1])
+    for cols in _column_blocks(Y):
+        np.sum(Y[:, cols], axis=0, dtype=float, where=valid[:, cols], out=sums[cols])
+    return counts, sums / counts.clip(min=1)
 
 
 def _observed_sd(Y, valid, counts, mean, std_tol=1e-12):
     """Resolve variation above both std_tol in input units and 1e-12 of the mean."""
-    diff = np.where(valid, Y - mean, 0.)
-    sd = np.sqrt(np.einsum("ij,ij->j", diff, diff) / counts.clip(min=1))
+    ss = np.empty(Y.shape[1])
+    for cols in _column_blocks(Y):
+        diff = np.zeros_like(Y[:, cols], dtype=float)
+        np.subtract(Y[:, cols], mean[cols], out=diff, where=valid[:, cols])
+        ss[cols] = np.einsum("ij,ij->j", diff, diff)
+        del diff
+    sd = np.sqrt(ss / counts.clip(min=1))
     return np.where(sd > np.maximum(std_tol, 1e-12 * np.abs(mean)), sd, 0.)
 
 

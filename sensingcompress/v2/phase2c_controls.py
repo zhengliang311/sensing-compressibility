@@ -10,6 +10,7 @@ from scipy.special import xlogy
 from . import data_loading as dl, phase2a as a, phase2b as b, placement as pl
 from . import prior_forecast as pf, representation as spectral
 from .decoders import conditional_predict
+from .scaling_protocol import CANONICAL_BUDGET_CONVENTION, LEGACY_BUDGET_CONVENTION
 
 
 ALPHAS = (0., .25, .5, .75, 1.)
@@ -80,7 +81,8 @@ def _variance_designs(fit, rotations, cov_std, n_perms=10, seed=20261223):
     for rotation in rotations:
         pool = np.setdiff1d(np.flatnonzero(keep), rotation["held"])
         limit = max(a._budgets(rotation))
-        designs.append([alpha_objective_sweep(cov_std, sd, keep, pool, limit,
+        designs.append([alpha_objective_sweep(cov_std, sd, keep, pool,
+                                               rotation.get("order_limit", limit) if i == 0 else limit,
                                                ALPHAS if i == 0 else ALPHAS[1:])
                         for i, sd in enumerate(scales)])
 
@@ -231,7 +233,7 @@ def regime_envelope(log_ratios, activity, current):
 
 def _policy(method, predictor, budgets, rms_train, point, upper):
     """Seal point choices and threshold decisions independently of realized service."""
-    layouts = [name for name in a.LAYOUTS if name in point]
+    layouts = [name for name in (*a.LAYOUTS, "P2_std") if name in point]
     choices = [min(layouts, key=lambda name: point[name][i]) for i in range(len(budgets))]
     calls = []
     keep = _distinct(budgets)
@@ -251,24 +253,57 @@ def _policy(method, predictor, budgets, rms_train, point, upper):
                 chosen_layouts=choices, decisions=calls)
 
 
-def _envelope_policy(method, records, indices, raw, predictor, budgets, rms_train, activity):
-    """Use chronological valid origins, keeping the original block IDs for inspection."""
-    if method == "latest_three_max":
-        indices = indices[-3:]
-    history = [records[i] for i in indices]
-    point, upper, strata = {}, {}, {}
-    for name, curves in raw.items():
-        residuals = [o["log_ratio"][name][predictor] for o in history]
+def _origin_id(records, i):
+    return records[i].get("origin_id", int(i))
+
+
+def _budget_alignment(records, indices, budgets):
+    """Match one residual per scored origin and achieved size, using the first capped occurrence."""
+    matches = {int(b): {} for b in budgets}
+    for i in indices:
+        for j, b in enumerate(records[i]["budgets"]):
+            if b in matches:
+                matches[b].setdefault(i, j)
+    audit = []
+    for b, positions in matches.items():
+        matched = [_origin_id(records, i) for i in positions]
+        missing = [_origin_id(records, i) for i in indices if i not in positions]
+        audit.append(dict(effective_b=b, matched_origins=matched, missing_origins=missing,
+                          matched_count=len(matched), missing_count=len(missing)))
+    return matches, audit
+
+
+def _envelope_policy(method, records, matches, raw, predictor, budgets, rms_train, activity):
+    """Select activity strata and recent origins among the matches for each achieved size."""
+    groups, selection, selected = {}, [], set()
+    for b, positions in matches.items():
+        indices = list(positions)
+        if method == "latest_three_max":
+            indices = indices[-3:]
+        residuals = [[records[i]["log_ratio"][name][predictor][positions[i]] for name in raw]
+                     for i in indices]
         if method == "option_b_regime_envelope":
-            group = regime_envelope(residuals, [o["activity"] for o in history], activity)
-            group["origins"] = indices[group["origins"]]
+            group = regime_envelope(residuals, [records[i]["activity"] for i in indices], activity)
+            indices = [indices[j] for j in group["origins"]]
         else:
             ratios = np.exp(residuals)
-            group = dict(origins=indices, median=np.median(ratios, axis=0), upper=ratios.max(axis=0))
-        strata[name] = group
+            group = dict(stratum="all", median=np.median(ratios, axis=0), upper=ratios.max(axis=0))
+        groups[b] = group
+        selected.update(indices)
+        selection.append(dict(effective_b=b, stratum=group["stratum"],
+                              origins=[_origin_id(records, i) for i in indices]))
+    strata_names = {row["stratum"] for row in selection}
+    shared = dict(origins=[_origin_id(records, i) for i in sorted(selected)],
+                  stratum=next(iter(strata_names)) if len(strata_names) == 1 else "by_budget",
+                  by_budget=selection)
+    point, upper, strata = {}, {}, {}
+    for j, (name, curves) in enumerate(raw.items()):
+        median = np.array([groups[b]["median"][j] for b in budgets])
+        maximum = np.array([groups[b]["upper"][j] for b in budgets])
+        strata[name] = dict(**shared, median=median, upper=maximum)
         baseline = np.asarray(curves[predictor])
-        point[name] = baseline * group["median"]
-        upper[name] = baseline * group["upper"]
+        point[name] = baseline * median
+        upper[name] = baseline * maximum
     return _policy(method, predictor, budgets, rms_train, point, upper), strata
 
 
@@ -281,16 +316,21 @@ def _forecast_policies(origins, raw, budgets, rms_train, activity, shrinkage_tau
     if not origins:
         return dict(status="unestimable_no_calibration_targets", origins=records,
                     reason="No observed calibration targets after the replay warmup")
+    matches, alignment = _budget_alignment(records, scored, budgets)
+    unmatched = [b for b, positions in matches.items() if not positions]
+    if unmatched:
+        return dict(status="unestimable_unmatched_achieved_budget", origins=records,
+                    budget_alignment=alignment,
+                    reason=f"No scored calibration origin achieved budgets {unmatched}")
     layouts = tuple(raw)
     policies, calibration = [], {}
-    keep = np.array([_distinct(o["budgets"]) for o in origins])
+    distinct = [(o, _distinct(o["budgets"])) for o in origins]
     observed = sum(o["cells"] * pf.curve_mean(o["budgets"], np.square(o["actual"][name]))[0]
                    for o in origins for name in layouts)
     for predictor in PREDICTORS:
-        residuals = {name: np.array([o["log_ratio"][name][predictor] for o in origins])
-                     for name in layouts}
-        params = partial_pool_layout({name: r[keep] for name, r in residuals.items()},
-                                     shrinkage_tau, alpha_upper)
+        residuals = {name: np.concatenate([np.asarray(o["log_ratio"][name][predictor])[keep]
+                                           for o, keep in distinct]) for name in layouts}
+        params = partial_pool_layout(residuals, shrinkage_tau, alpha_upper)
         theory = sum(o["cells"] * pf.curve_mean(o["budgets"], np.square(o["raw"][name][predictor]))[0]
                      for o in origins for name in layouts)
         kappa = np.sqrt(observed / theory) if theory else 1.
@@ -305,7 +345,7 @@ def _forecast_policies(origins, raw, budgets, rms_train, activity, shrinkage_tau
         policies.append(_policy("pooled_legacy", predictor, budgets, rms_train, pooled, pooled))
         policies.append(_policy("option_a_partial_pool", predictor, budgets, rms_train, points, upper))
         for method in ("option_b_regime_envelope", "latest_three_max", "all_six_max"):
-            policy, strata = _envelope_policy(method, records, scored, raw, predictor,
+            policy, strata = _envelope_policy(method, records, matches, raw, predictor,
                                                budgets, rms_train, activity)
             calibration[predictor][method.removeprefix("option_b_")] = strata
             policies.append(policy)
@@ -316,7 +356,7 @@ def _forecast_policies(origins, raw, budgets, rms_train, activity, shrinkage_tau
             fixed = {name: replay[name]}
             policies.append(_policy("fixed_" + name, pf.REPLAY, budgets, rms_train, fixed, fixed))
     return dict(budgets=budgets, rms_train=rms_train, activity=activity, raw=raw, capacity=capacity,
-                calibration=calibration, policies=policies, origins=records)
+                calibration=calibration, policies=policies, origins=records, budget_alignment=alignment)
 
 
 def _origin_stops(train, held, stops, n_origins):
@@ -373,17 +413,17 @@ def _rolling_history(train, stops, selection, pool, held, requested, layouts):
             prefix.W_phys = weather[weather_stop]
         fit = a._refit(prefix, start, selection)
         fit.decoder = fit.cov.std
-        rotation = a._rank(fit, pool, requested)
+        rotation = a._rank(fit, pool, requested, layouts=layouts)
         sizes = a._budgets(rotation)
         record = dict(fit_end=start, hold_end=end, weather_stop=weather_stop, budgets=sizes,
                       activity=_activity(train, start, width))
         if history:
-            raw, draws = a._predict(fit, train.mask[:start], held, rotation, history)
+            raw, draws = a._predict(fit, train.mask[:start], held, rotation, history, layouts=layouts)
             record.update(raw={name: {p: raw[name][p] for p in PREDICTORS} for name in layouts},
                           mask_draws=draws)
         scores = {name: a._curve(fit, train.y[start:end], train.mask[start:end], held,
-                                 rotation["orders"][name], sizes) for name in a.LAYOUTS}
-        cells = scores["P2_phys"][0]["cells"]
+                                 rotation["orders"][name], sizes) for name in layouts}
+        cells = next(iter(scores.values()))[0]["cells"]
         if not cells:
             # A calendar block can be empty. Keep its ex-ante forecast, but it
             # contributes neither a residual nor observations for later replay.
@@ -416,7 +456,7 @@ def calibrate_q3_decision_aware(train, stops, selection, pool, held, requested_b
     if issue:
         return issue
     final = a._refit(train, len(train.y), selection)
-    rotation = a._rank(final, pool, requested)
+    rotation = a._rank(final, pool, requested, layouts=layouts)
     return _calibrate(train, stops, selection, pool, held, requested, layouts, final, rotation,
                       shrinkage_tau, alpha_upper)
 
@@ -427,7 +467,7 @@ def _calibrate(train, stops, selection, pool, held, requested, layouts, final, r
     if not history:
         return dict(status="unestimable_no_calibration_targets", origins=origins,
                     reason="No observed targets for the replay warmup")
-    raw, draws = a._predict(final, train.mask, held, rotation, history)
+    raw, draws = a._predict(final, train.mask, held, rotation, history, layouts=layouts)
     raw = {name: {p: raw[name][p] for p in PREDICTORS} for name in layouts}
     rms = np.sqrt(np.average(final.target_var[held], weights=train.mask[:, held].sum(0)))
     activity = _activity(train, len(train.y), stops[1] - stops[0])
@@ -477,20 +517,24 @@ def delete_one_block_sensitivity(forecast, actual, predictor=pf.MASKED):
     blocks = []
     for dropped in valid:
         remaining = valid[valid != dropped]
-        if not remaining.size:
-            blocks.append(dict(dropped_origin=int(dropped), status="no_remaining_origins",
+        matches, alignment = _budget_alignment(records, remaining, budgets)
+        block = dict(dropped_origin=_origin_id(records, dropped), budget_alignment=alignment)
+        if not remaining.size or not all(matches.values()):
+            status = ("unestimable_unmatched_achieved_budget" if remaining.size else "no_remaining_origins")
+            blocks.append(dict(**block, status=status,
                                ff=None, declarations=None, fa=None, achievable=None))
             continue
         policy, strata = _envelope_policy(
-            "option_b_regime_envelope", records, remaining, forecast["raw"], predictor,
+            "option_b_regime_envelope", records, matches, forecast["raw"], predictor,
             budgets, forecast["rms_train"], forecast["activity"])
         score = _sufficiency(policy["decisions"], budgets, actual)
         group = next(iter(strata.values()))  # Activity and hence the split are shared by layouts.
-        blocks.append(dict(dropped_origin=int(dropped), stratum=group["stratum"],
+        blocks.append(dict(**block, stratum=group["stratum"], by_budget=group["by_budget"],
                            origins=group["origins"], ff=score["false_feasible"],
                            declarations=score["declarations"], fa=score["false_abstain"],
                            achievable=score["achievable"]))
-    return dict(blocks=blocks, max_delete_one_ff=max((b["ff"] for b in blocks), default=None))
+    return dict(blocks=blocks, max_delete_one_ff=max(
+        (b["ff"] for b in blocks if b["ff"] is not None), default=None))
 
 
 def paired_excess(calls_b, calls_a, budgets, actual, capacity):
@@ -513,15 +557,29 @@ def paired_excess(calls_b, calls_a, budgets, actual, capacity):
                 paired_excess_pct_of_capacity=100 * mean / capacity if shared and capacity else None)
 
 
+def _recency_equivalence(option_b, other, distinct):
+    """Compare upper bounds, threshold actions and median-optimal layouts directly."""
+    differences = np.array([np.abs(np.asarray(curve)[distinct] - np.asarray(other["upper"][name])[distinct])
+                            for name, curve in option_b["upper"].items()])
+    calls = {(c["placement"], c["ratio"]): c["effective_b"] for c in other["decisions"]}
+    actions = sum(c["effective_b"] == calls[c["placement"], c["ratio"]] for c in option_b["decisions"])
+    layouts = sum(option_b["chosen_layouts"][i] == other["chosen_layouts"][i] for i in distinct)
+    return dict(upper_bound_exact_match_count=int(np.count_nonzero(differences == 0)),
+                upper_bound_total=differences.size, max_abs_upper_diff=float(differences.max()),
+                decision_exact_match_count=actions, decision_total=len(calls),
+                median_layout_exact_match_count=layouts, median_layout_total=len(distinct))
+
+
 def score_q3_three_endpoints(forecast, actual):
     """Compare point errors, layout regret per achieved budget, and layout-threshold queries."""
     budgets = list(forecast["budgets"])
     rms = forecast["rms_train"]
-    truth = {name: np.asarray(actual[name], float) for name in a.LAYOUTS if name in forecast["raw"]}
+    truth = {name: np.asarray(actual[name], float) for name in (*a.LAYOUTS, "P2_std")
+             if name in forecast["raw"]}
     distinct = np.flatnonzero(_distinct(budgets))
     oracle = [min(truth, key=lambda name: truth[name][i]) for i in distinct]
     points, choices, sufficiency = [], [], []
-    decisions = {(p["predictor"], p["method"]): p["decisions"] for p in forecast["policies"]}
+    policies = {(p["predictor"], p["method"]): p for p in forecast["policies"]}
     for policy in forecast["policies"]:
         key = dict(method=policy["method"], predictor=policy["predictor"])
         calls = policy["decisions"]
@@ -531,10 +589,13 @@ def score_q3_three_endpoints(forecast, actual):
         sufficiency.append(summary)
         if policy["method"] == "option_b_regime_envelope":
             predictor = policy["predictor"]
+            summary["recency_equivalence"] = {
+                method: _recency_equivalence(policy, policies[predictor, method], distinct)
+                for method in ("latest_three_max", "all_six_max") if (predictor, method) in policies}
             for label, method in (("option_a", "option_a_partial_pool"), ("pooled", "pooled_legacy")):
-                if (predictor, method) in decisions:
+                if (predictor, method) in policies:
                     summary["paired_excess_vs_" + label] = paired_excess(
-                        calls, decisions[predictor, method], budgets, truth, forecast.get("capacity"))
+                        calls, policies[predictor, method]["decisions"], budgets, truth, forecast.get("capacity"))
             if "origins" in forecast:
                 summary["delete_one_block_sensitivity"] = delete_one_block_sensitivity(
                     forecast, truth, predictor)
@@ -1010,7 +1071,7 @@ def _final_fit(train, selection):
     return fit
 
 
-def fit_prescale_mechanisms(train, origin_weather_graphs=None):
+def fit_prescale_mechanisms(train, origin_weather_graphs=None, *, scaling_grid=None):
     """Build the new designs and all calibration forecasts before reading validation."""
     train = copy(train)
     train.mask = train.mask & np.isfinite(train.y)
@@ -1024,7 +1085,7 @@ def fit_prescale_mechanisms(train, origin_weather_graphs=None):
     if issue := _variation_issue(train, [t, *cv_stops[:-1], *stops[:-1]]):
         raise ValueError(issue["reason"])
     selection = a.select_models(early, pool, cv_stops)
-    standard, grid = tune_standardized_p2_covariance(early, pool, selection)
+    standard, cv_scores = tune_standardized_p2_covariance(early, pool, selection)
     if standard is None:
         raise ValueError("No observed supported common targets for standardized CV")
     fit = _final_fit(train, selection)
@@ -1036,11 +1097,21 @@ def fit_prescale_mechanisms(train, origin_weather_graphs=None):
     for candidates, targets in pairs:
         eligible = pl.eligible_candidates(candidates, fit.support)
         sizes = [pl.budget_record(b, len(eligible)) for b in requested]
-        rotations.append(dict(held=targets, capacity=len(eligible), budgets=sizes))
+        rotation = dict(held=targets, capacity=len(eligible), budgets=sizes,
+                        order_limit=sizes[-1]["effective_b"])
+        if scaling_grid is not None:
+            grid = scaling_grid(len(eligible), n_nominal=n, n_supported=int(fit.support.sum()))
+            # Absolute anchors can extend past ceil(.70 * N) in a small network.
+            rotation["order_limit"] = max(rotation["order_limit"], grid["max_budget_cap"])
+            counts = train.mask[:, targets].sum(0)
+            rotation["scaling_grid"] = dict(
+                **grid, baseline_scale=np.sqrt(np.average(fit.target_var[targets], weights=counts))
+                if counts.sum() else None)
+        rotations.append(rotation)
     permutations = _variance_designs(fit, rotations, joint)
     for rotation, (candidates, _), draws in zip(rotations, pairs, permutations.orders, strict=True):
         eligible = pl.eligible_candidates(candidates, fit.support)
-        limit = max(a._budgets(rotation))
+        limit = rotation["order_limit"]
         # The first draw is the unpermuted design. Share its endpoints across all controls.
         orders = dict(P2_phys=draws[0][1.], P2_std=draws[0][0.])
         orders["P2_std__true_std_cv"] = (orders["P2_std"] if tuned is joint else
@@ -1048,13 +1119,13 @@ def fit_prescale_mechanisms(train, origin_weather_graphs=None):
         rotation["orders"] = orders
     first = rotations[0]
     eligible = pl.eligible_candidates(pool, fit.support)
-    limit = max(a._budgets(first))
+    limit = first["order_limit"]
     first["orders"].update(MI=pl.mi_greedy(joint, eligible, limit),
                            random=np.random.default_rng(20261223).permutation(eligible)[:limit])
     forecast = _calibrate(train, stops, selection, pool, held, requested, a.LAYOUTS, fit, first)
     directed = _directed_designs(train, fit, rotations) if train.domain == "hydrology" else None
     params = dict(joint_cv=joint_params, true_std_cv=standard, decoder=selection["decoder_covariance"],
-                  standardized_cv_scores=grid, selection_stops=cv_stops, calibration_stops=stops)
+                  standardized_cv_scores=cv_scores, selection_stops=cv_stops, calibration_stops=stops)
     return SimpleNamespace(fit=fit, rotations=rotations, params=params, forecast=forecast,
                            permutations=permutations, directed=directed, W_phys=train.W_phys)
 
@@ -1062,7 +1133,7 @@ def fit_prescale_mechanisms(train, origin_weather_graphs=None):
 def score_prescale_mechanisms(trial, val):
     """Compare the frozen designs on the same physical targets and validation masks."""
     fit, rotations = trial.fit, trial.rotations
-    result = dict(parameters=trial.params, standardized_placement=[],
+    result = dict(parameters=trial.params, standardized_placement=[], legacy_curves=[], canonical_curves=[],
                   variance_weight_permutation_control=_score_variance_designs(
                       fit, val, rotations, trial.permutations),
                   matched_rewiring=matched_physical_rewiring_control(
@@ -1071,22 +1142,45 @@ def score_prescale_mechanisms(trial, val):
         result["crossed_directed_factorial"] = _score_directed_designs(fit, val, rotations, trial.directed)
     for i, rotation in enumerate(rotations):
         actual = {}
+        legacy = a._budgets(rotation)
+        grid = rotation.get("scaling_grid")
+        held = rotation["held"]
+        positive = grid["effective_budgets"] if grid is not None else []
+        sizes = sorted(set(legacy).union(positive))
+        if grid is not None:
+            climatology = a._service(fit, val.y, val.mask, held, np.empty(0, dtype=int))
         for name, order in rotation["orders"].items():
-            curve = a._curve(fit, val.y, val.mask, rotation["held"], order, a._budgets(rotation))
+            # Evaluate overlapping counts once, preserving capped requests in the historical curve.
+            if len(order) < max(sizes):
+                raise ValueError(f"{name} order does not reach the largest evaluated budget")
+            by_size = dict(zip(sizes, a._curve(fit, val.y, val.mask, held, order, sizes), strict=True))
+            curve = [by_size[b] for b in legacy]
+            errors = [row["rmse"] for row in curve]
+            result["legacy_curves"].append(dict(
+                budget_convention=LEGACY_BUDGET_CONVENTION, rotation=i, placement=name,
+                requested_budgets=[s["requested_b"] for s in rotation["budgets"]],
+                effective_budgets=legacy, errors=errors))
+            if grid is not None:
+                result["canonical_curves"].append(dict(
+                    budget_convention=CANONICAL_BUDGET_CONVENTION, rotation=i, placement=name,
+                    **grid, budgets=[0, *positive],
+                    errors=[climatology["rmse"]] + [by_size[b]["rmse"] for b in positive]))
             if name in a.LAYOUTS:
-                actual[name] = [row["rmse"] for row in curve]
+                actual[name] = errors
             else:
                 result["standardized_placement"].extend(
                     dict(rotation=i, placement=name, **size, **score)
                     for size, score in zip(rotation["budgets"], curve, strict=True))
         if i == 0:
             if "status" in trial.forecast:
-                result["q3"] = {key: trial.forecast[key] for key in ("status", "reason")}
+                result["q3"] = {key: trial.forecast[key] for key in ("status", "reason", "budget_alignment")
+                                if key in trial.forecast}
             elif actual["P2_phys"][0] is None:
                 raise ValueError("No observed validation targets for Q3")
             else:
                 scores = score_q3_three_endpoints(trial.forecast, actual)
                 result["q3"] = dict(capacity=rotation["capacity"], primary_predictor=pf.MASKED,
+                                    budget_alignment=trial.forecast["budget_alignment"],
                                     challenger=pf.REPLAY, budget_sufficiency=scores["budget_sufficiency"])
     return result
 
@@ -1180,7 +1274,8 @@ def score_panel(state, val, design, forecast, *, n_rewire_seeds=25, qc_clean_mas
         result["random_repeated"].extend(_random_summary(curves, rotation, i))
         if i == 0:
             if "status" in forecast:
-                result["q3"] = dict(status=forecast["status"], reason=forecast["reason"])
+                result["q3"] = {key: forecast[key] for key in ("status", "reason", "budget_alignment")
+                                if key in forecast}
                 continue
             if not curves["P2_phys"][0]["cells"]:
                 raise ValueError("No validation cells on the Q3 sentinel draw")

@@ -1,20 +1,31 @@
 """Train-only multilayer spectra and out-of-window energy transfer (Q1–Q2)."""
 
 import gc
+from contextlib import nullcontext
 from dataclasses import dataclass
 
 import numpy as np
 from scipy import linalg, sparse
 from scipy.special import softmax, xlogy
 
-from .data_loading import window_stats
+from .data_loading import _column_blocks, window_stats
 
 
-def standardize_window(filled, mu=None, sd=None):
+def standardize_window(filled, mu=None, sd=None, *, out=None):
     """Use the fit window's scale before centering, including on later windows."""
     if mu is None:
         mu, sd = window_stats(filled)
-    return (filled - mu) / sd
+    if out is None and filled.size < 1_000_000:
+        return (filled - mu) / sd
+    mu, sd = np.broadcast_to(mu, filled.shape), np.broadcast_to(sd, filled.shape)
+    if out is None:
+        dtype = np.result_type(filled, mu, sd)
+        out = np.empty_like(filled, dtype=dtype if dtype.kind == "f" else float)
+    for cols in _column_blocks(filled):
+        block = out[:, cols]
+        np.subtract(filled[:, cols], mu[:, cols], out=block)
+        np.divide(block, sd[:, cols], out=block)
+    return out
 
 
 def _unit_columns(x):
@@ -27,7 +38,9 @@ def _unit_columns(x):
 
 
 def _laplacian(w):
-    degree = w.sum(axis=1)
+    # Reduce the same nonzero neighbors in site order as the CSR path. Tiny
+    # differences in degree can rotate a repeated low-frequency eigenspace.
+    degree = np.array([row[row != 0].sum() for row in w])
     d = np.sqrt(np.where(degree > 0, degree, 1))
     return np.eye(len(w)) - w / d[:, None] / d
 
@@ -57,10 +70,16 @@ def directed_routing_laplacian(W_phys_directed):
     return np.eye(n) - (balanced + balanced.T) / 2
 
 
+def _neighbor_indices(scores, start, k):
+    """Rank on a 1e-12 grid, then by increasing site index within each tie."""
+    rows, n = scores.shape
+    rank = np.round(-scores, 12)
+    rank[np.arange(rows), start + np.arange(rows)] = np.inf
+    return np.argsort(rank, axis=1, kind="stable")[:, :min(k, n - 1)]
+
+
 def _neighbors(scores, k):
-    k = min(k, len(scores) - 1)
-    np.fill_diagonal(scores, -np.inf)
-    idx = np.argpartition(scores, -k, axis=1)[:, -k:]
+    idx = _neighbor_indices(scores, 0, k)
     keep = np.zeros_like(scores, dtype=bool)
     np.put_along_axis(keep, idx, True, axis=1)
     return keep
@@ -68,7 +87,8 @@ def _neighbors(scores, k):
 
 def _adjacency(scores):
     keep = _neighbors(scores, 8)
-    w = np.where(keep & (scores > 0), scores, 0)
+    # A rounded zero is absent, even when a dot product leaves a positive ULP.
+    w = np.where(keep & (scores > 5e-13), scores, 0)
     return np.maximum(w, w.T)
 
 
@@ -149,15 +169,12 @@ def _unit_rows(z, block_size):
 
 
 def _neighbor_block(scores, start, k, *, binary=False):
-    # Partition full rows, including their zeros, to preserve the dense tie rule.
-    rows, n = scores.shape
-    k = min(k, n - 1)
-    scores[np.arange(rows), start + np.arange(rows)] = -np.inf
-    idx = np.argpartition(scores, -k, axis=1)[:, -k:]
+    idx = _neighbor_indices(scores, start, k)
+    rows, k = idx.shape
     data = np.ones(idx.size, dtype=bool) if binary else np.take_along_axis(scores, idx, 1).ravel()
     out = sparse.csr_matrix((data, idx.ravel(), np.arange(rows + 1) * k), shape=scores.shape)
     if not binary:
-        out.data[out.data <= 0] = 0
+        out.data[out.data <= 5e-13] = 0
         out.eliminate_zeros()
     return out
 
@@ -245,7 +262,9 @@ def sparse_layer_adjacencies(Z, W_phys, *, block_size=512):
 def sparse_laplacian(W_csr):
     """Symmetric normalized Laplacian with a unit diagonal at isolated sites."""
     w = sparse.csr_matrix(W_csr, dtype=float, copy=True)
-    degree = np.asarray(w.sum(axis=1)).ravel()
+    w.eliminate_zeros()
+    w.sort_indices()
+    degree = np.array([w.data[i:j].sum() for i, j in zip(w.indptr[:-1], w.indptr[1:], strict=True)])
     d = np.sqrt(np.where(degree > 0, degree, 1))
     w.data /= np.repeat(d, np.diff(w.indptr))
     w.data /= d[w.indices]
@@ -395,15 +414,19 @@ def _low_modes(lap, k):
     return u if k == n else u[:, :k].copy(), False
 
 
-def _projected_energy(z, u):
+def _projected_energy(z, u, *, center=None):
     """Normalize by the whole signal, including energy outside a partial basis."""
-    total = np.einsum("ij,ij->", z, z)
-    if total <= 0:
-        raise ValueError("No training energy")
+    total = np.einsum("ij,ij->", z, z) if center is None else 0.
     power = np.zeros(u.shape[1])
     for start in range(0, len(z), 512):
-        projection = z[start:start + 512] @ u
+        block = z[start:start + 512]
+        if center is not None:
+            block = block - center
+            total += np.einsum("ij,ij->", block, block)
+        projection = block @ u
         power += np.einsum("ij,ij->j", projection, projection)
+    if total <= 0:
+        raise ValueError("No training energy")
     return power / total
 
 
@@ -451,29 +474,35 @@ class Representation:
     controls: dict
 
 
-def _fit_sparse(filled, physical, w, best, mu, sd, directed):
+def _fit_sparse(filled, physical, w, best, mu, sd, directed, stage):
     """Fit the same controls, releasing each combined operator after its solve."""
     z = standardize_window(filled, mu, sd)
-    graphs = sparse_layer_adjacencies(z, physical)
-    laps = [sparse_laplacian(g) for g in graphs]
+    with stage("layers") as report:
+        graphs = sparse_layer_adjacencies(z, physical)
+        laps = [sparse_laplacian(g) for g in graphs]
+        if report is not None:
+            report["layer_nnz"] = [lap.nnz for lap in laps]
     uniform = np.all(w == w[0])
     equal = np.full(len(laps), 1 / len(laps))
     if not uniform:
         u, energy, opt = sparse_basis_and_bandwidth(combine_sparse(laps, w), z)
     # R1 is scored at the *weighted* bandwidth even when K_std is smaller.
     start = 512 if uniform else max(512, opt["k_resolved"])
-    lap = combine_sparse(laps, equal)
-    base, std_energy, std = sparse_basis_and_bandwidth(lap, z, k_init=start)
-    raw = filled - mu
-    k_raw = _k95(_projected_energy(raw, base))
+    with stage("combine"):
+        lap = combine_sparse(laps, equal)
+    with stage("spectral") as report:
+        base, std_energy, std = sparse_basis_and_bandwidth(lap, z, k_init=start)
+        if report is not None:
+            report["spectral"] = std
+    k_raw = _k95(_projected_energy(filled, base, center=mu))
     if k_raw > base.shape[1]:
         # Raw-scale power can require more modes than standardized power.
         start = base.shape[1] + 256
         del base
-        base, _, raw_info = sparse_basis_and_bandwidth(lap, raw, k_init=start)
+        base, _, raw_info = sparse_basis_and_bandwidth(lap, filled - mu, k_init=start)
         k_raw = raw_info["k_resolved"]
         std_energy = _projected_energy(z, base)
-    del raw, lap
+    del lap
     if uniform:
         u, energy, opt = base, std_energy, std
     k = opt["k_resolved"]
@@ -509,18 +538,24 @@ def _fit_sparse(filled, physical, w, best, mu, sd, directed):
 
 
 def fit_representation(filled_train, W_phys, w, best_single, *, mu=None, sd=None,
-                       W_phys_directed=None, sparse_graph_layers=False):
+                       W_phys_directed=None, sparse_graph_layers=False, stage=lambda _: nullcontext()):
+    """Fit all controls. An optional stage context records layer and bandwidth diagnostics."""
     if mu is None or sd is None:
         mu, sd = window_stats(filled_train)
     if sparse_graph_layers:
         return _fit_sparse(filled_train, W_phys, np.asarray(w), best_single, mu, sd,
-                           W_phys_directed)
+                           W_phys_directed, stage)
     raw = filled_train - mu
     z = standardize_window(filled_train, mu, sd)
-    graphs = _layer_adjacencies(z, W_phys)
-    laps = [_laplacian(g) for g in graphs]
-    equal = np.mean(laps, axis=0)
-    equal_basis = _basis(equal)
+    with stage("layers") as report:
+        graphs = _layer_adjacencies(z, W_phys)
+        laps = [_laplacian(g) for g in graphs]
+        if report is not None:
+            report["layer_nnz"] = [np.count_nonzero(lap) for lap in laps]
+    with stage("combine"):
+        equal = np.mean(laps, axis=0)
+    with stage("spectral") as report:
+        equal_basis = _basis(equal)
     if np.all(w == w[0]):
         weighted, u = equal, equal_basis
     else:
@@ -532,8 +567,13 @@ def fit_representation(filled_train, W_phys, w, best_single, *, mu=None, sd=None
     p = eigenvalues[::-1].clip(min=0) / gram.trace()
     k_raw = _k95(_energy(raw.T @ raw, equal_basis))
     k = _k95(energy)
-    metrics = dict(K_raw=k_raw, K_std=_k95(_energy(gram, equal_basis)), K_optw=k,
+    std_energy = _energy(gram, equal_basis)
+    metrics = dict(K_raw=k_raw, K_std=_k95(std_energy), K_optw=k,
                    d_eff=float(np.exp(-xlogy(p, p).sum())), d95=_k95(p))
+    if report is not None:
+        report["spectral"] = dict(k_requested=len(equal), k_resolved=metrics["K_std"],
+                                  energy_captured=std_energy[:metrics["K_std"]].sum(),
+                                  used_sparse=False, truncated_below_target=False)
     physical = _basis(laps[0])[:, :k]
     if w[best_single] == 1:
         single = u[:, :k]

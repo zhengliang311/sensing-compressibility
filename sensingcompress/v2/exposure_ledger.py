@@ -120,14 +120,15 @@ class AliasCrosswalk:
         self.components = _physical_components(rows, max_km, max_area_rel_diff) if rows else {}
         groups = defaultdict(set)
         for row in rows:
-            groups[self.components[str(row["station_id"])]].add(row["embargo_status"])
+            if row.get("embargo_status") is not None:
+                groups[self.components[str(row["station_id"])]].add(row["embargo_status"])
         strictest = {key: min(values, key=_EMBARGO_ORDER.index) for key, values in groups.items()}
         self.records = []
         for row in rows:
             component = self.components[str(row["station_id"])]
             self.records.append(dict(row, alias_component=component,
-                                     original_embargo_status=row["embargo_status"],
-                                     embargo_status=strictest[component]))
+                                     original_embargo_status=row.get("embargo_status"),
+                                     embargo_status=strictest.get(component)))
 
     def check_transfer_split_leakage(self, train_records, test_records,
                                      allow_nested_within_parent=False):
@@ -135,11 +136,14 @@ class AliasCrosswalk:
         train = defaultdict(list)
         labels = set()
         for row in train_records:
-            train[self.components[str(row["station_id"])]].append(row)
+            if row.get("station_id") is not None:
+                train[self.components[str(row["station_id"])]].append(row)
             labels.update(row.get("evaluation_labels", ()))
         for row in test_records:
             if not labels.isdisjoint(row.get("evaluation_labels", ())):
                 raise ValueError("Overlapping evaluation labels")
+            if row.get("station_id") is None:
+                continue
             for other in train[self.components[str(row["station_id"])]]:
                 group = row.get("parent_group")
                 same_parent = group is not None and group == other.get("parent_group")
@@ -149,11 +153,38 @@ class AliasCrosswalk:
                     raise ValueError("Overlapping evaluation labels")
 
 
-def check_transfer_split_leakage(train_records, test_records, allow_nested_within_parent=False):
-    """Check a standalone fold when the two partitions contain the full gauge registry."""
+def _station_ids(rows):
+    """Network-level station lists and individual gauges share an ID space."""
+    for row in rows:
+        if row.get("station_id") is not None:
+            yield str(row["station_id"])
+        yield from map(str, row.get("physical_station_ids", ()))
+
+
+def check_transfer_split_leakage(train_records, test_records, allow_nested_within_parent=False,
+                                 *, strict_confirmation=False):
+    """Check a complete fold of network summaries and/or physical gauge records.
+
+    window_id identifies a registered exposure. An explicit embargo_status can
+    restrict eligibility further, including after a crosswalk has propagated it.
+    """
     train, test = list(train_records), list(test_records)
-    crosswalk = AliasCrosswalk(train + test)
+    rows = train + test
+    if strict_confirmation:
+        for row in rows:
+            status = DEFAULT_EXPOSURE_LEDGER.get(row.get("window_id"), {}).get("status")
+            for embargo in (status, row.get("embargo_status"), row.get("status")):
+                if embargo in ("DEV_ONLY", "DEV_EXPOSED"):
+                    raise ValueError(f"{embargo} window in strict confirmation")
+    crosswalk = AliasCrosswalk(r for r in rows if r.get("station_id") is not None)
     crosswalk.check_transfer_split_leakage(train, test, allow_nested_within_parent)
+    if not allow_nested_within_parent:
+        for key in ("alias_component", "parent_group"):
+            values = {r[key] for r in train if r.get(key) is not None}
+            if any(r.get(key) in values for r in test):
+                raise ValueError(f"Shared {key} across transfer partitions")
+        if not set(_station_ids(train)).isdisjoint(_station_ids(test)):
+            raise ValueError("Overlapping physical station IDs")
 
 
 def _later(values):

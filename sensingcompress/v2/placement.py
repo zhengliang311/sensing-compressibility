@@ -1,9 +1,10 @@
 """Training-only covariance selection and nested sensor placements."""
 
+from contextlib import nullcontext
 from dataclasses import dataclass
 
 import numpy as np
-from scipy import linalg
+from scipy import linalg, sparse
 from scipy.linalg.blas import dger, dsyr
 from scipy.sparse.csgraph import shortest_path
 
@@ -39,7 +40,10 @@ class Covariance:
 
 
 def _inverse(A):
-    factor = linalg.cholesky(A, check_finite=False)
+    if sparse.issparse(A):
+        factor = linalg.cholesky(A.toarray(order="F"), overwrite_a=True, check_finite=False)
+    else:
+        factor = linalg.cholesky(A, check_finite=False)
     upper, info = linalg.lapack.dpotri(factor, overwrite_c=True)
     if info:
         raise np.linalg.LinAlgError("singular covariance factor")
@@ -54,12 +58,19 @@ def _corr(A):
 def _fused(lw, precision, graph, fusion, weight, beta, normalize=True):
     if fusion == "lw":
         return lw
-    prior = graph + beta * np.eye(len(graph))
+    n = graph.shape[0]
+    prior = graph + beta * (sparse.eye(n, format="csr") if sparse.issparse(graph) else np.eye(n))
     if fusion == "covariance":
         return (1 - weight) * lw + weight * _corr(_inverse(prior))
     if fusion in ("precision", "precision_raw", "precision_corr"):
-        scale_match = np.trace(precision) / np.trace(prior)
-        fused_prec = (1 - weight) * precision + weight * scale_match * prior
+        scale_match = np.trace(precision) / prior.diagonal().sum()
+        fused_prec = (1 - weight) * precision
+        if sparse.issparse(prior):
+            # Add only graph entries to the already dense empirical precision.
+            edges = prior.tocoo()
+            fused_prec[edges.row, edges.col] += weight * scale_match * edges.data
+        else:
+            fused_prec += weight * scale_match * prior
         covariance = _inverse(fused_prec)
         if fusion != "precision":
             normalize = fusion == "precision_corr"
@@ -67,10 +78,13 @@ def _fused(lw, precision, graph, fusion, weight, beta, normalize=True):
     raise ValueError(fusion)
 
 
-def fit_covariance(Z, L, params):
-    sample, lw = ledoit_wolf(Z)
-    precision = _inverse(lw) if params["fusion"].startswith("precision") else None
-    return Covariance(sample, lw, _fused(lw, precision, L, **params))
+def fit_covariance(Z, L, params, *, stage=nullcontext):
+    """Fit a dense decoder using a dense or sparse graph prior."""
+    with stage("ledoit_wolf"):
+        sample, lw = ledoit_wolf(Z)
+    with stage("fusion"):
+        precision = _inverse(lw) if params["fusion"].startswith("precision") else None
+        return Covariance(sample, lw, _fused(lw, precision, L, **params))
 
 
 def tune_covariance(Zfit, Zhold, mask_hold, scale, L_inner, candidate_idx, mu, nonnegative):

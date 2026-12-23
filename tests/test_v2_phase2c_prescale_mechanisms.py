@@ -62,6 +62,76 @@ def test_recency_all_origins_and_delete_one_refits_regime(monkeypatch):
     assert result["max_delete_one_ff"] == 1
 
 
+def test_envelopes_match_achieved_budgets_before_recency_and_delete_one(monkeypatch):
+    monkeypatch.setattr(a, "THRESHOLDS", (5.,))
+    sizes = [1, 3, 7]
+    raw = {"MI": {p: np.ones(3) for p in c.PREDICTORS}}
+
+    def origin(i, budgets, ratios):
+        return dict(origin_id=i, budgets=budgets, cells=10, activity=1.,
+                    raw={"MI": {p: np.ones(len(budgets)) for p in c.PREDICTORS}},
+                    actual={"MI": ratios}, log_ratio={"MI": {p: np.log(ratios) for p in c.PREDICTORS}})
+
+    # A capped duplicate carries a deliberately conspicuous residual. Origin 13 achieves
+    # seven at another position. The largest seven-sensor residual predates the last three origins.
+    origins = [origin(10, sizes, [8, 9, 4]), dict(origin_id=11, cells=0),
+               origin(12, [1, 3, 3], [8, 7, 700]), origin(13, [1, 7], [8, 2]),
+               origin(14, [1, 3, 3], [8, 7, 700]), origin(15, [1, 3, 3], [8, 7, 700])]
+    forecast = c._forecast_policies(origins, raw, sizes, 1., 1.)
+    assert forecast["budget_alignment"][-1] == dict(
+        effective_b=7, matched_count=2, missing_count=3, matched_origins=[10, 13],
+        missing_origins=[12, 14, 15])
+    policies = {r["method"]: r for r in forecast["policies"] if r["predictor"] == pf.GRAPH}
+    for method in ("latest_three_max", "all_six_max", "option_b_regime_envelope"):
+        np.testing.assert_allclose(policies[method]["upper"]["MI"],
+                                   [8, 7 if method == "latest_three_max" else 9, 4])
+        assert policies[method]["decisions"][0]["effective_b"] == 7
+    chosen = forecast["calibration"][pf.GRAPH]["latest_three_max"]["MI"]["by_budget"]
+    assert [row["origins"] for row in chosen] == [[13, 14, 15], [12, 14, 15], [10, 13]]
+    truth = {"MI": [8, 7, 4]}
+    deletion = c.delete_one_block_sensitivity(forecast, truth, pf.GRAPH)
+    assert [r["dropped_origin"] for r in deletion["blocks"]] == [10, 12, 13, 14, 15]
+    assert all(r["declarations"] == 1 and r["ff"] == 0 for r in deletion["blocks"])
+    assert deletion["blocks"][0]["by_budget"][-1]["origins"] == [13]
+
+    capped = [origins[i] for i in (2, 4, 5)]
+    single = c._forecast_policies([origins[0], *capped], raw, sizes, 1., 1.)
+    result = c.delete_one_block_sensitivity(single, truth, pf.GRAPH)
+    assert result["blocks"][0]["status"] == "unestimable_unmatched_achieved_budget"
+    assert result["blocks"][0]["ff"] is None and result["max_delete_one_ff"] == 0
+    missing = c._forecast_policies(capped, raw, sizes, 1., 1.)
+    assert missing["status"] == "unestimable_unmatched_achieved_budget"
+    assert missing["budget_alignment"][-1]["matched_count"] == 0
+    assert missing["budget_alignment"][-1]["missing_origins"] == [12, 14, 15]
+
+
+def test_recency_counters_distinguish_actions_despite_equal_aggregate_errors(monkeypatch):
+    monkeypatch.setattr(a, "THRESHOLDS", (.5,))
+    sizes = [1, 3, 3]
+
+    def policy(method, first):
+        point = {"P2_phys": [first, .2, .2], "MI": [.6, .5, .5]}
+        return c._policy(method, pf.GRAPH, sizes, 1., point, point)
+
+    truth = {"P2_phys": [.1]*3, "MI": [.1]*3}
+    policies = [policy("option_b_regime_envelope", .4), policy("latest_three_max", .8),
+                policy("all_six_max", .4)]
+    policies[-1]["decisions"].reverse()
+    forecast = dict(budgets=sizes, rms_train=1., raw=truth, policies=policies)
+    rows = c.score_q3_three_endpoints(forecast, truth)["budget_sufficiency"]
+    assert all((r["declarations"], r["false_feasible"], r["false_abstain"]) == (2, 0, 0)
+               for r in rows)
+    compared = rows[0]["recency_equivalence"]
+    assert compared["latest_three_max"] == dict(
+        upper_bound_exact_match_count=3, upper_bound_total=4, max_abs_upper_diff=.4,
+        decision_exact_match_count=1, decision_total=2, median_layout_exact_match_count=1,
+        median_layout_total=2)
+    assert compared["all_six_max"] == dict(
+        upper_bound_exact_match_count=4, upper_bound_total=4, max_abs_upper_diff=0.,
+        decision_exact_match_count=2, decision_total=2, median_layout_exact_match_count=2,
+        median_layout_total=2)
+
+
 def test_paired_excess_intersects_success_by_layout_and_epsilon(monkeypatch):
     monkeypatch.setattr(a, "THRESHOLDS", (.2, .4, .6))
     sizes = [1, 3, 7]
@@ -100,6 +170,21 @@ def river():
     val.mask[::3, 10] = False
     rotation = dict(held=np.array([10, 11]), budgets=[pl.budget_record(4, 10)])
     return train, a._prefix(train, 60), val, rotation
+
+
+def test_q3_rolling_calibration_retains_both_p2_placements(river):
+    train, _, _, rotation = river
+    selection = dict(weights=np.full(5, .2), placement_covariance=pl.CV_GRID[2],
+                     decoder_covariance=pl.CV_GRID[2])
+    layouts = ("P2_phys", "P2_std")
+    forecast = c.calibrate_q3_decision_aware(train, [30, 40, 50, 60], selection, np.arange(10),
+                                             rotation["held"], [1, 3, 7], layouts=layouts)
+    assert tuple(forecast["raw"]) == layouts
+    assert all(tuple(row["actual"]) == layouts for row in forecast["origins"])
+    for policy in forecast["policies"]:
+        if policy["method"] in ("option_a_partial_pool", "option_b_regime_envelope"):
+            assert {call["placement"] for call in policy["decisions"]} == set(layouts)
+            assert set(policy["chosen_layouts"]) <= set(layouts)
 
 
 def test_crossed_river_operators_independently_reproduce_both_contrasts(river):
@@ -253,6 +338,11 @@ def test_prescale_runner_materialized_splits_and_fit_counts(tmp_path):
     runner.main(["--mode", "mechanistic", *common])
     for panel in runner.MECHANISTIC:
         scores = receipts.load(out / f"mechanistic_{panel}.json")
+        assert scores["budget_convention"] == scores["q3"]["budget_convention"] == "round5_legacy_ceil_total"
+        assert {r["budget_convention"] for r in scores["canonical_curves"]} == {
+            "canonical_supported_floor_with_anchors"}
+        assert {r["n_candidates"] for r in scores["canonical_curves"]} == {
+            56 if panel.startswith("feederbw_") else 13}
         assert ("crossed_directed_factorial" in scores) == (not panel.startswith("feederbw_"))
         assert {r["placement"] for r in scores["standardized_placement"]} == {
             "P2_std", "P2_std__true_std_cv"}
@@ -262,8 +352,15 @@ def test_prescale_runner_materialized_splits_and_fit_counts(tmp_path):
                    if r["predictor"] == pf.MASKED}
         assert {"latest_three_max", "all_six_max"} <= primary.keys()
         assert len(primary["option_b_regime_envelope"]["delete_one_block_sensitivity"]["blocks"]) == 6
+        compared = scores["q3"]["recency_equivalence"][pf.MASKED]
+        assert set(compared) == {"latest_three_max", "all_six_max"}
+        for comparison in compared.values():
+            assert comparison["decision_total"] == len(a.THRESHOLDS) * len(a.LAYOUTS)
+            assert comparison["median_layout_total"] == len(scores["q3"]["budget_alignment"])
+            assert comparison["upper_bound_total"] == comparison["median_layout_total"] * len(a.LAYOUTS)
     runner.main(["--mode", "d4-diagnostics", "--device", "cpu", "--epochs", "1", *common])
     feeder = receipts.load(out / "d4_feederbw.json")
+    assert feeder["budget_convention"] == "round5_legacy_ceil_total"
     assert feeder["n_fits"] == 12 and len(feeder["sentinels"]) == 28 and feeder["budget"] == 17
     assert not set(feeder["retained"]).intersection(feeder["sentinels"])
     for panel in runner.FEEDER:
@@ -271,5 +368,43 @@ def test_prescale_runner_materialized_splits_and_fit_counts(tmp_path):
         assert {(r["model"], r["seed"]) for r in rows} == {
             (model, seed) for model in ("D4_full", d4.SIGNED_READOUT) for seed in runner.SEEDS}
     lamah = receipts.load(out / "d4_lamah.json")
+    assert lamah["budget_convention"] == "round5_legacy_ceil_total"
     assert lamah["n_fits"] == 15
     assert all("sentinel_fallback_count" in r for r in lamah["panels"][runner.LAMAH]["per_seed"])
+
+
+def test_canonical_curves_score_full_anchor_past_legacy_maximum(monkeypatch):
+    from sensingcompress.v2 import scaling_protocol as sp
+
+    rng = np.random.default_rng(768)
+    y = rng.normal(size=(96, 24))
+    graph = sparse.diags([1., 1.], [-1, 1], shape=(24, 24), format="csr")
+    train = SimpleNamespace(y=y[:80], mask=np.isfinite(y[:80]), W_phys=graph, coords=None,
+                            site_ids=np.arange(24), metadata={}, domain="synthetic",
+                            nonnegative=False, unit="count")
+    val = SimpleNamespace(y=y[80:], mask=np.isfinite(y[80:]))
+    pool, held = c.selection_cohort(train, None)[1][0]
+    train.y[:, pool[0]] = 0.  # 24 nominal, 23 supported, 20 eligible after the sentinel draw.
+    monkeypatch.setattr(runner, "_training", lambda *_: train)
+    monkeypatch.setattr(runner, "_validation", lambda *_: val)
+    result = runner.mechanistic("synthetic", None)
+    cv_scores = result["parameters"]["standardized_cv_scores"]
+    assert cv_scores and all(len(r["fold_mse"]) == 2 for r in cv_scores)
+    legacy = result["legacy_curves"][0]
+    assert legacy["budget_convention"] == "round5_legacy_ceil_total"
+    assert legacy["effective_budgets"] == [2, 3, 5, 8, 12, 17]
+    row = result["canonical_curves"][0]
+    assert row["budget_convention"] == "canonical_supported_floor_with_anchors"
+    assert (row["n_nominal"], row["n_supported"], row["n_candidates"]) == (24, 23, 20)
+    assert row["effective_budgets"] == [1, 2, 4, 5, 6, 10, 14, 20]
+    assert row["budgets"] == [0, *row["effective_budgets"]]
+    assert row["errors"][2] == legacy["errors"][0]
+    fit = a._prefix(train, 80)
+    expected = np.sqrt(np.mean((val.y[:, held] - fit.mu[held])**2))
+    assert row["errors"][0] == pytest.approx(expected)
+    # At 20 every supported non-sentinel must contribute, even though the old cap was 17.
+    selection = a.select_models(train, pool, result["parameters"]["selection_stops"])
+    fit = c._final_fit(train, selection)
+    score = a._service(fit, val.y, val.mask, held, pool[1:])
+    assert row["errors"][-1] == pytest.approx(score["rmse"], rel=0, abs=1e-12)
+    assert sp._observation(dict(row, eps_ratio=0.), "first_hit")["hit_index"] is None

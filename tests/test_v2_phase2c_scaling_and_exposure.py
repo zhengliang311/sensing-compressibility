@@ -160,6 +160,39 @@ def test_discrete_first_hit_on_nonmonotone_service(errors, first, sustained, reb
     assert out["sustained_hit_budget"] == sustained
 
 
+def test_zero_inclusive_first_hit_composes_with_canonical_grid():
+    grid = sp.canonical_budget_grid(100)
+    x = grid["effective_budgets"]
+    o = sp.extract_first_hit_outcome([0] + x, [1.] + [.4] * len(x), .5, 1)
+    assert o["positive_budgets"] == x and o["climatology_passed"] is False
+    assert o["hit_index_grid"] == "input" and o["hit_index"] == 1
+    assert o["first_hit_budget"] == o["positive_budgets"][o["positive_hit_index"]] == 5
+    row = sp._observation(dict(grid, **o), "first_hit")
+    assert row["hit_index_grid"] == "positive" and row["hit_index"] == o["positive_hit_index"] == 0
+    assert sp._row_grid(row)[row["hit_index"]] == 5
+    for change in ({"positive_hit_index": 1}, {"hit_index": 2}, {"first_hit_budget": 10}):
+        with pytest.raises(ValueError, match="Inconsistent"):
+            sp._observation({**grid, **o, **change}, "first_hit")
+    with pytest.raises(ValueError, match="Inconsistent"):
+        sp._observation(dict(grid, first_hit_budget=5, hit_index=1), "first_hit")
+    raw = dict(grid, budgets=[0] + x, errors=[1.] * len(x) + [.5], eps_ratio=.5, baseline_scale=1)
+    assert sp._observation(raw, "first_hit")["hit_index"] == len(x) - 1
+    with pytest.raises(ValueError, match="Inconsistent"):
+        sp._observation(dict(raw, first_hit_budget=x[-1], hit_index=0), "first_hit")
+    rebound = dict(grid, errors=[.4, .6] + [.4] * (len(x) - 1), eps_ratio=.5, baseline_scale=1)
+    assert sp._observation(rebound, "first_hit")["climatology_hit"] is True
+    sustained = sp._observation(rebound, "sustained_hit")
+    assert not sustained["climatology_hit"] and sustained["hit_index"] == 1
+    assert sp.extract_first_hit_outcome(x, [.4] * len(x), .5, 1)["climatology_passed"] is None
+    for first, zero in ((.5, True), (1., False)):
+        outcome = sp.extract_first_hit_outcome([0] + x, [first] + [1.] * len(x), .5, 1)
+        assert outcome["positive_hit_index"] is None and outcome["climatology_passed"] is zero
+        assert outcome["first_hit_budget"] == (0 if zero else None)
+        obs = sp._observation(dict(grid, **outcome), "first_hit")
+        assert obs["hit_index"] is None and obs["climatology_hit"] is zero
+        assert outcome["no_hit"] is (not zero)
+
+
 def test_percent_floor_manufactures_scaling_of_constant_sensor_count():
     sizes = np.geomspace(200, 5000, 80).round().astype(int)
 
@@ -176,6 +209,45 @@ def test_percent_floor_manufactures_scaling_of_constant_sensor_count():
 
 
 MODELS = (sp.DiscreteFirstHitHazardModel, sp.CensoredAFTScalingModel)
+
+
+def test_climatology_success_is_neither_a_positive_hit_nor_right_censoring():
+    rows = []
+    for i, b in enumerate((0, 5, 20, None, 0, 5, None)):
+        grid = sp.canonical_budget_grid(100 if b != 0 else 200)
+        x = [0] + grid["effective_budgets"]
+        outcome = sp.extract_first_hit_outcome(x, [.4 if k == b else 1. for k in x], .5, 1)
+        rows.append(dict(grid, **outcome, parent_group=i, is_l2_derived_thinning=False,
+                         level="L0" if i < 4 else "L2"))
+    result = sp.evaluate_scaling_protocol(rows)
+    assert result["climatology_hit_indices"] == [0, 4]
+    assert result["folds"][0]["train_indices"] == [1, 2, 3]
+    assert result["folds"][0]["test_indices"] == [5, 6]
+    assert {(m["n_observations"], m["n_hits"]) for m in result["metrics"].values()} == {(2, 1)}
+    for path, model_type in zip(("path_a", "path_b"), MODELS, strict=True):
+        fitted = model_type().fit(rows[:4])
+        reference = model_type().fit(rows[1:4], [0, 2, None])
+        np.testing.assert_allclose(fitted.mean_, [np.log(100)])
+        np.testing.assert_allclose(fitted.predict_distribution(rows[5:]),
+                                   reference.predict_distribution(rows[5:]))
+        score = reference.score(rows[5:], [0, None])
+        assert fitted.score(rows[4:]) == pytest.approx(score)
+        assert result["metrics"][path]["proper_log_score"] == pytest.approx(score)
+        with pytest.raises(ValueError, match="positive budgets"):
+            model_type().fit(rows[:1])
+
+
+def test_unseen_hazard_steps_reuse_last_fitted_intercept():
+    grid = sp.canonical_budget_grid(100)
+    larger = sp.canonical_budget_grid(221)
+    model = sp.DiscreteFirstHitHazardModel().fit([dict(grid, hit_index=None)] * 4)
+    prediction = model.predict([grid, larger])
+    np.testing.assert_array_equal(prediction["unseen_hazard_steps"], [0, 3])
+    p, q = prediction["achievability"]
+    assert q == pytest.approx(1 - (1 - p) * (1 - expit(model.alpha_[-1])) ** 3)
+    assert q < .55
+    assert model.predict_distribution([larger])[0, -1] == pytest.approx(1 - q)
+    assert model.score([dict(larger, hit_index=None)]) == pytest.approx(-np.log1p(-q))
 
 
 @pytest.mark.parametrize("model_type", MODELS)
@@ -224,9 +296,9 @@ def _sublinear(sizes, *, held_out=False):
             n_supported=n, d_eff=np.sqrt(n) + i % 3, c_sigma=.1 * (i % 4),
             missing_rate=.01 * (i % 5), matched_horizon_flag=i % 2,
             budgets=grid, hit_index=next((k for k, b in enumerate(grid) if b >= target), None),
-            parent_group=f"network-{i % 4}", family=f"family-{i % 2}",
-            provider=f"provider-{i % 3}", domain=f"domain-{i % 2}",
-            level="L2" if held_out else f"L{i % 2}",
+            parent_group=f"{'held' if held_out else 'network'}-{i % 4}", family=f"family-{i % 2}",
+            provider=f"provider-{(i % 4) % 3}", domain=f"domain-{i % 2}",
+            level="L2" if held_out else f"L{i % 2}", is_l2_derived_thinning=False,
         ))
     return rows
 
@@ -343,3 +415,105 @@ def test_l2_thinning_rejected_before_any_fit_and_sustained_endpoint_stays_common
     sustained = sp.evaluate_scaling_protocol(rows, endpoint="sustained_hit")
     assert all(m["n_hits"] == 0 and m["log_budget_mae"] is None
                for m in sustained["metrics"].values())
+
+
+def test_leave_provider_out_rejects_audit_overlap():
+    grid = sp.canonical_budget_grid(100)
+    rows = [dict(grid, provider=i, parent_group="same", alias_component="g", hit_index=i,
+                 evaluation_labels=["x"], is_l2_derived_thinning=True, level="L2") for i in range(2)]
+    with pytest.raises(ValueError, match="L2-derived thinning"):
+        sp.evaluate_scaling_protocol(rows, "loprovider")
+
+
+def _transfer_pair():
+    return [dict(sp.canonical_budget_grid(n), parent_group=i, provider=i, domain=i,
+                 level=("L1", "L2")[i], hit_index=i, is_l2_derived_thinning=False)
+            for i, n in enumerate((100, 221))]
+
+
+@pytest.mark.parametrize("split", ["lopo", "loprovider", "lodomain", "lodo", "l0l1_to_l2"])
+def test_all_transfer_schemes_enforce_each_isolation_rule(split):
+    rows = _transfer_pair()
+    for metadata, reason in [
+        (dict(alias_component="same"), "alias_component"),
+        (dict(evaluation_labels=["shared-label"]), "evaluation labels"),
+        (dict(station_id=12), "alias component"),
+        (dict(physical_station_ids=[12]), "station IDs"),
+    ]:
+        with pytest.raises(ValueError, match=reason):
+            sp.evaluate_scaling_protocol([dict(r, **metadata) for r in rows], split)
+    gauges = [dict(r, station_id=i, lat=40. + i * .001, lon=10., drainage_area_km2=100.)
+              for i, r in enumerate(rows)]
+    with pytest.raises(ValueError, match="alias component"):
+        sp.evaluate_scaling_protocol(gauges, split)
+    if split != "lopo":
+        with pytest.raises(ValueError, match="parent_group"):
+            sp.evaluate_scaling_protocol([dict(r, parent_group="same") for r in rows], split)
+    with pytest.raises(ValueError, match="L2-derived thinning"):
+        sp.evaluate_scaling_protocol([dict(rows[0], is_l2_derived_thinning=True), rows[1]], split)
+    for status, window in [("DEV_EXPOSED", "epa_f3_l2_2022_val"),
+                           ("DEV_ONLY", "feederbw_2024_11_to_2025_03")]:
+        for metadata in (dict(embargo_status=status), el.DEFAULT_EXPOSURE_LEDGER[window],
+                         dict(window_id=window, embargo_status="SEALED_ELIGIBLE")):
+            with pytest.raises(ValueError, match=status):
+                sp.evaluate_scaling_protocol([rows[0], dict(rows[1], **metadata)], split,
+                                             strict_confirmation=True)
+
+
+def test_required_thinning_provenance_and_explicit_synthetic_opt_out():
+    rows = _transfer_pair()
+    rows[1].pop("is_l2_derived_thinning")
+    with pytest.raises(ValueError, match="boolean is_l2_derived_thinning"):
+        sp.evaluate_scaling_protocol(rows)
+    with pytest.raises(ValueError, match="boolean is_l2_derived_thinning"):
+        sp.evaluate_scaling_protocol(rows, "lodomain", require_thinning_provenance=True)
+    for invalid in (0, None, "False"):
+        with pytest.raises(ValueError, match="boolean is_l2_derived_thinning"):
+            sp.evaluate_scaling_protocol([rows[0], dict(rows[1], is_l2_derived_thinning=invalid)])
+    result = sp.evaluate_scaling_protocol(rows, require_thinning_provenance=False)
+    assert result["folds"][0]["unseen_hazard_steps"] == [3]
+
+
+def test_audit_hpc_aliases_and_exposure_synthetic(tmp_path):
+    import gzip
+    import json
+    import pickle
+    import pandas as pd
+    from scripts.v2 import audit_hpc_aliases_and_exposure as ah
+
+    # Create miniature synthetic HPC cache layout covering EPA overlap, TAMU MW vs pu, and PeMS raw files
+    epa_dir = tmp_path / "sensing-compressibility-node007/data/path_b_cache_external"
+    epa_hist_dir = tmp_path / "sensing-compressibility-node007/data/path_b_cache"
+    tamu_dir = tmp_path / "sensing-compressibility-node007/data/path_b_cache_fullscale"
+    pems_raw = tmp_path / "sensing-compressibility-v2/data/pems"
+    for d in (epa_dir, epa_hist_dir, tamu_dir, pems_raw):
+        d.mkdir(parents=True, exist_ok=True)
+
+    dates = pd.date_range("2018-01-01", periods=4, freq="YE")
+    with (epa_dir / "epa_hourly_pm25_california_L0_site_mean_c050_gap720_gmt_20180101_20241231.pkl").open("wb") as fh:
+        pickle.dump({"Y": np.zeros((4, 2)), "station_ids": ["06-001-0001", "06-001-0002"], "dates": dates}, fh)
+    with (epa_dir / "epa_hourly_pm25_us_L2_site_mean_c050_gap720_gmt_20180101_20241231.pkl").open("wb") as fh:
+        pickle.dump({"Y": np.zeros((4, 3)), "station_ids": ["06-001-0001", "06-001-0002", "36-001-0001"], "dates": dates}, fh)
+    with (epa_hist_dir / "epa_us_multiyear_N689.pkl").open("wb") as fh:
+        pickle.dump({"Y": np.zeros((4, 2)), "station_ids": ["06-001-0001", "36-001-0001"], "dates": dates[:2]}, fh)
+    with (tamu_dir / "tamu_full2016_N1125.pkl").open("wb") as fh:
+        pickle.dump({"Y": np.zeros((4, 2)), "station_ids": ["bus1", "bus2"], "unit": "MW"}, fh)
+    with (tamu_dir / "tamu_voltage_full2016_N2000.pkl").open("wb") as fh:
+        pickle.dump({"Y": np.zeros((4, 2)), "station_ids": ["bus1", "bus3"], "unit": "pu"}, fh)
+
+    with gzip.open(pems_raw / "d04_text_station_5min_2026_04_13.txt.gz", "wt", encoding="utf-8") as fh:
+        fh.write("04/13/2026 00:00:00,400001,4,101,N,ML,0,0,0,120.0\n")
+        fh.write("04/13/2026 00:05:00,400002,4,101,N,ML,0,0,0,80.0\n")
+    with gzip.open(pems_raw / "d04_text_station_5min_2026_04_28.txt.gz", "wt", encoding="utf-8") as fh:
+        fh.write("04/28/2026 00:00:00,400001,4,101,N,ML,0,0,0,999.0\n")
+
+    out = tmp_path / "audit.json"
+    assert ah.main(["--work-root", str(tmp_path), "--out", str(out)]) == 0
+    report = json.loads(out.read_text(encoding="utf-8"))
+    assert report["post_cutoff_values_read"] is False
+    assert report["alias_crosswalk_summary"]["F3"]["pairwise_overlap"]["F3_epa_L0__vs__F3_epa_L2"]["shared_alias_components"] == 2
+    assert report["alias_crosswalk_summary"]["F3"]["propagated_embargo_counts"]["F3_epa_L0"]["DEV_EXPOSED"] == 2
+    assert report["harmonization_checks"]["tamu_naive_single_ladder"]["passed"] is False
+    assert report["harmonization_checks"]["tamu_split_quantity_ladders"]["passed"] is True
+    assert report["harmonization_checks"]["simbench_feederbw_guard"]["passed"] is True
+    assert report["pems_raw_cutoff_invariance"]["status"] == "ok"

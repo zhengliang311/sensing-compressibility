@@ -15,6 +15,11 @@ from scipy.optimize import minimize
 from scipy.special import expit, log_expit, logsumexp
 from scipy.stats import norm
 
+from . import exposure_ledger
+
+LEGACY_BUDGET_CONVENTION = "round5_legacy_ceil_total"
+CANONICAL_BUDGET_CONVENTION = "canonical_supported_floor_with_anchors"
+
 PRIMARY_FEATURE_SETS = (("log_n",), ("log_n", "log_d_eff"), ("log_n", "log_d_eff", "c_sigma"))
 STRUCTURAL_FEATURES = (*PRIMARY_FEATURE_SETS[-1], "missing_rate")
 SENSITIVITY_FEATURES = (*STRUCTURAL_FEATURES, "effective_var_support_frac", "matched_horizon_flag")
@@ -65,17 +70,26 @@ def _budgets(values, *, allow_zero=False):
 
 
 def extract_first_hit_outcome(budgets, errors, eps_ratio, baseline_scale):
-    """First passage and the beginning of the final passing suffix, without smoothing."""
+    """First passage and the beginning of the final passing suffix, without smoothing.
+
+    The legacy hit_index indexes the input curve. Only positive_hit_index indexes
+    the scaling grid. A climatology hit ends first passage before that grid starts.
+    """
     b = _budgets(budgets, allow_zero=True)
     errors = np.asarray(errors, dtype=float)
     eps_abs = float(eps_ratio * baseline_scale)
     if errors.shape != b.shape or not np.isfinite(errors).all() or not np.isfinite(eps_abs):
         raise ValueError("Each budget needs a finite error and threshold")
     passed = errors <= eps_abs
+    start = int(b[0] == 0)
     first = int(passed.argmax()) if passed.any() else None
     last_failure = int(np.flatnonzero(~passed)[-1]) if not passed.all() else -1
     return dict(
-        eps_abs=eps_abs, hit_index=first, no_hit=first is None, floor_hit=first == 0,
+        eps_abs=eps_abs, hit_index=first, hit_index_grid="input",
+        positive_budgets=list(budgets)[start:],
+        positive_hit_index=first - start if first is not None and first >= start else None,
+        climatology_passed=bool(passed[0]) if start else None,
+        no_hit=first is None, floor_hit=first == 0,
         first_hit_budget=None if first is None else budgets[first],
         nonmonotone_after_hit=first is not None and last_failure > first,
         sustained_hit_budget=budgets[last_failure + 1] if passed[-1] else None,
@@ -95,7 +109,9 @@ def _feature(row, name):
 
 
 def _row_grid(row):
-    return row["effective_budgets"] if "effective_budgets" in row else row["budgets"]
+    if "effective_budgets" in row:
+        return row["effective_budgets"]
+    return row["positive_budgets"] if "positive_budgets" in row else row["budgets"]
 
 
 def _grids(X, grid):
@@ -119,6 +135,20 @@ def _events(X, hit_indices, grids):
             raise ValueError("hit_index must index an observed budget or be None")
         indices.append(len(g) if j is None else j)
     return np.asarray(indices)
+
+
+def _observed_data(X, hit_indices, grid):
+    """Condition both likelihoods on needing a positive number of sensors."""
+    if hit_indices is None:
+        if grid is not None:
+            X = [dict(row, effective_budgets=g) for row, g in zip(X, _grids(X, grid), strict=True)]
+        rows = [_observation(row, row.get("observation_endpoint", "first_hit")) for row in X]
+        X = [row for row in rows if not row["climatology_hit"]]
+        if not X:
+            raise ValueError("No observations requiring positive budgets")
+        grid = None
+    grids = _grids(X, grid)
+    return X, grids, _events(X, hit_indices, grids)
 
 
 def _optimize(objective, initial, *, jac=False, bounds=None):
@@ -166,8 +196,7 @@ class _ScalingModel:
     def fit(self, X, hit_indices=None, grid=None):
         if not len(X):
             raise ValueError("Empty training fold")
-        grids = _grids(X, grid)
-        events = _events(X, hit_indices, grids)
+        X, grids, events = _observed_data(X, hit_indices, grid)
         self._fit(self._design(X, fit=True), events, grids)
         return self
 
@@ -186,8 +215,7 @@ class _ScalingModel:
 
     def score(self, X, hit_indices=None, grid=None):
         """Mean negative log probability of the observed categories (lower is better)."""
-        grids = _grids(X, grid)
-        events = _events(X, hit_indices, grids)
+        X, grids, events = _observed_data(X, hit_indices, grid)
         log_p = self._log_probabilities(self._design(X), grids)
         return -float(np.mean([p[j] for p, j in zip(log_p, events, strict=True)]))
 
@@ -220,10 +248,16 @@ class DiscreteFirstHitHazardModel(_ScalingModel):
         params = _optimize(objective, np.zeros(len(steps) + x.shape[1]), jac=True)
         self.alpha_, self.beta_ = params[:len(steps)], params[len(steps):]
 
+    def predict(self, X, grid=None):
+        grids = _grids(X, grid)
+        summary = _summaries(self._log_probabilities(self._design(X), grids), grids)
+        summary["unseen_hazard_steps"] = np.array([max(0, len(g) - len(self.alpha_)) for g in grids])
+        return summary
+
     def _log_probabilities(self, x, grids):
-        # A step absent from the entire fold has its ridge optimum at zero.
+        # Extrapolate the last fitted conditional hazard onto longer grids.
         extra = max(0, max(map(len, grids)) - len(self.alpha_))
-        alpha = np.pad(self.alpha_, (0, extra))
+        alpha = np.pad(self.alpha_, (0, extra), mode="edge")
         out = []
         for eta, g in zip(x @ self.beta_, grids, strict=True):
             z = alpha[:len(g)] + eta
@@ -310,14 +344,13 @@ def fit_null_comparators(X, hit_indices=None, grid=None, *, l2_reg=0.1):
 def _folds(rows, split):
     if split == "l0l1_to_l2":
         train = [i for i, r in enumerate(rows) if r["level"] in ("L0", "L1")]
-        if any(rows[i].get("is_l2_derived_thinning", False) for i in train):
-            raise ValueError("L2-derived thinning leakage detected")
         test = [i for i, r in enumerate(rows) if r["level"] == "L2"]
         if len(train) + len(test) != len(rows):
             raise ValueError("Expected L0, L1 or L2")
         yield "L2", train, test
         return
-    keys = {"lopo": "parent_group", "loprovider": "provider", "lodo": "domain"}
+    keys = {"lopo": "parent_group", "loprovider": "provider", "lodo": "domain",
+            "lodomain": "domain"}
     if split not in keys:
         raise ValueError(f"Unknown split {split}")
     labels = [r[keys[split]] for r in rows]
@@ -328,20 +361,51 @@ def _folds(rows, split):
 
 def _observation(row, endpoint):
     """Select the same operational endpoint for every model in a comparison."""
+    if endpoint not in ("first_hit", "sustained_hit"):
+        raise ValueError("Use first_hit or sustained_hit")
     g = _row_grid(row)
     outcome = row
     if "errors" in row:
+        budgets = row.get("budgets", g)
+        if row.get("zero_anchor") == 0 and len(row["errors"]) == len(budgets) + 1:
+            budgets = [0, *budgets]
         outcome = extract_first_hit_outcome(
-            g, row["errors"], row["eps_ratio"], row["baseline_scale"]
+            budgets, row["errors"], row["eps_ratio"], row["baseline_scale"]
         )
-    if endpoint == "first_hit":
-        hit = outcome["hit_index"]
-    elif endpoint == "sustained_hit":
-        b = outcome["sustained_hit_budget"]
-        hit = None if b is None else list(g).index(b)
+        g = row.get("effective_budgets", outcome["positive_budgets"])
+    g = list(g)
+    if g and g[0] <= 0:
+        raise ValueError("Use positive budgets for scaling and keep climatology separate")
+    if "positive_budgets" in outcome and list(outcome["positive_budgets"]) != g:
+        raise ValueError("Outcome and effective positive budgets disagree")
+    climatology = outcome.get("climatology_passed")
+    budget_key = endpoint + "_budget"
+    if budget_key in outcome:
+        b = outcome[budget_key]
+        zero = bool(b == 0)
+        hit = None if b is None or zero else g.index(b)
+        if endpoint == "first_hit" and climatology is not None and zero != climatology:
+            raise ValueError("Inconsistent climatology and first_hit_budget")
+        if zero:
+            climatology = True
+    elif endpoint == "first_hit" and climatology:
+        hit, zero = None, True
+    elif endpoint == "first_hit" and ("positive_hit_index" in outcome or "hit_index" in outcome):
+        hit, zero = outcome.get("positive_hit_index", outcome.get("hit_index")), False
     else:
-        raise ValueError("Use first_hit or sustained_hit")
-    return dict(row, hit_index=hit)
+        raise ValueError(f"Missing outcome for {endpoint}")
+    if endpoint == "first_hit":
+        # The extractor also reports the legacy position on its zero-inclusive input.
+        expected = hit
+        if row.get("hit_index_grid") == "input" and climatology is not None:
+            expected = 0 if zero else (None if hit is None else hit + 1)
+        if (row.get("positive_hit_index", hit) != hit
+                or row.get("hit_index", expected) != expected
+                or ("first_hit_budget" in row and row["first_hit_budget"] != outcome["first_hit_budget"])):
+            raise ValueError("Inconsistent hit_index and first_hit_budget on the positive grid")
+    return dict(row, effective_budgets=g, hit_index=hit, hit_index_grid="positive",
+                positive_hit_index=hit, climatology_passed=climatology, climatology_hit=zero,
+                observation_endpoint=endpoint)
 
 
 def _fold_losses(model, test, grids, events):
@@ -386,7 +450,8 @@ def _difference(a, b):
 
 
 def evaluate_scaling_protocol(rows, split="l0l1_to_l2", *, features=("log_n",),
-                              group_effects=(), l2_reg=0.1, endpoint="first_hit"):
+                              group_effects=(), l2_reg=0.1, endpoint="first_hit",
+                              require_thinning_provenance=None, strict_confirmation=False):
     """Fit both paths and all nulls independently in each outer training fold.
 
     Each row supplies parent_group, positive budgets, features, and hit_index or
@@ -394,26 +459,53 @@ def evaluate_scaling_protocol(rows, split="l0l1_to_l2", *, features=("log_n",),
     for the corresponding split. family defaults to parent_group. Deltas are model
     minus null. Influence is the change in held-out scores after omitting a family,
     keeping the original out-of-sample predictions fixed.
+
+    Extrapolation requires explicit boolean is_l2_derived_thinning by default.
+    Strict confirmation checks both the ledger (window_id) and embargo_status.
+    Zero-sensor successes are reported separately from the positive-budget fits.
     """
+    if require_thinning_provenance is None:
+        require_thinning_provenance = split == "l0l1_to_l2"
+    if require_thinning_provenance and any(
+        not isinstance(r.get("is_l2_derived_thinning"), (bool, np.bool_)) for r in rows
+    ):
+        raise ValueError("Expected explicit boolean is_l2_derived_thinning")
     folds = list(_folds(rows, split))
+    for _, train, test in folds:
+        if any(rows[i].get("is_l2_derived_thinning") for i in train):
+            raise ValueError("L2-derived thinning leakage detected")
+        exposure_ledger.check_transfer_split_leakage(
+            [rows[i] for i in train], [rows[i] for i in test],
+            strict_confirmation=strict_confirmation,
+        )
     if not folds or any(not train or not test for _, train, test in folds):
         raise ValueError("Every split requires nonempty training and held-out observations")
     observations = [_observation(r, endpoint) for r in rows]
+    zero_hits = [i for i, r in enumerate(observations) if r["climatology_hit"]]
     losses, partitions, scored = {}, [], []
     for held, train_ids, test_ids in folds:
+        train_ids = [i for i in train_ids if not observations[i]["climatology_hit"]]
+        test_ids = [i for i in test_ids if not observations[i]["climatology_hit"]]
+        partition = dict(held_out=held, train_indices=train_ids, test_indices=test_ids,
+                         unseen_hazard_steps=[])
+        partitions.append(partition)
+        if not test_ids:
+            continue
         train = [observations[i] for i in train_ids]
         test = [observations[i] for i in test_ids]
         opts = dict(features=features, group_effects=group_effects, l2_reg=l2_reg)
-        nulls = fit_null_comparators(train, l2_reg=l2_reg)
-        models = dict(path_a=DiscreteFirstHitHazardModel(**opts).fit(train),
-                      path_b=CensoredAFTScalingModel(**opts).fit(train), **nulls)
+        hits = [r["hit_index"] for r in train]
+        nulls = fit_null_comparators(train, hits, l2_reg=l2_reg)
+        models = dict(path_a=DiscreteFirstHitHazardModel(**opts).fit(train, hits),
+                      path_b=CensoredAFTScalingModel(**opts).fit(train, hits), **nulls)
         grids = _grids(test, None)
+        partition["unseen_hazard_steps"] = [max(0, len(g) - len(models["path_a"].alpha_))
+                                            for g in grids]
         events = _events(test, None, grids)
         for name, model in models.items():
             if name not in losses:
                 losses[name] = np.full((len(rows), 3), np.nan)
             losses[name][test_ids] = _fold_losses(model, test, grids, events)
-        partitions.append(dict(held_out=held, train_indices=train_ids, test_indices=test_ids))
         scored.extend(test_ids)
 
     def scores(indices):
@@ -437,5 +529,6 @@ def evaluate_scaling_protocol(rows, split="l0l1_to_l2", *, features=("log_n",),
         else:
             influence[family] = None
     return dict(split=split, endpoint=endpoint, folds=partitions, metrics=overall,
-                deltas=deltas(overall), family_deltas=family_deltas,
+                climatology_hit_indices=zero_hits,
+                deltas=deltas(overall) if scored else {}, family_deltas=family_deltas,
                 leave_one_family_influence=influence)

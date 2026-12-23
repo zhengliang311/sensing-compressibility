@@ -31,7 +31,8 @@ def pattern_count(mask):
     return len(np.unique(np.packbits(mask, axis=1), axis=0))
 
 
-def _prefix(train, stop):
+def _prepare_prefix(train, stop):
+    """Fit the window statistics before allocating the standardized panel."""
     y, mask = train.y[:stop], train.mask[:stop]
     max_gap_steps = max(4, min(36, stop // 20))
     filled, mu, sd = dl.fit_window(y, mask, observed_scale=True, max_gap_steps=max_gap_steps)
@@ -43,11 +44,16 @@ def _prefix(train, stop):
     # Carry-forward can shift the sample mean. Center covariance and layer
     # inputs on the filled prefix, retaining the observed mean for service.
     center = np.where(support, filled.mean(0), mu)
-    z = rep.standardize_window(filled, center, sd)
     gap_age = dl.trailing_gaps(mask & np.isfinite(y), max_gap_steps)
-    return SimpleNamespace(filled=filled, mu=mu, center=center, sd=sd, z=z, support=support,
+    return SimpleNamespace(filled=filled, mu=mu, center=center, sd=sd, support=support,
                            target_var=target_var, last=filled[-1].copy(), gap_age=gap_age,
                            max_gap_steps=max_gap_steps, nonnegative=train.nonnegative)
+
+
+def _prefix(train, stop):
+    fit = _prepare_prefix(train, stop)
+    fit.z = rep.standardize_window(fit.filled, fit.center, fit.sd)
+    return fit
 
 
 def _later(fit, y, mask):
@@ -85,11 +91,15 @@ def select_models(train, candidates, stops):
 def _refit(train, stop, selection, final=False):
     f = _prefix(train, stop)
     w = selection["weights"]
+    sparse_layers = selection.get("sparse_graph_layers", False)
     if final:
         f.basis = rep.fit_representation(
             f.filled, train.W_phys, w, selection["best_single"], mu=f.center, sd=f.sd,
+            sparse_graph_layers=sparse_layers,
             W_phys_directed=train.W_phys_directed if train.domain == "hydrology" else None)
         lap = f.basis.L
+    elif sparse_layers:
+        lap = rep.combine_sparse(rep.sparse_layers(f.z, train.W_phys), w)
     else:
         lap = rep.combine(rep.layers(f.z, train.W_phys), w)
     dec, placement = selection["decoder_covariance"], selection["placement_covariance"]
@@ -99,17 +109,22 @@ def _refit(train, stop, selection, final=False):
     return f
 
 
-def _rank(fit, pool, requested, *, final=False):
+def _rank(fit, pool, requested, *, final=False, layouts=LAYOUTS):
     candidates = pl.eligible_candidates(pool, fit.support)
     sizes = [pl.budget_record(req, len(candidates)) for req in requested]
     b = sizes[-1]["effective_b"]
     A = fit.placement
-    orders = dict(P2_phys=pl.a_optimal(A, candidates, max_budget=b, target_weights=fit.target_var),
-                  MI=pl.mi_greedy(A, candidates, max_budget=b),
-                  random=np.random.default_rng(20261223).permutation(candidates)[:b])
-    if final:
+    orders = {}
+    if "P2_phys" in layouts:
+        orders["P2_phys"] = pl.a_optimal(A, candidates, max_budget=b, target_weights=fit.target_var)
+    if "MI" in layouts:
+        orders["MI"] = pl.mi_greedy(A, candidates, max_budget=b)
+    if "random" in layouts:
+        orders["random"] = np.random.default_rng(20261223).permutation(candidates)[:b]
+    if final or "P2_std" in layouts:
         orders["P2_std"] = pl.a_optimal(A, candidates, max_budget=b,
                                          target_weights=fit.support.astype(float))
+    if final:
         orders["legacy_qr"] = pl._legacy_qr(fit.basis.U_raw[:, :fit.basis.K_raw], candidates)[:b]
     return dict(capacity=len(candidates), budgets=sizes, orders=orders)
 
@@ -169,7 +184,7 @@ def _budgets(rotation):
     return [row["effective_b"] for row in rotation["budgets"]]
 
 
-def _predict(f, mask, held, rotation, history):
+def _predict(f, mask, held, rotation, history, *, layouts=LAYOUTS):
     """Use the same empirical mask draws for all competing layout policies."""
     draws = np.random.default_rng(314159).choice(len(mask), min(25, len(mask)), replace=False)
     if not mask[np.ix_(draws, held)].any():
@@ -177,7 +192,7 @@ def _predict(f, mask, held, rotation, history):
     budgets = _budgets(rotation)
     predictions = {}
     target_sd = np.sqrt(f.target_var)
-    for name in LAYOUTS:
+    for name in layouts:
         curves = pf.risk_curves(f.cov, target_sd, mask, rotation["orders"][name], held, budgets, draws)
         # Replay the policy at each request, including its historical capacity cap.
         sse = sum(np.array([score["sse"] for score in origin[name]]) for origin in history)

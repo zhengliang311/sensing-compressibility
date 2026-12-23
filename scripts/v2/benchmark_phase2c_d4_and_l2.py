@@ -24,7 +24,8 @@ if __name__ == "__main__":
     sys.path.insert(0, str(ROOT))
 
 from sensingcompress.v2 import data_loading as dl, decoders, phase2a, placement, receipts
-from sensingcompress.v2 import representation as rep
+from sensingcompress.v2 import phase2c_controls as controls, prior_forecast as pf, representation as rep
+from sensingcompress.v2.scaling_protocol import LEGACY_BUDGET_CONVENTION
 
 
 def _synthetic(n):
@@ -128,6 +129,7 @@ def d4_canary(args):
     hours = (train_seconds + score_seconds) / len(fits) / 3600
     projection = {str(count): count * hours for count in (180, 540)}
     return dict(panel=panel, n=n, train_rows=t, validation_rows=len(val.y), budget=b,
+                budget_convention=LEGACY_BUDGET_CONVENTION,
                 graph="normalized W_phys", placement="P2_phys", retained=sites, sentinels=held,
                 device=args.device, threads=args.threads, batch_size=args.batch_size,
                 epochs=args.epochs, wall_seconds=perf_counter() - start,
@@ -194,6 +196,7 @@ class _Progress:
 
     def __init__(self, path, row):
         self.path, self.row = path, row
+        self.active = None
 
     def flush(self):
         pending = self.path.with_suffix(".tmp")
@@ -206,20 +209,22 @@ class _Progress:
 
     @contextmanager
     def stage(self, name):
-        self.row["active_stage"] = name
+        parent = self.active
+        self.row["active_stage"] = self.active = name
         self.sample()
         self.flush()
         tick = perf_counter()
         try:
-            yield
+            yield self.row
         finally:
             elapsed = perf_counter() - tick
             self.sample()
             self.row["stages"][name] = dict(wall_seconds=elapsed,
                                              stage_rss_mb=self.row["stage_rss_mb"],
                                              cumulative_peak_rss_mb=self.row["peak_rss_mb"])
+            self.active = parent
             if sys.exc_info()[0] is None:
-                self.row["active_stage"] = None
+                self.row["active_stage"] = parent
             self.flush()
 
     def measure(self, name, operation):
@@ -283,29 +288,6 @@ def _panel(n, rows):
     return train, val
 
 
-def _sparse_fusion(lw, lap):
-    """placement._fused's precision_raw update, adding the CSR prior in place."""
-    precision = placement._inverse(lw)
-    prior = (lap + FUSION["beta"] * sparse.eye(lap.shape[0], format="csr")).tocoo()
-    scale = precision.trace() / prior.diagonal().sum()
-    precision *= 1 - FUSION["weight"]
-    precision[prior.row, prior.col] += FUSION["weight"] * scale * prior.data
-    return placement._inverse(precision)
-
-
-def _spectrum(lap, z):
-    if sparse.issparse(lap):
-        # Exercise ARPACK even on the small parity panels.
-        u, _, info = rep.sparse_basis_and_bandwidth(
-            lap, z, k_init=min(512, max(1, lap.shape[0] // 5)))
-        return u, info
-    u = rep._basis(lap)
-    energy = rep._energy(z.T @ z, u)
-    k = rep._k95(energy)
-    return u, dict(k_requested=len(u), k_resolved=k, energy_captured=energy[:k].sum(),
-                   used_sparse=False, truncated_below_target=False)
-
-
 def _layout(fit, fraction):
     n = len(fit.sd)
     pool, held = placement.sentinels(n)
@@ -320,32 +302,22 @@ def _production(progress, state_path):
     n, rows = row["n"], row["train_rows"]
     with progress.stage("training"):
         train, val = _panel(n, rows)
-        fit = phase2a._prefix(train, rows)
+        fit = phase2a._prepare_prefix(train, rows)
         graph = train.W_phys
-        del train, fit.filled
+        del train
         pool, held, budget = _layout(fit, row["max_budget_frac"])
         row.update(**budget, n_supported=int(fit.support.sum()), fusion=FUSION)
-    use_sparse = row["sparse_layers"]
-    layers = rep.sparse_layers if use_sparse else rep.layers
-    combine = rep.combine_sparse if use_sparse else rep.combine
-    with progress.stage("layers"):
-        laps = layers(fit.z, graph)
-        row["layer_nnz"] = [lap.nnz if use_sparse else np.count_nonzero(lap) for lap in laps]
-    with progress.stage("combine"):
-        lap = combine(laps, np.full(5, .2))
-        del laps
-    with progress.stage("spectral"):
-        basis, info = _spectrum(lap, fit.z)
-        row["spectral"] = info
-        fit.basis = SimpleNamespace(metrics=dict(K_std=info["k_resolved"]))
-        del basis
-    with progress.stage("ledoit_wolf"):
-        lw = placement.ledoit_wolf(fit.z)[1]
-        del fit.z
-    with progress.stage("fusion"):
-        fit.decoder = (_sparse_fusion(lw, lap) if use_sparse else
-                       placement._fused(lw, placement._inverse(lw), lap, **FUSION))
-        del lw, lap
+    with progress.stage("representation"):
+        fitted = rep.fit_representation(
+            fit.filled, graph, np.full(5, .2), 0, mu=fit.center, sd=fit.sd,
+            sparse_graph_layers=row["sparse_layers"], stage=progress.stage)
+        lap = fitted.L
+        fit.basis = SimpleNamespace(metrics=fitted.metrics)
+        del fitted
+        z = rep.standardize_window(fit.filled, fit.center, fit.sd, out=fit.filled)
+        del fit.filled
+    fit.decoder = placement.fit_covariance(z, lap, FUSION, stage=progress.stage).std
+    del z, lap
     sites = measure("schur_placement", lambda: placement.a_optimal(
         fit.decoder, pool, max_budget=budget["effective_b"], target_weights=fit.target_var))
     row["schur_steps"] = len(sites)
@@ -372,41 +344,55 @@ def _replay(progress, state_path):
             raise ValueError("Cold restart changed the validation result or fitted design")
 
 
-def _parity_path(laps, weights, fit, val, pool, held, budgets, progress):
-    is_sparse = sparse.issparse(laps[0])
+def _parity_path(train, fit, val, pool, held, budgets, weights, best, stops, is_sparse, progress):
+    """Run the actual representation, covariance, designs and prospective Q3 policies."""
     prefix = "sparse_" if is_sparse else "dense_"
-    combine = rep.combine_sparse if is_sparse else rep.combine
-    with progress.stage(prefix + "spectral"):
-        equal = combine(laps, np.full(5, .2))
-        base, std = _spectrum(equal, fit.z)
-        lap = combine(laps, weights)
-        u, opt = _spectrum(lap, fit.z)
-        k = opt["k_resolved"]
-        if k > base.shape[1]:
-            base = rep._low_modes(equal, k)[0]
-        # retention uses K_optw for both bases, independently of K_std.
-        fitted = SimpleNamespace(U=u, metrics={"K_optw": k}, controls={"R1_std_eq": base[:, :k]})
-        retained = rep.retention(fitted, phase2a._later(fit, val.y, val.mask))
-    # The training optimum can be a single layer. Exercise the equal five-layer
-    # prior used in production-l2 as well, on exactly the same held cells.
-    operators = {"placements": lap}
+    # Also exercise the equal five-layer prior if the training optimum differs.
+    operators = {"placements": weights}
     if not np.all(weights == .2):
-        operators["equal_weight_placements"] = equal
+        operators["equal_weight_placements"] = np.full(5, .2)
     results = {}
-    for label, operator in operators.items():
-        stage = prefix + ("equal_" if operator is equal else "")
+    for label, w in operators.items():
+        stage = prefix + ("equal_" if label != "placements" else "")
+        with progress.stage(stage + "representation"):
+            fitted = rep.fit_representation(
+                fit.filled, train.W_phys, w, best, mu=fit.center, sd=fit.sd,
+                sparse_graph_layers=is_sparse)
         with progress.stage(stage + "covariance"):
-            fit.decoder = (_sparse_fusion(placement.ledoit_wolf(fit.z)[1], operator) if is_sparse
-                           else placement.fit_covariance(fit.z, operator, FUSION).std)
-        layouts = {}
-        for name, targets in (("P2_phys", fit.target_var), ("P2_std", fit.support.astype(float))):
-            with progress.stage(stage + name):
-                order = placement.a_optimal(fit.decoder, pool, max_budget=max(budgets),
-                                            target_weights=targets)
+            fit.cov = placement.fit_covariance(fit.z, fitted.L, FUSION)
+            fit.decoder = fit.cov.std
+            fit.placement = fit.decoder
+        with progress.stage(stage + "placements"):
+            rotation = phase2a._rank(fit, pool, budgets, layouts=("P2_phys", "P2_std"))
+            orders = rotation["orders"]
+        with progress.stage(stage + "q3"):
+            selection = dict(weights=w, decoder_covariance=FUSION, placement_covariance=FUSION,
+                             selection_stops=[stops[0]], sparse_graph_layers=is_sparse)
+            forecast = controls._calibrate(train, stops, selection, pool, held, budgets,
+                                           tuple(orders), fit, rotation)
+            if "status" in forecast:
+                raise ValueError(forecast["reason"])
+            policies = {p["method"]: p["decisions"] for p in forecast["policies"]
+                        if p["predictor"] == pf.MASKED}
+            calls = dict(option_a=policies["option_a_partial_pool"],
+                         option_b=policies["option_b_regime_envelope"])
+        with progress.stage(stage + "validation"):
+            if label == "placements":
+                metrics = fitted.metrics
+                z_val = phase2a._later(fit, val.y, val.mask)
+                retained = rep.retention(fitted, z_val)
+                bases = dict(R1_std_eq=fitted.controls["R1_std_eq"],
+                             R2_std_optw=fitted.U[:, :metrics["K_optw"]])
+                curves = {name: rep._projected_energy(z_val, basis).cumsum()
+                          for name, basis in bases.items()}
+                del bases, z_val
+            del fitted
+            layouts = {}
+            for name, order in orders.items():
                 scores = phase2a._curve(fit, val.y, val.mask, held, order, budgets)
                 layouts[name] = (order, np.array([score["rmse"] for score in scores]))
-        results[label] = (fit.decoder, layouts)
-    return SimpleNamespace(std=std, opt=opt, retained=retained, results=results)
+        results[label] = (fit.decoder, layouts, calls)
+    return SimpleNamespace(metrics=metrics, retained=retained, curves=curves, results=results)
 
 
 def _parity(progress):
@@ -421,37 +407,46 @@ def _parity(progress):
         row.update(**budget, budgets=budgets, fusion=FUSION)
     with progress.stage("choose_weights"):
         # Fix the same inner-training decision for the two final refits.
-        stop = max(5, 3 * rows // 4)
+        stop, end = max(5, rows // 2), 3 * rows // 4
         inner = phase2a._prefix(train, stop)
-        hold = phase2a._later(inner, train.y[stop:], train.mask[stop:])
-        weights, _ = rep.choose_weights(rep.layers(inner.z, train.W_phys), inner.z, hold,
-                                        supported_mask=inner.support)
-        row["weights"] = weights
+        hold = phase2a._later(inner, train.y[stop:end], train.mask[stop:end])
+        weights, best = rep.choose_weights(rep.layers(inner.z, train.W_phys), inner.z, hold,
+                                           supported_mask=inner.support)
+        # Reserve the remaining training rows for replay warmup and calibration.
+        stops = np.linspace(end, rows, min(6, rows - end) + 1, dtype=int).tolist()
+        row.update(weights=weights, q3_stops=stops, q3_predictor=pf.MASKED)
+        del inner, hold
     dense = progress.measure("dense_layers", lambda: rep.layers(fit.z, train.W_phys))
     csr = progress.measure("sparse_layers", lambda: rep.sparse_layers(fit.z, train.W_phys))
     with progress.stage("compare_layers"):
         row["layer_nnz"] = [lap.nnz for lap in csr]
         row["max_abs_laplacian_diff"] = max(np.max(np.abs(d - s.toarray()))
                                             for d, s in zip(dense, csr, strict=True))
-    reference, actual = [_parity_path(laps, weights, fit, val, pool, held, budgets, progress)
-                         for laps in (dense, csr)]
+        del dense, csr
+    reference, actual = [_parity_path(train, fit, val, pool, held, budgets, weights, best, stops,
+                                      is_sparse, progress) for is_sparse in (False, True)]
     with progress.stage("compare"):
         tol = 1e-12
-        row["spectral"] = dict(std=actual.std, optw=actual.opt)
         errors = int(row["max_abs_laplacian_diff"] >= tol)
-        for name, d, s in (("K_std", reference.std, actual.std), ("K_optw", reference.opt, actual.opt)):
-            row[name] = dict(dense=d["k_resolved"], sparse=s["k_resolved"])
-            errors += int(d["k_resolved"] != s["k_resolved"] or s["truncated_below_target"])
+        for name in ("K_raw", "K_std", "K_optw"):
+            row[name] = dict(dense=reference.metrics[name], sparse=actual.metrics[name])
+            errors += int(reference.metrics[name] != actual.metrics[name])
         row["retention"] = {}
-        for name in ("R1_std_eq", "R2_std_optw"):
+        for name in reference.retained:
             d, s = reference.retained[name], actual.retained[name]
             row["retention"][name] = dict(dense=d, sparse=s, max_abs_diff=abs(d - s))
             errors += int(abs(d - s) >= tol)
+        for name, dense_curve in reference.curves.items():
+            csr_curve = actual.curves[name]
+            count = min(len(dense_curve), len(csr_curve))
+            diff = np.max(np.abs(dense_curve[:count] - csr_curve[:count]))
+            row["retention"][name].update(curve_modes=count, curve_max_abs_diff=diff)
+            errors += int(diff >= tol or len(dense_curve) != len(csr_curve))
         row["retention_max_abs_diff"] = max(r["max_abs_diff"] for r in row["retention"].values())
         row["max_abs_covariance_diff"] = 0.
-        for label, (cov, layouts) in reference.results.items():
+        for label, (cov, layouts, calls) in reference.results.items():
             row[label] = {}
-            other_cov, other_layouts = actual.results[label]
+            other_cov, other_layouts, other_calls = actual.results[label]
             cov_diff = np.max(np.abs(cov - other_cov))
             row["max_abs_covariance_diff"] = max(row["max_abs_covariance_diff"], cov_diff)
             errors += int(cov_diff >= tol)
@@ -460,9 +455,18 @@ def _parity(progress):
                 exact = np.array_equal(order, other)
                 overlap = len(np.intersect1d(order, other))
                 diff = np.max(np.abs(rmse - other_rmse))
+                q3 = {}
+                for option, decisions in calls.items():
+                    d = [c for c in decisions if c["placement"] == name]
+                    s = [c for c in other_calls[option] if c["placement"] == name]
+                    match = len(d) == len(phase2a.THRESHOLDS) and d == s
+                    q3[option] = dict(decision_exact_match=match, queries=len(d),
+                                      dense=[c["effective_b"] for c in d],
+                                      sparse=[c["effective_b"] for c in s])
+                    errors += int(not match)
                 row[label][name] = dict(order_exact_match=exact, jaccard=overlap / (2 * b - overlap),
                                         rmse_dense=rmse, rmse_sparse=other_rmse,
-                                        rmse_max_abs_diff=diff)
+                                        rmse_max_abs_diff=diff, q3=q3)
                 errors += int(not exact) + int(diff >= tol)
         row["discrepancies"] = errors
 
@@ -550,12 +554,13 @@ def _qualify(args, sizes):
     name = args.mode.replace("-", "_") + "_benchmark.json"
     report = dict(mode=args.mode, max_ram_gb=args.max_ram_gb, threads=args.threads, rows=[])
     for n in sizes:
-        # The sparse path still needs dense LW/precision and Schur workspaces.
+        # The full covariance fit keeps the sample and LW matrices during inversion.
         # The dense reference also retains adjacency and Laplacian arrays.
         dense = parity or not args.sparse_layers
-        workspace = 8 * max((12 if dense else 5) * n * n + n * args.train_rows,
+        workspace = 8 * max((16 if dense else 8) * n * n + n * args.train_rows,
                             5 * n * args.train_rows)
         row = dict(n=n, train_rows=args.train_rows, max_budget_frac=args.max_budget_frac,
+                   budget_convention=LEGACY_BUDGET_CONVENTION,
                    sparse_layers=parity or args.sparse_layers, workspace_bytes=workspace)
         report["rows"].append(row)
         if workspace > args.max_ram_gb * 2**30:
@@ -588,13 +593,15 @@ def main(argv=None):
     parser.add_argument("--sparse-layers", action=argparse.BooleanOptionalAction, default=True,
                         help="Use CSR in production-l2 (default). Parity runs both paths.")
     parser.add_argument("--max-ram-gb", type=float, default=12., help="L2 matrix budget in GiB")
+    parser.add_argument("--require-all-ok", action="store_true",
+                        help="Fail on skipped sizes or missing exact production restart checks")
     args = parser.parse_args(argv)
     if args.epochs <= 0 or args.batch_size <= 0:
         raise ValueError("epochs and batch_size must both be positive")
     defaults = {"production-l2": "1000,2000,5000,10458", "sparse-parity": "200,600,1000"}
     selected = args.sizes or defaults.get(args.mode, "1000,2000,5000,10000,17000")
     sizes = [int(n) for n in selected.split(",")]
-    minimum = 6 if args.mode == "sparse-parity" else 5
+    minimum = 8 if args.mode == "sparse-parity" else 5
     if args.train_rows < minimum or not 0 < args.max_budget_frac <= 1:
         parser.error(f"Require at least {minimum} training rows and a budget fraction in (0, 1]")
     if min(sizes) < 2 or args.threads < 1 or (args.synthetic_n is not None and args.synthetic_n < 3):
@@ -612,6 +619,11 @@ def main(argv=None):
         return
     if any(row["status"] == "failed" for row in report["rows"]):
         raise SystemExit("Benchmark failed. See stage_progress.json.")
+    if args.require_all_ok and (len(report["rows"]) != len(sizes) or any(
+            row["status"] != "ok" or
+            (args.mode == "production-l2" and row.get("restart_exact_match") is not True)
+            for row in report["rows"])):
+        raise SystemExit("Incomplete qualification. Check requested sizes and restart results.")
 
 
 if __name__ == "__main__":
