@@ -257,12 +257,13 @@ def _origin_id(records, i):
     return records[i].get("origin_id", int(i))
 
 
-def _budget_alignment(records, indices, budgets):
+def _budget_alignment(records, indices, budgets, predictor=None):
     """Match one residual per scored origin and achieved size, using the first capped occurrence."""
     matches = {int(b): {} for b in budgets}
     for i in indices:
+        missing = records[i].get("unmatched_replay_budgets", ()) if predictor == pf.REPLAY else ()
         for j, b in enumerate(records[i]["budgets"]):
-            if b in matches:
+            if b in matches and b not in missing:
                 matches[b].setdefault(i, j)
     audit = []
     for b, positions in matches.items():
@@ -309,7 +310,7 @@ def _envelope_policy(method, records, matches, raw, predictor, budgets, rms_trai
 
 def _forecast_policies(origins, raw, budgets, rms_train, activity, shrinkage_tau=2., alpha_upper=.10,
                        *, capacity=None):
-    """Pool distinct origin-budget pairs. Historical replay follows each requested policy's cap."""
+    """Pool distinct origin-budget pairs with an available ex-ante prediction."""
     records = origins
     scored = np.flatnonzero([o["cells"] for o in records])
     origins = [records[i] for i in scored]
@@ -324,15 +325,32 @@ def _forecast_policies(origins, raw, budgets, rms_train, activity, shrinkage_tau
                     reason=f"No scored calibration origin achieved budgets {unmatched}")
     layouts = tuple(raw)
     policies, calibration = [], {}
-    distinct = [(o, _distinct(o["budgets"])) for o in origins]
-    observed = sum(o["cells"] * pf.curve_mean(o["budgets"], np.square(o["actual"][name]))[0]
-                   for o in origins for name in layouts)
     for predictor in PREDICTORS:
+        available = matches
+        if predictor == pf.REPLAY:
+            available, replay_alignment = _budget_alignment(records, scored, budgets, predictor)
+            if not all(available.values()):
+                calibration[predictor] = dict(status="unestimable_unmatched_achieved_budget",
+                                               budget_alignment=replay_alignment)
+                continue
+        distinct = []
+        for o in origins:
+            keep = _distinct(o["budgets"])
+            if predictor == pf.REPLAY:
+                keep &= ~np.isin(o["budgets"], o.get("unmatched_replay_budgets", ()))
+            if keep.any():
+                distinct.append((o, keep))
         residuals = {name: np.concatenate([np.asarray(o["log_ratio"][name][predictor])[keep]
                                            for o, keep in distinct]) for name in layouts}
         params = partial_pool_layout(residuals, shrinkage_tau, alpha_upper)
-        theory = sum(o["cells"] * pf.curve_mean(o["budgets"], np.square(o["raw"][name][predictor]))[0]
-                     for o in origins for name in layouts)
+        observed = theory = 0.
+        for o, keep in distinct:
+            sizes = np.asarray(o["budgets"])[keep]
+            for name in layouts:
+                actual = np.asarray(o["actual"][name])[keep]
+                predicted = np.asarray(o["raw"][name][predictor])[keep]
+                observed += o["cells"] * pf.curve_mean(sizes, actual**2)[0]
+                theory += o["cells"] * pf.curve_mean(sizes, predicted**2)[0]
         kappa = np.sqrt(observed / theory) if theory else 1.
         pooled, points, upper = {}, {}, {}
         for name in layouts:
@@ -342,10 +360,12 @@ def _forecast_policies(origins, raw, budgets, rms_train, activity, shrinkage_tau
             points[name] = baseline * np.exp(mu)
             upper[name] = baseline * np.exp(mu + params[name]["q_upper"])
         calibration[predictor] = dict(kappa=kappa, partial_pool_layout=params)
+        if predictor == pf.REPLAY:
+            calibration[predictor]["budget_alignment"] = replay_alignment
         policies.append(_policy("pooled_legacy", predictor, budgets, rms_train, pooled, pooled))
         policies.append(_policy("option_a_partial_pool", predictor, budgets, rms_train, points, upper))
         for method in ("option_b_regime_envelope", "latest_three_max", "all_six_max"):
-            policy, strata = _envelope_policy(method, records, matches, raw, predictor,
+            policy, strata = _envelope_policy(method, records, available, raw, predictor,
                                                budgets, rms_train, activity)
             calibration[predictor][method.removeprefix("option_b_")] = strata
             policies.append(policy)
@@ -421,6 +441,9 @@ def _rolling_history(train, stops, selection, pool, held, requested, layouts):
             raw, draws = a._predict(fit, train.mask[:start], held, rotation, history, layouts=layouts)
             record.update(raw={name: {p: raw[name][p] for p in PREDICTORS} for name in layouts},
                           mask_draws=draws)
+            missing = np.ma.getmaskarray(raw[layouts[0]][pf.REPLAY])
+            if missing.any():
+                record["unmatched_replay_budgets"] = np.unique(np.asarray(sizes)[missing]).tolist()
         scores = {name: a._curve(fit, train.y[start:end], train.mask[start:end], held,
                                  rotation["orders"][name], sizes) for name in layouts}
         cells = next(iter(scores.values()))[0]["cells"]
@@ -439,7 +462,7 @@ def _rolling_history(train, stops, selection, pool, held, requested, layouts):
             origins.append(record)
         else:
             warmup = record
-        history.append(scores)
+        history.append((sizes, scores))
     return history, warmup, origins
 
 
@@ -517,7 +540,7 @@ def delete_one_block_sensitivity(forecast, actual, predictor=pf.MASKED):
     blocks = []
     for dropped in valid:
         remaining = valid[valid != dropped]
-        matches, alignment = _budget_alignment(records, remaining, budgets)
+        matches, alignment = _budget_alignment(records, remaining, budgets, predictor)
         block = dict(dropped_origin=_origin_id(records, dropped), budget_alignment=alignment)
         if not remaining.size or not all(matches.values()):
             status = ("unestimable_unmatched_achieved_budget" if remaining.size else "no_remaining_origins")

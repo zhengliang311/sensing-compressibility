@@ -187,6 +187,98 @@ def test_q3_rolling_calibration_retains_both_p2_placements(river):
             assert set(policy["chosen_layouts"]) <= set(layouts)
 
 
+def test_capped_three_sensor_error_cannot_change_seven_sensor_replay(river, monkeypatch):
+    train, _, _, rotation = river
+    selection = dict(weights=np.full(5, .2), placement_covariance=pl.CV_GRID[2],
+                     decoder_covariance=pl.CV_GRID[2])
+    refit, service = a._refit, a._service
+
+    def capped_fit(train, stop, selection):
+        fit = refit(train, stop, selection)
+        if stop == 40:
+            fit.support[3:10] = False
+        return fit
+
+    def perturb(fit, y, mask, held, sites):
+        score = service(fit, y, mask, held, sites)
+        if len(sites) == 3 and np.shares_memory(y, train.y[40:50]):
+            score["sse"] *= 100
+            score["rmse"] *= 10
+        return score
+
+    def forecast():
+        return c.calibrate_q3_decision_aware(train, [30, 40, 50, 60], selection, np.arange(10),
+                                             rotation["held"], [1, 3, 7], layouts=("P2_phys",))
+
+    monkeypatch.setattr(a, "_refit", capped_fit)
+    original = forecast()
+    monkeypatch.setattr(a, "_service", perturb)
+    changed = forecast()
+    assert [o["budgets"] for o in original["origins"]] == [[1, 3, 3], [1, 3, 7]]
+    name = "P2_phys"
+    first, last = original["origins"]
+    assert changed["raw"][name][pf.REPLAY][1] > original["raw"][name][pf.REPLAY][1]
+    warm = original["warmup"]["actual"][name]
+    assert last["raw"][name][pf.REPLAY][-1] == warm[-1]
+    expected = np.sqrt((warm[-1]**2 + last["actual"][name][-1]**2) / 2)
+    assert original["raw"][name][pf.REPLAY][-1] == pytest.approx(expected)
+    expected_three = np.sqrt((warm[1]**2 + first["actual"][name][1]**2 + last["actual"][name][1]**2) / 3)
+    assert original["raw"][name][pf.REPLAY][1] == pytest.approx(expected_three)
+
+    def seven(f):
+        bounds = {p["predictor"]: p["upper"][name][-1] for p in f["policies"]
+                  if p["method"] == "option_b_regime_envelope"}
+        return np.array([f["raw"][name][pf.REPLAY][-1], bounds[pf.REPLAY], bounds[pf.MASKED]])
+
+    assert seven(original).tobytes() == seven(changed).tobytes()
+
+
+def test_newly_attainable_count_waits_for_a_replay_observation(river, tmp_path):
+    train, _, _, rotation = river
+    train.mask[:20, 3:10] = False  # Only three candidates during warmup, then all ten.
+    selection = dict(weights=np.full(5, .2), placement_covariance=pl.CV_GRID[2],
+                     decoder_covariance=pl.CV_GRID[2])
+    f = c.calibrate_q3_decision_aware(train, [30, 40, 50, 60], selection, np.arange(10),
+                                      rotation["held"], [1, 3, 7], layouts=("MI",))
+    assert f["warmup"]["budgets"] == [1, 3, 3]
+    first, last = f["origins"]
+    assert first["unmatched_replay_budgets"] == [7]
+    assert last["raw"]["MI"][pf.REPLAY][-1] == first["actual"]["MI"][-1]
+    assert f["budget_alignment"][-1]["matched_origins"] == [0, 1]
+    assert f["calibration"][pf.REPLAY]["budget_alignment"][-1]["matched_origins"] == [1]
+    assert f["calibration"][pf.REPLAY]["partial_pool_layout"]["MI"]["n"] == 5
+    receipts.write(tmp_path / "forecast.json", f)
+    saved = receipts.load(tmp_path / "forecast.json")
+    assert saved["origins"][0]["log_ratio"]["MI"][pf.REPLAY][-1] is None
+    deleted = c.delete_one_block_sensitivity(saved, {"MI": [2, 1, 1]}, pf.REPLAY)
+    assert deleted["blocks"][1]["status"] == "unestimable_unmatched_achieved_budget"
+
+
+def test_phase2a_replay_keeps_available_sizes_if_final_capacity_increases(river, tmp_path):
+    train, _, val, rotation = river
+    train.mask[:33, 3:10] = False  # Capacity rises from three to ten only at the final fit.
+    pool, held, requested = np.arange(10), rotation["held"], [1, 3, 7]
+    selection = dict(weights=np.full(5, .2), placement_covariance=pl.CV_GRID[2],
+                     decoder_covariance=pl.CV_GRID[2])
+    history, records, kappa = a._calibrate(train, [30, 40, 50, 60], selection, pool, held, requested, [])
+    fit = a._refit(train, 60, selection)
+    fit.decoder = fit.cov.std
+    final = a._rank(fit, pool, requested)
+    forecast = a._forecast(fit, train.mask, held, final, history, records, kappa)
+    receipts.write(tmp_path / "forecast.json", forecast)
+    saved = receipts.load(tmp_path / "forecast.json")
+    assert saved["raw"]["MI"][pf.REPLAY][-1] is None
+    assert [r["effective_b"] for r in saved["calibrated_layouts"] if r["predictor"] == pf.REPLAY] == [1, 3]
+    actual = {name: a._curve(fit, val.y, val.mask, held, order, requested)
+              for name, order in final["orders"].items()}
+    scores = a._score_forecast(saved, final, actual)
+    replay = [r for r in scores["raw_point_forecasts"] if r["predictor"] == pf.REPLAY]
+    assert len(replay) == len(a.LAYOUTS)
+    for row in replay:
+        expected = np.mean(np.abs(row["actual"][:2] - row["forecast"][:2]))
+        assert row["width_weighted_mae"] == pytest.approx(expected)
+
+
 def test_crossed_river_operators_independently_reproduce_both_contrasts(river):
     train, fit, val, rotation = river
     result = c.crossed_directed_factorial(train, fit, val, [rotation])

@@ -1,12 +1,20 @@
 """Synthetic Phase 2C scaling, exposure and temporal isolation tests."""
 
+import gzip
 from hashlib import sha256
+import io
+import json
+from pathlib import Path
+import pickle
 
 import numpy as np
+import pandas as pd
 import pytest
+from scipy.sparse import csr_matrix
 from scipy.special import expit
 from scipy.stats import norm
 
+from scripts.v2 import audit_hpc_aliases_and_exposure as ah
 from sensingcompress.v2 import exposure_ledger as el
 from sensingcompress.v2 import scaling_protocol as sp
 
@@ -235,6 +243,56 @@ def test_climatology_success_is_neither_a_positive_hit_nor_right_censoring():
         assert result["metrics"][path]["proper_log_score"] == pytest.approx(score)
         with pytest.raises(ValueError, match="positive budgets"):
             model_type().fit(rows[:1])
+
+
+@pytest.mark.parametrize("model_type, expected_loss", [
+    (sp.DiscreteFirstHitHazardModel, .178350),
+    (sp.CensoredAFTScalingModel, .026810),
+])
+def test_explicit_positive_indices_preserve_climatology_exclusion(model_type, expected_loss):
+    grid = sp.canonical_budget_grid(100)
+    budgets = [0, *grid["effective_budgets"]]
+    rows = [dict(grid, **sp.extract_first_hit_outcome(
+        budgets, [.4 if b == first else 1. for b in budgets], .5, 1.
+    )) for first in (5, 0)]
+    indices = [0, None]
+    assert [r["hit_index"] for r in rows] == [1, 0]
+    assert [r["positive_hit_index"] for r in rows] == indices
+    reference = model_type().fit(rows)
+    loss = reference.score(rows)
+    assert loss == pytest.approx(expected_loss, abs=5e-7)
+    assert reference.score(rows, indices) == loss
+    mixed = model_type().fit(rows, indices)
+    assert mixed.score(rows) == mixed.score(rows, indices) == loss
+    for wrong in ([1, None], [None, None], [0, 0]):
+        with pytest.raises(ValueError, match="Inconsistent"):
+            model_type().fit(rows, wrong)
+        with pytest.raises(ValueError, match="Inconsistent"):
+            reference.score(rows, wrong)
+    with pytest.raises(ValueError, match="positive budgets"):
+        model_type().fit(rows[1:], [None])
+
+
+@pytest.mark.parametrize("model_type", MODELS)
+def test_explicit_indices_check_partial_outcomes_and_preserve_feature_only_records(model_type):
+    grid = [5, 10, 20]
+    rows = [dict(log_n=1.), dict(log_n=2., first_hit_budget=None),
+            dict(log_n=3., climatology_passed=True), dict(log_n=4., first_hit_budget=0)]
+    model = model_type().fit(rows, [1, None, None, None], grid)
+    np.testing.assert_array_equal(model.mean_, [1.5])
+    raw = dict(budgets=[0, *grid], errors=[1., .4, .4, .4], eps_ratio=.5, baseline_scale=1.)
+    for metadata, index in [
+        (dict(first_hit_budget=5), 1), (dict(first_hit_budget=None), 0),
+        (dict(positive_hit_index=0), None), (dict(hit_index=1), 0),
+        (dict(first_hit_budget=0), 0), (dict(climatology_passed=True), 0),
+        (dict(positive_budgets=[5, 20]), 0),
+        (dict(raw, climatology_passed=True), 0), (dict(raw, positive_budgets=[5, 20]), 0),
+    ]:
+        with pytest.raises(ValueError, match="Inconsistent|disagree"):
+            model.score([dict(log_n=1., **metadata)], [index], grid)
+    for index in (False, 0., -1, len(grid)):
+        with pytest.raises(ValueError, match="hit_index"):
+            model.score(rows[:1], [index], grid)
 
 
 def test_unseen_hazard_steps_reuse_last_fitted_intercept():
@@ -475,12 +533,6 @@ def test_required_thinning_provenance_and_explicit_synthetic_opt_out():
 
 
 def test_audit_hpc_aliases_and_exposure_synthetic(tmp_path):
-    import gzip
-    import json
-    import pickle
-    import pandas as pd
-    from scripts.v2 import audit_hpc_aliases_and_exposure as ah
-
     # Create miniature synthetic HPC cache layout covering EPA overlap, TAMU MW vs pu, and PeMS raw files
     epa_dir = tmp_path / "sensing-compressibility-node007/data/path_b_cache_external"
     epa_hist_dir = tmp_path / "sensing-compressibility-node007/data/path_b_cache"
@@ -489,7 +541,10 @@ def test_audit_hpc_aliases_and_exposure_synthetic(tmp_path):
     for d in (epa_dir, epa_hist_dir, tamu_dir, pems_raw):
         d.mkdir(parents=True, exist_ok=True)
 
-    dates = pd.date_range("2018-01-01", periods=4, freq="YE")
+    dates = pd.date_range("2019-01-01", periods=4, freq="YE")
+    registry = tmp_path / "data/v2_splits" / ah.EPA_PROSPECTIVE / "meta.json"
+    registry.parent.mkdir(parents=True)
+    registry.write_text(json.dumps({"site_ids": ["06-001-0001", "06-001-0002"]}), encoding="utf-8")
     with (epa_dir / "epa_hourly_pm25_california_L0_site_mean_c050_gap720_gmt_20180101_20241231.pkl").open("wb") as fh:
         pickle.dump({"Y": np.zeros((4, 2)), "station_ids": ["06-001-0001", "06-001-0002"], "dates": dates}, fh)
     with (epa_dir / "epa_hourly_pm25_us_L2_site_mean_c050_gap720_gmt_20180101_20241231.pkl").open("wb") as fh:
@@ -517,3 +572,277 @@ def test_audit_hpc_aliases_and_exposure_synthetic(tmp_path):
     assert report["harmonization_checks"]["tamu_split_quantity_ladders"]["passed"] is True
     assert report["harmonization_checks"]["simbench_feederbw_guard"]["passed"] is True
     assert report["pems_raw_cutoff_invariance"]["status"] == "ok"
+
+
+
+def _write_panel(root, pid, obj):
+    path = root / next(rel for name, *_, rel in ah.CACHE_SPECS if name == pid)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(pickle.dumps(obj, protocol=5))
+    return path
+
+
+@pytest.mark.parametrize("protocol", [4, 5])
+def test_selective_reader_never_reads_signal_or_graph_bytes(tmp_path, monkeypatch, protocol):
+    # Exercise short framed, ordinary, and unframed buffers, including sparse graph components.
+    rng = np.random.default_rng(62)
+    sparse = csr_matrix(rng.normal(size=(7, 7)))
+    matrices = dict(X=rng.normal(size=(5000, 2)), X_raw=rng.normal(size=(5, 2)).astype("f4"),
+                    Y=rng.normal(size=(30, 2)), Y_raw=rng.normal(size=(3, 2)),
+                    total_load_mw=rng.normal(size=5), L_std=rng.normal(size=(2, 2)),
+                    W_corr=rng.normal(size=(2, 2)))
+    coords = pd.DataFrame({"latitude": [32., 33.], "longitude": [-115., -117.]}, index=["a", "b"])
+    cache = dict(matrices, coords=coords, dates=pd.Series(pd.date_range("2022", periods=4, freq="YE")),
+                 W_dist=sparse, W_layer5=[sparse], meta={"unit": "ug/m3"})
+    data = pickle.dumps(cache, protocol=protocol)
+    spans = []
+    for arr in [*matrices.values(), sparse.data, sparse.indices, sparse.indptr]:
+        start = data.index(arr.tobytes())
+        spans.append((start, start + arr.nbytes))
+
+    class GuardedStream(io.BytesIO):
+        def read(self, n=-1):
+            left = self.tell()
+            right = len(data) if n < 0 else left + n
+            if any(left < end and right > begin for begin, end in spans):
+                pytest.fail("Read a sealed buffer")
+            return super().read(n)
+
+        def readinto(self, buf):
+            pytest.fail("Unexpected eager readinto")
+
+    path = tmp_path / "panel.pkl"
+    path.write_bytes(data)
+
+    def open_unbuffered(self, mode, buffering=-1):
+        assert mode == "rb" and buffering == 0
+        return GuardedStream(data)
+
+    monkeypatch.setattr(Path, "open", open_unbuffered)
+    info, rows = ah.inspect_cache_metadata(path, "F3_epa_L2", "F3", "epa", "L2")
+    assert info["status"] == "ok" and info["metadata_source"] == "selective_pickle"
+    assert info["payload_buffers_skipped"] and info["sealed_payload_untouched"]
+    assert info["post_cutoff_values_read"] is False
+    assert info["shape"] == [5000, 2] and info["unit"] == "ug/m3"
+    assert info["date_start"].startswith("2022-12-31") and info["date_end"].startswith("2025-12-31")
+    assert [(r["station_id"], r["lat"], r["lon"]) for r in rows] == [
+        ("a", 32., -115.), ("b", 33., -117.)]
+
+
+def _payload_must_not_run():
+    pytest.fail("Payload constructor ran")
+
+
+class _UnsupportedSignal:
+    def __reduce__(self):
+        return _payload_must_not_run, ()
+
+
+def test_sidecar_precedence_and_unsupported_signal(tmp_path, monkeypatch):
+    path = _write_panel(tmp_path, "F3_epa_L2", dict(X=_UnsupportedSignal()))
+    args = path, "F3_epa_L2", "F3", "epa", "L2"
+    info, rows = ah.inspect_cache_metadata(*args)
+    assert info["status"] == "unresolved_requires_static_metadata" and rows == []
+    sidecar = path.with_suffix(".meta.json")
+    sidecar.write_text(json.dumps(dict(station_ids=["x", "y"], T=12, N=2,
+                                       temporal_scope="2022-01-01..2024-12-31")), encoding="utf-8")
+    original = Path.open
+
+    def fail_on_cache(p, *a, **kw):
+        if p == path:
+            pytest.fail("Opened a cache with a complete sidecar")
+        return original(p, *a, **kw)
+
+    monkeypatch.setattr(Path, "open", fail_on_cache)
+    info, rows = ah.inspect_cache_metadata(*args)
+    assert info["metadata_source"] == "sidecar" and info["shape"] == [12, 2]
+    assert info["date_end"] == "2024-12-31" and len(rows) == 2
+
+
+@pytest.mark.parametrize("sidecar", ["null", "[]", "{"])
+def test_invalid_json_sidecars_fall_back_to_static_axes(tmp_path, sidecar):
+    frame = pd.DataFrame(np.ones((4, 2)), columns=["s1", "s2"], index=pd.date_range("2022", periods=4))
+    path = _write_panel(tmp_path, "F3_epa_L0", frame)
+    path.with_suffix(".meta.json").write_text(sidecar, encoding="utf-8")
+    info, _ = ah.inspect_cache_metadata(path, "F3_epa_L0", "F3", "epa", "L0")
+    assert info["sidecar_meta_error"] and info["sample_station_ids"] == ["s1", "s2"]
+    assert info["shape"] == [4, 2] and info["date_end"].startswith("2022-01-04")
+
+
+@pytest.mark.parametrize("provider", ["epa", "eea", "pems", "webtris"])
+def test_station_registry_from_producer_coords(tmp_path, provider):
+    coords = pd.DataFrame(dict(Latitude=[40., 41.], Longitude=[-70., -71.]), index=[501, 502])
+    if provider == "webtris":
+        coords = coords.rename_axis("site_id").reset_index()
+    path = tmp_path / "panel.pkl"
+    path.write_bytes(pickle.dumps(dict(X=np.ones((4, 2)), coords=coords)))
+    info, rows = ah.inspect_cache_metadata(path, "panel", "family", provider, "L0")
+    assert info["station_ids_resolved"]
+    assert [(r["station_id"], r["lat"], r["lon"]) for r in rows] == [
+        ("501", 40., -70.), ("502", 41., -71.)]
+
+
+@pytest.mark.parametrize("field", ["station_ids", "site_ids", "bus_ids", "node_ids", "columns"])
+def test_station_id_fallback_and_unknown_overlap(tmp_path, field):
+    _write_panel(tmp_path, "F3_epa_L0", {field: np.array(["a", "b"]), "X": np.ones((4, 2))})
+    _write_panel(tmp_path, "F3_epa_L2", dict(X=np.ones((4, 2)), coords=pd.DataFrame({"lat": [1, 2]})))
+    report = ah.audit_hpc(tmp_path)
+    l0, l2 = [p for p in report["panels"] if p["exists"]]
+    assert l0["sample_station_ids"] == ["a", "b"]
+    assert not l2["station_ids_resolved"] and l2["sample_station_ids"] == []
+    summary = report["alias_crosswalk_summary"]["F3"]
+    assert summary["total_unique_alias_components"] == 2
+    assert summary["pairwise_overlap"]["F3_epa_L0__vs__F3_epa_L2"] == {
+        "status": "unknown_missing_station_ids"}
+
+
+def test_identical_epa_coords_share_two_components_and_two_2022_embargoes(tmp_path):
+    coords = pd.DataFrame(dict(latitude=[32., 33.], longitude=[-115., -117.]),
+                          index=["06-001-0001", "06-001-0002"])
+    for pid in ("F3_epa_L0", "F3_epa_L2"):
+        _write_panel(tmp_path, pid, dict(X=np.ones((3, 2)), coords=coords,
+                                        dates=pd.date_range("2022", periods=3, freq="YE")))
+    folder = tmp_path / "sensing-compressibility-v2/data/v2_splits" / ah.EPA_PROSPECTIVE
+    folder.mkdir(parents=True)
+    np.savez(folder / "meta.npz", site_ids=coords.index.to_numpy(dtype=str))
+    summary = ah.audit_hpc(tmp_path)["alias_crosswalk_summary"]["F3"]
+    assert summary["total_unique_alias_components"] == 2
+    assert summary["propagated_embargo_counts"]["F3_epa_L0"]["DEV_EXPOSED"] == 2
+
+
+def test_epa_prospective_exposure_by_station_and_year(tmp_path):
+    l0, l1, l2 = ("F3_epa_L0", "F3_epa_L1", "F3_epa_L2")
+    cohort = ah.EPA_PROSPECTIVE
+    a, b, c, d = ("06-001-0001", "06-001-0002", "06-001-0003", "06-001-0004")
+    dates = pd.date_range("2018", periods=7, freq="YE")
+    for pid, ids in [(l0, [a, b]), (l1, [a, c, d]), (l2, [a, b, c, d])]:
+        # c is close enough to share a physical alias with a, but is outside the cohort.
+        coords = pd.DataFrame({"latitude": [{a: 32., b: 33., c: 32.001, d: 34.}[s] for s in ids],
+                               "longitude": -115.}, index=ids)
+        path = _write_panel(tmp_path, pid, dict(X=np.ones((7, len(ids))), coords=coords, dates=dates))
+        path.with_suffix(".meta.json").write_text(json.dumps({"N": len(ids), "T": 7}), encoding="utf-8")
+    history = ("F3_epa_hist_2024_N807", "F3_epa_hist_ca_2024_N103")
+    for pid in history:
+        _write_panel(tmp_path, pid, dict(station_ids=[a, b], dates=dates[-1:]))
+    _write_panel(tmp_path, "F3_epa_hist_multiyear_N689", dict(station_ids=[a], dates=dates[:4]))
+
+    missing = ah.audit_hpc(tmp_path)["alias_crosswalk_summary"]["F3"]
+    assert missing["propagated_embargo_counts"][l2] == {"status": "unknown_missing_station_ids"}
+    registry = tmp_path / "prospective.npz"
+    np.savez(registry, site_ids=np.array([a, b]), W_phys_data=np.array([None], dtype=object))
+    out = tmp_path / "out.json"
+    assert ah.main(["--work-root", str(tmp_path), "--out", str(out), "--require-found",
+                    "--epa-prospective-meta", str(registry)]) == 0
+    report = json.loads(out.read_text(encoding="utf-8"))
+    summary = report["alias_crosswalk_summary"]["F3"]
+    assert summary["pairwise_overlap"][f"{l0}__vs__{l2}"]["shared_alias_components"] == 2
+    assert report["epa_prospective"]["station_intersections"] == {
+        f"{cohort}__vs__{l0}": 2, f"{cohort}__vs__{l1}": 1, f"{cohort}__vs__{l2}": 2,
+        f"{l0}__vs__{l1}": 1, f"{l0}__vs__{l2}": 2, f"{l1}__vs__{l2}": 3,
+    }
+    windows = summary["exposure_by_window"]
+    assert summary["embargo_window"] == "2022"
+    assert summary["propagated_embargo_counts"] == {
+        l0: {"DEV_EXPOSED": 2, "NONE": 0}, l1: {"DEV_EXPOSED": 1, "NONE": 2},
+        l2: {"DEV_EXPOSED": 2, "NONE": 2}}
+    assert all(windows[p]["2023-2024"]["status"] == "SEALED_ELIGIBLE" for p in (l0, l1, l2, *history))
+    assert all("2022" not in windows[p] for p in (*history, "F3_epa_hist_multiyear_N689"))
+
+
+def test_tamu_string_dtype_failure_is_local_to_panel(tmp_path, monkeypatch):
+    error = "StringDtype.__init__() takes from 1 to 2 positional arguments but 3 were given"
+    coords = pd.DataFrame({"label": pd.array(["load", "load"], dtype=pd.StringDtype(storage="python"))},
+                          index=["b1", "b2"])
+    _write_panel(tmp_path, "F5_tamu_L0", dict(X=np.zeros((4, 2)), coords=coords))
+    _write_panel(tmp_path, "F5_tamu_L1", dict(bus_ids=["b1", "b2"], unit="pu"))
+    original = ah._StaticCache.find_class
+
+    def incompatible(self, module, name):
+        if name == "StringDtype":
+            raise TypeError(error)
+        return original(self, module, name)
+
+    monkeypatch.setattr(ah._StaticCache, "find_class", incompatible)
+    report = ah.audit_hpc(tmp_path)
+    bad, good = [r for r in report["panels"] if r["exists"]]
+    assert bad["status"] == "unreadable_pandas_compat" and bad["error"] == error
+    assert "scomp-py310" in bad["reader_note"] and "pandas-3.0.2" in bad["reader_note"]
+    assert good["status"] == "ok" and good["unit"] == "pu"
+
+
+def test_empty_audit_requires_panels_only_in_strict_mode(tmp_path):
+    args = ["--work-root", str(tmp_path), "--out", str(tmp_path / "empty.json")]
+    assert ah.main(args) == 0
+    assert ah.main([*args, "--require-found"]) != 0
+    receipt = json.loads((tmp_path / "empty.receipt.json").read_text(encoding="utf-8"))
+    assert receipt["panels_found"] == 0
+
+
+def _pems_file(root, day):
+    return root / f"d04_text_station_5min_{day:%Y_%m_%d}.txt.gz"
+
+
+def _pems_line(ts, sid, flow):
+    return f"{ts:%m/%d/%Y %H:%M:%S},{sid},4,101,N,ML,0,0,0,{flow}\n"
+
+
+@pytest.mark.parametrize("dates, counts", [
+    (["04-13", "05-04"], None), (["04-12", "04-28"], None),
+    (["04-13", "04-27", "04-28"], (1, 2)), (["04-13", "04-27"], (1, 1)),
+    (["04-12", "04-13", "05-03", "05-04"], (1, 1)),
+])
+def test_pems_development_calendar_and_midnight(tmp_path, monkeypatch, dates, counts):
+    opened = []
+    original = gzip.open
+    for day in dates:
+        ts = pd.Timestamp("2026-" + day)
+        with gzip.open(_pems_file(tmp_path, ts), "wt") as fh:
+            fh.write(_pems_line(ts, 400001, 120))
+            for other in ("2026-04-12 23:55", "2026-05-04"):
+                fh.write(_pems_line(pd.Timestamp(other), 400001, "out-of-window"))
+
+    def check_open(path, *args, **kw):
+        opened.append(path.name)
+        assert "04_12" not in path.name and "05_04" not in path.name
+        return original(path, *args, **kw)
+
+    def check_flow(value):
+        if value == "out-of-window":
+            pytest.fail("Parsed flow before validating the timestamp")
+        return float(value)
+
+    monkeypatch.setattr(ah.gzip, "open", check_open)
+    monkeypatch.setattr(ah, "float", check_flow, raising=False)
+    result = ah.run_pems_raw_cutoff_invariance(tmp_path)
+    assert result["files_sampled"] == opened
+    if counts is None:
+        assert result["status"] == "skipped" and not opened
+    else:
+        assert result["status"] == "ok" and result["cutoff_ts"] == "2026-04-26 23:55:00"
+        assert (result["n_train_rows"], result["n_validation_rows"]) == counts
+        assert result["eligible_stations"] == []
+
+
+def test_pems_published_coverage_and_supported_variation(tmp_path):
+    train = pd.date_range("2026-04-13", "2026-04-27", inclusive="left", freq="5min")
+    required = int(np.ceil(.90 * len(train)))
+    for offset in range(0, len(train), 288):
+        with gzip.open(_pems_file(tmp_path, train[offset]), "wt") as fh:
+            for i, ts in enumerate(train[offset:offset + 288], offset):
+                # One site needs the final 23:55 slot to reach 90%, the next falls one short.
+                if i < required - 1 or i == len(train) - 1:
+                    fh.write(_pems_line(ts, 111, i % 3))
+                if i < required - 1:
+                    fh.write(_pems_line(ts, 222, i % 3))
+                fh.write(_pems_line(ts, 333, 5))
+                if i == 0:
+                    fh.write(_pems_line(ts, 444, 6))
+    midnight = pd.Timestamp("2026-04-27")
+    with gzip.open(_pems_file(tmp_path, midnight), "wt") as fh:
+        for sid in (111, 222, 333, 444, 555):
+            fh.write(_pems_line(midnight, sid, 900))
+    result = ah.run_pems_raw_cutoff_invariance(tmp_path)
+    assert result["status"] == "ok" and result["training_slots"] == 4032
+    assert result["n_train_rows"] == 11290 and result["n_validation_rows"] == 5
+    assert result["eligible_stations"] == ["111"]
+    assert set(result["artifact_digests"]) == {"eligible_stations", "train_means", "n_train_rows"}

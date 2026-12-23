@@ -49,15 +49,31 @@ def test_dense_and_block_neighbors_break_boundary_ties_by_site():
 
 @pytest.mark.parametrize("repeated", [False, True])
 def test_poisson_count_layer_order_and_service_parity(repeated):
-    train, val = bench._panel(100, 120)
     y = np.random.default_rng(123).poisson(.2, (152, 100)).astype(float)
     if repeated:
         y[:, 2::10] = y[:, 1::10]
         y[:, 0] = 0.
-    train.y, val.y = y[:120], y[120:]
+    _check_count_parity(y, 120, 100 - repeated, nonnegative=False)
+
+
+def test_paired_poisson_count_layer_order_and_service_parity():
+    y = np.random.default_rng(123).poisson(.02, (608, 100)).astype(float)
+    y[:, 1::2] = y[:, ::2]
+    _check_count_parity(y, 576, 100, nonnegative=True)
+
+
+def test_schur_numerical_ties_use_site_index_without_hiding_larger_gains():
+    cov = np.diag([1., 1. + 2e-13, 1. + 2e-11])
+    np.testing.assert_array_equal(placement.a_optimal(cov, [1, 0, 2]), [2, 0, 1])
+
+
+def _check_count_parity(y, rows, supported, *, nonnegative):
+    train, val = bench._panel(100, rows)
+    train.nonnegative = nonnegative
+    train.y, val.y = y[:rows], y[rows:]
     train.mask, val.mask = np.isfinite(train.y), np.isfinite(val.y)
-    fit = phase2a._prefix(train, 120)
-    assert fit.support.sum() == 100 - repeated
+    fit = phase2a._prefix(train, rows)
+    assert fit.support.sum() == supported
     pool, held, _ = bench._layout(fit, .7)
     budgets = [5, 10, 20, 30, 50, 70]
 
@@ -70,11 +86,11 @@ def test_poisson_count_layer_order_and_service_parity(repeated):
 
     with bench.threadpool_limits(1):
         dense = rep.layers(fit.z, train.W_phys)
+        ref = list(evaluate(rep.combine(dense, np.full(5, .2))))
         for size in (17, 512):
             csr = rep.sparse_layers(fit.z, train.W_phys, block_size=size)
             for d, s in zip(dense, csr, strict=True):
                 assert np.max(np.abs(d - s.toarray())) < 1e-12
-            ref = list(evaluate(rep.combine(dense, np.full(5, .2))))
             actual = list(evaluate(rep.combine_sparse(csr, np.full(5, .2))))
             for (order, rmse), (other, score) in zip(ref, actual, strict=True):
                 np.testing.assert_array_equal(order, other)

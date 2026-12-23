@@ -184,6 +184,18 @@ def _budgets(rotation):
     return [row["effective_b"] for row in rotation["budgets"]]
 
 
+def _replay(history, name, budgets):
+    """Pool observed cells once per origin at the same achieved size."""
+    rmse = {}
+    for b in dict.fromkeys(budgets):
+        scores = [origin[name][sizes.index(b)] for sizes, origin in history if b in sizes]
+        cells = sum(s["cells"] for s in scores)
+        rmse[b] = np.sqrt(sum(s["sse"] for s in scores) / cells) if cells else None
+    values = np.array([rmse[b] for b in budgets], dtype=float)
+    # A newly attainable size has no earlier replay. Keep the gap as JSON null.
+    return np.ma.masked_invalid(values) if None in rmse.values() else values
+
+
 def _predict(f, mask, held, rotation, history, *, layouts=LAYOUTS):
     """Use the same empirical mask draws for all competing layout policies."""
     draws = np.random.default_rng(314159).choice(len(mask), min(25, len(mask)), replace=False)
@@ -194,10 +206,7 @@ def _predict(f, mask, held, rotation, history, *, layouts=LAYOUTS):
     target_sd = np.sqrt(f.target_var)
     for name in layouts:
         curves = pf.risk_curves(f.cov, target_sd, mask, rotation["orders"][name], held, budgets, draws)
-        # Replay the policy at each request, including its historical capacity cap.
-        sse = sum(np.array([score["sse"] for score in origin[name]]) for origin in history)
-        cells = sum(origin[name][0]["cells"] for origin in history)
-        curves[pf.REPLAY] = np.sqrt(sse / cells)
+        curves[pf.REPLAY] = _replay(history, name, budgets)
         predictions[name] = curves
     return predictions, draws
 
@@ -205,7 +214,7 @@ def _predict(f, mask, held, rotation, history, *, layouts=LAYOUTS):
 def _calibrate(train, stops, selection, pool, held, requested, resources):
     """Roll forward within training. The first block supplies the initial replay."""
     history, records = [], []
-    observed = 0.
+    observed = defaultdict(float)
     theoretical = defaultdict(float)
     for start, end in zip(stops[:-1], stops[1:], strict=True):
         with measured(resources, "calibration_origin", fit_end=start, hold_end=end):
@@ -222,14 +231,19 @@ def _calibrate(train, stops, selection, pool, held, requested, resources):
             if history:
                 for name in LAYOUTS:
                     losses = scores[name]
-                    observed += pf.curve_mean(budgets, [row["sse"] for row in losses])[0]
+                    sse = np.array([row["sse"] for row in losses])
                     for predictor, curve in raw[name].items():
-                        theory = pf.curve_mean(budgets, curve**2)[0]
+                        keep = ~np.ma.getmaskarray(curve)
+                        if not keep.any():
+                            continue
+                        sizes = np.asarray(budgets)[keep]
+                        observed[predictor] += pf.curve_mean(sizes, sse[keep])[0]
+                        theory = pf.curve_mean(sizes, curve[keep]**2)[0]
                         theoretical[predictor] += theory * losses[0]["cells"]
-            history.append(scores)
+            history.append((budgets, scores))
             records.append(dict(**record, actual=scores))
             del f
-    kappa = {name: np.sqrt(observed / loss) for name, loss in theoretical.items() if loss > 0}
+    kappa = {name: np.sqrt(observed[name] / loss) for name, loss in theoretical.items() if loss > 0}
     return history, records, kappa
 
 
@@ -239,15 +253,21 @@ def _forecast(f, mask, held, rotation, history, records, kappa):
     rms = np.sqrt(np.average(f.target_var[held], weights=mask[:, held].sum(axis=0)))
     decisions, layouts = [], []
     for predictor, factor in kappa.items():
+        keep = ~np.ma.getmaskarray(raw[LAYOUTS[0]][predictor])
+        if not keep.any():
+            continue
+        available = np.asarray(budgets)[keep]
         risks = {p: raw[p][predictor] * factor for p in LAYOUTS}
         for name, risk in risks.items():
             for ratio in THRESHOLDS:
-                b = pf.first_feasible(budgets, risk, ratio * rms)
+                b = pf.first_feasible(available, risk[keep], ratio * rms)
                 size = (rotation["budgets"][budgets.index(b)] if b is not None else
                         dict(requested_b=None, effective_b=None, capacity_capped=False))
                 decisions.append(dict(predictor=predictor, placement=name, ratio=ratio,
                                       epsilon=ratio * rms, **size))
         for i, size in enumerate(rotation["budgets"]):
+            if not keep[i]:
+                continue
             chosen = min(LAYOUTS, key=lambda p: risks[p][i])
             layouts.append(dict(predictor=predictor, chosen=chosen, **size))
     return dict(raw=raw, mask_draws=draws, rms_train=rms, calibration=kappa,
@@ -309,8 +329,13 @@ def _score_forecast(forecast, rotation, actual):
     points, decisions, layouts = [], [], []
     for name, curves in forecast["raw"].items():
         for predictor, curve in curves.items():
-            errors = np.abs(np.asarray(curve) - truth[name])
-            mae, discrete = pf.curve_mean(budgets, errors)
+            # Newly attainable budgets have null replay predictions in the saved forecast.
+            values = np.asarray(curve, dtype=float)
+            keep = np.isfinite(values)
+            if not keep.any():
+                continue
+            errors = np.abs(values[keep] - truth[name][keep])
+            mae, discrete = pf.curve_mean(np.asarray(budgets)[keep], errors)
             points.append(dict(placement=name, predictor=predictor, forecast=curve,
                                actual=truth[name], width_weighted_mae=mae, discrete_mae=discrete,
                                width_weighted_abs_nrmse=mae / forecast["rms_train"]

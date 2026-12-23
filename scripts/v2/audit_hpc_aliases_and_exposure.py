@@ -9,13 +9,13 @@ check on developmental PeMS raw files when present.
 from __future__ import annotations
 
 import argparse
-import gc
 import gzip
 import json
 import pickle
 import sys
+from itertools import combinations, islice
 from pathlib import Path
-from typing import Any
+from typing import Any, NamedTuple
 
 import numpy as np
 import pandas as pd
@@ -24,8 +24,10 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from scripts.v2.materialize_phase2a_canaries import eligible
 from sensingcompress.v2 import exposure_ledger as el
 from sensingcompress.v2 import receipts
+from sensingcompress.v2.data_loading import EPA_PROSPECTIVE
 
 
 CACHE_SPECS = [
@@ -97,264 +99,412 @@ def _extract_coords(meta_obj: Any, n_sites: int) -> tuple[list[float | None], li
     return lats, lons
 
 
+_ID_FIELDS = ("station_ids", "site_ids", "bus_ids", "node_ids", "columns", "sensor_ids", "ids", "names")
+_DATE_FIELDS = ("dates", "timestamps", "time_index", "index", "time")
+_SIGNALS = ("X", "X_raw", "Y", "Y_raw", "y", "data", "values", "matrix", "df", "panel")
+_META_FIELDS = ("unit", "quantity", "variable", "signal", "target_col", "value_col", "dataset",
+                "cutoff", "T", "N", "date_start", "date_end", "start", "end", "temporal_scope")
+
+
+class _Buffer(NamedTuple):
+    offset: int
+    size: int
+    mutable: bool
+
+
+class _Deferred:
+    """Keep a pickle constructor and its state inert until a static field needs it."""
+
+    def __init__(self, factory, args):
+        self.factory, self.args = factory, args
+        self.state = None
+
+    def __setstate__(self, state):
+        self.state = state
+
+
+class _StaticCache(pickle._Unpickler):
+    """Stream the producers' protocol 4/5 caches without reading array buffers.
+
+    As in materialize_dev_splits._DevCache, bypass eager frame reads. Defer
+    constructors too, since a dtype or constructor memoized under X may be
+    referenced again by coords. Only resolve the static fields after STOP.
+    """
+
+    dispatch = pickle._Unpickler.dispatch.copy()
+    dispatch[pickle.FRAME[0]] = lambda self: self.read(8)
+
+    def __init__(self, stream):
+        super().__init__(stream)
+        self.stream = stream
+
+    def _buffer(self, width, mutable=False):
+        size = int.from_bytes(self.read(width), "little")
+        offset = self.stream.tell()
+        self.stream.seek(size, 1)
+        self.append(_Buffer(offset, size, mutable))
+
+    dispatch[pickle.SHORT_BINBYTES[0]] = lambda self: self._buffer(1)
+    dispatch[pickle.BINBYTES[0]] = lambda self: self._buffer(4)
+    dispatch[pickle.BINBYTES8[0]] = lambda self: self._buffer(8)
+    dispatch[pickle.BYTEARRAY8[0]] = lambda self: self._buffer(8, True)
+
+    def _reduce(self):
+        args = self.stack.pop()
+        self.stack[-1] = _Deferred(self.stack[-1], args)
+
+    def _newobj(self):
+        args = self.stack.pop()
+        cls = self.stack[-1]
+        self.stack[-1] = _Deferred(cls.__new__, (cls, *args))
+
+    dispatch[pickle.REDUCE[0]] = _reduce
+    dispatch[pickle.NEWOBJ[0]] = _newobj
+
+    def _resolve(self, value):
+        if isinstance(value, _Buffer):
+            self.stream.seek(value.offset)
+            data = self.stream.read(value.size)
+            return bytearray(data) if value.mutable else data
+        if isinstance(value, _Deferred):
+            obj = value.factory(*self._resolve(value.args))
+            if value.state is not None:
+                # Reuse normal BUILD semantics for NumPy and pandas metadata.
+                self.stack.extend((obj, self._resolve(value.state)))
+                self.load_build()
+                self.stack.pop()
+            return obj
+        if isinstance(value, (list, tuple)):
+            return type(value)(self._resolve(item) for item in value)
+        if isinstance(value, dict):
+            return {k: self._resolve(v) for k, v in value.items()}
+        return value
+
+    def metadata(self):
+        if self.stream.read(2) not in (b"\x80\x04", b"\x80\x05"):
+            raise ValueError("Expected a protocol 4 or 5 cache")
+        self.stream.seek(0)
+        cache = self.load()
+        if not isinstance(cache, dict):
+            cache = {"panel": cache}
+        fields = {k: self._resolve(cache[k]) for k in (*_ID_FIELDS, *_DATE_FIELDS, "coords", "shape")
+                  if k in cache}
+        for name in ("meta", "metadata", "info", "config", "provenance", "header"):
+            meta = cache.get(name)
+            if isinstance(meta, dict):
+                fields.update({k: v for k, v in meta.items() if k in _META_FIELDS})
+            elif ("coords" not in fields and isinstance(meta, _Deferred)
+                  and meta.args and meta.args[0] is pd.DataFrame):
+                fields["coords"] = self._resolve(meta)
+        fields.update({k: v for k, v in cache.items() if k in _META_FIELDS})
+        for name in _SIGNALS:
+            signal = cache.get(name)
+            if signal is None:
+                continue
+            # NumPy stores shape before the bytes in v4 and after them in v5.
+            if isinstance(signal, _Deferred) and signal.args and signal.args[0] is pd.DataFrame:
+                columns, dates = self._resolve(signal.state["_mgr"].args[1])
+                fields.setdefault("columns", columns)
+                fields.setdefault("dates", dates)
+                shape = (len(dates), len(columns))
+            elif isinstance(signal, _Deferred) and signal.factory.__name__ == "_frombuffer":
+                shape = signal.args[2]
+            elif isinstance(signal, _Deferred) and signal.factory.__name__ == "_reconstruct":
+                shape = signal.state[1]
+            else:
+                raise ValueError(f"Cannot separate static axes of {name}")
+            fields["shape"] = list(shape)
+            break
+        return fields
+
+
+def _registry(fields):
+    coords = fields.get("coords")
+    if isinstance(coords, (dict, list)):
+        coords = pd.DataFrame(coords)
+        if list(coords.columns) == [0, 1]:
+            coords.columns = ["latitude", "longitude"]
+    ids = None
+    if isinstance(coords, pd.DataFrame):
+        if "site_id" in coords:
+            ids = coords["site_id"]
+        elif not isinstance(coords.index, pd.RangeIndex) or coords.index.name is not None:
+            ids = coords.index
+        else:
+            ids = next((coords[c] for c in ("station_id", "id", "ID", "bus_id", "node_id", "code")
+                        if c in coords), None)
+    if ids is None:
+        ids = next((fields[k] for k in _ID_FIELDS if fields.get(k) is not None), None)
+    if ids is None or isinstance(ids, (str, bytes)) or any(pd.isna(x) for x in ids):
+        return [], coords
+    if isinstance(ids, pd.RangeIndex) and ids.name is None:
+        return [], coords
+    ids = [str(x).strip() for x in ids]
+    return (ids if all(ids) and len(set(ids)) == len(ids) else []), coords
+
+
+def _date_bounds(fields):
+    for key in _DATE_FIELDS:
+        dates = fields.get(key)
+        if dates is not None and len(dates):
+            values = dates.iloc if isinstance(dates, pd.Series) else dates
+            return str(values[0]), str(values[-1])
+    if ".." in str(fields.get("temporal_scope")):
+        return fields["temporal_scope"].split("..", 1)
+    return fields.get("date_start", fields.get("start")), fields.get("date_end", fields.get("end"))
+
+
 def inspect_cache_metadata(path: Path, panel_id: str, family: str, provider: str, level: str) -> tuple[dict[str, Any], list[dict[str, Any]]]:
-    """Extract strictly static metadata, station registry, and date bounds."""
-    info: dict[str, Any] = {
-        "panel_id": panel_id,
-        "family": family,
-        "provider": provider,
-        "level": level,
-        "path": str(path),
-        "exists": path.exists(),
-        "post_cutoff_values_read": False,
-        "sealed_payload_untouched": True,
-    }
-    if not path.exists():
+    """Read a static sidecar or only the axes and metadata of a producer cache."""
+    info = dict(panel_id=panel_id, family=family, provider=provider, level=level, path=str(path),
+                exists=path.is_file(), station_ids_resolved=False, post_cutoff_values_read=False,
+                sealed_payload_untouched=True, payload_buffers_skipped=True)
+    if not info["exists"]:
         return info, []
 
-    info["size_bytes"] = int(path.stat().st_size)
+    info["size_bytes"] = path.stat().st_size
     sidecar = path.with_suffix(".meta.json")
-    sidecar_meta: dict[str, Any] = {}
-    if sidecar.exists():
+    fields = {}
+    if sidecar.is_file():
         try:
-            sidecar_meta = json.loads(sidecar.read_text(encoding="utf-8"))
-            info["sidecar_meta_keys"] = sorted(sidecar_meta.keys())
-        except Exception as exc:
+            loaded = receipts.load(sidecar)
+            if not isinstance(loaded, dict):
+                raise ValueError("Expected a JSON object")
+            fields = loaded
+            info["sidecar_meta_keys"] = sorted(fields)
+        except (OSError, ValueError) as exc:
             info["sidecar_meta_error"] = str(exc)
 
-    with path.open("rb") as fh:
-        obj = pickle.load(fh)
+    try:
+        if _registry(fields)[0]:
+            info["metadata_source"] = "sidecar"
+        else:
+            info["metadata_source"] = "selective_pickle"
+            with path.open("rb", buffering=0) as stream:
+                fields = {**_StaticCache(stream).metadata(), **fields}
+        station_ids, coords = _registry(fields)
+        shape = fields.get("shape")
+        if shape is None and "T" in fields and "N" in fields:
+            shape = [fields["T"], fields["N"]]
+        n_sites = int(shape[1] if shape is not None else fields.get("N", len(station_ids)))
+        if len(station_ids) != n_sites:
+            station_ids = []
+        date_start, date_end = _date_bounds(fields)
+        lats, lons = _extract_coords(coords, n_sites)
+    except Exception as exc:
+        info.update(status="unresolved_requires_static_metadata", error=str(exc))
+        if "StringDtype" in str(exc) or "pandas" in str(exc).lower():
+            info.update(status="unreadable_pandas_compat",
+                        reader_note="Use the selective reader with scomp-py310 / pandas-3.0.2.")
+        return info, []
 
-    station_ids: list[str] = []
-    meta_dict: dict[str, Any] = dict(sidecar_meta)
-    meta_df: Any = None
-    shape: list[int] | None = None
-    date_start: str | None = None
-    date_end: str | None = None
-
-    if isinstance(obj, pd.DataFrame):
-        info["object_type"] = "DataFrame"
-        shape = [int(obj.shape[0]), int(obj.shape[1])]
-        station_ids = [str(c) for c in obj.columns]
-        if len(obj.index) > 0:
-            date_start = str(obj.index[0])
-            date_end = str(obj.index[-1])
-    elif isinstance(obj, dict):
-        info["object_type"] = "dict"
-        info["keys"] = sorted(str(k) for k in obj.keys())
-        for mk in ("meta", "metadata", "info", "config", "provenance", "header"):
-            val = obj.get(mk)
-            if isinstance(val, dict):
-                for k, v in val.items():
-                    if isinstance(v, (str, int, float, bool)) or v is None:
-                        meta_dict.setdefault(str(k), v)
-            elif isinstance(val, pd.DataFrame):
-                meta_df = val
-        for k in ("unit", "quantity", "variable", "signal", "target_col", "value_col", "dataset", "cutoff"):
-            if k in obj and isinstance(obj[k], (str, int, float, bool)):
-                meta_dict.setdefault(k, obj[k])
-        for yk in ("Y", "y", "X", "data", "values", "matrix", "df", "panel"):
-            val = obj.get(yk)
-            if isinstance(val, pd.DataFrame):
-                shape = [int(val.shape[0]), int(val.shape[1])]
-                if not station_ids:
-                    station_ids = [str(c) for c in val.columns]
-                if len(val.index) > 0 and date_start is None:
-                    date_start = str(val.index[0])
-                    date_end = str(val.index[-1])
-                break
-            if hasattr(val, "shape") and len(val.shape) == 2:
-                shape = [int(val.shape[0]), int(val.shape[1])]
-                break
-        for sk in ("station_ids", "site_ids", "node_ids", "bus_ids", "sensor_ids", "columns", "ids", "names"):
-            val = obj.get(sk)
-            if val is not None and not isinstance(val, (str, bytes)):
-                try:
-                    station_ids = [str(x) for x in list(val)]
-                    if station_ids:
-                        break
-                except TypeError:
-                    pass
-        if not station_ids and isinstance(meta_df, pd.DataFrame):
-            for col in ("station_id", "site_id", "id", "ID", "bus_id", "node_id", "code"):
-                if col in meta_df.columns:
-                    station_ids = [str(x) for x in meta_df[col].to_list()]
-                    break
-            if not station_ids:
-                station_ids = [str(x) for x in meta_df.index.to_list()]
-        for dk in ("dates", "timestamps", "time_index", "index", "time"):
-            val = obj.get(dk)
-            if val is not None and len(val) > 0:
-                date_start = str(val[0])
-                date_end = str(val[-1])
-                break
-        # Check whether TAMU N1125 stores load MW when filename lacks 'voltage'
-        if "tamu" in path.name.lower() and "voltage" not in path.name.lower():
-            if "unit" not in meta_dict:
-                # Inspect static keys only; legacy TAMU N1125 cache stores bus load (MW)
-                meta_dict["inferred_from_filename"] = "tamu_non_voltage_load_check"
-    else:
-        info["object_type"] = type(obj).__name__
-
-    # Release unpickled cache immediately after extracting static metadata.
-    del obj
-    gc.collect()
-
-    # Special unambiguous filename check for TAMU N1125 vs voltage caches
-    unit = _infer_unit(path.name, meta_dict)
+    meta = {k: fields[k] for k in _META_FIELDS if isinstance(fields.get(k), (str, int, float, bool))}
+    unit = _infer_unit(path.name, meta)
     if provider == "tamu" and unit == "unknown":
         unit = "MW" if "voltage" not in path.name.lower() else "pu"
-
-    n_sites = shape[1] if shape else len(station_ids)
-    lats, lons = _extract_coords(meta_df, n_sites) if n_sites > 0 else ([], [])
-    if len(station_ids) != n_sites and n_sites > 0:
-        station_ids = [f"{panel_id}::col_{i}" for i in range(n_sites)]
-        info["station_ids_synthetic_fallback"] = True
-    else:
-        info["station_ids_synthetic_fallback"] = False
-
-    # Flag full-horizon caches that span into sealed 2023-2024 windows
-    spans_2023_2024 = bool(date_end and str(date_end)[:4] >= "2023" and family in ("F3", "F4"))
+    spans_locked = bool(date_end and str(date_end)[:4] >= "2023" and family in ("F3", "F4"))
     info.update(
-        {
-            "shape": shape,
-            "n_sites": n_sites,
-            "n_station_ids": len(station_ids),
-            "sample_station_ids": station_ids[:5],
-            "date_start": date_start,
-            "date_end": date_end,
-            "unit": unit,
-            "meta_summary": {k: v for k, v in sorted(meta_dict.items())[:25]},
-            "spans_sealed_2023_2024": spans_2023_2024,
-            "requires_cutoff_rematerialization": bool(
-                spans_2023_2024 or (family in ("F1", "F2", "F3", "F4") and "cutoff" not in path.name.lower())
-            ),
-        }
+        status="ok" if station_ids else "unresolved_requires_static_metadata",
+        station_ids_resolved=bool(station_ids), shape=shape, n_sites=n_sites,
+        n_station_ids=len(station_ids), sample_station_ids=station_ids[:5],
+        date_start=date_start, date_end=date_end, unit=unit, meta_summary=meta,
+        spans_sealed_2023_2024=spans_locked,
+        requires_cutoff_rematerialization=spans_locked or (
+            family in ("F1", "F2", "F3", "F4") and "cutoff" not in path.name.lower()
+        ),
     )
-
-    embargo = None
-    if panel_id == "F3_epa_L2":
-        embargo = el.DEFAULT_EXPOSURE_LEDGER["epa_f3_l2_2022_val"]["status"]
-    elif panel_id.startswith("F3_epa_hist"):
-        embargo = "DEV_EXPOSED"
-
-    records = [
-        {
-            "station_id": sid,
-            "panel_id": panel_id,
-            "family": family,
-            "provider": provider,
-            "level": level,
-            "lat": lats[i] if i < len(lats) else None,
-            "lon": lons[i] if i < len(lons) else None,
-            "embargo_status": embargo,
-        }
-        for i, sid in enumerate(station_ids)
-    ]
+    records = [dict(station_id=sid, panel_id=panel_id, family=family, provider=provider,
+                    level=level, lat=lats[i], lon=lons[i], embargo_status=None)
+               for i, sid in enumerate(station_ids)]
     return info, records
 
 
-def run_pems_raw_cutoff_invariance(raw_dir: Path, max_files: int = 4, rows_per_file: int = 200) -> dict[str, Any]:
-    """Verify real raw developmental PeMS cutoff-only eligibility invariance."""
-    if not raw_dir.exists():
-        return {"status": "skipped", "reason": f"raw_dir not found: {raw_dir}"}
-    files = sorted(
-        p for p in raw_dir.glob("d04_text_station_5min_2026_*.txt.gz") if ".uploading-" not in p.name
-    )
-    pre_files = [p for p in files if p.name < "d04_text_station_5min_2026_04_27"]
-    post_files = [p for p in files if p.name >= "d04_text_station_5min_2026_04_27"]
-    if not pre_files or not post_files:
-        return {"status": "skipped", "reason": "need both pre- and post-cutoff developmental PeMS files"}
-    chosen = pre_files[: max(1, max_files // 2)] + post_files[: max(1, max_files // 2)]
-    rows = []
-    for fpath in chosen:
-        with gzip.open(fpath, "rt", encoding="utf-8", errors="ignore") as fh:
-            for idx, line in enumerate(fh):
-                if idx >= rows_per_file:
-                    break
-                parts = line.strip().split(",")
-                if len(parts) < 10:
-                    continue
-                try:
-                    ts = pd.Timestamp(parts[0])
-                    sid = str(parts[1])
-                    flow = float(parts[9]) if parts[9] != "" else np.nan
-                except Exception:
-                    continue
-                rows.append({"timestamp": ts, "station_id": sid, "flow": flow})
-    if not rows:
-        return {"status": "skipped", "reason": "no parseable rows in PeMS sample"}
-    raw_df = pd.DataFrame(rows)
-    cutoff_ts = pd.Timestamp("2026-04-27 00:00:00")
+_TRAIN = pd.date_range("2026-04-13", "2026-04-27", freq="5min", inclusive="left")
+_VALIDATION = pd.Timestamp("2026-04-27")
+_LOCKED = pd.Timestamp("2026-05-04")
 
-    def build_cutoff_only(df: pd.DataFrame, cutoff: pd.Timestamp) -> dict[str, Any]:
-        sub = df.loc[df["timestamp"] <= cutoff].copy()
-        counts = sub.groupby("station_id")["flow"].count()
-        eligible = sorted(counts[counts >= 1].index.astype(str).tolist())
-        means = sub.loc[sub["station_id"].isin(eligible)].groupby("station_id")["flow"].mean().reindex(eligible)
-        return {
-            "eligible_stations": eligible,
-            "train_means": means.fillna(0.0).to_numpy(dtype=np.float64),
-            "n_train_rows": int(len(sub)),
-        }
 
-    digests = el.verify_future_row_invariance(build_cutoff_only, raw_df, cutoff_ts, time_col="timestamp")
+def _pems_artifacts(df, cutoff):
+    sub = df.loc[df["timestamp"] <= cutoff]
+    # The production coverage denominator includes missing slots and days.
+    published = sub.pivot(index="timestamp", columns="station_id", values="flow").reindex(_TRAIN)
+    values = published.to_numpy(dtype=np.float64)
+    keep = eligible(values, .90)
     return {
-        "status": "ok",
-        "files_sampled": [p.name for p in chosen],
-        "n_rows_sampled": int(len(raw_df)),
-        "cutoff_ts": str(cutoff_ts),
-        "artifact_digests": digests,
+        "eligible_stations": published.columns[keep].tolist(),
+        "train_means": np.nanmean(values[:, keep], axis=0),
+        "n_train_rows": len(sub),
     }
 
 
-def audit_hpc(work_root: Path, pems_raw_dir: Path | None = None) -> dict[str, Any]:
-    panels: list[dict[str, Any]] = []
-    family_records: dict[str, list[dict[str, Any]]] = {}
+def run_pems_raw_cutoff_invariance(raw_dir: Path, max_files: int = 21,
+                                   rows_per_file: int | None = None) -> dict[str, Any]:
+    """Sample stations over the full training grid and perturb developmental validation rows."""
+    if not raw_dir.exists():
+        return {"status": "skipped", "reason": f"raw_dir not found: {raw_dir}"}
+    # Construct the permitted filenames before any open, including gzip headers.
+    days = pd.date_range(_TRAIN[0], _LOCKED, inclusive="left")
+    files = {d: raw_dir / f"d04_text_station_5min_{d:%Y_%m_%d}.txt.gz" for d in days}
+    train = [d for d in files if d < _VALIDATION and files[d].is_file()]
+    val = [d for d in files if d >= _VALIDATION and files[d].is_file()]
+    if not train or not val:
+        return {"status": "skipped", "reason": "need training and validation files", "files_sampled": []}
+    train = train[:max(1, max_files - 1)]
+    chosen = train + val[:max(1, max_files - len(train))]
+    rows, stations = [], set()
+    for day in chosen:
+        # Keep a bounded station sample, not just the first instant of each training day.
+        times = {key: t for t in pd.date_range(day, periods=288, freq="5min")
+                 for key in (t.strftime("%m/%d/%Y %H:%M:%S"), str(t))}
+        limit = rows_per_file if rows_per_file is not None or day < _VALIDATION else 200
+        with gzip.open(files[day], "rt", encoding="utf-8") as fh:
+            for line in islice(fh, limit):
+                timestamp, _, rest = line.partition(",")
+                ts = times.get(timestamp)
+                if ts is None:
+                    continue
+                sid, _, rest = rest.partition(",")
+                if day < _VALIDATION and len(stations) >= 200 and sid not in stations:
+                    continue
+                parts = rest.split(",", 8)
+                if not sid or len(parts) < 8:
+                    continue
+                try:
+                    flow = float(parts[7].strip() or "nan")
+                except ValueError:
+                    continue
+                if day < _VALIDATION:
+                    stations.add(sid)
+                rows.append((ts, sid, flow))
+    result = dict(files_sampled=[files[d].name for d in chosen], n_rows_sampled=len(rows),
+                  cutoff_ts=str(_TRAIN[-1]))
+    raw = pd.DataFrame(rows, columns=["timestamp", "station_id", "flow"])
+    n_train = int((raw.timestamp <= _TRAIN[-1]).sum())
+    if not 0 < n_train < len(raw):
+        return dict(result, status="skipped", reason="need training and validation timestamps")
+    digests = el.verify_future_row_invariance(_pems_artifacts, raw, _TRAIN[-1])
+    artifacts = _pems_artifacts(raw, _TRAIN[-1])
+    return dict(result, status="ok", n_train_rows=n_train, n_validation_rows=len(raw) - n_train,
+                training_slots=len(_TRAIN), eligible_stations=artifacts["eligible_stations"],
+                artifact_digests=digests)
+
+
+def _prospective_registry(work_root: Path, path: Path | None):
+    if path is None:
+        paths = (work_root / folder / "data" / "v2_splits" / EPA_PROSPECTIVE / name
+                 for folder in ("", "sensing-compressibility-v2", "sensing-compressibility-node007")
+                 for name in ("meta.json", "meta.npz"))
+        path = next((p for p in paths if p.is_file()), None)
+    info = dict(panel_id=EPA_PROSPECTIVE, path=str(path) if path else None,
+                status="unresolved_requires_static_metadata", n_station_ids=None)
+    if path is None:
+        return info, None
+    try:
+        if path.suffix == ".npz":
+            # Round 2 write_meta stores the physical graph in separate NPZ members.
+            with np.load(path, allow_pickle=False) as meta:
+                fields = {"site_ids": meta["site_ids"]}
+        else:
+            fields = receipts.load(path)
+        ids, _ = _registry(fields)
+        if not ids:
+            raise ValueError("No unique prospective site IDs")
+    except Exception as exc:
+        info["error"] = str(exc)
+        return info, None
+    info.update(status="ok", n_station_ids=len(ids))
+    return info, set(ids)
+
+
+def _epa_exposure(panels, stations, cohort):
+    """Apply the Round 2 outcome only to the same AQS IDs and evaluation year."""
+    windows = {}
+    for panel in panels:
+        if panel["family"] != "F3" or not panel["exists"]:
+            continue
+        pid = panel["panel_id"]
+        ids = stations.get(pid)
+        start, end = panel.get("date_start"), panel.get("date_end")
+        if not (str(start)[:4].isdigit() and str(end)[:4].isdigit()):
+            windows[pid] = {"status": "unknown_missing_dates"}
+            continue
+        first, last = int(str(start)[:4]), int(str(end)[:4])
+        counts = {}
+        if first <= 2022 <= last:
+            if ids is None or cohort is None:
+                counts["2022"] = {"status": "unknown_missing_station_ids"}
+            else:
+                exposed = len(ids & cohort)
+                counts["2022"] = {"DEV_EXPOSED": exposed, "NONE": len(ids) - exposed}
+        if first <= 2024 and last >= 2023:
+            counts["2023-2024"] = {"status": "SEALED_ELIGIBLE", "n_stations": len(ids) if ids else None}
+        windows[pid] = counts
+    return windows
+
+
+def _overlap_summary(panels, records, stations):
+    # Physical neighbourhoods describe alias overlap. They must not extend a
+    # year-specific EPA outcome to other IDs or other years.
+    walk = el.AliasCrosswalk(records, max_km=1.0, max_area_rel_diff=0.05)
+    components = {}
+    for row in walk.records:
+        components.setdefault(row["panel_id"], set()).add(row["alias_component"])
+    pairwise = {}
+    for a, b in combinations(sorted(panels), 2):
+        key = f"{a}__vs__{b}"
+        if a not in components or b not in components:
+            pairwise[key] = {"status": "unknown_missing_station_ids"}
+            continue
+        left, right = components[a], components[b]
+        shared = len(left & right)
+        pairwise[key] = dict(
+            status="ok", n_a=len(left), n_b=len(right),
+            shared_station_ids=len(stations[a] & stations[b]), shared_alias_components=shared,
+            frac_of_a_in_b=round(shared / len(left), 6), frac_of_b_in_a=round(shared / len(right), 6),
+            jaccard=round(shared / len(left | right), 6),
+        )
+    return dict(total_unique_alias_components=len(set(walk.components.values())),
+                panel_component_counts={pid: len(c) for pid, c in components.items()},
+                pairwise_overlap=pairwise)
+
+
+def audit_hpc(work_root: Path, pems_raw_dir: Path | None = None,
+              epa_prospective_meta: Path | None = None) -> dict[str, Any]:
+    panels = []
+    family_records = {}
+    stations = {}
     for panel_id, family, provider, level, rel in CACHE_SPECS:
         info, recs = inspect_cache_metadata(work_root / rel, panel_id, family, provider, level)
         panels.append(info)
-        if recs:
+        if info["exists"]:
             family_records.setdefault(family, []).extend(recs)
+        if recs:
+            stations[panel_id] = {r["station_id"] for r in recs}
 
-    overlap_summary: dict[str, Any] = {}
-    for family, recs in sorted(family_records.items()):
-        cw = el.AliasCrosswalk(recs, max_km=1.0, max_area_rel_diff=0.05)
-        by_panel: dict[str, set[str]] = {}
-        embargo_counts: dict[str, dict[str, int]] = {}
-        for rec in cw.records:
-            pid = rec["panel_id"]
-            by_panel.setdefault(pid, set()).add(rec["alias_component"])
-            st = str(rec.get("embargo_status") or "NONE")
-            embargo_counts.setdefault(pid, {})
-            embargo_counts[pid][st] = embargo_counts[pid].get(st, 0) + 1
-        panel_ids = sorted(by_panel)
-        pairwise: dict[str, dict[str, Any]] = {}
-        for i, a in enumerate(panel_ids):
-            for b in panel_ids[i + 1 :]:
-                inter = len(by_panel[a] & by_panel[b])
-                union = len(by_panel[a] | by_panel[b])
-                pairwise[f"{a}__vs__{b}"] = {
-                    "n_a": len(by_panel[a]),
-                    "n_b": len(by_panel[b]),
-                    "shared_alias_components": inter,
-                    "frac_of_a_in_b": round(inter / len(by_panel[a]), 6) if by_panel[a] else 0.0,
-                    "frac_of_b_in_a": round(inter / len(by_panel[b]), 6) if by_panel[b] else 0.0,
-                    "jaccard": round(inter / union, 6) if union else 0.0,
-                }
-        overlap_summary[family] = {
-            "total_unique_alias_components": len(set(cw.components.values())),
-            "panel_component_counts": {k: len(v) for k, v in sorted(by_panel.items())},
-            "propagated_embargo_counts": embargo_counts,
-            "pairwise_overlap": pairwise,
-        }
+    overlap_summary = {}
+    for family, recs in family_records.items():
+        pids = [p["panel_id"] for p in panels if p["family"] == family and p["exists"]]
+        overlap_summary[family] = _overlap_summary(pids, recs, stations)
+
+    prospective, cohort = _prospective_registry(work_root, epa_prospective_meta)
+    epa_ids = {EPA_PROSPECTIVE: cohort, **{f"F3_epa_L{i}": stations.get(f"F3_epa_L{i}") for i in range(3)}}
+    prospective["station_intersections"] = {
+        f"{a}__vs__{b}": len(left & right) if left is not None and right is not None else None
+        for (a, left), (b, right) in combinations(epa_ids.items(), 2)
+    }
+    if "F3" in overlap_summary:
+        windows = _epa_exposure(panels, stations, cohort)
+        overlap_summary["F3"].update(
+            exposure_by_window=windows, embargo_window="2022",
+            propagated_embargo_counts={pid: w["2022"] for pid, w in windows.items() if "2022" in w},
+        )
 
     # Check harmonization guards on discovered TAMU and SimBench/FeederBW specs
     harmonization_checks: dict[str, Any] = {}
     tamu_rows = [
         {"dataset": p["panel_id"], "ladder_id": "F5_tamu", "unit": p["unit"], "harmonized_quantity_split": False}
         for p in panels
-        if p["family"] == "F5" and p["exists"]
+        if p["family"] == "F5" and "unit" in p
     ]
     if tamu_rows:
         try:
@@ -394,6 +544,8 @@ def audit_hpc(work_root: Path, pems_raw_dir: Path | None = None) -> dict[str, An
         "schema_version": "phase2c_hpc_alias_exposure_audit_v1",
         "work_root": str(work_root),
         "post_cutoff_values_read": False,
+        "sealed_payload_untouched": True,
+        "epa_prospective": prospective,
         "default_exposure_ledger": el.DEFAULT_EXPOSURE_LEDGER,
         "panels": panels,
         "alias_crosswalk_summary": overlap_summary,
@@ -404,12 +556,16 @@ def audit_hpc(work_root: Path, pems_raw_dir: Path | None = None) -> dict[str, An
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Read-only HPC alias, harmonization & exposure audit")
-    parser.add_argument("--work-root", type=Path, default=Path("/home/zhengliang01/scheduleurm_work"))
+    hpc_root = Path("/home/zhengliang01/scheduleurm_work")
+    parser.add_argument("--work-root", type=Path, default=hpc_root)
     parser.add_argument("--pems-raw-dir", type=Path, default=None)
+    parser.add_argument("--epa-prospective-meta", type=Path, help="Round 2 meta.json or meta.npz")
+    parser.add_argument("--require-found", action="store_true",
+                        help="Fail on zero cache panels (automatic at the default HPC root)")
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args(argv)
 
-    result = audit_hpc(args.work_root, args.pems_raw_dir)
+    result = audit_hpc(args.work_root, args.pems_raw_dir, args.epa_prospective_meta)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     receipts.write(args.out, result)
     receipt = {
@@ -421,6 +577,8 @@ def main(argv: list[str] | None = None) -> int:
     }
     receipts.write(args.out.with_suffix(".receipt.json"), receipt)
     print(json.dumps(receipt, indent=2))
+    if (args.require_found or args.work_root == hpc_root) and not receipt["panels_found"]:
+        return 1
     return 0
 
 

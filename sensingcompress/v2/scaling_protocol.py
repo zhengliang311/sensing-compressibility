@@ -131,7 +131,8 @@ def _events(X, hit_indices, grids):
         raise ValueError("Expected one outcome per observation")
     indices = []
     for j, g in zip(hits, grids, strict=True):
-        if j is not None and (not isinstance(j, (int, np.integer)) or not 0 <= j < len(g)):
+        if j is not None and (isinstance(j, bool) or not isinstance(j, (int, np.integer))
+                              or not 0 <= j < len(g)):
             raise ValueError("hit_index must index an observed budget or be None")
         indices.append(len(g) if j is None else j)
     return np.asarray(indices)
@@ -139,14 +140,27 @@ def _events(X, hit_indices, grids):
 
 def _observed_data(X, hit_indices, grid):
     """Condition both likelihoods on needing a positive number of sensors."""
-    if hit_indices is None:
+    if hit_indices is None or isinstance(X[0], Mapping):
         if grid is not None:
             X = [dict(row, effective_budgets=g) for row, g in zip(X, _grids(X, grid), strict=True)]
-        rows = [_observation(row, row.get("observation_endpoint", "first_hit")) for row in X]
-        X = [row for row in rows if not row["climatology_hit"]]
-        if not X:
+        rows, hits = [], []
+        supplied = hit_indices if hit_indices is not None else [None] * len(X)
+        for row, j in zip(X, supplied, strict=True):
+            if hit_indices is not None:
+                # Supply an outcome for feature-only records while preserving any
+                # recorded index, including the extractor's zero-inclusive index.
+                row = {"positive_hit_index": j, **row}
+            obs = _observation(row, row.get("observation_endpoint", "first_hit"))
+            if hit_indices is None:
+                j = obs["hit_index"]
+            elif j != obs["hit_index"]:
+                raise ValueError("Inconsistent explicit hit_index and recorded outcome")
+            if not obs["climatology_hit"]:
+                rows.append(obs)
+                hits.append(j)
+        if not rows:
             raise ValueError("No observations requiring positive budgets")
-        grid = None
+        X, hit_indices, grid = rows, hits, None
     grids = _grids(X, grid)
     return X, grids, _events(X, hit_indices, grids)
 
@@ -372,6 +386,12 @@ def _observation(row, endpoint):
         outcome = extract_first_hit_outcome(
             budgets, row["errors"], row["eps_ratio"], row["baseline_scale"]
         )
+        if ("positive_budgets" in row
+                and list(row["positive_budgets"]) != outcome["positive_budgets"]):
+            raise ValueError("Recorded and extracted positive budgets disagree")
+        if (row.get("climatology_passed") is not None
+                and row["climatology_passed"] != outcome["climatology_passed"]):
+            raise ValueError("Inconsistent climatology and recorded errors")
         g = row.get("effective_budgets", outcome["positive_budgets"])
     g = list(g)
     if g and g[0] <= 0:

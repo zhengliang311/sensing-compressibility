@@ -519,7 +519,10 @@ def _schur_order(cov, candidate_idx, footprints, probabilities, max_budget, weig
             if not p_fail and t and t % 128 == 0:
                 case.compact(selected)
             gain += case.gains(pool, weights, noise)
-        ties = np.flatnonzero(gain == gain.max())
+        # Repeated signals can leave equivalent gains a few ULPs apart across
+        # dense and sparse fits. Break numerical ties by site, not pool order.
+        best = gain.max()
+        ties = np.flatnonzero(gain >= best - 1e-12 * max(1., best))
         j = ties[0] if len(ties) == 1 else ties[pool[ties].argmin()]
         order[t] = pool[j]
         selected[pool[j]] = True
