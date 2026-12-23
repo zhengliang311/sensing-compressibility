@@ -1,5 +1,6 @@
 """Train-only multilayer spectra and out-of-window energy transfer (Q1–Q2)."""
 
+import gc
 from dataclasses import dataclass
 
 import numpy as np
@@ -71,24 +72,38 @@ def _adjacency(scores):
     return np.maximum(w, w.T)
 
 
-def _mutual_information(z, screen):
-    """Histogram MI in nats. Ties stay together, even for zero-heavy counts."""
+def _histogram_tables(z, block_size):
     t, n = z.shape
-    cut = np.quantile(z, np.arange(1, 16) / 16, axis=0)
-    bins = np.array([np.searchsorted(q, x) for q, x in zip(cut.T, z.T)], dtype=np.uint8)
+    bins = np.empty((n, t), dtype=np.uint8)
+    for start in range(0, n, block_size):
+        block = z[:, start:start + block_size]
+        cut = np.quantile(block, np.arange(1, 16) / 16, axis=0)
+        for i, q in enumerate(cut.T, start):
+            bins[i] = np.searchsorted(q, z[:, i])
     # Lookup tables turn each entropy calculation into sums over integer counts.
     p = np.arange(t + 1) / t
     entropy = -xlogy(p, p)
     marginal = np.array([entropy[np.bincount(x)].sum() for x in bins])
+    return bins, entropy, marginal
+
+
+def _pair_mi(i, j, bins, entropy, marginal):
+    codes = (bins[i] << 4) + bins[j]
+    ids = codes + (np.arange(j.size) << 8)[:, None]
+    counts = np.bincount(ids.ravel(), minlength=j.size * 256)
+    joint = entropy[counts].reshape(-1, 256).sum(axis=1)
+    return marginal[i] + marginal[j] - joint
+
+
+def _mutual_information(z, screen):
+    """Histogram MI in nats. Ties stay together, even for zero-heavy counts."""
+    n = z.shape[1]
+    tables = _histogram_tables(z, n)
     mi = np.zeros((n, n))
     for i, row in enumerate(np.triu(screen, 1)):
         j = np.flatnonzero(row)
         if j.size:
-            codes = (bins[i] << 4) + bins[j]
-            ids = codes + (np.arange(j.size) << 8)[:, None]
-            counts = np.bincount(ids.ravel(), minlength=j.size * 256)
-            joint = entropy[counts].reshape(-1, 256).sum(axis=1)
-            mi[i, j] = marginal[i] + marginal[j] - joint
+            mi[i, j] = _pair_mi(i, j, *tables)
     return mi + mi.T
 
 
@@ -122,6 +137,163 @@ def _layer_adjacencies(Z, W_phys):
 def layers(Z, W_phys):
     """Five symmetric normalized Laplacians from a single fit window."""
     return [_laplacian(w) for w in _layer_adjacencies(Z, W_phys)]
+
+
+def _unit_rows(z, block_size):
+    """Keep one contiguous time series per site, limiting normalization workspace."""
+    t, n = z.shape
+    rows = np.empty((n, t), dtype=z.dtype if z.dtype.kind == "f" else float)
+    for start in range(0, n, block_size):
+        rows[start:start + block_size] = _unit_columns(z[:, start:start + block_size]).T
+    return rows
+
+
+def _neighbor_block(scores, start, k, *, binary=False):
+    # Partition full rows, including their zeros, to preserve the dense tie rule.
+    rows, n = scores.shape
+    k = min(k, n - 1)
+    scores[np.arange(rows), start + np.arange(rows)] = -np.inf
+    idx = np.argpartition(scores, -k, axis=1)[:, -k:]
+    data = np.ones(idx.size, dtype=bool) if binary else np.take_along_axis(scores, idx, 1).ravel()
+    out = sparse.csr_matrix((data, idx.ravel(), np.arange(rows + 1) * k), shape=scores.shape)
+    if not binary:
+        out.data[out.data <= 0] = 0
+        out.eliminate_zeros()
+    return out
+
+
+def _symmetric_max(blocks):
+    w = sparse.vstack(blocks, format="csr")
+    return w.maximum(w.T).tocsr()
+
+
+def _sparse_pearson(z, block_size, *, screen=False):
+    x = _unit_rows(z, block_size)
+    pearson, neighbors = [], []
+    for start in range(0, len(x), block_size):
+        corr = x[start:start + block_size] @ x.T
+        if screen:
+            neighbors.append(_neighbor_block(np.abs(corr), start, 64, binary=True))
+        pearson.append(_neighbor_block(corr, start, 8))
+    return _symmetric_max(pearson), _symmetric_max(neighbors) if screen else None
+
+
+def _screened_adjacency(scores, block_size):
+    n = scores.shape[0]
+    blocks = []
+    for start in range(0, n, block_size):
+        part = scores[start:start + block_size]
+        values = np.zeros(part.shape)
+        values[np.repeat(np.arange(part.shape[0]), np.diff(part.indptr)), part.indices] = part.data
+        blocks.append(_neighbor_block(values, start, 8))
+    return _symmetric_max(blocks)
+
+
+def _sparse_mi(z, screen, block_size):
+    tables = _histogram_tables(z, block_size)
+    upper = sparse.triu(screen, 1, format="csr").astype(float)
+    # Bound joint histogram IDs even for long records and high-degree hubs.
+    batch = max(1, 2**20 // len(z))
+    for i, (lo, hi) in enumerate(zip(upper.indptr[:-1], upper.indptr[1:], strict=True)):
+        for start in range(lo, hi, batch):
+            section = slice(start, min(start + batch, hi))
+            upper.data[section] = _pair_mi(i, upper.indices[section], *tables)
+    return _screened_adjacency(upper + upper.T, block_size)
+
+
+def _sparse_lag(z, screen, block_size):
+    prev = _unit_rows(z[:-1], block_size)
+    scores = screen.astype(float)
+    batch = max(1, 2**20 // len(z))
+    for start in range(0, len(prev), block_size):
+        curr = _unit_columns(z[1:, start:start + block_size]).T
+        auto = np.einsum("ij,ij->i", curr, prev[start:start + block_size])
+        for i, (observed, a) in enumerate(zip(curr, auto, strict=True), start):
+            lo, hi = scores.indptr[i:i + 2]
+            for offset in range(lo, hi, batch):
+                section = slice(offset, min(offset + batch, hi))
+                neighbors = prev[scores.indices[section]]
+                lag, corr = neighbors @ observed, neighbors @ prev[i]
+                denom = (1 - a**2) * (1 - corr**2)
+                num = (lag - a * corr)**2
+                scores.data[section] = np.divide(num, denom, out=np.zeros_like(num),
+                                                 where=denom > 1e-12)
+    return _screened_adjacency(scores, block_size)
+
+
+def sparse_layer_adjacencies(Z, W_phys, *, block_size=512):
+    """Build all five undirected graphs using bounded row blocks and screened pairs."""
+    n = Z.shape[1]
+    physical = sparse.csr_matrix(W_phys, dtype=float)
+    if n == 1:
+        return (physical, *(sparse.csr_matrix((1, 1)) for _ in range(4)))
+    if block_size < 1:
+        raise ValueError("block_size must be positive")
+    block_size = min(block_size, n - 1)
+    pearson, screen = _sparse_pearson(Z, block_size, screen=True)
+    screen = screen.maximum(physical > 0)
+    screen = screen.maximum(screen.T).tocsr()
+    nonlinear = _sparse_mi(Z, screen, block_size)
+    lagged = _sparse_lag(Z, screen, block_size)
+    stability = sparse.csr_matrix((n, n))
+    for block in np.array_split(Z, 5):
+        adjacency, _ = _sparse_pearson(block, block_size)
+        stability += (adjacency > 0).astype(float) / 5.
+    return physical, pearson, nonlinear, lagged, stability
+
+
+def sparse_laplacian(W_csr):
+    """Symmetric normalized Laplacian with a unit diagonal at isolated sites."""
+    w = sparse.csr_matrix(W_csr, dtype=float, copy=True)
+    degree = np.asarray(w.sum(axis=1)).ravel()
+    d = np.sqrt(np.where(degree > 0, degree, 1))
+    w.data /= np.repeat(d, np.diff(w.indptr))
+    w.data /= d[w.indices]
+    return sparse.eye(w.shape[0], format="csr") - w
+
+
+def sparse_layers(Z, W_phys, *, block_size=512):
+    return [sparse_laplacian(w) for w in sparse_layer_adjacencies(Z, W_phys, block_size=block_size)]
+
+
+def combine_sparse(Ls_csr, w):
+    if np.all(np.asarray(w) == 1 / len(Ls_csr)):
+        return sum(Ls_csr) / len(Ls_csr)
+    return sum(a * lap for a, lap in zip(w, Ls_csr, strict=True))
+
+
+def rewire_degree_preserving_sparse(W_csr, rng):
+    """Replay the dense double-edge switches using paired CSR slots for each edge."""
+    out = sparse.csr_matrix(W_csr, copy=True)
+    out.eliminate_zeros()
+    out.sort_indices()
+    n, m = out.shape[0], out.nnz // 2
+    if m < 2 or 2 * m == n * (n - 1):
+        return out
+    cols, ptr = out.indices, out.indptr
+    # Transposing the slot numbers pairs u->v with v->u in row-major edge order.
+    slots = np.arange(out.nnz, dtype=cols.dtype)
+    twin = sparse.csr_matrix((slots, cols, ptr), shape=out.shape).T.tocsr().data
+    first = slots[slots < twin]
+    second = twin[first]
+    del slots, twin
+    for start in range(0, 3 * m, 4096):
+        count = min(4096, 3 * m - start)
+        for i, j, flip in rng.integers((m, m, 2), size=(count, 3)):
+            ui, vi, xj, yj = first[i], second[i], first[j], second[j]
+            if flip:
+                xj, yj = yj, xj
+            u, v, x, y = cols[vi], cols[ui], cols[yj], cols[xj]
+            if u == x or v == y or u == y or v == x:
+                continue
+            if y in cols[ptr[u]:ptr[u + 1]] or v in cols[ptr[x]:ptr[x + 1]]:
+                continue
+            cols[ui], cols[yj], cols[xj], cols[vi] = y, u, v, x
+            out.data[vi], out.data[yj] = out.data[yj], out.data[vi]
+            second[i], first[j], second[j] = yj, xj, vi
+    out.has_sorted_indices = False
+    out.sort_indices()
+    return out
 
 
 def rewire_degree_preserving(w, rng):
@@ -205,21 +377,144 @@ def _basis(lap):
     return linalg.eigh(lap, driver="evd", check_finite=False)[1]
 
 
+def _prefer_partial(n, k):
+    # ARPACK stores at least 2k Lanczos vectors. Orthogonalization quickly
+    # dominates the sparse matvecs once the requested basis gets wide.
+    return 3 * k < n and k <= 1024
+
+
+def _low_modes(lap, k):
+    """Return eigenvectors in increasing frequency order and the solver used."""
+    n = lap.shape[0]
+    if _prefer_partial(n, k):
+        values, u = sparse.linalg.eigsh(
+            lap, k=k, which="SM", v0=np.random.default_rng(20261222).normal(size=n))
+        return u[:, np.argsort(values)], True
+    u = linalg.eigh(lap.toarray(order="F"), overwrite_a=True, check_finite=False,
+                    driver="evd" if n <= 2048 else "evr")[1]
+    return u if k == n else u[:, :k].copy(), False
+
+
+def _projected_energy(z, u):
+    """Normalize by the whole signal, including energy outside a partial basis."""
+    total = np.einsum("ij,ij->", z, z)
+    if total <= 0:
+        raise ValueError("No training energy")
+    power = np.zeros(u.shape[1])
+    for start in range(0, len(z), 512):
+        projection = z[start:start + 512] @ u
+        power += np.einsum("ij,ij->j", projection, projection)
+    return power / total
+
+
+def sparse_basis_and_bandwidth(L_csr, Z_fit, *, target_energy=.95, k_init=512,
+                               k_step=256, k_max=None):
+    """Return (basis, per-mode energy, diagnostics) for the training passband.
+
+    k_requested counts eigenpairs in the final solve. k_resolved is the first
+    frequency count reaching the target, or the explicit cap if insufficient.
+    """
+    n = L_csr.shape[0]
+    limit = n if k_max is None else min(k_max, n)
+    if min(k_init, k_step, limit) < 1 or not 0 < target_energy <= 1:
+        raise ValueError("Require positive mode counts and target energy in (0, 1]")
+    k = min(k_init, limit)
+    requests = []
+    while True:
+        if not _prefer_partial(n, k):
+            k = limit  # A full solve need only run once.
+        requests.append(k)
+        u, used_sparse = _low_modes(L_csr, k)
+        energy = _projected_energy(Z_fit, u)
+        cumulative = energy.cumsum()
+        if k == n:
+            cumulative[-1] = 1.  # Complete orthonormal basis, up to roundoff.
+        below = bool(cumulative[-1] < target_energy)
+        if not below or k == limit:
+            resolved = k if below else int(np.searchsorted(cumulative, target_energy)) + 1
+            return u, energy, dict(k_requested=k, k_resolved=resolved, requests=requests,
+                                   energy_captured=float(cumulative[resolved - 1]),
+                                   used_sparse=used_sparse, truncated_below_target=below)
+        del u
+        # Avoid successive near-identical ARPACK solves for high bandwidths.
+        k = min(k + max(k_step, k // 2), limit)
+
+
 @dataclass
 class Representation:
     U_raw: np.ndarray
     K_raw: int
     U: np.ndarray
     energy: np.ndarray
-    L: np.ndarray
+    L: np.ndarray | sparse.csr_matrix
     metrics: dict
     controls: dict
 
 
+def _fit_sparse(filled, physical, w, best, mu, sd, directed):
+    """Fit the same controls, releasing each combined operator after its solve."""
+    z = standardize_window(filled, mu, sd)
+    graphs = sparse_layer_adjacencies(z, physical)
+    laps = [sparse_laplacian(g) for g in graphs]
+    uniform = np.all(w == w[0])
+    equal = np.full(len(laps), 1 / len(laps))
+    if not uniform:
+        u, energy, opt = sparse_basis_and_bandwidth(combine_sparse(laps, w), z)
+    # R1 is scored at the *weighted* bandwidth even when K_std is smaller.
+    start = 512 if uniform else max(512, opt["k_resolved"])
+    lap = combine_sparse(laps, equal)
+    base, std_energy, std = sparse_basis_and_bandwidth(lap, z, k_init=start)
+    raw = filled - mu
+    k_raw = _k95(_projected_energy(raw, base))
+    if k_raw > base.shape[1]:
+        # Raw-scale power can require more modes than standardized power.
+        start = base.shape[1] + 256
+        del base
+        base, _, raw_info = sparse_basis_and_bandwidth(lap, raw, k_init=start)
+        k_raw = raw_info["k_resolved"]
+        std_energy = _projected_energy(z, base)
+    del raw, lap
+    if uniform:
+        u, energy, opt = base, std_energy, std
+    k = opt["k_resolved"]
+
+    gram = z.T @ z
+    del z
+    trace = gram.trace()
+    values, pca = linalg.eigh(gram.T, driver="evd", overwrite_a=True, check_finite=False)
+    p = values[::-1].clip(min=0) / trace
+    metrics = dict(K_raw=k_raw, K_std=std["k_resolved"], K_optw=k,
+                   d_eff=float(np.exp(-xlogy(p, p).sum())), d95=_k95(p))
+    controls = dict(R1_std_eq=base[:, :k], train_pca=pca[:, -k:][:, ::-1].copy())
+    del pca, gram
+    gc.collect()
+
+    controls["physical_only"] = _low_modes(laps[0], k)[0]
+    controls["best_train_single_layer"] = (
+        u[:, :k] if w[best] == 1 else
+        controls["physical_only"] if best == 0 else _low_modes(laps[best], k)[0])
+    rng = np.random.default_rng(20261222)
+    rewired = [sparse_laplacian(rewire_degree_preserving_sparse(g, rng)) for g in graphs]
+    del graphs
+    controls["degree_rewired"] = _low_modes(combine_sparse(rewired, w), k)[0]
+    del rewired
+    if directed is not None:
+        routing = sparse.csr_matrix(directed)
+        if routing.nnz and (routing != routing.T).nnz:
+            controls["directed_routing"] = _basis(directed_routing_laplacian(routing))[:, :k].copy()
+    weighted = combine_sparse(laps, equal if uniform else w)
+    del laps
+    gc.collect()
+    return Representation(base, k_raw, u, energy, weighted, metrics, controls)
+
+
 def fit_representation(filled_train, W_phys, w, best_single, *, mu=None, sd=None,
-                       W_phys_directed=None):
+                       W_phys_directed=None, sparse_graph_layers=False):
     if mu is None or sd is None:
         mu, sd = window_stats(filled_train)
+    if sparse_graph_layers:
+        return _fit_sparse(filled_train, W_phys, np.asarray(w), best_single, mu, sd,
+                           W_phys_directed)
     raw = filled_train - mu
     z = standardize_window(filled_train, mu, sd)
     graphs = _layer_adjacencies(z, W_phys)
