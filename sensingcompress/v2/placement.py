@@ -176,9 +176,12 @@ class _CVFold:
             if not self.common_cells:
                 raise ValueError("Inner holdout has no observed common targets")
 
-    def losses(self, cov, order, budgets):
-        """Score the same predictions on unretained and fixed common targets."""
+    def losses(self, cov, order, budgets, *, standardized: bool = False):
+        """Score physical cells or equally weighted, observed, supported sites."""
         unretained, common = [], []
+        if standardized:
+            counts = self.mask.sum(axis=0)
+            resolved = self.support_mask & (counts > 0)
         for b in budgets:
             sensors = order[:b]
             live = self.mask[:, sensors]
@@ -191,6 +194,18 @@ class _CVFold:
             if self.nonnegative:
                 np.maximum(pred, -self.mu / self.sd, out=pred)
             pred -= self.hold
+            if standardized:
+                pred[~self.mask] = 0.
+                site_mse = np.einsum("ij,ij->j", pred, pred) / np.maximum(counts, 1)
+                available = resolved.copy()
+                available[sensors] = False
+                if available.any():
+                    unretained.append(site_mse[available].mean())
+                if self.eval_targets is not None:
+                    targets = self.eval_targets[resolved[self.eval_targets]]
+                    if targets.size:
+                        common.append(site_mse[targets].mean())
+                continue
             pred *= self.sd
             pred[~self.mask] = 0.
             pred[:, sensors] = 0.
@@ -198,7 +213,35 @@ class _CVFold:
             if self.eval_targets is not None:
                 residual = pred[:, self.eval_targets]
                 common.append(np.einsum("ij,ij->", residual, residual) / self.common_cells)
-        return float(np.mean(unretained)), float(np.mean(common)) if common else None
+        return (float(np.mean(unretained)) if unretained else None,
+                float(np.mean(common)) if common else None)
+
+
+def select_standardized_p2_cv(folds, decoder_params, budgets, candidates=None):
+    """Select a P2_std placement covariance with the same fixed decoder and CV targets."""
+    grid = [p for p in CV_GRID if p["fusion"] != "precision_corr"] if candidates is None else candidates
+    rows = [dict(**p, fold_mse=[]) for p in grid]
+    for fold in folds:
+        decoder = fit_covariance(fold.z, fold.lap, decoder_params).std
+        weights = fold.support_mask.astype(float)
+        if candidates is None:
+            matrices = (m for m, p in zip(_cv_matrices(fold.z, fold.lap), CV_GRID, strict=True)
+                        if p["fusion"] != "precision_corr")
+        else:
+            matrices = (fit_covariance(fold.z, fold.lap, p).std for p in grid)
+        for row, matrix in zip(rows, matrices, strict=True):
+            order = a_optimal(matrix, fold.pool, max_budget=max(budgets), target_weights=weights)
+            remaining, common = fold.losses(decoder, order, budgets, standardized=True)
+            # Never substitute a different evaluation population for an unresolved sentinel fold.
+            row["fold_mse"].append(remaining if fold.eval_targets is None else common)
+    for row in rows:
+        losses = [value for value in row["fold_mse"] if value is not None]
+        row["P2_std_true_std_mse"] = float(np.mean(losses)) if losses else None
+    eligible = [i for i, row in enumerate(rows) if row["P2_std_true_std_mse"] is not None]
+    if not eligible:
+        return None, rows
+    best = min(eligible, key=lambda i: rows[i]["P2_std_true_std_mse"])
+    return grid[best].copy(), rows
 
 
 def tune_decoupled_covariance(Zfit, Zhold, mask_hold, scale, L_inner, candidate_idx,
