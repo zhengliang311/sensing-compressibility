@@ -16,6 +16,9 @@ D4_NAMES = ("D4_full", "D4_graph_free", "D4_shuffled_graph", "D4_temporal_only",
 SEED = 20261222
 TOPOLOGY_CONSTRAINED = "D4_topology_constrained"
 D4_ALL_NAMES = D4_NAMES + (TOPOLOGY_CONSTRAINED,)
+SIGNED_READOUT = "D4_signed_readout"
+MATCHED_RANDOM_MASK = "D4_matched_random_mask"
+D4_EXTENDED_NAMES = D4_ALL_NAMES + (SIGNED_READOUT, MATCHED_RANDOM_MASK)
 
 
 class CausalGraphTemporalTransformer(nn.Module):
@@ -26,11 +29,13 @@ class CausalGraphTemporalTransformer(nn.Module):
     Temporal-only replaces attention with an unconstrained linear readout.
     """
 
-    def __init__(self, L, S, variant="D4_full", history=4, width=8, k_hops=2, seed=SEED):
+    def __init__(self, L, S, variant="D4_full", history=4, width=8, k_hops=2, seed=SEED,
+                 signed_lambda: float = 0.25):
         super().__init__()
-        if variant not in D4_ALL_NAMES:
+        if variant not in D4_EXTENDED_NAMES:
             raise ValueError(variant)
         self.history, self.variant = history, variant
+        self.signed_lambda = signed_lambda
         self.register_buffer("sites", torch.as_tensor(S, dtype=torch.long))
         adjacency = (-torch.as_tensor(L, dtype=torch.float32)).clamp_min_(0)
         if variant == "D4_shuffled_graph":
@@ -38,7 +43,7 @@ class CausalGraphTemporalTransformer(nn.Module):
             adjacency = adjacency[order][:, order]
         self.constrained_target_fraction = 0.
         self.mean_allowed_fraction = 1.
-        if variant == TOPOLOGY_CONSTRAINED:
+        if variant in (TOPOLOGY_CONSTRAINED, MATCHED_RANDOM_MASK):
             if k_hops < 0:
                 raise ValueError("k_hops must be nonnegative")
             # Propagate only the retained columns of (I + A_bin)^k through all nodes.
@@ -49,7 +54,15 @@ class CausalGraphTemporalTransformer(nn.Module):
                 mask_s = step[:, self.sites].bool()
                 for _ in range(1, k_hops):
                     mask_s = (step @ mask_s.float()) > 0
-            mask_s[~mask_s.any(dim=1)] = True
+            fallback = ~mask_s.any(dim=1)
+            self.register_buffer("fallback_mask", fallback, persistent=False)
+            mask_s[fallback] = True
+            if variant == MATCHED_RANDOM_MASK:
+                # Shuffle each row independently, keeping support sizes and the
+                # soft graph bias fixed without advancing the initialization RNG.
+                gen = torch.Generator().manual_seed(seed)
+                order = torch.rand(mask_s.shape, generator=gen).argsort(dim=1)
+                mask_s = mask_s.gather(1, order)
             self.register_buffer("support_mask", mask_s)
             self.constrained_target_fraction = (~mask_s.all(dim=1)).sum().item() / len(L)
             self.mean_allowed_fraction = mask_s.sum().item() / mask_s.numel()
@@ -96,13 +109,37 @@ class CausalGraphTemporalTransformer(nn.Module):
         logits = (q * k).sum(-1) * (k.shape[-1] ** -.5)
         history = (logits.softmax(-1) * self.value(tokens).squeeze(-1)).sum(-1)
         signal = windows[:, :, -1, 0] + history
+        return F.linear(signal, self.spatial_weights())
+
+    def spatial_weights(self):
+        """Effective coefficients mapping the retained signals to all targets."""
         w = self.spatial
-        if self.variant != "D4_temporal_only":
-            logits = len(self.sites) * w + self.bias
-            if self.variant == TOPOLOGY_CONSTRAINED:
-                logits = logits.masked_fill(~self.support_mask, float("-inf"))
-            w = logits.softmax(-1)
-        return F.linear(signal, w)
+        if self.variant == "D4_temporal_only":
+            return w
+        logits = len(self.sites) * w + self.bias
+        if self.variant in (TOPOLOGY_CONSTRAINED, MATCHED_RANDOM_MASK):
+            logits = logits.masked_fill(~self.support_mask, float("-inf"))
+        weights = logits.softmax(-1)
+        if self.variant == SIGNED_READOUT:
+            weights = weights + self.signed_lambda * (w - w.mean(dim=1, keepdim=True))
+        return weights
+
+    @torch.no_grad()
+    def signed_diagnostics(self):
+        weights = self.spatial_weights()
+        return dict(signed_lambda=self.signed_lambda,
+                    mean_negative_weight_mass=(-weights).clamp_min(0).sum(1).mean().item(),
+                    max_abs_row_sum_error=(weights.sum(1) - 1).abs().max().item())
+
+    def sentinel_support(self, sentinels):
+        """Count effective support and distinguish fallback from full coverage."""
+        if self.variant not in (TOPOLOGY_CONSTRAINED, MATCHED_RANDOM_MASK):
+            return dict(sentinel_constrained_fraction=0., sentinel_mean_allowed_sites=float(len(self.sites)),
+                        sentinel_fallback_count=0)
+        allowed = self.support_mask[sentinels]
+        return dict(sentinel_constrained_fraction=(~allowed.all(1)).sum().item() / len(allowed),
+                    sentinel_mean_allowed_sites=allowed.sum().item() / len(allowed),
+                    sentinel_fallback_count=self.fallback_mask[sentinels].sum().item())
 
     def forward(self, z, mask):
         return self.decode(self.windows(z, mask))
@@ -130,7 +167,7 @@ def _check_training_sizes(epochs, batch_size):
 
 def fit_d4(y, mask, mu, scale, L, S, variant, epochs=18, *, device="cpu", seed=SEED,
            max_train_rows=128, batch_size=64, val_fraction=0.0, patience=6, lr=1e-3,
-           weight_decay=0.0, k_hops=2, history=4, width=8):
+           weight_decay=0.0, k_hops=2, history=4, width=8, signed_lambda: float = 0.25):
     """Fit matched variants, optionally reserving a chronological suffix for early stopping."""
     _check_training_sizes(epochs, batch_size)
     start = perf_counter()
@@ -138,7 +175,8 @@ def fit_d4(y, mask, mu, scale, L, S, variant, epochs=18, *, device="cpu", seed=S
     if cuda:
         torch.cuda.reset_peak_memory_stats(device)
     torch.manual_seed(seed)
-    model = CausalGraphTemporalTransformer(L, S, variant, history, width, k_hops, seed).to(device)
+    model = CausalGraphTemporalTransformer(
+        L, S, variant, history, width, k_hops, seed, signed_lambda).to(device)
     gen = torch.Generator().manual_seed(seed)
     # The original smoke fit used AdamW's implicit 0.01 decay and shuffled
     # from the CPU RNG state immediately after initializing the model.
@@ -195,6 +233,10 @@ def fit_d4(y, mask, mu, scale, L, S, variant, epochs=18, *, device="cpu", seed=S
                  tail_mask=valid[start_tail:, model.sites].cpu(),
                  weights=model.cpu().state_dict(), history=history, width=width,
                  k_hops=k_hops, seed=seed)
+    diagnostics = {}
+    if variant == SIGNED_READOUT:
+        state["signed_lambda"] = signed_lambda
+        diagnostics = model.signed_diagnostics()
     return state, dict(parameters=sum(p.numel() for p in model.parameters()), epochs=epoch,
                        seed=seed, training_rows=len(train_idx), es_rows=len(es_idx),
                        best_epoch=best_epoch, best_es_loss=best_es_loss,
@@ -202,15 +244,17 @@ def fit_d4(y, mask, mu, scale, L, S, variant, epochs=18, *, device="cpu", seed=S
                        mean_allowed_fraction=model.mean_allowed_fraction,
                        cuda_peak_mb=torch.cuda.max_memory_allocated(device) / 2**20 if cuda else 0.,
                        train_seconds=perf_counter()-start,
-                       peak_rss_mb=peak_rss_mb())
+                       peak_rss_mb=peak_rss_mb(), **diagnostics)
 
 
 @torch.inference_mode()
-def score_d4(state_dict, y_val, mask_val, mu, scale, L, S, variant, nonnegative=True, *, device="cpu"):
+def score_d4(state_dict, y_val, mask_val, mu, scale, L, S, variant, nonnegative=True, *,
+             device="cpu", sentinels=None):
     """Batched inference. Latency is amortized over validation timestamps."""
     model = CausalGraphTemporalTransformer(
         L, S, variant, history=state_dict.get("history", 4), width=state_dict.get("width", 8),
-        k_hops=state_dict.get("k_hops", 2), seed=state_dict.get("seed", SEED))
+        k_hops=state_dict.get("k_hops", 2), seed=state_dict.get("seed", SEED),
+        signed_lambda=state_dict.get("signed_lambda", .25))
     model.load_state_dict(state_dict["weights"])
     model.to(device).eval()
     start = perf_counter()
@@ -224,7 +268,12 @@ def score_d4(state_dict, y_val, mask_val, mu, scale, L, S, variant, nonnegative=
         np.maximum(pred, 0., out=pred)
     pred[:, S] = np.where(valid, y, pred[:, S])
     elapsed = perf_counter() - start
-    return pred, dict(latency_ms=1000 * elapsed / len(y), score_seconds=elapsed, peak_rss_mb=peak_rss_mb())
+    cost = dict(latency_ms=1000 * elapsed / len(y), score_seconds=elapsed, peak_rss_mb=peak_rss_mb())
+    if variant == SIGNED_READOUT:
+        cost.update(model.signed_diagnostics())
+    if sentinels is not None:
+        cost.update(model.sentinel_support(sentinels))
+    return pred, cost
 
 
 def fit_smoke(train, mu, scale, L, order, budgets=(74, 368), epochs=18, *, device="cpu", threads=None):
@@ -237,7 +286,7 @@ def fit_smoke(train, mu, scale, L, order, budgets=(74, 368), epochs=18, *, devic
 def fit_d4_suite(train, mu, scale, L, order, budgets, *, variants=D4_ALL_NAMES,
                  seeds=(20261222, 20261223, 20261224), epochs=40, batch_size=64,
                  val_fraction=.15, patience=6, weight_decay=1e-4, k_hops=2,
-                 max_train_rows=None, device="cpu", threads=None):
+                 max_train_rows=None, device="cpu", threads=None, signed_lambda: float = 0.25):
     """Return one CPU checkpoint and training record per budget, variant and seed."""
     _check_training_sizes(epochs, batch_size)
     if threads is not None:
@@ -253,13 +302,14 @@ def fit_d4_suite(train, mu, scale, L, order, budgets, *, variants=D4_ALL_NAMES,
                     train.y, train.mask, mu, scale, L, sites, model, epochs, device=device,
                     seed=seed, max_train_rows=max_train_rows, batch_size=batch_size,
                     val_fraction=val_fraction, patience=patience, weight_decay=weight_decay,
-                    k_hops=k_hops)
+                    k_hops=k_hops, signed_lambda=signed_lambda)
                 fits.append(dict(b=int(b), model=model, state=state,
                                  train_high_water_mb=meta.pop("peak_rss_mb"), **meta))
     return fits
 
 
-def score_smoke(fits, val, mu, scale, L, order, H, *, nonnegative=True, device="cpu", threads=None):
+def score_smoke(fits, val, mu, scale, L, order, H, *, nonnegative=True, device="cpu", threads=None,
+                sentinel_diagnostics=False):
     """Evaluate the sealed models on the common observed sentinel cells."""
     if threads is not None:
         torch.set_num_threads(threads)
@@ -272,19 +322,20 @@ def score_smoke(fits, val, mu, scale, L, order, H, *, nonnegative=True, device="
         if np.intersect1d(sites, H).size:
             raise ValueError("D4 sentinels overlap retained sites")
         pred, cost = score_d4(row.pop("state"), val.y, val.mask, mu, scale, L, sites,
-                              row["model"], nonnegative=nonnegative, device=device)
+                              row["model"], nonnegative=nonnegative, device=device,
+                              sentinels=H if sentinel_diagnostics else None)
         err = pred[:, H][observed] - target
         sse = float(err @ err)
-        rows.append(dict(**row, rmse=float(np.sqrt(sse / target.size)) if target.size else None,
-                         sse=sse, n_cells=target.size,
-                         score_high_water_mb=cost.pop("peak_rss_mb"), **cost))
+        row.update(rmse=float(np.sqrt(sse / target.size)) if target.size else None,
+                   sse=sse, n_cells=target.size, score_high_water_mb=cost.pop("peak_rss_mb"), **cost)
+        rows.append(row)
     return rows
 
 
 def score_d4_suite(fits, val, mu, scale, L, order, H, *, nonnegative=True, device="cpu", threads=None):
     """Report common-cell scores and population variation across matched seeds."""
     rows = score_smoke(fits, val, mu, scale, L, order, H, nonnegative=nonnegative,
-                       device=device, threads=threads)
+                       device=device, threads=threads, sentinel_diagnostics=True)
     groups = {}
     for row in rows:
         groups.setdefault((row["b"], row["model"]), []).append(row)
