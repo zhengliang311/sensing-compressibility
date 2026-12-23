@@ -1,13 +1,13 @@
 {
   "schema_version": 4,
   "loop_id": "loop_4543711572",
-  "state_version": 21,
+  "state_version": 22,
   "project_name": "sensing-compressibility",
   "wsl_project_root": "D:\\FFFFFFFFFFFFFFF\\NaturePaper_SensorCompress\\sensing-compressibility",
   "roadmap_md": "D:\\FFFFFFFFFFFFFFF\\NaturePaper_SensorCompress\\sensing-compressibility\\workflow\\ROADMAP.md",
-  "status": "running",
+  "status": "active",
   "current_round": 5,
-  "rounds_since_human_ack": 4,
+  "rounds_since_human_ack": 5,
   "open_issues": [],
   "rounds": [
     {
@@ -227,6 +227,68 @@
       "review_kind": "milestone",
       "p0_escalation_stage": "normal",
       "perf_detour_stage": "normal"
+    },
+    {
+      "round": 5,
+      "batch": "03_diagnosis/batch_005_phase2c_controls_and_scaleout_qualification",
+      "verdict": "targeted_fixes_recommended",
+      "p0_count": 0,
+      "p1_count": 7,
+      "ledger_p0_count": 0,
+      "ledger_p1_count": 0,
+      "unresolved_prev_count": 0,
+      "resolved_ids": [],
+      "added_issues": [],
+      "new_issues_count": 0,
+      "new_direction_proposed": false,
+      "disagreement_status": "aligned",
+      "goal_achieved": false,
+      "roadmap_updated": true,
+      "strategic_fork": false,
+      "commit_sha": "b9718b40ec19798a9135fb2d233774117906bfdd",
+      "tests_verified": true,
+      "tier1_verdict": "PASS_NO_P0",
+      "tier2_verdict": "targeted_fixes_recommended",
+      "evidence_files": [
+        {
+          "path": "D:\\FFFFFFFFFFFFFFF\\NaturePaper_SensorCompress\\sensing-compressibility\\workflow\\03_diagnosis\\batch_005_phase2c_controls_and_scaleout_qualification\\03_web_diagnosis.md",
+          "name": "03_web_diagnosis.md",
+          "size_bytes": 28040,
+          "sha256": "906a556f01a7fc7e6aaffcb850c3eacf3a5aec0d84bc814f02cb3629d3c49749",
+          "sha256_asserted": false,
+          "in_active_batch": true,
+          "cross_batch_violation": false,
+          "verified": true
+        },
+        {
+          "path": "D:\\FFFFFFFFFFFFFFF\\NaturePaper_SensorCompress\\sensing-compressibility\\workflow\\03_diagnosis\\batch_005_phase2c_controls_and_scaleout_qualification\\web_attachments\\Phase2C_Round5_Review.md",
+          "name": "Phase2C_Round5_Review.md",
+          "size_bytes": 26667,
+          "sha256": "0f89352a760931a41abcc24002c257befb4d236679fc4b5784dc3e3c518e40ee",
+          "sha256_asserted": false,
+          "in_active_batch": true,
+          "cross_batch_violation": false,
+          "verified": true
+        },
+        {
+          "path": "D:\\FFFFFFFFFFFFFFF\\NaturePaper_SensorCompress\\sensing-compressibility\\workflow\\03_diagnosis\\batch_005_phase2c_controls_and_scaleout_qualification\\09_codex_final_p0_clearance.md",
+          "name": "09_codex_final_p0_clearance.md",
+          "size_bytes": 1515,
+          "sha256": "813eda36eb70c123542edcc3003e533cfb4bfd3d72f7751a28c70fd6ef328d76",
+          "sha256_asserted": false,
+          "in_active_batch": true,
+          "cross_batch_violation": false,
+          "verified": true
+        }
+      ],
+      "summary": "Round 5 Phase 2C L0 controls retained (7 real panels, 30/30 SHA-256, 850/850 table cells, PASS_NO_P0, 0 credentials across 4,905 files); Tier-W 6.3 Astra Pro returned targeted_fixes_recommended (P0=0, P1=7, Path A staged release) after Phase2C_release_probes.py verified 7 pre-scale-out fixes scheduled for Round 6.",
+      "recorded_at": "2026-12-23T10:45:55+0800",
+      "fixer": "codex_astra_ultra",
+      "local_test_seconds": 46.07,
+      "local_test_cmd": "pytest offline synthetic v2 suite (164/164 passed, 0 skipped, 17 real-data deselected)",
+      "review_kind": "milestone",
+      "p0_escalation_stage": "normal",
+      "perf_detour_stage": "normal"
     }
   ],
   "loop_type": "code",
@@ -326,7 +388,7 @@
     "roadmap_anchor": "workflow/ROADMAP.md",
     "note": "Antigravity (Gemini) drives breakthroughs & owns final decisions; GPT (Codex Tier-1 + ChatGPT 6.3 Astra Pro Tier-2) guards rigor against cheating, leakage, and shortcuts. Concrete P0 bugs/leaks/ledger mismatches MUST be fixed; overly conservative scope cuts may be overruled with written rationale. Every round cross-checks workflow/ROADMAP.md and may explicitly propose a ROADMAP_UPDATE if an initial framing proved too vague or flawed."
   },
-  "updated_at": "2026-12-23T10:45:36+0800",
+  "updated_at": "2026-12-23T10:45:56+0800",
   "last_seen_skill_name": "research-relay-workflow",
   "last_seen_skill_sha256": "33edf3fe7690f7455904b23df1b8d4949bf9ae8646151f25e3476419e10e511c",
   "active_batch": "03_diagnosis/batch_005_phase2c_controls_and_scaleout_qualification",
@@ -390,6 +452,11 @@
       "round": 4,
       "reason": "major-build",
       "status": "due"
+    },
+    {
+      "round": 5,
+      "reason": "major-build",
+      "status": "due"
     }
   ],
   "last_stop_reasons": [],
@@ -424,9 +491,9 @@
     "bloat_ratio_threshold": 3.0,
     "max_detour_attempts": 2,
     "baseline_local_test_seconds": 197.06,
-    "latest_local_test_seconds": 10.37,
-    "latest_local_test_cmd": "pytest synthetic v2 suite (122/122 passed with PyArrow, 17 real-data deselected); remote gpu2 t47194/t47199/t47204/t47206/t47208/t47210",
-    "bloat_ratio": 0.05,
+    "latest_local_test_seconds": 46.07,
+    "latest_local_test_cmd": "pytest offline synthetic v2 suite (164/164 passed, 0 skipped, 17 real-data deselected)",
+    "bloat_ratio": 0.23,
     "detour_attempts_used": 0,
     "triggers": [],
     "reasons": [],
