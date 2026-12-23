@@ -1,0 +1,210 @@
+{
+  "feederbw_4ch_abs_p_mean": {
+    "domain": "power",
+    "meta_npz_sha256": "8e0acdab91c4a7995a15cf2f7abc9e409f061e1415784cc73e48c3226fa425ff",
+    "metadata": {
+      "directed_edges": 2112,
+      "exclusive_stop": "2024-11-01T00:00:00",
+      "graph": "Training weather profiles, standardized Gaussian k=8 proxy",
+      "group_column": "voltage_group_ids",
+      "group_ids_summary": {
+        "count": 200,
+        "n_unique": 121
+      },
+      "locked_length": "Unknown, straddling batches filtered before aggregation at exclusive UTC cutoff",
+      "max_group_size": 5,
+      "min_hour_coverage": 0.75,
+      "min_train_coverage": 0.7,
+      "n_groups": 121,
+      "n_multi_feeder_groups": 50,
+      "n_sites": 200,
+      "reactive_intensity_summary": {
+        "count": 200,
+        "max": 0.921584963798523,
+        "median": 0.20280099660158157,
+        "min": 0.03687109798192978,
+        "n_numeric": 200
+      },
+      "source": "Netze BW, Zenodo 17831177",
+      "status": "DEV_ONLY",
+      "timezone": "UTC",
+      "train_end": "2024-06-30T23:00:00",
+      "train_start": "2023-04-01T00:00:00",
+      "train_valid": 2170405,
+      "val_end": "2024-10-31T23:00:00",
+      "variable": "abs_p_mean",
+      "voltage_group_ids_summary": {
+        "count": 200,
+        "n_unique": 121
+      },
+      "voltage_grouping_cutoff_utc": "2023-07-24T06:00:00",
+      "voltage_sample_minutes": 15,
+      "within_hour_cancellation_summary": {
+        "count": 200,
+        "max": 0.9847944974899292,
+        "median": 0.18475307524204254,
+        "min": 0.0,
+        "n_numeric": 200
+      }
+    },
+    "n_site_ids": 200,
+    "nonnegative": true,
+    "unit": "kW"
+  },
+  "feederbw_4ch_mean_abs_p": {
+    "domain": "power",
+    "meta_npz_sha256": "878332a7fecfbca8e57d7a6efeaf973b80d543ba2898d879dc41044ead6ebb73",
+    "metadata": {
+      "directed_edges": 2112,
+      "exclusive_stop": "2024-11-01T00:00:00",
+      "graph": "Training weather profiles, standardized Gaussian k=8 proxy",
+      "group_column": "voltage_group_ids",
+      "group_ids_summary": {
+        "count": 200,
+        "n_unique": 121
+      },
+      "locked_length": "Unknown, straddling batches filtered before aggregation at exclusive UTC cutoff",
+      "max_group_size": 5,
+      "min_hour_coverage": 0.75,
+      "min_train_coverage": 0.7,
+      "n_groups": 121,
+      "n_multi_feeder_groups": 50,
+      "n_sites": 200,
+      "reactive_intensity_summary": {
+        "count": 200,
+        "max": 0.921584963798523,
+        "median": 0.20280099660158157,
+        "min": 0.03687109798192978,
+        "n_numeric": 200
+      },
+      "source": "Netze BW, Zenodo 17831177",
+      "status": "DEV_ONLY",
+      "timezone": "UTC",
+      "train_end": "2024-06-30T23:00:00",
+      "train_start": "2023-04-01T00:00:00",
+      "train_valid": 2170405,
+      "val_end": "2024-10-31T23:00:00",
+      "variable": "mean_abs_p",
+      "voltage_group_ids_summary": {
+        "count": 200,
+        "n_unique": 121
+      },
+      "voltage_grouping_cutoff_utc": "2023-07-24T06:00:00",
+      "voltage_sample_minutes": 15,
+      "within_hour_cancellation_summary": {
+        "count": 200,
+        "max": 0.9847944974899292,
+        "median": 0.18475307524204254,
+        "min": 0.0,
+        "n_numeric": 200
+      }
+    },
+    "n_site_ids": 200,
+    "nonnegative": true,
+    "unit": "kW"
+  },
+  "feederbw_4ch_p_mean": {
+    "domain": "power",
+    "meta_npz_sha256": "ee5c54d4603c966871020b3c2b3fad82cd18887cd96fd0cf211859998be214ee",
+    "metadata": {
+      "directed_edges": 2112,
+      "exclusive_stop": "2024-11-01T00:00:00",
+      "graph": "Training weather profiles, standardized Gaussian k=8 proxy",
+      "group_column": "voltage_group_ids",
+      "group_ids_summary": {
+        "count": 200,
+        "n_unique": 121
+      },
+      "locked_length": "Unknown, straddling batches filtered before aggregation at exclusive UTC cutoff",
+      "max_group_size": 5,
+      "min_hour_coverage": 0.75,
+      "min_train_coverage": 0.7,
+      "n_groups": 121,
+      "n_multi_feeder_groups": 50,
+      "n_sites": 200,
+      "reactive_intensity_summary": {
+        "count": 200,
+        "max": 0.921584963798523,
+        "median": 0.20280099660158157,
+        "min": 0.03687109798192978,
+        "n_numeric": 200
+      },
+      "source": "Netze BW, Zenodo 17831177",
+      "status": "DEV_ONLY",
+      "timezone": "UTC",
+      "train_end": "2024-06-30T23:00:00",
+      "train_start": "2023-04-01T00:00:00",
+      "train_valid": 2170405,
+      "val_end": "2024-10-31T23:00:00",
+      "variable": "p_mean",
+      "voltage_group_ids_summary": {
+        "count": 200,
+        "n_unique": 121
+      },
+      "voltage_grouping_cutoff_utc": "2023-07-24T06:00:00",
+      "voltage_sample_minutes": 15,
+      "within_hour_cancellation_summary": {
+        "count": 200,
+        "max": 0.9847944974899292,
+        "median": 0.18475307524204254,
+        "min": 0.0,
+        "n_numeric": 200
+      }
+    },
+    "n_site_ids": 200,
+    "nonnegative": false,
+    "unit": "kW"
+  },
+  "feederbw_4ch_s_mean": {
+    "domain": "power",
+    "meta_npz_sha256": "be32066f7f429ab024a772f632fa661ef8d15c9bfa0f7e2883640e01e1df7ec7",
+    "metadata": {
+      "directed_edges": 2112,
+      "exclusive_stop": "2024-11-01T00:00:00",
+      "graph": "Training weather profiles, standardized Gaussian k=8 proxy",
+      "group_column": "voltage_group_ids",
+      "group_ids_summary": {
+        "count": 200,
+        "n_unique": 121
+      },
+      "locked_length": "Unknown, straddling batches filtered before aggregation at exclusive UTC cutoff",
+      "max_group_size": 5,
+      "min_hour_coverage": 0.75,
+      "min_train_coverage": 0.7,
+      "n_groups": 121,
+      "n_multi_feeder_groups": 50,
+      "n_sites": 200,
+      "reactive_intensity_summary": {
+        "count": 200,
+        "max": 0.921584963798523,
+        "median": 0.20280099660158157,
+        "min": 0.03687109798192978,
+        "n_numeric": 200
+      },
+      "source": "Netze BW, Zenodo 17831177",
+      "status": "DEV_ONLY",
+      "timezone": "UTC",
+      "train_end": "2024-06-30T23:00:00",
+      "train_start": "2023-04-01T00:00:00",
+      "train_valid": 2170405,
+      "val_end": "2024-10-31T23:00:00",
+      "variable": "s_mean",
+      "voltage_group_ids_summary": {
+        "count": 200,
+        "n_unique": 121
+      },
+      "voltage_grouping_cutoff_utc": "2023-07-24T06:00:00",
+      "voltage_sample_minutes": 15,
+      "within_hour_cancellation_summary": {
+        "count": 200,
+        "max": 0.9847944974899292,
+        "median": 0.18475307524204254,
+        "min": 0.0,
+        "n_numeric": 200
+      }
+    },
+    "n_site_ids": 200,
+    "nonnegative": true,
+    "unit": "kVA"
+  }
+}

@@ -1,0 +1,30 @@
+{
+ "feederbw_4ch_p_mean": {
+  "K_raw": 154,
+  "K_std": 158,
+  "K_optw": 158,
+  "d_eff": 12.49645441229775,
+  "d95": 94
+ },
+ "feederbw_4ch_abs_p_mean": {
+  "K_raw": 167,
+  "K_std": 163,
+  "K_optw": 163,
+  "d_eff": 21.702770842071637,
+  "d95": 120
+ },
+ "feederbw_4ch_mean_abs_p": {
+  "K_raw": 168,
+  "K_std": 163,
+  "K_optw": 163,
+  "d_eff": 20.929699964518523,
+  "d95": 119
+ },
+ "feederbw_4ch_s_mean": {
+  "K_raw": 167,
+  "K_std": 163,
+  "K_optw": 163,
+  "d_eff": 20.932522223572953,
+  "d95": 119
+ }
+}

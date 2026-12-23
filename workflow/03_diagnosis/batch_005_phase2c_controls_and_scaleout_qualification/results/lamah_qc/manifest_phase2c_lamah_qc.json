@@ -1,0 +1,19 @@
+{
+ "panels": [
+  "lamah_ce_L0_q_aspub",
+  "lamah_ce_L0_q_qc_strict"
+ ],
+ "auxiliary_files": [
+  "lamah_qc_audit.json",
+  "lamah_ce_L0_q_qc_strict/val_qc_mask.npz"
+ ],
+ "sha256": {
+  "lamah_ce_L0_q_aspub/meta.npz": "49843743e9f6092b2d8a00f5d87e02a1ed8cda2cb289e302198203ba04c2ae91",
+  "lamah_ce_L0_q_aspub/train.npz": "1413d634f9634df897e6df59ead27e8c1fa35f376b6ab222d46dc8df3f317bd0",
+  "lamah_ce_L0_q_aspub/val.npz": "7cf4f3668ae5f006d9e793dcada010d2dec15c76ac64bb3539e56e658c77d8b2",
+  "lamah_ce_L0_q_qc_strict/meta.npz": "4ed3f78fe174fd1d95fde8db1b1de9e5c5960fccfeeb3a8b056df760514c144d",
+  "lamah_ce_L0_q_qc_strict/train.npz": "2b9308a0b2f54f4c8d97f58d76648dbb86d3811b79c8e535ab1cb36b2c8ff2ca",
+  "lamah_ce_L0_q_qc_strict/val.npz": "405bb87001acf2fd37177f1cb00be0567277a3ca44be3ad39b50790c3244faa2",
+  "lamah_ce_L0_q_qc_strict/val_qc_mask.npz": "2be1fd984b2990dc4673bb063f774f3a8ad12419aee51cf32f8c9f456b286413"
+ }
+}

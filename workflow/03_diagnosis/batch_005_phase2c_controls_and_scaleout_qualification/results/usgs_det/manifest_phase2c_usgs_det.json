@@ -1,0 +1,15 @@
+{
+ "panels": [
+  "usgs_huc05_L0_q"
+ ],
+ "auxiliary_files": [
+  "usgs_huc05_L0_q/val_flags.npz",
+  "usgs_validation_invalid.json"
+ ],
+ "sha256": {
+  "usgs_huc05_L0_q/meta.npz": "b00004714082d7c9eda521281eca7e7e856d7fb37e2fc431e660e5e759da3036",
+  "usgs_huc05_L0_q/train.npz": "006197a8b3469a15fe7a3028b44afaad7f4ecf55844ef4ba79a36d729c1a5d04",
+  "usgs_huc05_L0_q/val.npz": "9db0a98733164fdcfd97bc9fdd5a7dd29049268906ae4318b3171da17ffcc60e",
+  "usgs_huc05_L0_q/val_flags.npz": "37ef1a012f9017f5097540519fe93698777499048b473e1813c87ecbc5155501"
+ }
+}

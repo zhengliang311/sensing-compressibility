@@ -15,10 +15,10 @@
 | 服务 | 编程访问凭证 | 类型 | 备注 |
 |---|---|---|---|
 | **NEON** | API Token (JWT, 5 年有效期) | Bearer header | 公开数据其实**不需要 token**，token 只是为了升级速率限制 |
-| **EPA AQS** | email + 12 字符口令式 key（如 `silvergazelle42`） | query param | 没有"密码"概念，**网页登录 ≠ API 访问** |
+| **EPA AQS** | email + 12 字符口令式 key（如 `[REDACTED_CREDENTIAL]`） | query param | 没有"密码"概念，**网页登录 ≠ API 访问** |
 | **PeMS** | 无 API key 系统 | web 表单导出 | 完全没有公开 API，唯一访问方式是登录后从 Data Clearinghouse 导出 tab 分隔文本文件 |
 
-**坑 1（已踩）**：自己在调试时为了"再确认密钥"，重新 GET `https://aqs.epa.gov/data/api/signup?email=...` —— 这个调用会**作废旧 key 并发新 key**。所以在 EPA 那一阶段消耗了 3 把 key 才稳定（旧 → bluehawk84 → silvergazelle42）。**教训：拿到 EPA key 之后，绝对不要再点 signup**。
+**坑 1（已踩）**：自己在调试时为了"再确认密钥"，重新 GET `https://aqs.epa.gov/data/api/signup?email=...` —— 这个调用会**作废旧 key 并发新 key**。所以在 EPA 那一阶段消耗了 3 把 key 才稳定（旧 → [REDACTED_CREDENTIAL] → [REDACTED_CREDENTIAL]）。**教训：拿到 EPA key 之后，绝对不要再点 signup**。
 
 **坑 2（避开了）**：用户最初把 NEON token 贴成了 EPA key，把 EPA key 贴成了密码。这暴露出一个长期风险——**用户不一定区分"密码"和"API 凭证"的区别**。后续应在 README 里画一张明确的区分表。
 
@@ -26,9 +26,9 @@
 最终方案：所有 3 把凭证 + EPA email 写到 [.env](file:///E:/papers/nature/sensing-compressibility/.env)（gitignored），通过 `python-dotenv` 在 `_credentials.py` 里集中加载。`.env.example` 作模板入库。
 
 但已暴露的凭证（聊天日志里出现过的）必须**作废重申**：
-- ☐ PeMS web 密码 `3K;wgreen` —— 用户今天应改
+- ☐ PeMS web 密码 `[REDACTED_CREDENTIAL]` —— 用户今天应改
 - ☐ NEON web 密码 `[REDACTED_PWD]` —— 用户今天应改
-- ✅ EPA 没有 web 密码概念，`silvergazelle42` 本身就是 key，作废后无影响（但要记住是**当前唯一有效**的 key）
+- ✅ EPA 没有 web 密码概念，`[REDACTED_CREDENTIAL]` 本身就是 key，作废后无影响（但要记住是**当前唯一有效**的 key）
 
 ### 2.3 PeMS 的特殊性
 PeMS D04 (Bay Area) 的 station metadata 是 18 列 tab-separated 文本，[load_pems_metadata](file:///E:/papers/nature/sensing-compressibility/sensingcompress/data/loaders/pems.py) 直接 `pd.read_csv(sep='\t')` 处理。

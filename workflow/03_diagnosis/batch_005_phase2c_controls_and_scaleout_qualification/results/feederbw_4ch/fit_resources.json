@@ -1,0 +1,30 @@
+{
+ "feederbw_4ch_p_mean": [
+  {
+   "operation": "fit_controls",
+   "seconds": 9.647186134010553,
+   "peak_rss_mb": 339.29296875
+  }
+ ],
+ "feederbw_4ch_abs_p_mean": [
+  {
+   "operation": "fit_controls",
+   "seconds": 7.463633483974263,
+   "peak_rss_mb": 339.29296875
+  }
+ ],
+ "feederbw_4ch_mean_abs_p": [
+  {
+   "operation": "fit_controls",
+   "seconds": 7.754654182004742,
+   "peak_rss_mb": 339.29296875
+  }
+ ],
+ "feederbw_4ch_s_mean": [
+  {
+   "operation": "fit_controls",
+   "seconds": 8.519828792079352,
+   "peak_rss_mb": 339.29296875
+  }
+ ]
+}

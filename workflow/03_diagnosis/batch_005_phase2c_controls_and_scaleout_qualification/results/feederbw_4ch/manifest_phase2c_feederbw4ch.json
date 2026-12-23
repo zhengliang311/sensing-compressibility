@@ -1,0 +1,26 @@
+{
+ "panels": [
+  "feederbw_4ch_p_mean",
+  "feederbw_4ch_abs_p_mean",
+  "feederbw_4ch_mean_abs_p",
+  "feederbw_4ch_s_mean"
+ ],
+ "auxiliary_files": [
+  "origin_weather_graphs.json"
+ ],
+ "sha256": {
+  "feederbw_4ch_p_mean/meta.npz": "ee5c54d4603c966871020b3c2b3fad82cd18887cd96fd0cf211859998be214ee",
+  "feederbw_4ch_p_mean/train.npz": "756c9327f2ba6b31fb2478b108907fb0b997a2a9fd5a74f55c7126398e4f33c1",
+  "feederbw_4ch_p_mean/val.npz": "b50c529d595536201ba43a8146c828c8b66785ffd7b743f4eb478440c8754c2b",
+  "feederbw_4ch_abs_p_mean/meta.npz": "8e0acdab91c4a7995a15cf2f7abc9e409f061e1415784cc73e48c3226fa425ff",
+  "feederbw_4ch_abs_p_mean/train.npz": "ac97eaadb0b9cdd15d271a0dbd7833a91760155a9800469d7bb02e98e4fd5435",
+  "feederbw_4ch_abs_p_mean/val.npz": "7094e24c9f2abe9185b2e7a92adf540abde22b9661eac982a18bee11f593dc5c",
+  "feederbw_4ch_mean_abs_p/meta.npz": "878332a7fecfbca8e57d7a6efeaf973b80d543ba2898d879dc41044ead6ebb73",
+  "feederbw_4ch_mean_abs_p/train.npz": "23fadae0e57f1406cd2b2312ab7119dbb71b447ea8f3fb8e5b4e39dc08b4cdc5",
+  "feederbw_4ch_mean_abs_p/val.npz": "73fda48d5698b6d7ee6c7e5d8a4ec678f29ef502e6970048f8fbca12fe814017",
+  "feederbw_4ch_s_mean/meta.npz": "be32066f7f429ab024a772f632fa661ef8d15c9bfa0f7e2883640e01e1df7ec7",
+  "feederbw_4ch_s_mean/train.npz": "6853eaf0b1c49bc62685ca25e0f3360d738bc56897a7395104f70bd2fd26d3f3",
+  "feederbw_4ch_s_mean/val.npz": "e4a830aaa786b67c68c9693346a017ae0e0dedd1f007d232471c16eb3d812da2",
+  "origin_weather_graphs.json": "b0bf2b009166f9e6d843f65880f15b7a04a6f24199b791424ba89ae7f108a93b"
+ }
+}

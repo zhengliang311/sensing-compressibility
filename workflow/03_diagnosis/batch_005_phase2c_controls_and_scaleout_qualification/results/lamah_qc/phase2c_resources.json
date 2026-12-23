@@ -1,0 +1,38 @@
+{
+ "fit": {
+  "lamah_ce_L0_q_aspub": [
+   {
+    "operation": "fit_controls",
+    "seconds": 44.382765345973894,
+    "peak_rss_mb": 394.32421875
+   }
+  ],
+  "lamah_ce_L0_q_qc_strict": [
+   {
+    "operation": "fit_controls",
+    "seconds": 51.581636135000736,
+    "peak_rss_mb": 414.046875
+   }
+  ]
+ },
+ "score": {
+  "lamah_ce_L0_q_aspub": [
+   {
+    "operation": "score_controls",
+    "seconds": 27.03455943404697,
+    "peak_rss_mb": 252.33984375
+   }
+  ],
+  "lamah_ce_L0_q_qc_strict": [
+   {
+    "operation": "score_controls",
+    "seconds": 22.718216517940164,
+    "peak_rss_mb": 261.92578125
+   }
+  ]
+ },
+ "aggregate": {
+  "seconds": 0.17363319895230234,
+  "peak_rss_mb": 169.7890625
+ }
+}

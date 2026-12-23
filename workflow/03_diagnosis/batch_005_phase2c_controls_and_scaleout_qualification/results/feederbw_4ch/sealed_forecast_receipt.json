@@ -1,0 +1,23 @@
+{
+ "panels": [
+  "feederbw_4ch_p_mean",
+  "feederbw_4ch_abs_p_mean",
+  "feederbw_4ch_mean_abs_p",
+  "feederbw_4ch_s_mean"
+ ],
+ "manifest_sha256": "98d17913077b4eeb77f66625007660b7b198072c76e08e3177c427d82feaef11",
+ "config_sha256": "f6bf58a7d7ef775d24342a574586f1649102f186353aed1b03ba5aab4fa43d5d",
+ "sha256": {
+  "chosen_parameters.json": "4fe348ae12820973db52c89e7df7c6235ebd295f3ea71088e6aad99db4c8248f",
+  "placement_orders.json": "b4cda998cd36ad098edf82018eb19991dec29d1d914319d3243dc3bbb3769955",
+  "forecast_arrays.json": "42b0745d317e9fe8ed362eb1e043e006da44f0f874e75249e3a29740175d6484",
+  "representation_metrics.json": "db70bc77c9d7ad566774f2cb13bbc2bb71a0f1fc5ed4069ed36977f82004a7ff",
+  "fit_resources.json": "cd74fcffb08cf6d28da4dba81037353513f231e58d58d615c2275fd17d09e6f8"
+ },
+ "states_sha256": {
+  "feederbw_4ch_p_mean.pkl": "53c7d05f9de8f18ce727ba955423d26bedb7349b5ba4dccbcfc18365509d2dbc",
+  "feederbw_4ch_abs_p_mean.pkl": "9b57e787d8e64d0eb7d48fab6fc2a03bc0cba5e4d79c2cbc126eda1b7b6a9386",
+  "feederbw_4ch_mean_abs_p.pkl": "8c2ba421ac215c7b702d3b106c35c34049dce4e6de5f60127cfa4e712a14fcb7",
+  "feederbw_4ch_s_mean.pkl": "748c1b5397e5558693828fc8e1d5cad0baf8aaa01ae889798ad4bb9bcf183268"
+ }
+}

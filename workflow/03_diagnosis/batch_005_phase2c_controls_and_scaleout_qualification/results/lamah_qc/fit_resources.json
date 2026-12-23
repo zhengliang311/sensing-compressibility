@@ -1,0 +1,16 @@
+{
+ "lamah_ce_L0_q_aspub": [
+  {
+   "operation": "fit_controls",
+   "seconds": 44.382765345973894,
+   "peak_rss_mb": 394.32421875
+  }
+ ],
+ "lamah_ce_L0_q_qc_strict": [
+  {
+   "operation": "fit_controls",
+   "seconds": 51.581636135000736,
+   "peak_rss_mb": 414.046875
+  }
+ ]
+}

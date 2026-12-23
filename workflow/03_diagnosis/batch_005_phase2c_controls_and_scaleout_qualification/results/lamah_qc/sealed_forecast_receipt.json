@@ -1,0 +1,19 @@
+{
+ "panels": [
+  "lamah_ce_L0_q_aspub",
+  "lamah_ce_L0_q_qc_strict"
+ ],
+ "manifest_sha256": "36bb017154f1094fc86515089fff3d69d6f33ac58f676fb3debe554afc4eda10",
+ "config_sha256": "66a93036937a400289cb5e76b5bb2da3661fb3cc6bf4a9414779e60ef97ef340",
+ "sha256": {
+  "chosen_parameters.json": "1bdd1c22e5432352a65953a7f41e302b02b06aa3ef31e99515b0e8230895d554",
+  "placement_orders.json": "90573ce7f9ad334aa4c1bd043fd24c8e12a2feca1e0fcf7d1dd9ac5a879b3de2",
+  "forecast_arrays.json": "2557efd813f1e97f1b41002f72034864d1df8ebc6d7d1a736597d39e7ce92ace",
+  "representation_metrics.json": "6dbaf8fafc317545a65ff37e5fb87df8d50c8187f920044b5d0abe34618d2d05",
+  "fit_resources.json": "62df0453dc28e16c4cf368ef6a25fbdd0df53d211b3266de01296e1672e2667d"
+ },
+ "states_sha256": {
+  "lamah_ce_L0_q_aspub.pkl": "213eef84e6cc09ec53e4905eea02dbfb544901d75788371000df8065e85dd979",
+  "lamah_ce_L0_q_qc_strict.pkl": "b634070fe687c389ca34a5956410f511b0f799470560c0d5ff2c97a296f4dc26"
+ }
+}

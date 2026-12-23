@@ -1,0 +1,24 @@
+{
+ "fit": {
+  "usgs_huc05_L0_q": [
+   {
+    "operation": "fit_controls",
+    "seconds": 21.998700557043776,
+    "peak_rss_mb": 292.75390625
+   }
+  ]
+ },
+ "score": {
+  "usgs_huc05_L0_q": [
+   {
+    "operation": "score_controls",
+    "seconds": 21.03835633501876,
+    "peak_rss_mb": 210.6171875
+   }
+  ]
+ },
+ "aggregate": {
+  "seconds": 0.07885060494299978,
+  "peak_rss_mb": 163.49609375
+ }
+}

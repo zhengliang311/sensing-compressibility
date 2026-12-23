@@ -1,0 +1,78 @@
+{
+  "lamah_ce_L0_q_aspub": {
+    "domain": "hydrology",
+    "meta_npz_sha256": "49843743e9f6092b2d8a00f5d87e02a1ed8cda2cb289e302198203ba04c2ae91",
+    "metadata": {
+      "coords_crs": "EPSG:3035->EPSG:4326",
+      "degimpact_policy": "retrospective_diagnostic_only_never_prospective",
+      "degimpact_summary": {
+        "count": 874,
+        "n_unique": 5
+      },
+      "directed_edges": 827,
+      "drainage_area_km2_summary": {
+        "count": 874,
+        "max": 131247.215,
+        "median": 179.413,
+        "min": 3.972,
+        "n_numeric": 852
+      },
+      "graph": "B_basins_intermediate_all/1_attributes/Gauge_hierarchy.csv NEXTDOWNID, exp(-km/50)",
+      "is_dag": true,
+      "locked_length": "Unknown, stopped at validation cutoff",
+      "min_train_coverage": 0.7,
+      "n_contracted_edges": 827,
+      "n_missing_distance": 0,
+      "n_raw_edges": 834,
+      "n_sites": 874,
+      "qc_policy": "aspub",
+      "source": "LamaH-CE daily, Zenodo 5153305",
+      "train_end": "2014-12-31T00:00:00",
+      "train_start": "2011-01-01T00:00:00",
+      "train_valid": 1275361,
+      "val_end": "2015-12-31T00:00:00",
+      "variable": "qobs"
+    },
+    "n_site_ids": 874,
+    "nonnegative": true,
+    "unit": "m^3/s"
+  },
+  "lamah_ce_L0_q_qc_strict": {
+    "domain": "hydrology",
+    "meta_npz_sha256": "4ed3f78fe174fd1d95fde8db1b1de9e5c5960fccfeeb3a8b056df760514c144d",
+    "metadata": {
+      "coords_crs": "EPSG:3035->EPSG:4326",
+      "degimpact_policy": "retrospective_diagnostic_only_never_prospective",
+      "degimpact_summary": {
+        "count": 874,
+        "n_unique": 5
+      },
+      "directed_edges": 827,
+      "drainage_area_km2_summary": {
+        "count": 874,
+        "max": 131247.215,
+        "median": 179.413,
+        "min": 3.972,
+        "n_numeric": 852
+      },
+      "graph": "B_basins_intermediate_all/1_attributes/Gauge_hierarchy.csv NEXTDOWNID, exp(-km/50)",
+      "is_dag": true,
+      "locked_length": "Unknown, stopped at validation cutoff",
+      "min_train_coverage": 0.7,
+      "n_contracted_edges": 827,
+      "n_missing_distance": 0,
+      "n_raw_edges": 834,
+      "n_sites": 874,
+      "qc_policy": "qc_strict",
+      "source": "LamaH-CE daily, Zenodo 5153305",
+      "train_end": "2014-12-31T00:00:00",
+      "train_start": "2011-01-01T00:00:00",
+      "train_valid": 1266259,
+      "val_end": "2015-12-31T00:00:00",
+      "variable": "qobs"
+    },
+    "n_site_ids": 874,
+    "nonnegative": true,
+    "unit": "m^3/s"
+  }
+}

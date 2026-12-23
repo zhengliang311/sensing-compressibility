@@ -1,0 +1,9 @@
+{
+ "usgs_huc05_L0_q": [
+  {
+   "operation": "fit_controls",
+   "seconds": 21.998700557043776,
+   "peak_rss_mb": 292.75390625
+  }
+ ]
+}
