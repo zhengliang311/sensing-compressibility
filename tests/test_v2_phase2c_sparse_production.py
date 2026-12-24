@@ -164,6 +164,86 @@ def test_adaptive_bandwidth_grows_and_reports_a_binding_cap():
     assert limited["energy_captured"] == pytest.approx(18 / 26)
 
 
+def test_partial_target_hit_at_last_mode_requests_rest_of_tied_block():
+    edge = np.ones(59)
+    edge[29] = 1e-7
+    graph = sparse.diags([edge, edge], [-1, 1], format="csr")
+    train = np.sqrt(np.asarray(graph.sum(1)).T)  # Exactly the first mode.
+    _, _, info = rep.sparse_basis_and_bandwidth(rep.sparse_laplacian(graph), train,
+                                                k_init=1, k_step=4)
+    assert info["requests"] == [1, 5] and info["used_sparse"]
+    assert info["k_raw_before_tie"] == 1 and info["expanded_for_tie"]
+    assert info["k_resolved"] == info["boundary_multiplicity"] == 2
+    assert info["boundary_gap"] > 1e-8
+    with pytest.raises(ValueError, match="k_max cuts"):
+        rep.sparse_basis_and_bandwidth(rep.sparse_laplacian(graph), train, k_max=1)
+    capped, _, info = rep.sparse_basis_and_bandwidth(rep.sparse_laplacian(graph), train,
+                                                     k_max=2)
+    assert capped.shape[1] == info["k_resolved"] == 2
+    assert info["boundary_gap"] > 1e-8
+    for csr in (False, True):
+        fitted = rep.fit_representation(np.outer(np.tile([-1., 1.], 10), train),
+                                        graph, np.eye(5)[0], 0, sparse_graph_layers=csr)
+        opt = fitted.spectral["K_optw"]
+        assert opt["k_raw_before_tie"] == 1 and opt["expanded_for_tie"]
+        assert opt["k_resolved"] == fitted.metrics["K_optw"] == 2
+        assert fitted.spectral["K_std"]["k_resolved"] == fitted.metrics["K_std"]
+
+
+@pytest.fixture
+def four_cycles():
+    m = 400
+    cycle = sparse.diags([1.] * 4, [1 - m, -1, 1, m - 1], shape=(m, m), format="csr")
+    graph = sparse.kron(sparse.eye(4), cycle)
+    train = np.outer([-1., 1.], np.repeat([1., -1., -1., 1.], m))
+    val = np.outer([-1., 1.], np.ones(4 * m))
+    return graph, train, val
+
+
+@pytest.mark.parametrize("weak_bridges", [False, True])
+def test_four_cycle_k95_projector_dense_and_partial(four_cycles, weak_bridges):
+    graph, train, val = four_cycles
+    if weak_bridges:
+        # The four lowest eigenvalues split, but remain in the same tolerance block.
+        j = 400 * np.arange(3)
+        bridges = sparse.csr_matrix((np.full(3, 1e-6), (j, j + 400)), shape=graph.shape)
+        graph = graph + bridges + bridges.T
+        train, val = val, train
+    lap = rep.sparse_laplacian(graph)
+    dense = rep._laplacian(graph.toarray())
+    np.testing.assert_array_equal(dense, lap.toarray())
+    with bench.threadpool_limits(1):
+        evals, ud = rep._eigh(dense)
+        kd = rep._k95(rep._energy(train.T @ train, ud), evals)
+        us, _, info = rep.sparse_basis_and_bandwidth(lap, train)
+        assert info["used_sparse"] and info["k_requested"] == 512
+        assert kd == info["k_resolved"] == info["boundary_multiplicity"] == 4
+        assert info["boundary_gap"] > 1e-8 and info["boundary_residual"] < 1e-12
+        pd, ps = ud[:, :kd], us[:, :info["k_resolved"]]
+        assert np.max(np.abs(pd @ pd.T - ps @ ps.T)) < 1e-12
+        rd, rs = (rep._projected_energy(val, basis).sum() for basis in (pd, ps))
+        assert abs(rd - rs) < 1e-12
+        if weak_bridges:
+            assert 1e-10 < evals[3] - evals[0] < 1e-8
+            assert info["k_raw_before_tie"] == 1 and info["expanded_for_tie"]
+        else:
+            assert abs(rd - 1.) < 1e-12 and abs(rs - 1.) < 1e-12
+
+
+def test_nullspace_basis_order_does_not_change_k95_or_retention(four_cycles):
+    graph, train, val = four_cycles
+    u = train[1] / np.linalg.norm(train[1])
+    v = val[1] / np.linalg.norm(val[1])
+    lap = rep.sparse_laplacian(graph)
+    assert np.linalg.norm(lap @ u) + np.linalg.norm(lap @ v) < 1e-12
+    for raw, basis in enumerate((np.column_stack((u, v)), np.column_stack((v, u))), 1):
+        energy = rep._projected_energy(train, basis)
+        assert rep._k95(energy) == raw
+        k = rep._k95_with_ties(energy, np.zeros(2))
+        assert k == 2
+        assert abs(rep._projected_energy(val, basis[:, :k]).sum() - 1.) < 1e-12
+
+
 def test_sparse_fit_and_validation_retention(panel):
     train, val, graph = panel
     weights = np.array([.15, .4, .25, .1, .1])

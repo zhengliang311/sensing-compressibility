@@ -6,6 +6,7 @@ from time import perf_counter
 from types import SimpleNamespace
 
 import numpy as np
+from scipy import sparse
 
 from . import data_loading as dl, placement as pl, prior_forecast as pf, representation as rep
 from .decoders import conditional_predict
@@ -62,46 +63,53 @@ def _later(fit, y, mask):
     return rep.standardize_window(filled, fit.mu, fit.sd)
 
 
-def select_models(train, candidates, stops):
+def _selected_laplacian(z, W_phys, selection):
+    """Rebuild a prefix graph with the layer weights and backend chosen in CV."""
+    if selection.get("sparse_graph_layers", False):
+        return rep.combine_sparse(rep.sparse_layers(z, W_phys), selection["weights"])
+    return rep.combine(rep.layers(z, W_phys), selection["weights"])
+
+
+def select_models(train, candidates, stops, *, sparse_graph_layers: bool = False):
     """Choose layer weights, then tune both covariances on two later expanding folds."""
     def fold(start, end):
         fit = _prefix(train, start)
         hold = _later(fit, train.y[start:end], train.mask[start:end])
-        return fit, hold, rep.layers(fit.z, train.W_phys)
+        return fit, hold
 
-    first, hold, layers = fold(*stops[:2])
+    first, hold = fold(*stops[:2])
+    layers = (rep.sparse_layers if sparse_graph_layers else rep.layers)(first.z, train.W_phys)
     weights, best = rep.choose_weights(layers, first.z, hold, supported_mask=first.support)
+    selection = dict(weights=weights, best_single=best, selection_stops=stops,
+                     sparse_graph_layers=sparse_graph_layers,
+                     realized_backend="sparse_csr" if sparse.isspmatrix_csr(layers[0]) else "dense")
     del first, hold, layers
 
     # Use the fixed sentinel draw before filtering the installation pool by support.
     held = np.setdiff1d(np.arange(train.y.shape[1]), candidates)
 
     def arguments(start, end):
-        fit, hold, graphs = fold(start, end)
+        fit, hold = fold(start, end)
+        lap = _selected_laplacian(fit.z, train.W_phys, selection)
         valid = train.mask[start:end] & np.isfinite(train.y[start:end])
-        return (fit.z, hold, valid, fit.sd, rep.combine(graphs, weights), candidates,
+        return (fit.z, hold, valid, fit.sd, lap, candidates,
                 fit.mu, train.nonnegative, fit.support, fit.target_var, held if held.size else None)
 
     decoder, placement, rows = pl.tune_decoupled_covariance(
         *arguments(*stops[1:3]), extra_folds=[arguments(*stops[2:4])])
-    return dict(weights=weights, best_single=best, decoder_covariance=decoder,
-                placement_covariance=placement, cv=rows, selection_stops=stops)
+    return dict(**selection, decoder_covariance=decoder, placement_covariance=placement, cv=rows)
 
 
 def _refit(train, stop, selection, final=False):
     f = _prefix(train, stop)
-    w = selection["weights"]
-    sparse_layers = selection.get("sparse_graph_layers", False)
     if final:
         f.basis = rep.fit_representation(
-            f.filled, train.W_phys, w, selection["best_single"], mu=f.center, sd=f.sd,
-            sparse_graph_layers=sparse_layers,
+            f.filled, train.W_phys, selection["weights"], selection["best_single"], mu=f.center, sd=f.sd,
+            sparse_graph_layers=selection.get("sparse_graph_layers", False),
             W_phys_directed=train.W_phys_directed if train.domain == "hydrology" else None)
         lap = f.basis.L
-    elif sparse_layers:
-        lap = rep.combine_sparse(rep.sparse_layers(f.z, train.W_phys), w)
     else:
-        lap = rep.combine(rep.layers(f.z, train.W_phys), w)
+        lap = _selected_laplacian(f.z, train.W_phys, selection)
     dec, placement = selection["decoder_covariance"], selection["placement_covariance"]
     f.cov = pl.fit_covariance(f.z, lap, dec)
     f.placement = f.cov.std if placement == dec else pl.fit_covariance(f.z, lap, placement).std
@@ -274,7 +282,7 @@ def _forecast(f, mask, held, rotation, history, records, kappa):
                 origins=records, calibrated_decisions=decisions, calibrated_layouts=layouts)
 
 
-def fit_panel(panel, train, config, resources):
+def fit_panel(panel, train, config, resources, *, sparse_graph_layers: bool = False):
     """Reserve the latter half of training for forward calibration before final refit."""
     train = copy(train)
     train.mask = train.mask & np.isfinite(train.y)
@@ -289,7 +297,7 @@ def fit_panel(panel, train, config, resources):
         raise ValueError("Too few reporting times for chronological selection and calibration")
     stops = [int(active[len(active) * i // 12]) for i in (3, 4, 5, 6, 8, 10)] + [t]
     with measured(resources, "chronological_cv"):
-        selection = select_models(train, pool, stops[:4])
+        selection = select_models(train, pool, stops[:4], sparse_graph_layers=sparse_graph_layers)
     history, records, kappa = _calibrate(train, stops[3:], selection, pool, held, requested, resources)
     with measured(resources, "representation_and_covariance"):
         f = _refit(train, t, selection, final=True)
@@ -304,7 +312,8 @@ def fit_panel(panel, train, config, resources):
             design["hazards"] = _hazards(train, f, pool, first)
     with measured(resources, "service_forecasts"):
         forecast = _forecast(f, train.mask, held, first, history, records, kappa)
-    params = dict(**selection, n=n, n_supported=int(f.support.sum()), support_fraction=f.support.mean(),
+    params = dict(**selection, spectral=f.basis.spectral,
+                  n=n, n_supported=int(f.support.sum()), support_fraction=f.support.mean(),
                   min_support_coverage=MIN_SUPPORT_COVERAGE, observed_scale=True,
                   max_gap_steps=f.max_gap_steps, min_active_blocks=3 if t >= 25 else 1,
                   unit=train.unit, train_rows=t, train_end=train.dates[-1].isoformat(),
