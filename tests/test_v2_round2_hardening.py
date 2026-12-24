@@ -18,11 +18,11 @@ from sensingcompress.v2 import placement as pl, prior_forecast as pf, representa
 
 @pytest.fixture
 def scratch():
-    with TemporaryDirectory(dir=dl.SPLITS) as folder:
+    with TemporaryDirectory() as folder:
         yield Path(folder)
 
 
-def test_split_manifest_covers_all_npz():
+def test_real_split_manifest_covers_all_npz():
     manifest = r.read_json(dl.SPLITS / "manifest.json")
     actual = {p.relative_to(dl.SPLITS).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
               for p in dl.SPLITS.rglob("*.npz")}
@@ -54,7 +54,7 @@ def test_cutoff_uses_only_training_days_and_coordinates(monkeypatch):
     np.testing.assert_allclose(W.toarray(), np.exp(-.5*(dist/50)**2)-np.eye(2))
 
 
-def test_prospective_validation_is_aligned_to_frozen_ids():
+def test_real_prospective_validation_is_aligned_to_frozen_ids():
     cohort = dl.load_training(dl.EPA_PROSPECTIVE)
     legacy = dl.load_training(dl.EPA)
     val, historical = dl.load_validation(dl.EPA_PROSPECTIVE), dl.load_validation(dl.EPA)
@@ -109,7 +109,7 @@ def test_newly_reporting_site_cannot_drive_estimates(name):
         assert targets.d1(S[1:])["cells"] == 6
 
 
-def test_capacity_capping_preserves_sentinels_and_achieved_weights():
+def test_real_capacity_capping_preserves_sentinels_and_achieved_weights():
     t = dl.load_training(dl.PEMS_OBS100)
     support = dl.supported_inputs(t.y, t.mask)
     assert support.sum() == 347
@@ -281,7 +281,7 @@ def test_greedy_truncation_physical_weights_and_target_mi():
         assert j == pool[np.argmax([logdet(s)-logdet(np.r_[s,H]) for s in choices])]
 
 
-def test_stable_ids_hazards_and_rotations():
+def test_real_stable_ids_hazards_and_rotations():
     t = dl.load_training(dl.M25)
     ids, xy = t.site_ids, t.coords
     p = np.random.default_rng(11).permutation(len(ids))
@@ -375,7 +375,7 @@ def test_d4_strict_causal_mutation(variant):
         assert (before[t+1:]-after[t+1:]).abs().max().item() > 1e-3
 
 
-def test_temporal_origins_and_coverage():
+def test_real_temporal_origins_and_coverage():
     train = dl.load_training(dl.EPA)
     assert [(train.dates[i].year, train.dates[j-1].year)
             for i,j in r.origins(dl.EPA, train)] == [(2019,2019), (2020,2020), (2021,2021)]

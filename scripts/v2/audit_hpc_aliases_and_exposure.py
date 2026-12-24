@@ -228,10 +228,12 @@ def _registry(fields):
     if isinstance(coords, pd.DataFrame):
         if "site_id" in coords:
             ids = coords["site_id"]
+        elif "bus_id" in coords:
+            ids = coords["bus_id"]
         elif not isinstance(coords.index, pd.RangeIndex) or coords.index.name is not None:
             ids = coords.index
         else:
-            ids = next((coords[c] for c in ("station_id", "id", "ID", "bus_id", "node_id", "code")
+            ids = next((coords[c] for c in ("station_id", "id", "ID", "node_id", "code")
                         if c in coords), None)
     if ids is None:
         ids = next((fields[k] for k in _ID_FIELDS if fields.get(k) is not None), None)
@@ -302,6 +304,14 @@ def inspect_cache_metadata(path: Path, panel_id: str, family: str, provider: str
     unit = _infer_unit(path.name, meta)
     if provider == "tamu" and unit == "unknown":
         unit = "MW" if "voltage" not in path.name.lower() else "pu"
+    if provider in ("simbench", "tamu"):
+        # Bus numbers are local to each network. Match the Stage 3A panel names.
+        network = {
+            "F5_tamu_L0": "tamu_load_N1125",
+            "F5_tamu_L1": "tamu_voltage_N2000",
+            "F5_tamu_L2": "tamu_voltage_N10000",
+        }.get(panel_id, panel_id.removeprefix("F6_"))
+        station_ids = [f"{network}::bus_{sid}" for sid in station_ids]
     spans_locked = bool(date_end and str(date_end)[:4] >= "2023" and family in ("F3", "F4"))
     info.update(
         status="ok" if station_ids else "unresolved_requires_static_metadata",

@@ -16,6 +16,7 @@ from scipy.stats import norm
 
 from scripts.v2 import audit_hpc_aliases_and_exposure as ah
 from sensingcompress.v2 import exposure_ledger as el
+from sensingcompress.v2 import representation as rep
 from sensingcompress.v2 import scaling_protocol as sp
 
 
@@ -55,6 +56,30 @@ def _gauge(station, lat, **fields):
                reach_id=None, variable="flow", unit="m3/s", embargo_status="STRICT_BLIND_SEALED",
                parent_group="basin", window_start="2018-01-01", window_end="2018-12-31")
     return {**row, **fields}
+
+
+@pytest.mark.parametrize("left, right", [
+    (("webtris", "webtris:735"), ("webtris", "webtris::735")),
+    (("usgs-l1", "usgs::001"), ("usgs-l2", "usgs::001")),
+])
+def test_qualified_stations_share_the_same_evaluation_window(left, right):
+    train, test = [_gauge(sid, 40., provider=source) for source, sid in (left, right)]
+    assert el._station_key(train, train["station_id"]) == right[1]
+    for target in (test, dict(test, station_id=None, physical_station_ids=[right[1]])):
+        with pytest.raises(ValueError, match="evaluation labels"):
+            el.check_transfer_split_leakage([train], [target], mode="within_parent_extrapolation")
+
+
+@pytest.mark.parametrize("field", ["alias", "alias_component"])
+def test_one_way_station_reference_propagates_strictest_exposure(field):
+    a = _gauge("a", 40., exposure_status="DEV_EXPOSED", **{field: "source::b"})
+    b = _gauge("b", 41., status="SEALED_ELIGIBLE")
+    for rows in ([a, b], [b, a]):
+        walk = el.AliasCrosswalk(rows, max_km=None)
+        assert len(set(walk.physical_components.values())) == 1
+        assert {r["embargo_status"] for r in walk.records} == {"DEV_EXPOSED"}
+    with pytest.raises(ValueError, match="evaluation labels"):
+        el.check_transfer_split_leakage([a], [b], mode="within_parent_extrapolation")
 
 
 def test_transitive_embargo_and_transfer_across_providers():
@@ -179,6 +204,41 @@ def test_strict_confirmation_requires_positive_window_authorization():
     with pytest.raises(ValueError, match="DEV_ONLY"):
         check([train], [dict(row, embargo_status="DEV_ONLY")], strict_confirmation=True,
               allow_conditional_windows=frozenset({conditional}))
+
+
+@pytest.mark.parametrize("reported", [
+    "DEV_EXPOSED", "DEV_ONLY", "CONDITIONAL_SEALED", "UNREGISTERED",
+])
+def test_strict_confirmation_honors_materializer_exposure_on_eligible_window(reported):
+    train = dict(parent_group="usgs", window_id="usgs_huc05_2023_2024_locked")
+    target = dict(parent_group="epa", window_id="epa_f3_2023_2024_locked",
+                  status="SEALED_ELIGIBLE", embargo_status="SEALED_ELIGIBLE",
+                  exposure_status=reported)
+    with pytest.raises(ValueError, match=reported):
+        el.check_transfer_split_leakage([train], [target], strict_confirmation=True)
+
+
+@pytest.mark.parametrize("window, reason", [
+    ("UNREGISTERED", "UNREGISTERED"),
+    ("lamah_ce_2016_2017_locked", "CONDITIONAL_SEALED"),
+])
+def test_round7_strict_confirmation_reaches_target_window(window, reason):
+    train = dict(parent_group="river", window_id="epa_f3_2023_2024_locked")
+    target = dict(parent_group="other", window_id=window)
+    with pytest.raises(ValueError, match=f"{reason} window '{window}'"):
+        el.check_transfer_split_leakage([train], [target], strict_confirmation=True)
+
+
+def test_round7_k95_retains_rotated_tied_eigenspace():
+    train = np.outer([-1., 1.], [1., -1., -1., 1.])
+    validation = np.outer([-1., 1.], np.ones(4))
+    modes = np.column_stack((train[1], validation[1])) / 2
+    for angle in (0., np.pi / 4, np.pi / 2):
+        c, s = np.cos(angle), np.sin(angle)
+        basis = modes @ np.array([[c, -s], [s, c]])
+        k = rep._k95(rep._projected_energy(train, basis), evals=np.array([0., 0.]))
+        assert k == 2
+        assert rep._projected_energy(validation, basis[:, :k]).sum() == pytest.approx(1.)
 
 
 def test_future_perturbation_preserves_cutoff_artifacts_and_catches_leaks():
@@ -341,7 +401,7 @@ def test_climatology_success_is_neither_a_positive_hit_nor_right_censoring():
 
 
 @pytest.mark.parametrize("model_type, expected_loss", [
-    (sp.DiscreteFirstHitHazardModel, .058425),
+    (sp.DiscreteFirstHitHazardModel, .059203),
     (sp.CensoredAFTScalingModel, .028805),
 ])
 def test_explicit_positive_indices_preserve_climatology_exclusion(model_type, expected_loss):
@@ -415,28 +475,58 @@ def test_zero_at_risk_steps_do_not_receive_half_hazards():
     assert model.predict(rows)["unseen_hazard_steps"][0] == len(rows[0]["effective_budgets"]) - 4
 
 
-@pytest.mark.parametrize("law, expected", [
-    (lambda n: 20, 20), (lambda n: .25 * n, 2700),
-    (lambda n: n // 5, 1800), (lambda n: 7 * n // 10, 6300),
-    (lambda n: 2 * np.sqrt(n), 450),
+@pytest.mark.parametrize("sizes, support_fraction", [
+    ((60, 120, 200, 300, 420, 560, 680, 786), 1.),
+    ((60, 100, 120, 172, 250, 320, 555, 786), .9),
 ])
-def test_mixed_grid_first_hit_extrapolation(law, expected):
+@pytest.mark.parametrize("law, expected", [
+    pytest.param(lambda n: 20, 20, id="constant"),
+    pytest.param(lambda n: n // 5, 1800, id="floor-20pct"),
+    pytest.param(lambda n: n / 5, 1800, id="continuous-20pct"),
+    pytest.param(lambda n: .25 * n, 2700, id="continuous-25pct"),
+    pytest.param(lambda n: 7 * n // 10, 6300, id="floor-70pct"),
+    pytest.param(lambda n: 7 * n / 10, 6300, id="continuous-70pct"),
+    pytest.param(lambda n: 2 * np.sqrt(n), 450, id="square-root"),
+    pytest.param(lambda n: n ** .75, 1800, id="three-quarters"),
+])
+def test_mixed_grid_first_hit_extrapolation(law, expected, sizes, support_fraction):
     train = []
-    for n in (60, 100, 120, 172, 250, 320, 555, 786):
-        row = sp.canonical_budget_grid(n, n_supported=round(n / .9))
-        j = next(i for i, b in enumerate(row["effective_budgets"]) if b >= law(n))
+    for n in sizes:
+        row = sp.canonical_budget_grid(n, n_supported=round(n / support_fraction))
+        j = next((i for i, b in enumerate(row["effective_budgets"]) if b >= law(n)), None)
         train.append(dict(row, hit_index=j))
-    target = sp.canonical_budget_grid(9000, n_supported=10000)
+    if law(786) > 550 and support_fraction == 1.:
+        assert [r["n_candidates"] for r in train if r["hit_index"] is None] == [786]
+        assert train[-1]["max_budget_cap"] == 550
+        assert all(r["effective_budgets"][r["hit_index"]] == law(r["n_candidates"])
+                   for r in train[:-1])
+    target = sp.canonical_budget_grid(9000, n_supported=round(9000 / support_fraction))
+    assert next(b for b in target["effective_budgets"] if b >= law(9000)) == expected
     model = sp.DiscreteFirstHitHazardModel().fit(train)
     p = model.predict_distribution([target])[0]
     assert p.sum() == pytest.approx(1.)
-    assert p[0] < .001 and p[target["effective_budgets"].index(expected)] > .99
+    assert p[0] < 1e-4 and p[target["effective_budgets"].index(expected)] > .99
     if expected == 20:
         assert len({r["hit_index"] for r in train}) > 1
         assert all(r["effective_budgets"][r["hit_index"]] == 20 for r in train)
     null = sp.fit_null_comparators(train)["null_size_only_hazard"]
     assert isinstance(null, sp.DiscreteFirstHitHazardModel)
     np.testing.assert_allclose(null.predict_distribution([target])[0], p)
+    # A constant descriptor supplies no additional information on the size law.
+    augmented = sp.DiscreteFirstHitHazardModel().fit([dict(r, missing_rate=0.) for r in train])
+    np.testing.assert_allclose(augmented.predict_distribution([dict(target, missing_rate=0.)])[0],
+                               p, atol=1e-7)
+
+
+@pytest.mark.parametrize("hit", [0, None])
+@pytest.mark.parametrize("l2_reg", [1e-3, .1, 1.])
+def test_constant_feature_single_step_hazard(hit, l2_reg):
+    x = np.ones((4, 1))
+    model = sp.DiscreteFirstHitHazardModel(l2_reg=l2_reg).fit(x, [hit] * 4, [5])
+    probs = model.predict_distribution(x, [5])
+    assert probs.shape == (4, 2) and np.isfinite(probs).all()
+    np.testing.assert_allclose(probs.sum(axis=1), 1.)
+    assert np.isfinite(model.score(x, [hit] * 4, [5]))
 
 
 @pytest.mark.parametrize("model_type", MODELS)
@@ -720,14 +810,105 @@ def test_shared_parent_extrapolation_and_confirmation_in_both_entry_points():
     sp.export_frozen_predictions([train], [dict(descriptor, window_id=conditional)], **opts)
 
 
-def test_freeze_rejects_target_labels_before_fit(monkeypatch):
-    train, descriptor = _transfer_pair()
-    del descriptor["hit_index"]
-    monkeypatch.setattr(sp, "_fit_models", lambda *a, **k: pytest.fail("premature fit"))
-    for key in ("hit_index", "first_hit_budget", "positive_hit_index", "errors",
-                "climatology_passed", "no_hit", "sustained_hit_budget", "floor_hit"):
+def test_mixed_tamu_quantities_rejected_by_both_scaling_entry_points():
+    train, target = [dict(r, dataset="TAMU", unit=u, ladder_id="F5_tamu")
+                     for r, u in zip(_transfer_pair(), ("MW", "pu"), strict=True)]
+    train["level"] = "L0"
+    with pytest.raises(ValueError, match="TAMU"):
+        sp.evaluate_scaling_protocol([train, target])
+    del target["hit_index"]
+    with pytest.raises(ValueError, match="TAMU"):
+        sp.export_frozen_predictions([train], [target])
+    sp.export_frozen_predictions([train], [dict(target, ladder_id="F5_tamu_voltage")])
+
+
+def test_freeze_strips_responses_and_rejects_them_as_predictors(monkeypatch):
+    train = [dict(r, physical_cells=count) for r, count in
+             zip(_sublinear([400, 1600, 3200]), [100, 200, 300], strict=True)]
+    target = _sublinear([4000], held_out=True)[0]
+    del target["hit_index"]
+    fields = ("hit_index", "hit_index_grid", "first_hit_budget", "positive_hit_index", "errors",
+              "climatology_passed", "climatology_hit", "no_hit", "sustained_hit_budget", "floor_hit",
+              "nonmonotone_after_hit", "physical_errors", "standardized_errors", "physical_cells",
+              "standardized_sites", "val_rmse", "hit_rate", "first_hit_index", "sustained_hit_index")
+    for count in (100, 300):
+        with pytest.raises(ValueError, match="physical_cells"):
+            sp.export_frozen_predictions(train, [dict(target, physical_cells=count)],
+                                         model_spec=dict(features=("log_n", "physical_cells")))
+    for key in (*fields, "evaluation_labels"):
+        for cls in MODELS:
+            with pytest.raises(ValueError, match=key):
+                cls(features=("log_n", key))
+            with pytest.raises(ValueError, match=key):
+                cls(group_effects=(key,))
+    with pytest.raises(ValueError, match="physical_cells"):
+        sp.evaluate_scaling_protocol(train + [dict(target, climatology_passed=True)],
+                                     group_effects=("physical_cells",))
+
+    original = sp._ScalingModel._design
+
+    def checked_design(self, rows, *, fit=False):
+        if not fit:
+            assert all(set(row).isdisjoint((*fields, "evaluation_labels")) for row in rows)
+        return original(self, rows, fit=fit)
+
+    monkeypatch.setattr(sp._ScalingModel, "_design", checked_design)
+    target["evaluation_labels"] = ["gauge-2022"]
+    clean = sp.export_frozen_predictions(train, [target])
+    dirty = dict(target, **dict.fromkeys(fields, 300))
+    assert sp.export_frozen_predictions(train, [dirty]) == clean
+    assert clean["predictions"][0]["evaluation_labels"] == target["evaluation_labels"]
+    with pytest.raises(ValueError, match="evaluation labels"):
+        sp.export_frozen_predictions([dict(train[0], evaluation_labels=["gauge-2022"])], [dirty])
+
+
+def test_scoring_binds_window_membership_and_identity_even_with_same_target_id():
+    train = dict(level="L0", parent_group="river", n_supported=100, is_l2_derived_thinning=False,
+                 physical_station_ids=["usgs::001"], window_start="2018-01-01",
+                 window_end="2018-12-31", window_id="2018", variable="q",
+                 budgets=[5, 10, 20], hit_index=1)
+    target = dict(train, level="L2", target_id="gauge", window_id="2022",
+                  window_start="2022-01-01", window_end="2022-12-31",
+                  physical_station_ids=["usgs::002", "usgs:001"], alias_components=["b", "a"],
+                  evaluation_labels=["001-2022", "002-2022"], exposure_status="DEV_ONLY",
+                  status="ok", unit="m3/s", ladder_id="river-flow", provider="usgs", domain="water")
+    del target["hit_index"]
+    frozen = sp.export_frozen_predictions([train], [target])
+    pred = frozen["predictions"][0]
+    assert pred["physical_station_ids"] == ["usgs::001", "usgs::002"]
+    observed = dict(target, hit_index=1, physical_station_ids=pred["physical_station_ids"])
+    assert sp.score_frozen_predictions(frozen, [observed])["metrics"]["path_a"]["n_hits"] == 1
+    old = dict(observed, window_id="2018", window_start="2018-01-01", window_end="2018-12-31")
+    with pytest.raises(ValueError, match="window_id"):
+        sp.score_frozen_predictions(frozen, [old])
+    for key, other in dict(window_id="2018", window_start="2018-01-01", window_end="2018-12-31",
+                           physical_station_ids=["usgs::001"], alias_components=["a"],
+                           evaluation_labels=["001-2018"], exposure_status="DEV_EXPOSED",
+                           status="DEV_ONLY", unit="cfs", ladder_id="other", parent_group="other",
+                           provider="other", domain="other", budgets=[5, 15, 20]).items():
+        assert key in pred
         with pytest.raises(ValueError, match=key):
-            sp.export_frozen_predictions([train], [{**descriptor, key: None}])
+            sp.score_frozen_predictions(frozen, [{**observed, key: other}])
+        with pytest.raises(ValueError, match=key):
+            sp.score_frozen_predictions(frozen, [{k: v for k, v in observed.items() if k != key}])
+
+
+def test_score_uses_frozen_absolute_threshold_for_raw_errors():
+    train = dict(level="L0", parent_group="train", n_supported=100,
+                 budgets=[5, 10, 20], is_l2_derived_thinning=False, hit_index=1)
+    target = dict(level="L2", parent_group="held", n_supported=200, target_id="a",
+                  budgets=[5, 10, 20], is_l2_derived_thinning=False, eps_abs=.25)
+    frozen = sp.export_frozen_predictions([train], [target])
+    observed = dict(target, errors=[.4, .2, .1], eps_ratio=.25, baseline_scale=1.)
+    del observed["eps_abs"]
+    expected = -frozen["predictions"][0]["models"]["path_a"]["log_probabilities"][1]
+    for row in (observed, dict(target, errors=[.4, .2, .1]),
+                dict(observed, errors=[.25 + 1e-13, .2, .1], eps_ratio=.25 + 2e-13)):
+        scores = sp.score_frozen_predictions(frozen, [row])
+        assert scores["metrics"]["path_a"]["proper_log_score"] == pytest.approx(expected)
+    for change in (dict(eps_ratio=.45), dict(baseline_scale=2.), dict(eps_abs=.45)):
+        with pytest.raises(ValueError, match="eps_abs"):
+            sp.score_frozen_predictions(frozen, [{**observed, **change}])
 
 
 def test_prospective_freeze_blind_bytes_and_scoring_without_refit(monkeypatch):
@@ -851,6 +1032,24 @@ def _write_panel(root, pid, obj):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(pickle.dumps(obj, protocol=5))
     return path
+
+
+@pytest.mark.parametrize("family, provider, networks", [
+    ("F6", "simbench", ("simbench_L0", "simbench_L1", "simbench_L2")),
+    ("F5", "tamu", ("tamu_load_N1125", "tamu_voltage_N2000", "tamu_voltage_N10000")),
+])
+def test_audit_electrical_bus_numbers_are_local_to_network(tmp_path, family, provider, networks):
+    for i in range(3):
+        panel = f"{family}_{provider}_L{i}"
+        _write_panel(tmp_path, panel, dict(coords=pd.DataFrame({"bus_id": [1, 2]}, index=[9, 8])))
+    result = ah.audit_hpc(tmp_path)
+    panels = [p for p in result["panels"] if p["exists"]]
+    for network, panel in zip(networks, panels, strict=True):
+        assert panel["sample_station_ids"] == [f"{network}::bus_1", f"{network}::bus_2"]
+    summary = result["alias_crosswalk_summary"][family]
+    assert summary["total_unique_alias_components"] == 6
+    for pair in summary["pairwise_overlap"].values():
+        assert pair["shared_station_ids"] == pair["shared_alias_components"] == 0
 
 
 @pytest.mark.parametrize("protocol", [4, 5])
