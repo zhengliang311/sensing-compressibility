@@ -309,8 +309,7 @@ def _envelope_policy(method, records, matches, raw, predictor, budgets, rms_trai
     return _policy(method, predictor, budgets, rms_train, point, upper), strata
 
 
-def _forecast_policies(origins, raw, budgets, rms_train, activity, shrinkage_tau=2., alpha_upper=.10,
-                       *, capacity=None):
+def _fit_policies(origins, raw, budgets, rms_train, activity, shrinkage_tau, alpha_upper, capacity):
     """Pool distinct origin-budget pairs with an available ex-ante prediction."""
     records = origins
     scored = np.flatnonzero([o["cells"] for o in records])
@@ -378,6 +377,42 @@ def _forecast_policies(origins, raw, budgets, rms_train, activity, shrinkage_tau
             policies.append(_policy("fixed_" + name, pf.REPLAY, budgets, rms_train, fixed, fixed))
     return dict(budgets=budgets, rms_train=rms_train, activity=activity, raw=raw, capacity=capacity,
                 calibration=calibration, policies=policies, origins=records, budget_alignment=alignment)
+
+
+def _forecast_policies(origins, raw, budgets, rms_train, activity, shrinkage_tau=2., alpha_upper=.10,
+                       *, capacity=None):
+    """Freeze pre-issue shift diagnostics with the decisions, before validation is read."""
+    args = raw, budgets, rms_train, activity, shrinkage_tau, alpha_upper, capacity
+    forecast = _fit_policies(origins, *args)
+    if "status" in forecast:
+        return forecast
+    scored = [i for i, o in enumerate(origins) if o["cells"]]
+    blocks = [origins[i] for i in scored]
+    levels = [o["activity"] for o in blocks]
+    # Midrank percentiles use only pre-issue activity through that origin.
+    shift = dict(
+        origin_ids=[_origin_id(origins, i) for i in scored],
+        origin_activity_percentiles=[float(stats.percentileofscore(levels[:i + 1], x, kind="mean"))
+                                     for i, x in enumerate(levels)],
+        issue_activity_percentile=float(stats.percentileofscore(levels, activity, kind="mean")),
+        calibration_block_count=len(blocks),
+        block_length_steps=[o["hold_end"] - o["fit_end"] if "hold_end" in o else None for o in blocks])
+
+    def actions(fit):
+        return {(p["predictor"], p["method"]): [c["effective_b"] for c in p["decisions"]]
+                for p in fit.get("policies", ())}
+
+    # Hold the raw forecast fixed as in delete_one_block_sensitivity. Compare every
+    # threshold action, including abstentions, instead of comparing realized errors.
+    full = actions(forecast)
+    stable = set(full)
+    for i in scored:
+        reduced = actions(_fit_policies(origins[:i] + origins[i + 1:], *args))
+        stable = {key for key in stable if reduced.get(key) == full[key]}
+    for p in forecast["policies"]:
+        key = p["predictor"], p["method"]
+        p["shift_stratification"] = dict(shift, delete_one_decision_stable=key in stable)
+    return forecast
 
 
 def _origin_stops(train, held, stops, n_origins):
@@ -505,7 +540,8 @@ def _calibrate(train, stops, selection, pool, held, requested, layouts, final, r
 
 
 def _sufficiency(calls, budgets, truth):
-    declarations = achievable = ff = fa = abstentions = 0
+    """Partition failed declarations by attainability on the observed, possibly nonmonotone grid."""
+    declarations = achievable = ff = fa = abstentions = infeasible = earlier_only = 0
     boundary = boundary_declared = boundary_ff = 0
     excess = []
     for call in calls:
@@ -523,10 +559,19 @@ def _sufficiency(calls, budgets, truth):
             boundary_declared += inside
             if curve[budgets.index(chosen)] > eps:
                 ff += 1
+                infeasible += needed is None
+                # The exhaustive attainable-error category also includes reversals
+                # where a smaller budget succeeds and every larger budget fails.
+                if needed is not None and needed < chosen:
+                    earlier_only += not any(b > chosen and error <= eps
+                                            for b, error in zip(budgets, curve, strict=True))
                 boundary_ff += inside
             else:
                 excess.append(chosen - needed)
     return dict(queries=len(calls), declarations=declarations, achievable=achievable,
+                successes=declarations - ff, declarations_all_rate=declarations / len(calls) if calls else None,
+                infeasible_errors=infeasible, underbudget_errors=ff - infeasible,
+                earlier_only_errors=earlier_only,
                 false_feasible=ff, ff_rate_given_declared=ff / declarations if declarations else None,
                 false_abstain=fa, fa_rate_given_achievable=fa / achievable if achievable else None,
                 correct_abstention=abstentions, avg_excess_sensors=np.mean(excess) if excess else None,
@@ -611,7 +656,10 @@ def score_q3_three_endpoints(forecast, actual):
         calls = policy["decisions"]
         by_layout = {name: _sufficiency([c for c in calls if c["placement"] == name], budgets, truth)
                      for name in policy["point"]}
-        summary = dict(**key, **_sufficiency(calls, budgets, truth), by_layout=by_layout)
+        summary = dict(**key, **_sufficiency(calls, budgets, truth), by_layout=by_layout,
+                       shift_stratification=policy.get("shift_stratification", dict(
+                           origin_activity_percentiles=[], calibration_block_count=0,
+                           block_length_steps=[], delete_one_decision_stable=False)))
         sufficiency.append(summary)
         if policy["method"] == "option_b_regime_envelope":
             predictor = policy["predictor"]
