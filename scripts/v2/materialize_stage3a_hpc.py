@@ -340,10 +340,17 @@ def _simbench_prefix(path, reader, cache, sites, shape, stop, meta):
             meta["powerflow_checkpoint"] = checkpoint.name
             return _array_prefix(stream, stream.tell(), shape, dt, "F" if fortran else "C", stop)
 
-    failed = meta.get("failed_powerflows")
-    if type(failed) is not int or failed != 0:
-        raise ValueError("Refusing potentially Q4-interpolated SimBench X_raw without explicit "
-                         "integer failed_powerflows=0 or an unfilled power-flow checkpoint")
+    # A converged power flow can still yield NaNs. The annual finite_filter
+    # both selects buses and interpolates across quarter boundaries.
+    proof = dict(failed_powerflows=0, pre_filter_nonfinite_cells=0)
+    if "pre_filter_n_buses" in meta:
+        proof["pre_filter_n_buses"] = len(sites)
+    if "pre_filter_dropped_buses" in meta or "pre_filter_n_buses" not in meta:
+        proof["pre_filter_dropped_buses"] = 0
+    for key, expected in proof.items():
+        if type(meta.get(key)) is not int or meta[key] != expected:
+            raise ValueError(f"SimBench X_raw requires integer {key}={expected} "
+                             "or an unfilled power-flow checkpoint")
     in_service = None
     if "in_service" in sites:
         in_service = bool(sites.in_service.eq(True).fillna(False).all())
@@ -353,7 +360,7 @@ def _simbench_prefix(path, reader, cache, sites, shape, stop, meta):
     if not np.isfinite(y).all():
         raise ValueError("SimBench X_raw requires a finite Q1-Q3 prefix")
     meta["upstream_zero_interpolation_proof"] = dict(
-        failed_powerflows=0, all_retained_in_service=in_service, q1_q3_all_finite=True)
+        **proof, all_retained_in_service=in_service, q1_q3_all_finite=True)
     return y
 
 
@@ -425,14 +432,43 @@ def _webtris_graph(sites):
 
 
 WEBTRIS_DEV = "20240101_20240303"
+WEBTRIS_START, WEBTRIS_END = "2024-01-01", "2024-03-03"
 WEBTRIS_DAYS = {d.strftime("%Y-%m-%d"): 96 * i
-                for i, d in enumerate(pd.date_range("2024-01-01", "2024-03-03"))}
+                for i, d in enumerate(pd.date_range(WEBTRIS_START, WEBTRIS_END))}
+
+
+def _webtris_manifest(root):
+    path = root / "partition_manifest.json"
+    if not path.is_file():
+        return {}
+    manifest = receipts.load(path)
+    if not isinstance(manifest, dict) or not isinstance(manifest.get("files"), dict):
+        raise ValueError(f"Invalid WebTRIS partition manifest: {path}")
+    return manifest["files"]
 
 
 def _webtris_window(files, ids, dates):
     """Only accept development partitions. Even within them, inspect the date first."""
     if not dates.equals(_calendar("webtris")[0]):
         raise ValueError("Expected the WebTRIS development calendar")
+    if not ids:
+        raise ValueError("No WebTRIS development reports")
+    root = files[ids[0]].parent
+    manifest = _webtris_manifest(root) if any(files[s].suffix == ".gz" for s in ids) else {}
+    # Gzip can inflate a whole block on the first read. Qualify the complete
+    # partition against the fetcher's compressed-file digests before opening it.
+    for site in ids:
+        path = files[site]
+        name = f"site_{site}_{WEBTRIS_DEV}.csv"
+        if root.name != WEBTRIS_DEV or path.parent != root or path.name not in (name, name + ".gz"):
+            raise ValueError(f"WebTRIS requires development-only {WEBTRIS_DEV} reports")
+        if path.suffix == ".gz":
+            entry = manifest.get(path.name)
+            if (not isinstance(entry, dict) or entry.get("date_start") != WEBTRIS_START
+                    or entry.get("date_end") != WEBTRIS_END
+                    or entry.get("sealed_windows_excluded") is not True or not entry.get("sha256")):
+                raise ValueError(f"Uncertified WebTRIS report {path.name} in partition_manifest.json")
+            receipts.verify(path, entry["sha256"])
     offsets = {day.encode(): slot for day, slot in WEBTRIS_DAYS.items()}
 
     def rows(stream):
@@ -447,9 +483,7 @@ def _webtris_window(files, ids, dates):
     y = np.empty((len(dates), len(ids)), order="F")
     for j, site in enumerate(ids):
         path = files[site]
-        if path.parent.name != WEBTRIS_DEV or path.name != f"site_{site}_{WEBTRIS_DEV}.csv.gz":
-            raise ValueError(f"WebTRIS requires development-only {WEBTRIS_DEV} reports")
-        with gzip.open(path, "rb") as stream:
+        with (gzip.open(path, "rb") if path.suffix == ".gz" else path.open("rb", buffering=0)) as stream:
             header = stream.readline().strip().split(b",")
             if (header[1:4:2] != [b"Report Date", b"Time Interval"]
                     or header[-2:] != [b"Total Volume", b"site_id"]):
@@ -497,6 +531,8 @@ def _fetch_webtris_report(site, path):
                                 "Avg Speed", "Total Volume", "site_id"]).to_csv(
         tmp, index=False, compression="gzip")
     tmp.replace(path)
+    return dict(sha256=receipts.digest(path), date_start=WEBTRIS_START, date_end=WEBTRIS_END,
+                sealed_windows_excluded=True)
 
 
 def webtris(panel, path, out_root, verify, pandas3_python, *, fetch_webtris_dev=False):
@@ -507,7 +543,13 @@ def webtris(panel, path, out_root, verify, pandas3_python, *, fetch_webtris_dev=
         scope = panel.removeprefix("webtris_")
         folder = path.parents[1] / "webtris"
         root = folder / "raw" / scope / WEBTRIS_DEV
-        files = {p.name.split("_")[1]: p for p in root.glob(f"site_*_{WEBTRIS_DEV}.csv.gz")}
+        files = {}
+        for suffix in (".csv.gz", ".csv"):
+            for report in root.glob(f"site_*_{WEBTRIS_DEV}{suffix}"):
+                site = report.name.split("_")[1]
+                if site in files:
+                    raise ValueError(f"Duplicate WebTRIS development reports for site {site}")
+                files[site] = report
         if not files and not fetch_webtris_dev:
             raise ValueError(f"WebTRIS requires development-only reports in {root}. "
                              "Mixed 12-week gzip reports are prohibited under the zero-touch "
@@ -516,11 +558,21 @@ def webtris(panel, path, out_root, verify, pandas3_python, *, fetch_webtris_dev=
         if fetch_webtris_dev:
             from scripts.revision.webtris_12week_cache import select_sites
 
-            for site in select_sites(inventory, scope.split("_")[-1]).site_id:
-                if site not in files:
-                    target = root / f"site_{site}_{WEBTRIS_DEV}.csv.gz"
-                    _fetch_webtris_report(site, target)
-                    files[site] = target
+            manifest = _webtris_manifest(root)
+            fetched = {}
+            try:
+                for site in select_sites(inventory, scope.split("_")[-1]).site_id:
+                    if site not in files:
+                        target = root / f"site_{site}_{WEBTRIS_DEV}.csv.gz"
+                        fetched[target.name] = _fetch_webtris_report(site, target)
+                        files[site] = target
+            finally:
+                # Preserve completed sites if a later page fails. Never certify
+                # pre-existing files by inspecting their compressed bytes alone.
+                if fetched:
+                    tmp = root / "partition_manifest.json.tmp"
+                    receipts.write(tmp, {"files": manifest | fetched})
+                    tmp.replace(root / "partition_manifest.json")
         ids = sorted(files)
         values = _webtris_window(files, ids, dates)
         if np.any(values < 0):
