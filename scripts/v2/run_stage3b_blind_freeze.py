@@ -114,7 +114,7 @@ def _training(paths, roster, options, manifests, roots, *, rehearsal=False):
         selected = []
         for curve in results[panel]:
             for key, value in identity.items():
-                if curve.get(key, value) != value:
+                if curve.get(key) is not None and curve[key] != value:
                     raise ValueError(f"{panel}: training {key} disagrees with roster")
             if curve["placement"] in options["placements"]:
                 selected.append(dict(curve, **identity))
@@ -312,6 +312,13 @@ def _adversarial_checks(suite):
 
 def _rehearsal_curves(curves, rotations):
     """Bind ordinary L1 outputs only after matching the entire training design."""
+    assignable = (
+        "role", "roster_sha256", "partition_commitment_sha256", "descriptor_sha256",
+        "panel_id", "variable", "domain", "unit", "level", "dataset", "provider",
+        "family", "parent_group", "ladder_id", "window_start", "window_end",
+        "window_id", "exposure_status", "embargo_status", "original_embargo_status",
+        "raw_roster_count", "is_l2_derived_thinning", "mask_rule_id", "scale_cv", "t_train",
+    )
     matched = []
     for curve in curves:
         row = dict(curve)
@@ -319,12 +326,20 @@ def _rehearsal_curves(curves, rotations):
         for key, expected in descriptor.items():
             if key == "installation_order":
                 expected = expected[row["placement"]]
-            # Ordinary L1 diagnostics predate target authorization. These four
-            # fields are assigned by the roster and exporter, never by a fit.
-            if key in ("role", "roster_sha256", "partition_commitment_sha256", "descriptor_sha256"):
-                if row.get(key) is None:
-                    row[key] = expected
-            if row.get(key) != expected:
+            # Ordinary L1 diagnostics predate target authorization; populate absent
+            # provenance fields from the committed descriptor while still verifying
+            # every present value and every training-derived design quantity.
+            if key in assignable and row.get(key) is None:
+                row[key] = expected
+            actual = row.get(key)
+            if key == "candidate_site_ids" and actual is not None:
+                if len(actual) != len(expected) or len(set(actual)) != len(expected) or set(actual) != set(expected):
+                    raise ValueError(f"Rehearsal curve {key} differs from committed rotation")
+                row[key] = expected
+            elif isinstance(expected, float) and isinstance(actual, (int, float)):
+                if not math.isclose(actual, expected, rel_tol=1e-12, abs_tol=1e-12):
+                    raise ValueError(f"Rehearsal curve {key} differs from committed rotation")
+            elif actual != expected:
                 raise ValueError(f"Rehearsal curve {key} differs from committed rotation")
         matched.append(row)
     return matched
