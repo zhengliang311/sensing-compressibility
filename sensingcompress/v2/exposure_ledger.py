@@ -3,6 +3,7 @@
 import re
 from collections import defaultdict
 from datetime import date, timedelta
+from decimal import Decimal, ROUND_HALF_UP
 from hashlib import sha256
 from pickle import dumps
 
@@ -297,6 +298,309 @@ def check_transfer_split_leakage(train_records, test_records, allow_nested_withi
     crosswalk = AliasCrosswalk((r for r in rows if r.get("station_id") is not None), max_km=None)
     crosswalk.check_transfer_split_leakage(train, test, allow_nested_within_parent,
                                            mode=mode, split=split)
+
+
+_DEV_ROLES = {"incremental_novel_target", "descriptive_nested", "retrospective_dev_exposed"}
+_PRIOR_ROLES = ("historical_target", "validation_input", "calibration_use", "whole_field_diagnostic")
+
+
+def check_stage3c_dev_eligibility(records, allowlist):
+    """Require an exact development panel, window and role match, independent of confirmation."""
+    if isinstance(allowlist, dict):
+        allowlist = [dict(spec, panel_id=panel) for panel, spec in allowlist.items()]
+    permitted = set()
+    for spec in allowlist:
+        roles = spec.get("roles", [spec.get("role")])
+        for role in roles:
+            if role not in _DEV_ROLES:
+                raise ValueError(f"Unknown Stage 3C role {role!r}")
+            permitted.add((spec["panel_id"], spec["window_start"], spec["window_end"], role))
+    for row in records:
+        key = tuple(row.get(k) for k in ("panel_id", "window_start", "window_end", "role"))
+        panel, start, end, role = key
+        statuses = set(_reported_statuses(row))
+        statuses.add(row.get("original_embargo_status"))
+        for name in (panel, row.get("window_id")):
+            statuses.add(DEFAULT_EXPOSURE_LEDGER.get(name, {}).get("status"))
+        denied = statuses - {None, "DEV_ONLY", "DEV_EXPOSED"}
+        if denied:
+            raise ValueError(f"Excluded Stage 3C status {denied} on {panel}")
+        if not all(key) or start > end or key not in permitted:
+            raise ValueError(f"Unregistered Stage 3C panel, window or role: {key}")
+        if "DEV_EXPOSED" in statuses and role != "retrospective_dev_exposed":
+            raise ValueError(f"DEV_EXPOSED panel {panel} requires retrospective use")
+    return True
+
+
+def _roster_rows(rosters):
+    """Expand panel metadata and parallel station arrays, or accept station records directly."""
+    if isinstance(rosters, dict):
+        rosters = (dict(row, panel_id=panel) for panel, spec in rosters.items()
+                   for row in ([spec] if isinstance(spec, dict) else spec))
+    for spec in rosters:
+        panel = spec["panel_id"]
+        start, end = spec.get("val_date_range", (spec.get("window_start"), spec.get("window_end")))
+        if not start or not end or start > end or not spec.get("variable"):
+            raise ValueError(f"Missing variable or invalid evaluation window on {panel}")
+        ids = spec.get("site_ids", spec.get("physical_station_ids"))
+        single = ids is None
+        if single:
+            ids = [spec["station_id"]]
+        elif len(ids) != len(set(map(str, ids))):
+            raise ValueError(f"Duplicate site IDs in {panel}")
+        raw = spec.get("raw_roster_count", spec.get("n_candidates"))
+        supported = set(map(str, spec["supported_site_ids"])) if "supported_site_ids" in spec else None
+        for i, station in enumerate(ids):
+            sid = str(station)
+            row = {k: spec[k] for k in (*_PROVIDER_FIELDS, "alias", "alias_component",
+                   "physical_alias_component", "reach_id", "lat", "lon") if k in spec}
+            for field, name in (("provider_ids", "alias"), ("alias_components", "alias_component"),
+                                ("reach_ids", "reach_id"), ("group_ids", "group_id")):
+                if spec.get(field) is not None:
+                    row[name] = spec[field][i]
+            if spec.get("coords") is not None:
+                row["lat"], row["lon"] = spec["coords"][i]
+            area = spec.get("drainage_area_km2")
+            row["drainage_area_km2"] = area if single or area is None else area[i]
+            roles = spec.get("roles", spec.get("role", "whole_field_diagnostic"))
+            if isinstance(roles, dict):
+                roles = roles[sid]
+            roles = [roles] if isinstance(roles, str) else list(roles)
+            yield dict(row, station_id=sid, variable=spec["variable"], window_start=start,
+                       window_end=end, roles=roles, raw_roster_count=raw,
+                       supported=supported is None or sid in supported)
+
+
+def build_prior_use_crosswalk(lower_panel_rosters, target_panel_rosters, *,
+                              max_km=1.0, max_area_rel_diff=0.05):
+    """Resolve prior use on the same physical site, quantity and overlapping inclusive dates.
+
+    Inputs are panel_id -> {site_ids, variable, window_start, window_end, ...} or
+    station records. Lower roles can be supplied per station. In the absence of
+    finer provenance a lower roster counts as a whole-field exposure.
+    """
+    lower = list(_roster_rows(lower_panel_rosters))
+    targets = list(_roster_rows(target_panel_rosters))
+    walk = AliasCrosswalk(lower + targets, max_km=max_km, max_area_rel_diff=max_area_rel_diff)
+    history, panels = defaultdict(list), defaultdict(list)
+    for row in walk.records[:len(lower)]:
+        if not row["roles"] or set(row["roles"]).difference(_PRIOR_ROLES):
+            raise ValueError(f"Invalid prior-use roles {row['roles']}")
+        history[row["physical_alias_component"], row["variable"]].append(row)
+    for row in walk.records[len(lower):]:
+        panels[row["panel_id"]].append(row)
+
+    result = {}
+    for panel, rows in panels.items():
+        first = rows[0]
+        fields = ("panel_id", "variable", "window_start", "window_end")
+        identity = {k: first[k] for k in fields}
+        raw = first["raw_roster_count"] if first["raw_roster_count"] is not None else len(rows)
+        if raw < len(rows) or len({r["station_id"] for r in rows}) != len(rows):
+            raise ValueError(f"Inconsistent target roster for {panel}")
+        members = defaultdict(list)
+        for row in rows:
+            members[row["physical_alias_component"]].append(row["station_id"])
+        prior, novel, conflicts, sites = [], [], [], []
+        by_role = {role: [] for role in _PRIOR_ROLES}
+        for row in rows:
+            if any(row[k] != identity[k] for k in fields):
+                raise ValueError(f"Mixed target windows or quantities on {panel}")
+            sid, physical = row["station_id"], row["physical_alias_component"]
+            site = dict(station_id=sid, physical_alias_component=physical,
+                        spatial_block_component=row["spatial_block_component"],
+                        supported=row["supported"], group_id=row.get("group_id"))
+            sites.append(site)
+            uses = [r for r in history[physical, row["variable"]] if _labels_overlap(r, row)]
+            if uses:
+                prior.append(sid)
+                for role in {role for use in uses for role in use["roles"]}:
+                    by_role[role].append(sid)
+                for use in uses:
+                    conflicts.append(dict(station_id=sid, reason="prior_use",
+                                          physical_alias_component=physical, prior_panel_id=use["panel_id"],
+                                          prior_station_id=use["station_id"], roles=use["roles"],
+                                          window_start=use["window_start"], window_end=use["window_end"]))
+            if len(members[physical]) > 1:
+                conflicts.append(dict(station_id=sid, reason="duplicate_physical_target",
+                                      physical_alias_component=physical))
+            elif not row["supported"]:
+                conflicts.append(dict(station_id=sid, reason="unsupported_training_site"))
+            elif not uses:
+                novel.append(sid)
+        result[panel] = dict(**identity, raw_roster_count=int(raw), eligible_site_count=len(rows),
+                             sites=sites, prior_used_site_ids=prior, prior_use_by_role=by_role,
+                             novel_target_site_ids=novel, novel_target_count=len(novel),
+                             conflicts=conflicts)
+    return result
+
+
+def _rotation_counts(groups, n_rotations, requested):
+    """Maximize a common held count. Equal-size groups are interchangeable for packing."""
+    sizes = sorted(groups)
+    available = [len(groups[size]) for size in sizes]
+    if not sizes:
+        return 0, np.zeros((n_rotations, 0), int)
+    if len(sizes) == 1:
+        count = min(requested // sizes[0], available[0] // n_rotations)
+        return count * sizes[0], np.full((n_rotations, 1), count)
+    from scipy.optimize import Bounds, LinearConstraint, milp
+
+    # One integer count per (rotation, size), then a common number of held sites.
+    n = len(sizes) * n_rotations
+    supply = np.tile(np.eye(len(sizes)), n_rotations)
+    totals = np.kron(np.eye(n_rotations), sizes)
+    solution = milp(np.r_[np.zeros(n), -1.], integrality=1, options={"mip_rel_gap": 0.},
+                    bounds=Bounds(0, np.r_[np.tile(available, n_rotations), requested]),
+                    constraints=[LinearConstraint(np.c_[supply, np.zeros(len(sizes))], 0, available),
+                                 LinearConstraint(np.c_[totals, -np.ones(n_rotations)], 0, 0)])
+    if not solution.success:
+        raise ValueError(f"Could not determine disjoint sentinel capacity: {solution.message}")
+    counts = np.rint(solution.x).astype(int)
+    return int(counts[-1]), counts[:-1].reshape(n_rotations, -1)
+
+
+def select_novel_sentinel_rotations(full_site_ids, novel_target_site_ids, *, n_rotations=3,
+                                    held_frac=0.10, group_ids=None, seed=20261222,
+                                    allow_capped=False):
+    """Draw disjoint whole groups of fresh sentinels, retaining the full complement each time."""
+    ids = list(map(str, full_site_ids))
+    novel = set(map(str, novel_target_site_ids))
+    if len(ids) != len(set(ids)) or not novel.issubset(ids):
+        raise ValueError("Expected unique full site IDs and a novel subset")
+    if n_rotations < 1 or not 0 < held_frac < 1:
+        raise ValueError("Expected positive rotations and a held fraction in (0, 1)")
+    # The stipulated 725-site design uses 73, not banker's rounding of 72.5.
+    requested = int((Decimal(str(held_frac)) * len(ids)).to_integral_value(rounding=ROUND_HALF_UP))
+    if requested == 0:
+        raise ValueError("Requested rotation rounds to zero held sites")
+    if group_ids is not None and len(group_ids) != len(ids):
+        raise ValueError("Expected one group per site")
+    members, groups = defaultdict(list), defaultdict(list)
+    for i, group in enumerate(range(len(ids)) if group_ids is None else group_ids):
+        members[group].append(i)
+    for group in members.values():
+        if len(group) <= requested and all(ids[i] in novel for i in group):
+            groups[len(group)].append(group)
+    count, allocations = _rotation_counts(groups, n_rotations, requested)
+    if count < requested and not allow_capped:
+        raise ValueError(f"Need {n_rotations} disjoint rotations of {requested}, "
+                         f"maximum feasible held count is {count}")
+    rotations, used = [], set()
+    for rotation, allocation in enumerate(allocations):
+        rng = np.random.default_rng(seed + rotation)
+        held = []
+        for size, take in zip(sorted(groups), allocation, strict=True):
+            remaining = groups[size]
+            rng.shuffle(remaining)
+            for _ in range(take):
+                held.extend(remaining.pop())
+        held.sort()
+        if len(held) != count or not used.isdisjoint(held):
+            raise ValueError("Inconsistent disjoint sentinel allocation")
+        used.update(held)
+        pool = sorted(set(range(len(ids))).difference(held))
+        rotations.append(dict(rotation=rotation, rotation_seed=seed + rotation,
+                              requested_held_count=requested, held_count=count,
+                              max_feasible_held_count=count, disjoint_verification_ok=True,
+                              held_indices=held, pool_indices=pool,
+                              held_site_ids=[ids[i] for i in held],
+                              candidate_site_ids=[ids[i] for i in pool]))
+    return rotations
+
+
+def _power_tags(ids, metadata):
+    # Stage 3A namespaces buses by panel. A common local number is an ancestry
+    # clue, not sufficient evidence for merging two physical networks.
+    tags = {}
+    for kind, fields in {
+        "raw_bus": ("raw_bus_ids", "bus_ids", "raw_bus_id", "bus_id"),
+        "scenario": ("scenario", "scenario_id", "scenario_ids"),
+        "network": ("network", "network_id", "network_ids", "system", "system_id"),
+        "version": ("version", "network_version"),
+        "profile": ("profile", "profile_id", "profile_ids", "input_source"),
+    }.items():
+        values = {str(v) for key in fields if key in metadata
+                  for v in np.atleast_1d(metadata[key]) if v is not None and str(v)}
+        if kind == "raw_bus" and not values:
+            values = {sid.split("::")[-1].removeprefix("bus_") for sid in ids}
+        tags[kind] = values
+    return tags
+
+
+def _unit_profiles(y):
+    """Zero-center observed values and mean-impute gaps before cosine comparisons."""
+    valid = np.isfinite(y)
+    count = valid.sum(0)
+    mu = np.where(valid, y, 0.).sum(0) / np.maximum(count, 1)
+    z = np.where(valid, y - mu, 0.)
+    norms = np.linalg.norm(z, axis=0)
+    active = (count >= 2) & (norms > 1e-12 * np.sqrt(count))
+    return z[:, active] / norms[active], active
+
+
+def audit_power_profile_ancestry(panel_train_matrices):
+    """Audit training profiles on at most 512 sampled buses per panel and tags on all buses.
+
+    Each panel supplies (site_ids, time-by-site training matrix, static metadata).
+    Supply dates_train_ns for cross-cadence comparisons on common training instants.
+    """
+    samples, tags, panels, comparisons = {}, {}, {}, []
+    items = (panel_train_matrices.items() if isinstance(panel_train_matrices, dict)
+             else panel_train_matrices)
+    for panel, (ids, y, meta) in items:
+        ids, y = np.asarray(ids, str), np.asarray(y)
+        if y.ndim != 2 or len(ids) != y.shape[1]:
+            raise ValueError(f"{panel}: expected a training matrix with one column per bus")
+        tags[panel] = _power_tags(ids, meta)
+        index = np.arange(len(ids))
+        if len(ids) > 512:
+            index = np.sort(np.random.default_rng(20261222).choice(len(ids), 512, replace=False))
+        sample = np.asarray(y[:, index], float)
+        if "mask_train" in meta:
+            sample[~meta["mask_train"][:, index]] = np.nan
+        z, active = _unit_profiles(sample)
+        gram = z.T @ z
+        eigen = np.maximum(np.linalg.eigvalsh(gram)[::-1], 0)
+        p = eigen[eigen > 0] / eigen.sum() if len(eigen) else eigen
+        panels[panel] = dict(
+            site_count=len(ids), sampled_site_ids=ids[index].tolist(), sampled=len(index) < len(ids),
+            active_profiles=int(active.sum()), d_eff=float(np.exp(-p @ np.log(p))) if len(p) else None,
+            d95=int(np.searchsorted(np.cumsum(p), .95) + 1) if len(p) else None,
+            top3_var_frac=float(p[:3].sum()) if len(p) else None,
+            available_tags=sorted(k for k, v in tags[panel].items() if v))
+        dates = meta.get("dates_train_ns")
+        samples[panel] = ids[index], sample, dates
+        for other, (other_ids, other_y, other_dates) in samples.items():
+            report = dict(left_panel=other, right_panel=panel)
+            comparisons.append(report)
+            if panel == other:
+                sim = np.triu(gram, 1)
+                left = right = ids[index][active]
+                report["common_steps"] = len(sample)
+            else:
+                report["shared_tags"] = {k: sorted(v & tags[other][k]) for k, v in tags[panel].items()}
+                a, b = other_y, sample
+                if dates is not None and other_dates is not None:
+                    _, i, j = np.intersect1d(other_dates, dates, return_indices=True)
+                    a, b = a[i], b[j]
+                if len(a) != len(b) or len(a) < 2:
+                    report["status"] = "unaligned_training_calendars"
+                    continue
+                za, ia = _unit_profiles(a)
+                zb, ib = _unit_profiles(b)
+                left, right = other_ids[ia], ids[index][ib]
+                report["common_steps"] = len(a)
+                sim = za.T @ zb
+            i, j = np.nonzero(sim >= .9999)
+            exact = int(np.count_nonzero(sim[i, j] >= 1 - 1e-12))
+            report.update(duplicate_count=len(i), exact_duplicate_count=exact,
+                          near_duplicate_count=len(i) - exact,
+                          examples=[dict(left_site_id=str(left[u]), right_site_id=str(right[v]),
+                                         cosine=min(1., float(sim[u, v])))
+                                    for u, v in zip(i[:50], j[:50], strict=True)])
+    return dict(cosine_threshold=.9999, sample_limit=512, sample_seed=20261222,
+                panels=panels, comparisons=comparisons)
 
 
 def _later(values):

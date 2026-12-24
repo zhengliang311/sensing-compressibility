@@ -29,6 +29,7 @@ from sensingcompress.v2.scaling_protocol import LEGACY_BUDGET_CONVENTION, canoni
 USGS = "usgs_huc05_L0_q"
 LAMAH = "lamah_ce_L0_q_aspub"
 FEEDER = ("feederbw_4ch_p_mean", "feederbw_4ch_abs_p_mean")
+OPTION_A_ANCHORS = (dl.PEMS, "epa_ca_L0", FEEDER[0], LAMAH)
 MECHANISTIC = (USGS, LAMAH, "lamah_ce_L0_q_qc_strict", FEEDER[0], "feederbw_4ch_s_mean")
 SEEDS = (20261222, 20261223, 20261224)
 
@@ -79,21 +80,100 @@ def _budget_fractions(text):
     return sorted(set(values))
 
 
-def _score_baselines(models, val, held, sites, budgets):
+def _rotations(text):
+    try:
+        indices = tuple(int(r) for r in text.split(","))
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError("Expected comma-separated rotation numbers") from exc
+    if len(set(indices)) != len(indices) or not set(indices) <= {0, 1, 2}:
+        raise argparse.ArgumentTypeError("Choose distinct rotations from 0,1,2")
+    return indices
+
+
+def _loss(pred, val, subset):
+    observed = val.mask[:, subset]
+    error = pred[:, subset][observed] - val.y[:, subset][observed]
+    sse = float(error @ error)
+    return dict(n_cells=error.size, sse=sse, rmse=float(np.sqrt(sse / error.size)) if error.size else None)
+
+
+def _aligned_score(comparison, pred, val, model, seed=None):
+    row = dict(model=model, seed=seed)
+    for kind in ("constrained", "fallback"):
+        loss = _loss(pred, val, comparison[kind + "_sentinels"])
+        row.update({f"{kind}_only_{key}": value for key, value in loss.items()})
+    comparison["scores"].append(row)
+    return row
+
+
+def _score_baselines(models, val, held, sites, comparisons):
     """Use exactly the observed sentinel cells and retained inputs used by D4."""
-    observed = val.mask[:, held]
-    target = val.y[:, held][observed]
     results = []
-    for b in budgets:
+    for comparison in comparisons:
+        b = comparison["b"]
         retained = sites[:b]
         for name, (model, params) in models.items():
             start = perf_counter()
             pred = model.predict(retained, val.y[:, retained], val.mask[:, retained])
-            error = pred[:, held][observed] - target
-            sse = float(error @ error)
-            results.append(dict(b=b, model=name, params=params, n_cells=target.size, sse=sse,
-                                rmse=np.sqrt(sse / target.size), score_seconds=perf_counter() - start))
+            results.append(dict(b=b, model=name, params=params, **_loss(pred, val, held),
+                                score_seconds=perf_counter() - start))
+            _aligned_score(comparison, pred, val, name)
     return results
+
+
+def _score_with_topology(fits, val, fit, lap, sites, held, nonnegative, device):
+    """Score each fitted head once, retaining both native and topology-aligned errors.
+
+    The suite summary discards the per-site predictions. Score topology first to
+    recover its actual masks at each budget, then reduce all heads on those cells.
+    Naturally full support belongs to neither subset.
+    """
+    import torch
+    from sensingcompress.v2 import transformer_d4 as d4
+
+    if np.intersect1d(sites, held).size:
+        raise ValueError("D4 sentinels overlap retained sites")
+    cuda = device.startswith("cuda")
+    comparisons = {}
+    rows = [None] * len(fits)
+    topology_first = sorted(enumerate(fits), key=lambda pair: pair[1]["model"] != d4.TOPOLOGY_CONSTRAINED)
+    for i, fitted in topology_first:
+        row = rows[i] = fitted.copy()
+        b, name = row["b"], row["model"]
+        start = perf_counter()
+        if cuda:
+            torch.cuda.reset_peak_memory_stats(device)
+        pred, cost = d4.score_d4(row.pop("state"), val.y, val.mask, fit.mu, fit.sd, lap, sites[:b],
+                                 name, nonnegative=nonnegative, device=device, sentinels=held)
+        constrained = cost.pop("constrained_sites")
+        fallback = cost.pop("fallback_sites")
+        if b not in comparisons:
+            comparisons[b] = dict(b=b, constrained_sentinels=constrained,
+                                  fallback_sentinels=fallback, scores=[])
+        aligned = _aligned_score(comparisons[b], pred, val, name, row["seed"])
+        # The matched random head shuffles support within rows, preserving both
+        # subsets. Unrestricted heads retain their empty native mask diagnostics.
+        for kind, subset in (("constrained", constrained), ("fallback", fallback)):
+            for key, empty in (("n_cells", 0), ("rmse", None)):
+                field = f"{kind}_only_{key}"
+                row[field] = aligned[field] if subset else empty
+        row.update(**_loss(pred, val, held), score_high_water_mb=cost.pop("peak_rss_mb"),
+                   stop_epoch=row["epochs"], wall_seconds=row["train_seconds"] + (perf_counter() - start),
+                   **cost)
+        if cuda:
+            row["cuda_peak_mb"] = max(row["cuda_peak_mb"], torch.cuda.max_memory_allocated(device) / 2**20)
+    groups = {}
+    for row in rows:
+        groups.setdefault((row["b"], row["model"]), []).append(row)
+    summary = []
+    for (b, name), group in groups.items():
+        rmses = [r["rmse"] for r in group]
+        summary.append(dict(b=b, model=name, n_seeds=len(group), n_cells=group[0]["n_cells"],
+                            mean_rmse=float(np.mean(rmses)), std_rmse=float(np.std(rmses)),
+                            mean_train_seconds=float(np.mean([r["train_seconds"] for r in group])),
+                            mean_latency_ms=float(np.mean([r["latency_ms"] for r in group])),
+                            max_cuda_peak_mb=max(r["cuda_peak_mb"] for r in group)))
+    return dict(per_seed=rows, summary=summary, subset_aligned_comparison=list(comparisons.values()))
 
 
 def _cpu_parity(primary, cpu):
@@ -112,17 +192,19 @@ def _cpu_parity(primary, cpu):
     return comparisons
 
 
-def _d4_group(panels, roots, args):
+def _d4_group(panels, roots, args, rotation=0):
     """Hold the signed-power placement fixed across both FeederBW channels and heads."""
     from sensingcompress.v2 import transformer_d4 as d4
 
     start = perf_counter()
     feeder = panels == FEEDER
-    canary = args.mode == "grouped-d4-canary"
-    variants = (d4.D4_OPTION_A_7_NAMES if canary else
+    option_a = args.mode == "option-a-d4"
+    seven_heads = option_a or args.mode == "grouped-d4-canary"
+    variants = (d4.D4_OPTION_A_7_NAMES if seven_heads else
                 ("D4_full", d4.SIGNED_READOUT) if feeder else
                 ("D4_full", "D4_temporal_only", d4.TOPOLOGY_CONSTRAINED,
                  d4.MATCHED_RANDOM_MASK, d4.SIGNED_READOUT))
+    compare_masks = d4.TOPOLOGY_CONSTRAINED in variants
     seeds = tuple(SEEDS[0] + i for i in range(args.seeds))
     devices = (args.device, "cpu") if args.compare_cpu else (args.device,)
     trains = {p: _training(p, roots[p]) for p in panels}
@@ -132,21 +214,24 @@ def _d4_group(panels, roots, args):
     first = trains[panels[0]]
     weather = _weather(panels[0], roots[panels[0]], first)
     _, pairs = controls.selection_cohort(first, weather)
-    pool, held = pairs[0]
+    pool, held = pairs[rotation]
+    if feeder or (option_a and controls.is_feederbw(first, panels[0])):
+        groups = first.metadata.get("voltage_group_ids", first.metadata.get("group_ids"))
+        if groups is None or (not option_a and len(held) != 28):
+            raise ValueError("FeederBW needs the Phase 2C grouped sentinel split")
     if feeder:
         other = trains[panels[1]]
-        groups = first.metadata.get("voltage_group_ids", first.metadata.get("group_ids"))
         other_groups = other.metadata.get("voltage_group_ids", other.metadata.get("group_ids"))
-        if groups is None or len(held) != 28 or not np.array_equal(groups, other_groups):
-            raise ValueError("FeederBW needs the Phase 2C grouped 28-sentinel split")
+        if not np.array_equal(groups, other_groups):
+            raise ValueError("FeederBW grouping differs between channels")
         if (not np.array_equal(first.site_ids, other.site_ids) or not first.dates.equals(other.dates)
                 or not np.array_equal(first.mask, other.mask) or (first.W_phys != other.W_phys).nnz):
             raise ValueError("FeederBW training cohorts, times, masks or graphs differ")
     prefixes = {p: phase2a._prefix(t, len(t.y)) for p, t in trains.items()}
     supported = np.logical_and.reduce([fit.support for fit in prefixes.values()])
     candidates = placement.eligible_candidates(pool, supported)
-    # The D4 resource rehearsal uses the planned fractions of total sites, including 50%.
-    fractions = args.budget_fracs if canary else (Decimal(".20"),)
+    # D4 uses the legacy fractions of total sites, including 50%.
+    fractions = args.budget_fracs if seven_heads else (Decimal(".20"),)
     requested = [ceil(f * first.y.shape[1]) for f in fractions]
     budgets = sorted(set(requested))
     if len(candidates) < budgets[-1]:
@@ -162,7 +247,7 @@ def _d4_group(panels, roots, args):
     for panel, train in trains.items():
         tick = perf_counter()
         fit = prefixes[panel]
-        if canary:
+        if compare_masks:
             decoder_cov = cov if fit is reference else placement.fit_covariance(fit.z, prior, params).std
             common = fit.filled, fit.mu, fit.sd, decoder_cov, lap, train.nonnegative
             ridge_params = dict(alpha_rel=.25, gamma=.02)
@@ -191,17 +276,25 @@ def _d4_group(panels, roots, args):
         fit = prefixes[panel]
 
         def score(device):
-            scores = d4.score_d4_suite(fits[panel, device], val, fit.mu, fit.sd, lap, sites, held,
-                                       nonnegative=train.nonnegative, device=device, threads=args.threads)
+            if compare_masks:
+                scores = _score_with_topology(fits[panel, device], val, fit, lap, sites, held,
+                                              train.nonnegative, device)
+            else:
+                scores = d4.score_d4_suite(fits[panel, device], val, fit.mu, fit.sd, lap, sites, held,
+                                           nonnegative=train.nonnegative, device=device, threads=args.threads)
             for row in scores["per_seed"]:
                 row["reached_epoch_cap"] = row["epochs"] == args.epochs
             return scores
 
         scores = score(args.device)
-        if canary:
-            scores["baselines"] = _score_baselines(baselines[panel], val, held, sites, budgets)
+        if compare_masks:
+            comparisons = scores["subset_aligned_comparison"]
+            scores["baselines"] = _score_baselines(baselines[panel], val, held, sites, comparisons)
             if args.compare_cpu:
                 cpu = scores["cpu"] = score("cpu")
+                # D1 and D3 are deterministic CPU controls shared by both device comparisons.
+                for primary, paired in zip(comparisons, cpu["subset_aligned_comparison"], strict=True):
+                    paired["scores"].extend(r for r in primary["scores"] if r["seed"] is None)
                 scores["cpu_parity"] = _cpu_parity(scores["per_seed"], cpu["per_seed"])
         results[panel] = dict(budget_convention=LEGACY_BUDGET_CONVENTION,
                               unit=train.unit, train_rows=len(train.y), validation_rows=len(val.y),
@@ -216,7 +309,9 @@ def _d4_group(panels, roots, args):
                   retained=sites, sentinels=held, sentinel_ids=first.site_ids[held], panels=results,
                   wall_seconds=perf_counter() - start, peak_rss_mb=receipts.peak_rss_mb(),
                   cuda_peak_mb=max(p["cuda_peak_mb"] for p in results.values()))
-    if canary:
+    if option_a:
+        result["rotation"] = rotation
+    if seven_heads:
         result.update(devices=devices, budgets=budgets, n_nominal=first.y.shape[1],
                       n_candidates=len(candidates), budget_fracs=[float(f) for f in fractions],
                       layouts=[dict(b=b, retained=sites[:b], retained_ids=first.site_ids[sites[:b]])
@@ -228,7 +323,7 @@ def _d4_group(panels, roots, args):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--mode", choices=("mechanistic", "d4-diagnostics", "grouped-d4-canary"),
+    parser.add_argument("--mode", choices=("mechanistic", "d4-diagnostics", "grouped-d4-canary", "option-a-d4"),
                         required=True)
     parser.add_argument("--splits-root", type=Path, action="append", help="Repeat for separate roots")
     parser.add_argument("--panels", help="Comma-separated panel names under the supplied split roots")
@@ -240,11 +335,16 @@ def main(argv=None):
     parser.add_argument("--compare-cpu", action="store_true",
                         help="Also fit each grouped CUDA model on CPU with identical seeds")
     parser.add_argument("--seeds", type=int, default=3, help="Number of seeds starting at 20261222")
-    parser.add_argument("--budget-fracs", type=_budget_fractions, default="0.20,0.50",
-                        help="Grouped canary retained fractions of total sites")
+    parser.add_argument("--rotations", type=_rotations, default="0,1,2",
+                        help="Option A sentinel rotations (default 0,1,2)")
+    parser.add_argument("--budget-fracs", type=_budget_fractions,
+                        help="Retained fractions of total sites (Option A 0.10,0.20,0.50, canary 0.20,0.50)")
     parser.add_argument("--epochs", type=int, default=80)
     parser.add_argument("--batch-size", type=int, default=64)
     args = parser.parse_args(argv)
+    option_a = args.mode == "option-a-d4"
+    if args.budget_fracs is None:
+        args.budget_fracs = _budget_fractions("0.10,0.20,0.50" if option_a else "0.20,0.50")
     if min(args.threads, args.epochs, args.batch_size, args.seeds) < 1:
         parser.error("Threads, epochs, batch size and seed count must be positive")
     if args.compare_cpu and (args.mode != "grouped-d4-canary" or not args.device.startswith("cuda")):
@@ -253,14 +353,15 @@ def main(argv=None):
         import torch
         if not torch.cuda.is_available():
             parser.error("CUDA unavailable, use --device cpu for a CPU-only run")
-    panels = MECHANISTIC if args.mode == "mechanistic" else (*FEEDER, LAMAH)
+    panels = (MECHANISTIC if args.mode == "mechanistic" else
+              OPTION_A_ANCHORS if option_a else (*FEEDER, LAMAH))
     if args.panels is not None:
         panels = tuple(p.strip() for p in args.panels.split(","))
         if not all(panels) or len(set(panels)) != len(panels):
             parser.error("--panels requires distinct, nonempty names")
         for panel in panels:
             _check_l2(panel, {}, args.allow_l2)
-        if args.mode != "mechanistic" and len(set(panels).intersection(FEEDER)) == 1:
+        if args.mode in ("grouped-d4-canary", "d4-diagnostics") and len(set(panels).intersection(FEEDER)) == 1:
             parser.error("The paired FeederBW D4 comparison requires both " + ", ".join(FEEDER))
     roots = {p: _split_root(p, args.splits_root or [dl.DATA]) for p in panels}
     args.out_dir.mkdir(parents=True, exist_ok=True)
@@ -272,13 +373,17 @@ def main(argv=None):
                 receipts.write(args.out_dir / f"mechanistic_{panel}.json", result)
                 print(f"Scored {panel}", flush=True)
         else:
-            groups = [("feederbw", FEEDER)] if FEEDER[0] in panels else []
-            groups.extend(("lamah" if p == LAMAH else p, (p,)) for p in panels if p not in FEEDER)
+            paired = set(FEEDER) <= set(panels)
+            groups = [("feederbw", FEEDER)] if paired else []
+            groups.extend(("lamah" if p == LAMAH else p, (p,)) for p in panels if not paired or p not in FEEDER)
+            rotations = args.rotations if option_a else (0,)
+            prefix = "grouped_d4_canary" if args.mode == "grouped-d4-canary" else "d4"
             for name, group in groups:
-                result = _d4_group(group, roots, args)
-                prefix = "grouped_d4_canary" if args.mode == "grouped-d4-canary" else "d4"
-                receipts.write(args.out_dir / f"{prefix}_{name}.json", result)
-                print(f"Scored {name} ({result['n_fits']} fits)", flush=True)
+                for rotation in rotations:
+                    result = _d4_group(group, roots, args, rotation)
+                    label = f"option_a_d4_{name}_r{rotation}" if option_a else f"{prefix}_{name}"
+                    receipts.write(args.out_dir / f"{label}.json", result)
+                    print(f"Scored {label if option_a else name} ({result['n_fits']} fits)", flush=True)
 
 
 if __name__ == "__main__":
