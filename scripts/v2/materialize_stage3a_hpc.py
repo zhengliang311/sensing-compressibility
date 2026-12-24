@@ -258,11 +258,85 @@ def _export_axes(path):
     print(json.dumps([json.loads(coords.to_json(orient="split", double_precision=15)), times]))
 
 
+_EXTERNAL_AXES_CODE = r"""
+import json, pickle, sys
+from pathlib import Path
+from typing import NamedTuple
+import numpy as np
+import pandas as pd
+
+class _Buffer(NamedTuple):
+    offset: int
+    size: int
+    mutable: bool
+
+class _Deferred:
+    def __init__(self, factory, args):
+        self.factory, self.args, self.state = factory, args, None
+    def __setstate__(self, state):
+        self.state = state
+
+class _StaticCache(pickle._Unpickler):
+    dispatch = pickle._Unpickler.dispatch.copy()
+    dispatch[pickle.FRAME[0]] = lambda self: self.read(8)
+    def __init__(self, stream):
+        super().__init__(stream)
+        self.stream = stream
+    def _buffer(self, width, mutable=False):
+        size = int.from_bytes(self.read(width), "little")
+        offset = self.stream.tell()
+        self.stream.seek(size, 1)
+        self.append(_Buffer(offset, size, mutable))
+    dispatch[pickle.SHORT_BINBYTES[0]] = lambda self: self._buffer(1)
+    dispatch[pickle.BINBYTES[0]] = lambda self: self._buffer(4)
+    dispatch[pickle.BINBYTES8[0]] = lambda self: self._buffer(8)
+    dispatch[pickle.BYTEARRAY8[0]] = lambda self: self._buffer(8, True)
+    def _reduce(self):
+        args = self.stack.pop()
+        self.stack[-1] = _Deferred(self.stack[-1], args)
+    def _newobj(self):
+        args = self.stack.pop()
+        cls = self.stack[-1]
+        self.stack[-1] = _Deferred(cls.__new__, (cls, *args))
+    dispatch[pickle.REDUCE[0]] = _reduce
+    dispatch[pickle.NEWOBJ[0]] = _newobj
+    def _resolve(self, value):
+        if isinstance(value, _Buffer):
+            self.stream.seek(value.offset)
+            data = self.stream.read(value.size)
+            return bytearray(data) if value.mutable else data
+        if isinstance(value, _Deferred):
+            obj = value.factory(*self._resolve(value.args))
+            if value.state is not None:
+                self.stack.extend((obj, self._resolve(value.state)))
+                self.load_build()
+                self.stack.pop()
+            return obj
+        if isinstance(value, (list, tuple)):
+            return type(value)(self._resolve(item) for item in value)
+        if isinstance(value, dict):
+            return {k: self._resolve(v) for k, v in value.items()}
+        return value
+
+path = Path(sys.argv[1])
+if path.suffix == ".txt":
+    coords = pd.read_csv(path, sep="\t", usecols=["ID", "Type", "Fwy", "Dir", "Abs_PM", "Latitude", "Longitude"])
+    times = []
+else:
+    with path.open("rb", buffering=0) as stream:
+        reader = _StaticCache(stream)
+        cache = reader.load()
+        coords = reader._resolve(cache["coords"])
+        times = pd.DatetimeIndex(reader._resolve(cache["dates"])).to_numpy(dtype="datetime64[ns]").view(np.int64).tolist()
+print(json.dumps([json.loads(coords.to_json(orient="split", double_precision=15)), times]))
+"""
+
+
 def _external_axes(path, python):
-    code = ("import sys; from scripts.v2.materialize_stage3a_hpc import _export_axes; "
-            "_export_axes(sys.argv[1])")
-    result = subprocess.run([str(python), "-B", "-c", code, str(path.resolve())],
-                            cwd=ROOT, check=True, stdout=subprocess.PIPE, encoding="utf-8")
+    result = subprocess.run([str(python), "-B", "-c", _EXTERNAL_AXES_CODE, str(path.resolve())],
+                            cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.PIPE, encoding="utf-8")
+    if result.returncode != 0:
+        raise RuntimeError(f"pandas3 static-axis export failed (rc={result.returncode}): {result.stderr.strip()}")
     axes, times = json.loads(result.stdout)
     return pd.DataFrame(**axes), pd.DatetimeIndex(np.asarray(times, dtype="datetime64[ns]"))
 
