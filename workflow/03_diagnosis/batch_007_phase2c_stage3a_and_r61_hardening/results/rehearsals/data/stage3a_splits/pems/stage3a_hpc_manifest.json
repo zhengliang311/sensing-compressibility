@@ -1,0 +1,89 @@
+{
+ "panels": {
+  "pems_d4_fwy101_L0": {
+   "panel_id": "pems_d4_fwy101_L0",
+   "dataset": "pems",
+   "variable": "total_flow",
+   "ladder_id": "F1_pems_flow",
+   "source": "pems",
+   "parent_group": "pems",
+   "unit": "veh/5min",
+   "n_sites": 673,
+   "n_candidates": 673,
+   "min_train_coverage": 0.9,
+   "max_gap_hours": null,
+   "exposure_status": "DEV_ONLY",
+   "train_date_range": [
+    "2026-04-13",
+    "2026-04-26"
+   ],
+   "val_date_range": [
+    "2026-04-27",
+    "2026-05-03"
+   ],
+   "sampling": "5min",
+   "sealed_windows_untouched": true,
+   "future_row_invariance": {
+    "eligible_sites": "2934e4aa0a6437ca0d3dde34c434c87731d0d89f52332bb410ee410433135f46",
+    "dates_train_ns": "60359fac7a2aa37a38b03ffa4dcdda50c3af147c8228cd7619a70b4c88dd2de8",
+    "train_means": "b36282a893f51fc1d25200f1e2530c766f16f359bed7086c1d88f48053d7afd4",
+    "mask_train": "65385e563b582ac3bab85565992b5bb8fd26d5ca824c9414012e83e26360a67c",
+    "Y_train": "0d6fb71eea55b7553b6d2d8a8808bbeb54ace2a1e730194954982556c5706128",
+    "mu": "b36282a893f51fc1d25200f1e2530c766f16f359bed7086c1d88f48053d7afd4",
+    "sd": "ecc632b5ab644230e80efb0d4b061a258160c1643968ef30025e6832a182c9e8",
+    "W_phys": "9b7028c802543589752b5cb78e1c70e93a9eefe63180f81c3161884b813b5f2b",
+    "W_phys_directed": "e080681bd7967f01083b8005ccb956a75ac426a5df18d21ee0250dec8819a2dc"
+   },
+   "input_source": "PeMS published 5-minute mainline flow"
+  },
+  "pems_d4_all_mainline_L1": {
+   "panel_id": "pems_d4_all_mainline_L1",
+   "dataset": "pems",
+   "variable": "total_flow",
+   "ladder_id": "F1_pems_flow",
+   "source": "pems",
+   "parent_group": "pems",
+   "unit": "veh/5min",
+   "n_sites": 2291,
+   "n_candidates": 2291,
+   "min_train_coverage": 0.9,
+   "max_gap_hours": null,
+   "exposure_status": "DEV_ONLY",
+   "train_date_range": [
+    "2026-04-13",
+    "2026-04-26"
+   ],
+   "val_date_range": [
+    "2026-04-27",
+    "2026-05-03"
+   ],
+   "sampling": "5min",
+   "sealed_windows_untouched": true,
+   "future_row_invariance": {
+    "eligible_sites": "e6634f051f7a6f340d9626f916ce26d0460ab6fc9ecedcc787b6786715faf15f",
+    "dates_train_ns": "60359fac7a2aa37a38b03ffa4dcdda50c3af147c8228cd7619a70b4c88dd2de8",
+    "train_means": "055325eff6fb35ee3dddf4a9613a65b8e25515c81e6fca31bdec827dc7ac8046",
+    "mask_train": "eab8123ea30a36334a960dc91efcd2d927cc148fe37e72d17c319dfdc751ad7e",
+    "Y_train": "5cafe4739ab9b9d215220fc4540580e9eabba54c4cccff3ee8e56835169b50c1",
+    "mu": "055325eff6fb35ee3dddf4a9613a65b8e25515c81e6fca31bdec827dc7ac8046",
+    "sd": "c0b928c2d6f83f8028623ed0ba7c9b9ca6f7b096bf7e01493f9968f422854ca7",
+    "W_phys": "f4b2f082db0c613ae47e2212d162e9cbb0ee992890de89bd9acec0edb0b9df84",
+    "W_phys_directed": "5ee72a92c76a28065c5b8df1a509141568db792b49b6c94e8dc7dc1b85036e29"
+   },
+   "input_source": "PeMS published 5-minute mainline flow"
+  },
+  "pems_04050607_mainline_L2": {
+   "status": "missing_raw_districts_d5_d6_d7",
+   "sealed_windows_untouched": true
+  }
+ },
+ "sha256": {
+  "pems_d4_fwy101_L0/train.npz": "e113f4a0b1481ef2eb6343a06392ac24f1bfb988f0956bb3faf140126eb621dc",
+  "pems_d4_fwy101_L0/val.npz": "5744f3749ec9c691d0e59d8f0a2b8ce91a9b61e5e00d907a6b0e44cd99f616e2",
+  "pems_d4_fwy101_L0/meta.npz": "8f86c6a36330486538dadddb20368ed70417115bb46371b2a02eee3650e64d73",
+  "pems_d4_all_mainline_L1/train.npz": "2f228143051445ba440df3aa6da58e3f569050e610504451cfa8e97b5a9f623d",
+  "pems_d4_all_mainline_L1/val.npz": "5264d7c8d77171bbf6110079bd7b916834acb6cba1960467b48fe63369261baa",
+  "pems_d4_all_mainline_L1/meta.npz": "84a0e20569329741e35f5d2df2a384a9e7de2496efd1b435c354c93a9153948d"
+ },
+ "sealed_windows_untouched": true
+}

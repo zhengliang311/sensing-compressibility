@@ -1,0 +1,133 @@
+{
+ "panels": {
+  "eea_germany_L0": {
+   "panel_id": "eea_germany_L0",
+   "dataset": "eea",
+   "variable": "pm25_concentration",
+   "ladder_id": "F4_eea_pm25",
+   "source": "eea",
+   "parent_group": "eea",
+   "unit": "ug/m3",
+   "n_sites": 146,
+   "n_candidates": 297,
+   "min_train_coverage": 0.5,
+   "max_gap_hours": 720,
+   "exposure_status": "DEV_ONLY",
+   "train_date_range": [
+    "2018-01-01",
+    "2021-12-31"
+   ],
+   "val_date_range": [
+    "2022-01-01",
+    "2022-12-31"
+   ],
+   "sampling": "h",
+   "sealed_windows_untouched": true,
+   "future_row_invariance": {
+    "eligible_sites": "83d76ac98343c4a7527ca30cbe7fff9ca855ab8dca593e3c9e565eb0bb0b3958",
+    "dates_train_ns": "bb938b8aae65bcebf65700807e6f7ade31484e0cd0514d40215c9c3707db3198",
+    "train_means": "ad06bb7c24f71f1e1da1219da88d249f3628194fb73402f6005747ac0b0b13ca",
+    "mask_train": "0ba7e678f654cfbf416b6642d97e1fdc6edcd6dbbf0025f3a105b778b3e2e556",
+    "Y_train": "cd2a2b2d977a22bf698f181fdcd5206c0d1e1f9e86c6a9724cd62ddcc6b1f2bb",
+    "mu": "ad06bb7c24f71f1e1da1219da88d249f3628194fb73402f6005747ac0b0b13ca",
+    "sd": "29135e94beee70d4330a57bd377fe518630b0a416510e12e8a9e68ee36a694ad",
+    "W_phys": "587d0bc566373aad0cb652bdf14b527f212945bda49ca63b69c875aa15cf2574",
+    "W_phys_directed": "f1482479d3774f135c3e4f26f94d8aea49ded4cf27a4debd9e88b6a34d19f7a6"
+   },
+   "parameter": "6001",
+   "aggregation": "station_mean",
+   "time_basis": "UTC",
+   "locked_exposure_status": "SEALED_ELIGIBLE"
+  },
+  "eea_west_central_eu_L1": {
+   "panel_id": "eea_west_central_eu_L1",
+   "dataset": "eea",
+   "variable": "pm25_concentration",
+   "ladder_id": "F4_eea_pm25",
+   "source": "eea",
+   "parent_group": "eea",
+   "unit": "ug/m3",
+   "n_sites": 368,
+   "n_candidates": 657,
+   "min_train_coverage": 0.5,
+   "max_gap_hours": 720,
+   "exposure_status": "DEV_ONLY",
+   "train_date_range": [
+    "2018-01-01",
+    "2021-12-31"
+   ],
+   "val_date_range": [
+    "2022-01-01",
+    "2022-12-31"
+   ],
+   "sampling": "h",
+   "sealed_windows_untouched": true,
+   "future_row_invariance": {
+    "eligible_sites": "4eac0b396afec43838956d18145ffa68e9196d2e66a503f6013b8f38d36631ef",
+    "dates_train_ns": "bb938b8aae65bcebf65700807e6f7ade31484e0cd0514d40215c9c3707db3198",
+    "train_means": "155a963bc8d53204eede3ffa1b7ad11cd44b92174e6177910d05472ad6aa4b93",
+    "mask_train": "481db8582ee25ea40759a4c8330b52cb3da0ddf8e5f42a25d81d7825dcfe36c8",
+    "Y_train": "ad1551968f56bab8544776a8e6028a5a616c7eedfe91996395b28b97acd62075",
+    "mu": "155a963bc8d53204eede3ffa1b7ad11cd44b92174e6177910d05472ad6aa4b93",
+    "sd": "2f7b86d053a70e3f9ccef09d8cad352795d755f7489247716cc9c31762301c96",
+    "W_phys": "226448af5b6e5c9b388b5576eab2ea0128a52e9872a210be58d89a088cdb2101",
+    "W_phys_directed": "efef7da66221f83e41f849ab02a92b0efc70a51ce02bb6b409bb7c539ae6d123"
+   },
+   "parameter": "6001",
+   "aggregation": "station_mean",
+   "time_basis": "UTC",
+   "locked_exposure_status": "SEALED_ELIGIBLE"
+  },
+  "eea_europe_L2": {
+   "panel_id": "eea_europe_L2",
+   "dataset": "eea",
+   "variable": "pm25_concentration",
+   "ladder_id": "F4_eea_pm25",
+   "source": "eea",
+   "parent_group": "eea",
+   "unit": "ug/m3",
+   "n_sites": 725,
+   "n_candidates": 1960,
+   "min_train_coverage": 0.5,
+   "max_gap_hours": 720,
+   "exposure_status": "DEV_ONLY",
+   "train_date_range": [
+    "2018-01-01",
+    "2021-12-31"
+   ],
+   "val_date_range": [
+    "2022-01-01",
+    "2022-12-31"
+   ],
+   "sampling": "h",
+   "sealed_windows_untouched": true,
+   "future_row_invariance": {
+    "eligible_sites": "f262e95e991566999efd3d6b018086705c015c5fd4b30799d9ce8487415d54ee",
+    "dates_train_ns": "bb938b8aae65bcebf65700807e6f7ade31484e0cd0514d40215c9c3707db3198",
+    "train_means": "c89e2a948b9d43816404a89de503987e7b67c84aea90ce1ad5003b4aaa2f275e",
+    "mask_train": "f7236ed3af99589910f9d53d40fc01fa3b668044891831786872d32dedd25ca7",
+    "Y_train": "b7940fa0b9ae4e182fdc8baf7383da276a3211c5dd89386b35ce76bb6b3c0348",
+    "mu": "c89e2a948b9d43816404a89de503987e7b67c84aea90ce1ad5003b4aaa2f275e",
+    "sd": "dffd95c749f00466247c77b3385784dac2a09c673be7da747ccddbbc27d5abc2",
+    "W_phys": "7015c4c20ff4137b41a5fe39cbbc2726406245e432aba37fb392ffac41afb610",
+    "W_phys_directed": "f7347496f138be8047070d893ed6e57daf555a7b6baad9e72c599f64b57e59db"
+   },
+   "parameter": "6001",
+   "aggregation": "station_mean",
+   "time_basis": "UTC",
+   "locked_exposure_status": "SEALED_ELIGIBLE"
+  }
+ },
+ "sha256": {
+  "eea_germany_L0/train.npz": "753d9f41d7f70651f16de830bf0787e6c6eadcc957c541610ba1eb2b195e66b3",
+  "eea_germany_L0/val.npz": "7db7b3fd0f8e65a96fb2a7d0699d145934693d8adc96321fd6df41d6b8ceed98",
+  "eea_germany_L0/meta.npz": "b1572b3c6e496259725cf8402defc0c491eb4790d6a49bd4a0c789374b8fca3e",
+  "eea_west_central_eu_L1/train.npz": "a1070aa43e1e912d10d56155a7b516a02ef5725528d6cc70a107f7aa296b58db",
+  "eea_west_central_eu_L1/val.npz": "17da5752c7338a079cb535b50bda5c903ff9975472836fb4f41a47592c0e5330",
+  "eea_west_central_eu_L1/meta.npz": "0b43bf5c2dd4dd0ee1562613f2893eac5bb80db2cbb9b2eecebe356f6d8b1c63",
+  "eea_europe_L2/train.npz": "a01b9a39994273e4018c7e9fa2dd3e35ecefb79dec5a428f30caf1f95a2d04b0",
+  "eea_europe_L2/val.npz": "a319cb6af1d403783d8d503095e2dd1e46e5155d987b9983daed86c0e5bd92c1",
+  "eea_europe_L2/meta.npz": "5df2a021f426eca1ee367a9484972dd30cc484bf6e084a32815c231ba9419c79"
+ },
+ "sealed_windows_untouched": true
+}

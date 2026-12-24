@@ -1,0 +1,127 @@
+{
+ "panels": {
+  "simbench_L0": {
+   "panel_id": "simbench_L0",
+   "dataset": "simbench",
+   "variable": "voltage_vm_pu",
+   "ladder_id": "F6_simbench_voltage_pu",
+   "source": "simbench_L0",
+   "parent_group": "simbench_synthetic_eu",
+   "unit": "pu",
+   "n_sites": 1942,
+   "n_candidates": 1942,
+   "min_train_coverage": 0.95,
+   "max_gap_hours": null,
+   "exposure_status": "DEV_ONLY",
+   "train_date_range": [
+    "2016-01-01",
+    "2016-06-30"
+   ],
+   "val_date_range": [
+    "2016-07-01",
+    "2016-09-30"
+   ],
+   "sampling": "15min",
+   "sealed_windows_untouched": true,
+   "future_row_invariance": {
+    "eligible_sites": "572793babd3a8b0ece9b45b97ab6b5c7d1bb84485884daf845f5459dbab59b93",
+    "dates_train_ns": "dcc33136a403ef4a6b8a597eee9250b44808189f76af895a3cee76dbe09aefe4",
+    "train_means": "ab171239f14c411dc3275a88406d4d03794ded8fea5b1223af71965f3f2e0c14",
+    "mask_train": "a0327f94e1fdc9c625ed30f1cf9bd59ca5e58c484b37ef68afacb31388600bf3",
+    "Y_train": "d9cd6152eb684fec063da7db01206754997fc66b282b9d751ec9dc951beafec1",
+    "mu": "ab171239f14c411dc3275a88406d4d03794ded8fea5b1223af71965f3f2e0c14",
+    "sd": "8cf017d5d9bc66d8afbbed65e56d307a86669ec407c93e32b65bd1dc7dc2fa34",
+    "W_phys": "39278af2111292984c1d26a0a174cf3ff0f1a6786b35cd9567f7746e85105c27",
+    "W_phys_directed": "aa9ceca7bed1cd3c6c4057aa0455cdb0ed000417aca6cf8cc87a655c84e1fdf7"
+   },
+   "input_source": "simbench_power_L0_1-HVMV-mixed-all-0-sw_Tfull_powerflow_X.npy",
+   "ladder_complete": true
+  },
+  "simbench_L1": {
+   "panel_id": "simbench_L1",
+   "dataset": "simbench",
+   "variable": "voltage_vm_pu",
+   "ladder_id": "F6_simbench_voltage_pu",
+   "source": "simbench_L1",
+   "parent_group": "simbench_synthetic_eu",
+   "unit": "pu",
+   "n_sites": 5479,
+   "n_candidates": 5479,
+   "min_train_coverage": 0.95,
+   "max_gap_hours": null,
+   "exposure_status": "DEV_ONLY",
+   "train_date_range": [
+    "2016-01-01",
+    "2016-06-30"
+   ],
+   "val_date_range": [
+    "2016-07-01",
+    "2016-09-30"
+   ],
+   "sampling": "15min",
+   "sealed_windows_untouched": true,
+   "future_row_invariance": {
+    "eligible_sites": "2a573fcd8445ecf91b763bcdf15ace6b8b0ead5b383fd9844518d6860eef004a",
+    "dates_train_ns": "dcc33136a403ef4a6b8a597eee9250b44808189f76af895a3cee76dbe09aefe4",
+    "train_means": "40a3caa9dc274087e1388f5ca765004dd1d5c825e3326e4abc5448f9620c84f8",
+    "mask_train": "e5d4c41fb35540d9254ee3704f4cbb589037b2d57d056c2635dbafeeb013e995",
+    "Y_train": "2cabe30fbf0ee8e2392c3e96053a97101b10ca98ad5cce6d5ee6362dc013f3ab",
+    "mu": "40a3caa9dc274087e1388f5ca765004dd1d5c825e3326e4abc5448f9620c84f8",
+    "sd": "5768728f53cb17114890e740c266e0e0fb22ee2123e0cf9de5184e03b9eeaa0a",
+    "W_phys": "e9d5b2aae06362ef449d8f1eab28a23c3e3c0579bd81e16519520c74dec37428",
+    "W_phys_directed": "0163ada6af4dc91e40d607b804eaf69c0497bd213f6e98b1c42512c6624af077"
+   },
+   "input_source": "simbench_power_L1_1-MVLV-rural-all-0-sw_Tfull_powerflow_X.npy",
+   "ladder_complete": true
+  },
+  "simbench_L2": {
+   "panel_id": "simbench_L2",
+   "dataset": "simbench",
+   "variable": "voltage_vm_pu",
+   "ladder_id": "F6_simbench_voltage_pu",
+   "source": "simbench_L2",
+   "parent_group": "simbench_synthetic_eu",
+   "unit": "pu",
+   "n_sites": 10458,
+   "n_candidates": 10458,
+   "min_train_coverage": 0.95,
+   "max_gap_hours": null,
+   "exposure_status": "DEV_ONLY",
+   "train_date_range": [
+    "2016-01-01",
+    "2016-06-30"
+   ],
+   "val_date_range": [
+    "2016-07-01",
+    "2016-09-30"
+   ],
+   "sampling": "15min",
+   "sealed_windows_untouched": true,
+   "future_row_invariance": {
+    "eligible_sites": "ada0e3b7a34ed6c4fe06efd2d7fe83a847e43cfc993b7ab9e42d9edac31a9198",
+    "dates_train_ns": "dcc33136a403ef4a6b8a597eee9250b44808189f76af895a3cee76dbe09aefe4",
+    "train_means": "39512b5d466c5a903c7b21e845ad5d538fb6dd02a7cf5a68e290a428feeb68ef",
+    "mask_train": "380689987bbec7a99555b35205072a872a21346f9a2fae9f26333ec3406b176e",
+    "Y_train": "bd3fba8814fa1b5fb109bbfd98d9f33ec82e0b2b8e7d1ddd0f70daa98d48ae85",
+    "mu": "39512b5d466c5a903c7b21e845ad5d538fb6dd02a7cf5a68e290a428feeb68ef",
+    "sd": "acaf4cc9a8d52ee3f82726fe2db45742072a62df2dcc6f1771a5820294f26406",
+    "W_phys": "2da488172aa2101a227661007a02accfbdffb4aba0c5ed69b8eb8d7c4eaeba75",
+    "W_phys_directed": "56c5b014344581197e4cb830c0e3a5768513a33ce1d794cb5d958acbd73379d7"
+   },
+   "input_source": "simbench_power_L2_1-MVLV-urban-all-0-sw_Tfull_powerflow_X.npy",
+   "ladder_complete": true
+  }
+ },
+ "sha256": {
+  "simbench_L0/train.npz": "40be7c6d4fbd0d8ff6c808f3ec3dea084297519df24b1ad5413ce87782eb2a31",
+  "simbench_L0/val.npz": "20bb7150f8c5c35b704a27bf001e275f0e7de913bb670b9d064b4ff83947fe52",
+  "simbench_L0/meta.npz": "2f3ff6d0674eb18f3ac68fa7dd80b80cbe6ab222f69162cf240b88c59d4b000c",
+  "simbench_L1/train.npz": "066cac9d464b3953118cbf0c9522f31714de728043747201428d6842c0fe03f1",
+  "simbench_L1/val.npz": "830a2ac24874b5918108033ab6c89840de2d61c3570a2fc7af25ade2e5a9227d",
+  "simbench_L1/meta.npz": "071f86a9c616e95818c88f81ed1bdc30400395d7b75400753e81b61390303001",
+  "simbench_L2/train.npz": "e684e9a63d6cbd6d26cba84eefba43c19effa384b5c7a8beec841e46562e8e6b",
+  "simbench_L2/val.npz": "6d794fc2a1e5f86ee3d5f7b772663a06f923080f609aa4d13832421bc46d0925",
+  "simbench_L2/meta.npz": "327cde6250f29fe9ac6abe5a9cf884cd53baaf014a6914d4f56c61edd61f7882"
+ },
+ "sealed_windows_untouched": true
+}

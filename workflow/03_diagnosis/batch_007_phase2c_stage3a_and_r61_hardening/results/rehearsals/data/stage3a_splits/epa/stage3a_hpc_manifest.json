@@ -1,0 +1,133 @@
+{
+ "panels": {
+  "epa_ca_L0": {
+   "panel_id": "epa_ca_L0",
+   "dataset": "epa",
+   "variable": "pm25_concentration",
+   "ladder_id": "F3_epa_pm25",
+   "source": "epa",
+   "parent_group": "epa",
+   "unit": "ug/m3",
+   "n_sites": 55,
+   "n_candidates": 107,
+   "min_train_coverage": 0.5,
+   "max_gap_hours": 720,
+   "exposure_status": "DEV_EXPOSED",
+   "train_date_range": [
+    "2018-01-01",
+    "2021-12-31"
+   ],
+   "val_date_range": [
+    "2022-01-01",
+    "2022-12-31"
+   ],
+   "sampling": "h",
+   "sealed_windows_untouched": true,
+   "future_row_invariance": {
+    "eligible_sites": "08dfe3a41ff0aeeab246157fcc9227ae7bee6052ef4d95ab5db89d1c342e0c4c",
+    "dates_train_ns": "bb938b8aae65bcebf65700807e6f7ade31484e0cd0514d40215c9c3707db3198",
+    "train_means": "affbaa71576624b9ec9b54f8db3de81bd67628f1f3311ef220b95007cb847d72",
+    "mask_train": "167dd109be0816f239abab724b05148e3cc0e055e8e325767307c41a0be06165",
+    "Y_train": "255cdf89b009304a6a1115399dc870c7d8fd7e3382ad9b4f09ad0837269a998f",
+    "mu": "affbaa71576624b9ec9b54f8db3de81bd67628f1f3311ef220b95007cb847d72",
+    "sd": "45c80acfb4ddc5c99025597e9a61f8af10ccf6644c26d2b9e2098a6e66868c43",
+    "W_phys": "44bec3306a55eb2dbd044160609606222a4dee67d6a531053ea73e01baa18da4",
+    "W_phys_directed": "12f2e9ee0ae7504469296ddce94a18fd4ce29bca9cc9d7328a27c66fe34b7f62"
+   },
+   "parameter": "88101",
+   "aggregation": "site_mean",
+   "time_basis": "UTC",
+   "locked_exposure_status": "SEALED_ELIGIBLE"
+  },
+  "epa_west_us_L1": {
+   "panel_id": "epa_west_us_L1",
+   "dataset": "epa",
+   "variable": "pm25_concentration",
+   "ladder_id": "F3_epa_pm25",
+   "source": "epa",
+   "parent_group": "epa",
+   "unit": "ug/m3",
+   "n_sites": 90,
+   "n_candidates": 177,
+   "min_train_coverage": 0.5,
+   "max_gap_hours": 720,
+   "exposure_status": "DEV_EXPOSED",
+   "train_date_range": [
+    "2018-01-01",
+    "2021-12-31"
+   ],
+   "val_date_range": [
+    "2022-01-01",
+    "2022-12-31"
+   ],
+   "sampling": "h",
+   "sealed_windows_untouched": true,
+   "future_row_invariance": {
+    "eligible_sites": "55a30135f4b405ef0d2af8b29a61b0e75167f5d7ea2ae085c9ef4d221a2f4b87",
+    "dates_train_ns": "bb938b8aae65bcebf65700807e6f7ade31484e0cd0514d40215c9c3707db3198",
+    "train_means": "5915dacf28c11b4b42d78b5f602d1853b6003f966a8e9f19699ce1bfe0299e26",
+    "mask_train": "80434280277fdc492fa2080fbbe88f795d8f668020a9352871d8aab18f2cbdf0",
+    "Y_train": "ca37326f89896ca7c1f0b3234c43985a1206b2332ee1bf19c8694421e854d819",
+    "mu": "5915dacf28c11b4b42d78b5f602d1853b6003f966a8e9f19699ce1bfe0299e26",
+    "sd": "8f36e99cc521b050686b8244a3079c691e3c6892e8a699e06d74233087e0d48a",
+    "W_phys": "f58018a2d4b0b855b6395a75f55774bd4834e2591e2dcd932bc5b7ef284a4232",
+    "W_phys_directed": "ce83bd2f8957426c2c34e183f8db034278d3f480a76f3b29e88cf1bcfcec78ea"
+   },
+   "parameter": "88101",
+   "aggregation": "site_mean",
+   "time_basis": "UTC",
+   "locked_exposure_status": "SEALED_ELIGIBLE"
+  },
+  "epa_us_L2": {
+   "panel_id": "epa_us_L2",
+   "dataset": "epa",
+   "variable": "pm25_concentration",
+   "ladder_id": "F3_epa_pm25",
+   "source": "epa",
+   "parent_group": "epa",
+   "unit": "ug/m3",
+   "n_sites": 375,
+   "n_candidates": 810,
+   "min_train_coverage": 0.5,
+   "max_gap_hours": 720,
+   "exposure_status": "DEV_EXPOSED",
+   "train_date_range": [
+    "2018-01-01",
+    "2021-12-31"
+   ],
+   "val_date_range": [
+    "2022-01-01",
+    "2022-12-31"
+   ],
+   "sampling": "h",
+   "sealed_windows_untouched": true,
+   "future_row_invariance": {
+    "eligible_sites": "555fb7d7fee14cb835292aa6c5e4439c0f3a26a9eea4cc9f202103ededc2e691",
+    "dates_train_ns": "bb938b8aae65bcebf65700807e6f7ade31484e0cd0514d40215c9c3707db3198",
+    "train_means": "83386d80342e52b33ef692f400b7577c1cf5f21979b186eecb924f8d6acc7cd5",
+    "mask_train": "bb6b4d611149761bb4be8d4d230bbfd0cf3f7052be1d651e06b69bde996ecbd2",
+    "Y_train": "10da371d4a4db2b08310a351886a45c513ee1f0dc5b0b02e8a515b66c5e1a40f",
+    "mu": "83386d80342e52b33ef692f400b7577c1cf5f21979b186eecb924f8d6acc7cd5",
+    "sd": "adee0d2f8eec3272a62906614a8a7a634e047bb718f9c1e5dbac5742b30ac20b",
+    "W_phys": "4d413de3889bb20efcbfd67c44dc842d5c763c85aab2e995202c77086b521399",
+    "W_phys_directed": "1984e57940411fe7ebafdb323da2f315438be1fa5234a71985b2b75bf18a61fb"
+   },
+   "parameter": "88101",
+   "aggregation": "site_mean",
+   "time_basis": "UTC",
+   "locked_exposure_status": "SEALED_ELIGIBLE"
+  }
+ },
+ "sha256": {
+  "epa_ca_L0/train.npz": "9126bf41c4908af17a9b8cfcce1ed1e89169e8f3d138d942fd1110aad4d3a9b3",
+  "epa_ca_L0/val.npz": "b29414ed7c93cf391f10d7119eea413d0e5e0c89b468f1bbf717b6e43800d8d2",
+  "epa_ca_L0/meta.npz": "3b1810a4ba9b1065c9fefd658eb1e48786abaaeabefcbaaa49a54b241ab9c92b",
+  "epa_west_us_L1/train.npz": "b280902e916fbce3626f91069bd4e9efc80430a8fbc2510dc1c3f4607bf30994",
+  "epa_west_us_L1/val.npz": "f2a4e9a1581ad3446b4b52af611cd36ae1f6ec110a3b78006bfef353ddf41f5b",
+  "epa_west_us_L1/meta.npz": "b85ef0ed92bf8a7d318a482595352cdef0856c914b714726fde78cc0df579b78",
+  "epa_us_L2/train.npz": "1ddaf3dd5b631fbec073200f9988c752d42383487699232f32fbe54dd02d873e",
+  "epa_us_L2/val.npz": "03cd2ec19d2f4c4d7e94b43925346121d219dfa1754d3ba7baa9b31d0ddf8f9d",
+  "epa_us_L2/meta.npz": "5f484e8f6b9df1d936d23ec90ac34994b5a17f066182ee958bfad6ed5b5d5f0c"
+ },
+ "sealed_windows_untouched": true
+}

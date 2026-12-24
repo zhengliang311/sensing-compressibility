@@ -1,0 +1,303 @@
+{
+  "files": {
+    "canary/grouped_d4_canary_feederbw.json": {
+      "bytes": 233244,
+      "host": "gpu2",
+      "local_sha256": "1f20b308e5013b8e40c5addd22be55d105b43f84dad5ca213dc54117615287d3",
+      "match": true,
+      "remote_path": "/home/erzhu419/scheduleurm_work/sensing-compressibility-v2/output/r7_stage3a/grouped_d4_cuda_canary/grouped_d4_canary_feederbw.json",
+      "remote_sha256": "1f20b308e5013b8e40c5addd22be55d105b43f84dad5ca213dc54117615287d3"
+    },
+    "canary/grouped_d4_canary_lamah.json": {
+      "bytes": 132636,
+      "host": "gpu2",
+      "local_sha256": "3d5e574b9fb4e9589c92d58e1466d13ec80a311e97cf01870e0b0baa62fa03da",
+      "match": true,
+      "remote_path": "/home/erzhu419/scheduleurm_work/sensing-compressibility-v2/output/r7_stage3a/grouped_d4_cuda_canary/grouped_d4_canary_lamah.json",
+      "remote_sha256": "3d5e574b9fb4e9589c92d58e1466d13ec80a311e97cf01870e0b0baa62fa03da"
+    },
+    "manifests/simbench_stage3a_manifest.json": {
+      "bytes": 5361,
+      "host": "gpu2",
+      "local_sha256": "bae0d15f3eed34f1d0a26550830cc87826216efe21930e75f51764f904df29f0",
+      "match": true,
+      "remote_path": "/home/erzhu419/scheduleurm_work/sensing-compressibility-v2/data/stage3a_splits/simbench/stage3a_hpc_manifest.json",
+      "remote_sha256": "bae0d15f3eed34f1d0a26550830cc87826216efe21930e75f51764f904df29f0"
+    },
+    "rehearsals/data/stage3a_splits/eea/stage3a_hpc_manifest.json": {
+      "bytes": 5368,
+      "host": "hpc_node004_nfs",
+      "local_sha256": "abc1faf94cbfc91bb4a8d4d5fd251c198dcd534a2f10d0c2b3f0181ae87e869c",
+      "match": true,
+      "remote_path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-v2/data/stage3a_splits/eea/stage3a_hpc_manifest.json",
+      "remote_sha256": "abc1faf94cbfc91bb4a8d4d5fd251c198dcd534a2f10d0c2b3f0181ae87e869c"
+    },
+    "rehearsals/data/stage3a_splits/epa/stage3a_hpc_manifest.json": {
+      "bytes": 5283,
+      "host": "hpc_node004_nfs",
+      "local_sha256": "ca5a1f864828e64120b9e144b62fd1f9eb09b300a8d20ed4da91562d4de45a1c",
+      "match": true,
+      "remote_path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-v2/data/stage3a_splits/epa/stage3a_hpc_manifest.json",
+      "remote_sha256": "ca5a1f864828e64120b9e144b62fd1f9eb09b300a8d20ed4da91562d4de45a1c"
+    },
+    "rehearsals/data/stage3a_splits/pems/stage3a_hpc_manifest.json": {
+      "bytes": 3627,
+      "host": "hpc_node004_nfs",
+      "local_sha256": "7d4a1348cce01ed509cd3edd763f9c32beb410feefc9d11b987f1294b442e5f6",
+      "match": true,
+      "remote_path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-v2/data/stage3a_splits/pems/stage3a_hpc_manifest.json",
+      "remote_sha256": "7d4a1348cce01ed509cd3edd763f9c32beb410feefc9d11b987f1294b442e5f6"
+    },
+    "rehearsals/data/stage3a_splits/tamu/stage3a_hpc_manifest.json": {
+      "bytes": 5318,
+      "host": "hpc_node004_nfs",
+      "local_sha256": "db7616b196d979c189ec03996a989d4966913a7dc7cebf97947615ea12839fdf",
+      "match": true,
+      "remote_path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-v2/data/stage3a_splits/tamu/stage3a_hpc_manifest.json",
+      "remote_sha256": "db7616b196d979c189ec03996a989d4966913a7dc7cebf97947615ea12839fdf"
+    },
+    "rehearsals/output/r7_stage3a/rehearsal_eea_germany_L0/phase2c_resources.json": {
+      "bytes": 391,
+      "host": "hpc_node004_nfs",
+      "local_sha256": "814dade6c106ace415ad9bb93293b49b65f4bf273e67d5a973461f4737db85f4",
+      "match": true,
+      "remote_path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-v2/output/r7_stage3a/rehearsal_eea_germany_L0/phase2c_resources.json",
+      "remote_sha256": "814dade6c106ace415ad9bb93293b49b65f4bf273e67d5a973461f4737db85f4"
+    },
+    "rehearsals/output/r7_stage3a/rehearsal_eea_germany_L0/phase2c_results.json": {
+      "bytes": 470564,
+      "host": "hpc_node004_nfs",
+      "local_sha256": "9a08f43a3fd26065fbf5ad25fa1ea97e9c3a170c0565f24b2079d253655ac71e",
+      "match": true,
+      "remote_path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-v2/output/r7_stage3a/rehearsal_eea_germany_L0/phase2c_results.json",
+      "remote_sha256": "9a08f43a3fd26065fbf5ad25fa1ea97e9c3a170c0565f24b2079d253655ac71e"
+    },
+    "rehearsals/output/r7_stage3a/rehearsal_eea_germany_L0/restart/restart_check.json": {
+      "bytes": 36,
+      "host": "hpc_node004_nfs",
+      "local_sha256": "4d68bd63cd3b4357559b272ea065e3b933c906e12519c159eb8fbd2a1e3049d4",
+      "match": true,
+      "remote_path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-v2/output/r7_stage3a/rehearsal_eea_germany_L0/restart/restart_check.json",
+      "remote_sha256": "4d68bd63cd3b4357559b272ea065e3b933c906e12519c159eb8fbd2a1e3049d4"
+    },
+    "rehearsals/output/r7_stage3a/rehearsal_eea_l1/phase2c_resources.json": {
+      "bytes": 403,
+      "host": "hpc_node004_nfs",
+      "local_sha256": "6e29e42a517873c815a2367186dc17d2f65ca0b2d1ed71c46c7f7c8c84d9b988",
+      "match": true,
+      "remote_path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-v2/output/r7_stage3a/rehearsal_eea_l1/phase2c_resources.json",
+      "remote_sha256": "6e29e42a517873c815a2367186dc17d2f65ca0b2d1ed71c46c7f7c8c84d9b988"
+    },
+    "rehearsals/output/r7_stage3a/rehearsal_eea_l1/phase2c_results.json": {
+      "bytes": 478511,
+      "host": "hpc_node004_nfs",
+      "local_sha256": "ac022e1d4876f82bb731948e210f197b884e0def53e3b2b5d8b423e40400ed2b",
+      "match": true,
+      "remote_path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-v2/output/r7_stage3a/rehearsal_eea_l1/phase2c_results.json",
+      "remote_sha256": "ac022e1d4876f82bb731948e210f197b884e0def53e3b2b5d8b423e40400ed2b"
+    },
+    "rehearsals/output/r7_stage3a/rehearsal_eea_l1/restart/restart_check.json": {
+      "bytes": 36,
+      "host": "hpc_node004_nfs",
+      "local_sha256": "4d68bd63cd3b4357559b272ea065e3b933c906e12519c159eb8fbd2a1e3049d4",
+      "match": true,
+      "remote_path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-v2/output/r7_stage3a/rehearsal_eea_l1/restart/restart_check.json",
+      "remote_sha256": "4d68bd63cd3b4357559b272ea065e3b933c906e12519c159eb8fbd2a1e3049d4"
+    },
+    "rehearsals/output/r7_stage3a/rehearsal_epa_ca_L0/phase2c_resources.json": {
+      "bytes": 372,
+      "host": "hpc_node004_nfs",
+      "local_sha256": "430fcc777749d6b15bc5ef6c82b4a3272dc31fc08d621dae957d4d4b57343bfb",
+      "match": true,
+      "remote_path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-v2/output/r7_stage3a/rehearsal_epa_ca_L0/phase2c_resources.json",
+      "remote_sha256": "430fcc777749d6b15bc5ef6c82b4a3272dc31fc08d621dae957d4d4b57343bfb"
+    },
+    "rehearsals/output/r7_stage3a/rehearsal_epa_ca_L0/phase2c_results.json": {
+      "bytes": 463714,
+      "host": "hpc_node004_nfs",
+      "local_sha256": "ce440a4232f17796ca7308faaaa895d39fe2822916937945e7d01609cb02c2bc",
+      "match": true,
+      "remote_path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-v2/output/r7_stage3a/rehearsal_epa_ca_L0/phase2c_results.json",
+      "remote_sha256": "ce440a4232f17796ca7308faaaa895d39fe2822916937945e7d01609cb02c2bc"
+    },
+    "rehearsals/output/r7_stage3a/rehearsal_epa_ca_L0/restart/restart_check.json": {
+      "bytes": 36,
+      "host": "hpc_node004_nfs",
+      "local_sha256": "4d68bd63cd3b4357559b272ea065e3b933c906e12519c159eb8fbd2a1e3049d4",
+      "match": true,
+      "remote_path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-v2/output/r7_stage3a/rehearsal_epa_ca_L0/restart/restart_check.json",
+      "remote_sha256": "4d68bd63cd3b4357559b272ea065e3b933c906e12519c159eb8fbd2a1e3049d4"
+    },
+    "rehearsals/output/r7_stage3a/rehearsal_epa_l1/phase2c_resources.json": {
+      "bytes": 392,
+      "host": "hpc_node004_nfs",
+      "local_sha256": "f5d58d6ea6fa5e52318ac24642a6c5b750586b1c7085413a0645c3e9c05cbf4e",
+      "match": true,
+      "remote_path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-v2/output/r7_stage3a/rehearsal_epa_l1/phase2c_resources.json",
+      "remote_sha256": "f5d58d6ea6fa5e52318ac24642a6c5b750586b1c7085413a0645c3e9c05cbf4e"
+    },
+    "rehearsals/output/r7_stage3a/rehearsal_epa_l1/phase2c_results.json": {
+      "bytes": 466161,
+      "host": "hpc_node004_nfs",
+      "local_sha256": "fcdf35cbec441e031bd63799c1a1a25af5326990d50f2626b46d2ed3b0fc25c4",
+      "match": true,
+      "remote_path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-v2/output/r7_stage3a/rehearsal_epa_l1/phase2c_results.json",
+      "remote_sha256": "fcdf35cbec441e031bd63799c1a1a25af5326990d50f2626b46d2ed3b0fc25c4"
+    },
+    "rehearsals/output/r7_stage3a/rehearsal_epa_l1/restart/restart_check.json": {
+      "bytes": 36,
+      "host": "hpc_node004_nfs",
+      "local_sha256": "4d68bd63cd3b4357559b272ea065e3b933c906e12519c159eb8fbd2a1e3049d4",
+      "match": true,
+      "remote_path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-v2/output/r7_stage3a/rehearsal_epa_l1/restart/restart_check.json",
+      "remote_sha256": "4d68bd63cd3b4357559b272ea065e3b933c906e12519c159eb8fbd2a1e3049d4"
+    },
+    "rehearsals/output/r7_stage3a/rehearsal_pems_d4_fwy101_L0/phase2c_resources.json": {
+      "bytes": 397,
+      "host": "hpc_node004_nfs",
+      "local_sha256": "0e9ca501d865d94aa0d97039344769a475b1996390f37992b5e5448d4f6c4c6d",
+      "match": true,
+      "remote_path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-v2/output/r7_stage3a/rehearsal_pems_d4_fwy101_L0/phase2c_resources.json",
+      "remote_sha256": "0e9ca501d865d94aa0d97039344769a475b1996390f37992b5e5448d4f6c4c6d"
+    },
+    "rehearsals/output/r7_stage3a/rehearsal_pems_d4_fwy101_L0/phase2c_results.json": {
+      "bytes": 494020,
+      "host": "hpc_node004_nfs",
+      "local_sha256": "27708c83cacf9be16e1affd500f58e4226e5362f405e9f78d8da95f4c22d229f",
+      "match": true,
+      "remote_path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-v2/output/r7_stage3a/rehearsal_pems_d4_fwy101_L0/phase2c_results.json",
+      "remote_sha256": "27708c83cacf9be16e1affd500f58e4226e5362f405e9f78d8da95f4c22d229f"
+    },
+    "rehearsals/output/r7_stage3a/rehearsal_pems_d4_fwy101_L0/restart/restart_check.json": {
+      "bytes": 36,
+      "host": "hpc_node004_nfs",
+      "local_sha256": "4d68bd63cd3b4357559b272ea065e3b933c906e12519c159eb8fbd2a1e3049d4",
+      "match": true,
+      "remote_path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-v2/output/r7_stage3a/rehearsal_pems_d4_fwy101_L0/restart/restart_check.json",
+      "remote_sha256": "4d68bd63cd3b4357559b272ea065e3b933c906e12519c159eb8fbd2a1e3049d4"
+    },
+    "rehearsals/output/r7_stage3a/rehearsal_pems_l1/phase2c_resources.json": {
+      "bytes": 398,
+      "host": "hpc_node004_nfs",
+      "local_sha256": "5e99e6c24138938ec20eb1553193e3178d69040abe0ccabea26be8f06797451e",
+      "match": true,
+      "remote_path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-v2/output/r7_stage3a/rehearsal_pems_l1/phase2c_resources.json",
+      "remote_sha256": "5e99e6c24138938ec20eb1553193e3178d69040abe0ccabea26be8f06797451e"
+    },
+    "rehearsals/output/r7_stage3a/rehearsal_pems_l1/phase2c_results.json": {
+      "bytes": 554107,
+      "host": "hpc_node004_nfs",
+      "local_sha256": "cadfde6f149b950d393724a34798e931165d707d86c63a2067026f4ea1c33d0b",
+      "match": true,
+      "remote_path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-v2/output/r7_stage3a/rehearsal_pems_l1/phase2c_results.json",
+      "remote_sha256": "cadfde6f149b950d393724a34798e931165d707d86c63a2067026f4ea1c33d0b"
+    },
+    "rehearsals/output/r7_stage3a/rehearsal_pems_l1/restart/restart_check.json": {
+      "bytes": 36,
+      "host": "hpc_node004_nfs",
+      "local_sha256": "4d68bd63cd3b4357559b272ea065e3b933c906e12519c159eb8fbd2a1e3049d4",
+      "match": true,
+      "remote_path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-v2/output/r7_stage3a/rehearsal_pems_l1/restart/restart_check.json",
+      "remote_sha256": "4d68bd63cd3b4357559b272ea065e3b933c906e12519c159eb8fbd2a1e3049d4"
+    },
+    "rehearsals/output/r7_stage3a/rehearsal_simbench_L0/phase2c_resources.json": {
+      "bytes": 388,
+      "host": "gpu2",
+      "local_sha256": "ccf38698de38c165d12153a9ed2163b1d8a249840e1c5a727357316f4aa21ab6",
+      "match": true,
+      "remote_path": "/home/erzhu419/scheduleurm_work/sensing-compressibility-v2/output/r7_stage3a/rehearsal_simbench_L0/phase2c_resources.json",
+      "remote_sha256": "ccf38698de38c165d12153a9ed2163b1d8a249840e1c5a727357316f4aa21ab6"
+    },
+    "rehearsals/output/r7_stage3a/rehearsal_simbench_L0/phase2c_results.json": {
+      "bytes": 551666,
+      "host": "gpu2",
+      "local_sha256": "1f799adef3df1c8b4e70f434ac163a171384fc78c53635dacd19805a2d3eeaf0",
+      "match": true,
+      "remote_path": "/home/erzhu419/scheduleurm_work/sensing-compressibility-v2/output/r7_stage3a/rehearsal_simbench_L0/phase2c_results.json",
+      "remote_sha256": "1f799adef3df1c8b4e70f434ac163a171384fc78c53635dacd19805a2d3eeaf0"
+    },
+    "rehearsals/output/r7_stage3a/rehearsal_simbench_L0/restart/restart_check.json": {
+      "bytes": 36,
+      "host": "gpu2",
+      "local_sha256": "4d68bd63cd3b4357559b272ea065e3b933c906e12519c159eb8fbd2a1e3049d4",
+      "match": true,
+      "remote_path": "/home/erzhu419/scheduleurm_work/sensing-compressibility-v2/output/r7_stage3a/rehearsal_simbench_L0/restart/restart_check.json",
+      "remote_sha256": "4d68bd63cd3b4357559b272ea065e3b933c906e12519c159eb8fbd2a1e3049d4"
+    },
+    "rehearsals/output/r7_stage3a/rehearsal_simbench_l1/phase2c_resources.json": {
+      "bytes": 382,
+      "host": "gpu2",
+      "local_sha256": "3e0a33e03c8127f36c369b2c597166511ff80326996cb3b72bf474696772ae94",
+      "match": true,
+      "remote_path": "/home/erzhu419/scheduleurm_work/sensing-compressibility-v2/output/r7_stage3a/rehearsal_simbench_l1/phase2c_resources.json",
+      "remote_sha256": "3e0a33e03c8127f36c369b2c597166511ff80326996cb3b72bf474696772ae94"
+    },
+    "rehearsals/output/r7_stage3a/rehearsal_simbench_l1/phase2c_results.json": {
+      "bytes": 682169,
+      "host": "gpu2",
+      "local_sha256": "2a47c6de795556781348185ea59e13b2fe3cfcfab1cfdc6cd7849a9777f56d2f",
+      "match": true,
+      "remote_path": "/home/erzhu419/scheduleurm_work/sensing-compressibility-v2/output/r7_stage3a/rehearsal_simbench_l1/phase2c_results.json",
+      "remote_sha256": "2a47c6de795556781348185ea59e13b2fe3cfcfab1cfdc6cd7849a9777f56d2f"
+    },
+    "rehearsals/output/r7_stage3a/rehearsal_simbench_l1/restart/restart_check.json": {
+      "bytes": 36,
+      "host": "gpu2",
+      "local_sha256": "4d68bd63cd3b4357559b272ea065e3b933c906e12519c159eb8fbd2a1e3049d4",
+      "match": true,
+      "remote_path": "/home/erzhu419/scheduleurm_work/sensing-compressibility-v2/output/r7_stage3a/rehearsal_simbench_l1/restart/restart_check.json",
+      "remote_sha256": "4d68bd63cd3b4357559b272ea065e3b933c906e12519c159eb8fbd2a1e3049d4"
+    },
+    "rehearsals/output/r7_stage3a/rehearsal_tamu_l1/phase2c_resources.json": {
+      "bytes": 399,
+      "host": "hpc_node004_nfs",
+      "local_sha256": "205e68dd5355d7244235fde1f73756783234f376d7709645fd1022338166a216",
+      "match": true,
+      "remote_path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-v2/output/r7_stage3a/rehearsal_tamu_l1/phase2c_resources.json",
+      "remote_sha256": "205e68dd5355d7244235fde1f73756783234f376d7709645fd1022338166a216"
+    },
+    "rehearsals/output/r7_stage3a/rehearsal_tamu_l1/phase2c_results.json": {
+      "bytes": 547270,
+      "host": "hpc_node004_nfs",
+      "local_sha256": "541785f9755a52092274e0b93dc0669a53da8a3a674d171b2860ccbf9db6bce7",
+      "match": true,
+      "remote_path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-v2/output/r7_stage3a/rehearsal_tamu_l1/phase2c_results.json",
+      "remote_sha256": "541785f9755a52092274e0b93dc0669a53da8a3a674d171b2860ccbf9db6bce7"
+    },
+    "rehearsals/output/r7_stage3a/rehearsal_tamu_l1/restart/restart_check.json": {
+      "bytes": 36,
+      "host": "hpc_node004_nfs",
+      "local_sha256": "4d68bd63cd3b4357559b272ea065e3b933c906e12519c159eb8fbd2a1e3049d4",
+      "match": true,
+      "remote_path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-v2/output/r7_stage3a/rehearsal_tamu_l1/restart/restart_check.json",
+      "remote_sha256": "4d68bd63cd3b4357559b272ea065e3b933c906e12519c159eb8fbd2a1e3049d4"
+    },
+    "rehearsals/output/r7_stage3a/rehearsal_tamu_load_N1125/phase2c_resources.json": {
+      "bytes": 386,
+      "host": "hpc_node004_nfs",
+      "local_sha256": "b81d2907284e07af409e81ecd37bdfe3ae01e0a2dbf3d8d308f10b43597439c7",
+      "match": true,
+      "remote_path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-v2/output/r7_stage3a/rehearsal_tamu_load_N1125/phase2c_resources.json",
+      "remote_sha256": "b81d2907284e07af409e81ecd37bdfe3ae01e0a2dbf3d8d308f10b43597439c7"
+    },
+    "rehearsals/output/r7_stage3a/rehearsal_tamu_load_N1125/phase2c_results.json": {
+      "bytes": 507723,
+      "host": "hpc_node004_nfs",
+      "local_sha256": "91db495ebc84ad90eb20b62cb1e192cc6cf79261eeefa7c0f04499094077eedd",
+      "match": true,
+      "remote_path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-v2/output/r7_stage3a/rehearsal_tamu_load_N1125/phase2c_results.json",
+      "remote_sha256": "91db495ebc84ad90eb20b62cb1e192cc6cf79261eeefa7c0f04499094077eedd"
+    },
+    "rehearsals/output/r7_stage3a/rehearsal_tamu_load_N1125/restart/restart_check.json": {
+      "bytes": 36,
+      "host": "hpc_node004_nfs",
+      "local_sha256": "4d68bd63cd3b4357559b272ea065e3b933c906e12519c159eb8fbd2a1e3049d4",
+      "match": true,
+      "remote_path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-v2/output/r7_stage3a/rehearsal_tamu_load_N1125/restart/restart_check.json",
+      "remote_sha256": "4d68bd63cd3b4357559b272ea065e3b933c906e12519c159eb8fbd2a1e3049d4"
+    }
+  },
+  "matched": 37,
+  "mismatches": [],
+  "total_receipts": 37
+}

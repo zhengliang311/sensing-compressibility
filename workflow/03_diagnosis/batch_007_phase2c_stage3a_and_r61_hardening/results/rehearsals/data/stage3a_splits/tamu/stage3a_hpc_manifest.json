@@ -1,0 +1,127 @@
+{
+ "panels": {
+  "tamu_load_N1125": {
+   "panel_id": "tamu_load_N1125",
+   "dataset": "tamu",
+   "variable": "load_mw",
+   "ladder_id": "F5_tamu_load_MW",
+   "source": "tamu_load_N1125",
+   "parent_group": "tamu_synthetic_us",
+   "unit": "MW",
+   "n_sites": 1125,
+   "n_candidates": 1125,
+   "min_train_coverage": null,
+   "max_gap_hours": null,
+   "exposure_status": "DEV_ONLY",
+   "train_date_range": [
+    "2016-01-01",
+    "2016-06-30"
+   ],
+   "val_date_range": [
+    "2016-07-01",
+    "2016-09-30"
+   ],
+   "sampling": "h",
+   "sealed_windows_untouched": true,
+   "future_row_invariance": {
+    "eligible_sites": "2823043539f5fd242feb48598fcf3b053d893f9c7b8832f5714a11e12d8f2893",
+    "dates_train_ns": "e6db6f3684d9468a8580c352d39ba86dbba33c64ce63b212f2f94347082ec651",
+    "train_means": "55bbc070515ac6727048030b48d70f61e4c1d9ea709ff5ac9475448d3b375d05",
+    "mask_train": "9c44e5bc494d73cc8cc3433b71e9f6123f3d9d1aca486571bb062ff02c53718d",
+    "Y_train": "66acc61c3da0832e4794f33a392e067f3380c74da9896bfe00ff68063be3362a",
+    "mu": "55bbc070515ac6727048030b48d70f61e4c1d9ea709ff5ac9475448d3b375d05",
+    "sd": "1e8f8b7a326758ed6d32a4d79bb2671d6373030aa23d2ec3625e62ce98e58c88",
+    "W_phys": "9cbcb82a8fbcf995a45aa25bbc86ffa18456c8cbc8b4e1e1927c7318dba1d0b9",
+    "W_phys_directed": "e8e08d6a46081e2d6cbf87f2964fa14eceb6264ef5928026722bdf5e488d76c6"
+   },
+   "input_source": "tamu_full2016_N1125.pkl",
+   "ladder_complete": false
+  },
+  "tamu_voltage_N2000": {
+   "panel_id": "tamu_voltage_N2000",
+   "dataset": "tamu",
+   "variable": "voltage_pu",
+   "ladder_id": "F5_tamu_voltage_pu",
+   "source": "tamu_voltage_N2000",
+   "parent_group": "tamu_synthetic_us",
+   "unit": "pu",
+   "n_sites": 2000,
+   "n_candidates": 2000,
+   "min_train_coverage": null,
+   "max_gap_hours": null,
+   "exposure_status": "DEV_ONLY",
+   "train_date_range": [
+    "2016-01-01",
+    "2016-06-30"
+   ],
+   "val_date_range": [
+    "2016-07-01",
+    "2016-09-30"
+   ],
+   "sampling": "h",
+   "sealed_windows_untouched": true,
+   "future_row_invariance": {
+    "eligible_sites": "9848670ee14a81cdce8324ea50f35c894884ffa0fa26d9fe13a3d47107b54198",
+    "dates_train_ns": "e6db6f3684d9468a8580c352d39ba86dbba33c64ce63b212f2f94347082ec651",
+    "train_means": "b07fadfdf6a97fa7acc334e0a6be1448317b9166feb0846b4ba29d3b6a51f979",
+    "mask_train": "cc9de3c516384b0c7b1d79d45fb51f564ef57dd9bb08cc613266ef988f1b869e",
+    "Y_train": "5a2a1359ae275eeeaca4fc50e9ec7f6657a62f2dc237e8bccb987341256fef23",
+    "mu": "b07fadfdf6a97fa7acc334e0a6be1448317b9166feb0846b4ba29d3b6a51f979",
+    "sd": "d246e233c5d31753a83116ba7736c963a3f0fabaab7cec4d71ac60cfaaf3d3a3",
+    "W_phys": "ad84a0b92dcda7ef8f1d47a2374f231e6774c2b16f31c2a7058d5ff167fe658d",
+    "W_phys_directed": "7cec773ac4e501973401a777859bb901019378fd73a6b9f0f739a91470667ce9"
+   },
+   "input_source": "tamu_voltage_full2016_N2000.pkl",
+   "ladder_complete": false
+  },
+  "tamu_voltage_N10000": {
+   "panel_id": "tamu_voltage_N10000",
+   "dataset": "tamu",
+   "variable": "voltage_pu",
+   "ladder_id": "F5_tamu_voltage_pu",
+   "source": "tamu_voltage_N10000",
+   "parent_group": "tamu_synthetic_us",
+   "unit": "pu",
+   "n_sites": 10000,
+   "n_candidates": 10000,
+   "min_train_coverage": null,
+   "max_gap_hours": null,
+   "exposure_status": "DEV_ONLY",
+   "train_date_range": [
+    "2016-01-01",
+    "2016-06-30"
+   ],
+   "val_date_range": [
+    "2016-07-01",
+    "2016-09-30"
+   ],
+   "sampling": "h",
+   "sealed_windows_untouched": true,
+   "future_row_invariance": {
+    "eligible_sites": "95900e39615f0cc5a4950111ff66575ea2a1413ca157cca9ea9e5570264afe72",
+    "dates_train_ns": "e6db6f3684d9468a8580c352d39ba86dbba33c64ce63b212f2f94347082ec651",
+    "train_means": "132e9b1c17465b0b0201383a2b30b8eb4abc2c84ad0cafb8388f4c3a160a1ffe",
+    "mask_train": "cec5af83df3668e27f7eea0307f8fe279ee2a4059db79ef3a2d9a6e311d8975c",
+    "Y_train": "ca42f650ec32a40900d1fdec80a3519d3b9c75185e3f994d2b83cbe1bde6fcd6",
+    "mu": "132e9b1c17465b0b0201383a2b30b8eb4abc2c84ad0cafb8388f4c3a160a1ffe",
+    "sd": "814e3fdfaeae4d0566062918c35b917b2014dc9a07b73583d7061fcb0d079ac5",
+    "W_phys": "b82db2d65fb7a9023fb545f1f0a9c5234e7bb9b3263b9a347cb81c01646e3eab",
+    "W_phys_directed": "73339ec2ec037108e34e5fee30e24734034c12c972d75a967951d429e358f376"
+   },
+   "input_source": "tamu_voltage_full2016_N10000.pkl",
+   "ladder_complete": false
+  }
+ },
+ "sha256": {
+  "tamu_load_N1125/train.npz": "dd91d67b3d6e48d097bb6550daa72a307547803ab8bc01ab08c794c564fcf464",
+  "tamu_load_N1125/val.npz": "6f781f0e7dc86434179c3ae7216e2ae23bc04ecdac0ca6c5e291ecfb2ee50140",
+  "tamu_load_N1125/meta.npz": "b794377b38d41a61ef0fa79237fa1243968dbae9dbc9acf7bc226edc720619b3",
+  "tamu_voltage_N2000/train.npz": "d2d43f37373b4fb2ec3b68fc072526c9bf2b6a0cd51142c6816fb60408a3efcb",
+  "tamu_voltage_N2000/val.npz": "b1a2aafbc843bffb2e03d18e73ed5584417aaa8ece952555db58784f168ff859",
+  "tamu_voltage_N2000/meta.npz": "24e201e95530de6e0904831034428a10b0e93e6fea18b8f06a6fbcafb443889e",
+  "tamu_voltage_N10000/train.npz": "838a8aea09da33c20a22bb4eabae67a96b0d7d82b48beebb2709dafd95651f24",
+  "tamu_voltage_N10000/val.npz": "032039d08a5b5d7b786dd46046b3dcc5fbef780bab4a36716cb200899bb1d739",
+  "tamu_voltage_N10000/meta.npz": "ec2ad9c73af87a2fd760b00086f51ef0cc16f377caaedefb79c6d16bb0ab49e8"
+ },
+ "sealed_windows_untouched": true
+}
