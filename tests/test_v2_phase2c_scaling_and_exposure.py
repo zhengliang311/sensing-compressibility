@@ -1000,6 +1000,9 @@ def test_nested_freeze_compares_held_targets_to_all_lower_panel_stations():
     assert frozen["predictions"][0]["physical_station_ids"] == ["usgs::003"]
     with pytest.raises(ValueError, match="evaluation labels"):
         sp.export_frozen_predictions([train], [dict(target, held_site_ids=["usgs:001"])])
+    unavailable = dict(train, site_ids=["003"], held_site_ids=["003"], unestimable_service=True)
+    with pytest.raises(ValueError, match="evaluation labels"):
+        sp.export_frozen_predictions([train, unavailable], [target])
 
 
 def test_score_uses_frozen_absolute_threshold_for_raw_errors():
@@ -1095,11 +1098,43 @@ def test_single_service_record_cannot_be_relabelled():
         with pytest.raises(ValueError, match="Cannot reproject labelled physical record as "
                                              "equal_site_standardized"):
             sp.project_service_curve(physical, metric)
-        with pytest.raises(ValueError, match="Cannot project unlabelled physical-only record"):
+        with pytest.raises(ValueError, match="Cannot project unlabelled record with generic errors"):
             sp.project_service_curve(dict(errors=physical["errors"], baseline_scale=1.), metric)
         assert sp.project_service_curve(dict(standard, metric="standardized"), metric) == standard
     with pytest.raises(ValueError, match="Cannot reproject labelled equal_site_standardized record as physical"):
         sp.project_service_curve(dict(dual, metric="standardized"), "physical")
+
+
+def test_standardized_descriptor_scale_cannot_relabel_unlabelled_errors():
+    descriptor = dict(baseline_scale=2., standardized_baseline_scale=1.)
+    dual = dict(descriptor, physical_errors=[2., .4], standardized_errors=[1., .8])
+    physical = sp.project_service_curve(dual)
+    metric = "equal_site_standardized"
+    with pytest.raises(ValueError, match="^Cannot project unlabelled record with generic errors as "
+                                         "equal_site_standardized without standardized_errors$"):
+        sp.project_service_curve({**descriptor, **physical}, metric)
+    assert sp.project_service_curve(descriptor, metric) == dict(metric=metric, baseline_scale=1.)
+    standard = sp.project_service_curve(dual, metric)
+    assert standard == dict(metric=metric, baseline_scale=1., errors=dual["standardized_errors"])
+    assert sp.project_service_curve(standard, metric) == standard
+
+
+def test_freeze_separates_unavailable_training_services_from_zero_hits_and_censoring():
+    train, target = _transfer_pair()
+    train = dict(train, metric="standardized", eps_ratio=.5, baseline_scale=1.,
+                 effective_budgets=[1, 2], errors=[1., .4, .2], physical_cells=0)
+    del train["hit_index"]
+    target = dict(target, metric="standardized", eps_ratio=.5, baseline_scale=1.)
+    rows = [dict(train, unestimable_service=True), train, dict(train, standardized_sites=0),
+            dict(train, errors=[.4, .3, .2]), dict(train, errors=[1., None, .2]),
+            dict(train, errors=[1., .8, .6]), dict(train, errors=[1., np.inf, .2])]
+    fold = sp.export_frozen_predictions(rows, [target])["fold"]
+    assert (fold["train_total_count"], fold["train_estimable_count"], fold["train_unestimable_count"]) == (7, 3, 4)
+    assert fold["train_unestimable_indices"] == [0, 2, 4, 6]
+    assert fold["train_zero_hit_indices"] == [3]
+    assert fold["train_indices"] == [1, 5]
+    with pytest.raises(ValueError, match="No estimable positive-grid training observations remain"):
+        sp.export_frozen_predictions([rows[0], rows[3]], [target])
 
 
 def test_unavailable_curve_still_requires_frozen_identity_threshold_and_grid():

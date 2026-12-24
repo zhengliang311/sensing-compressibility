@@ -11,7 +11,8 @@ from scipy.special import softmax, xlogy
 from .data_loading import _column_blocks, window_stats
 
 
-DENSE_FALLBACK_MAX_N = 2048
+# Covers L0/L1 through SimBench L1 (5,477 sites). At 6,144 each float64 matrix is 288 MiB.
+DENSE_FALLBACK_MAX_N = 6144
 
 
 def standardize_window(filled, mu=None, sd=None, *, out=None):

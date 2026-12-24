@@ -185,6 +185,36 @@ def test_complete_graph_invalid_subset_uses_evd_before_expanding_ties(monkeypatc
         rep._fixed_spectrum(lap, 2, highest=True)
 
 
+def test_degenerate_tree_evr_residual_uses_bounded_evd(monkeypatch):
+    assert rep.DENSE_FALLBACK_MAX_N == 6144
+    # A star with 16 leaves has 15 normalized Laplacian eigenvalues at one.
+    graph = np.zeros((17, 17))
+    graph[0, 1:] = graph[1:, 0] = 1.
+    lap = rep._laplacian(graph)
+    eigh = rep.linalg.eigh
+    calls = []
+
+    def broken_subset(a, *, driver="evr", **kwargs):
+        calls.append(driver)
+        values, vectors = eigh(a, driver=driver, **kwargs)
+        if driver == "evr":
+            # Preserve orthonormality but pair the zero mode with the wrong eigenvalue.
+            vectors[:, [0, 1]] = vectors[:, [1, 0]]
+        return values, vectors
+
+    monkeypatch.setattr(rep.linalg, "eigh", broken_subset)
+    values, basis = rep._checked_eigh_subset(lap, 0, 3)
+    assert calls == ["evr", "evd"]
+    np.testing.assert_allclose(values, [0., 1., 1., 1.], atol=1e-12)
+    assert np.linalg.norm(lap @ basis - basis * values) < 1e-12
+
+    monkeypatch.setattr(rep, "DENSE_FALLBACK_MAX_N", 16)
+    calls.clear()
+    with pytest.raises(RuntimeError, match="above dense fallback bound"):
+        rep._checked_eigh_subset(lap, 0, 3)
+    assert calls == ["evr"]
+
+
 @pytest.mark.parametrize("fault", ["nonfinite", "residual"])
 def test_subset_rejects_invalid_dense_fallback(monkeypatch, fault):
     lap = np.diag(np.arange(24.))

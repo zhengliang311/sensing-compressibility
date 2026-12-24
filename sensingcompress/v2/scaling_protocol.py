@@ -137,9 +137,9 @@ def project_service_curve(row, metric=None):
     if "metric" in row and metric != existing_metric:
         raise ValueError(f"Cannot reproject labelled {existing_metric} record as {metric}")
     if ("metric" not in row and metric == "equal_site_standardized" and "errors" in row
-            and "standardized_errors" not in row and "standardized_baseline_scale" not in row):
-        raise ValueError("Cannot project unlabelled physical-only record as equal_site_standardized "
-                         "without standardized_errors and standardized_baseline_scale")
+            and "standardized_errors" not in row):
+        raise ValueError("Cannot project unlabelled record with generic errors as "
+                         "equal_site_standardized without standardized_errors")
     result = dict(row)
     if labelled:
         result["metric"] = metric
@@ -1070,8 +1070,23 @@ def export_frozen_predictions(train_rows, target_descriptor_rows, *, split="l0l1
     spec = dict(model_spec or {})
     endpoint = spec.pop("endpoint", targets[0].get("endpoint", "first_hit"))
     _check_target_identities(targets, split, endpoint)
-    observations = [_observation(r, endpoint) for r in train]
-    train_ids = [i for i, r in enumerate(observations) if not r["climatology_hit"]]
+    # Keep the full panel for exposure checks above. Only observed services can
+    # yield a climatology hit, a positive-grid hit or a censoring event.
+    observations, train_ids, train_unestimable, train_zero_hits = [], [], [], []
+    for i, row in enumerate(train):
+        service = project_service_curve(row)
+        if service.get("unestimable_service") is True:
+            train_unestimable.append(i)
+            continue
+        observation = _observation(service, endpoint)
+        if observation["climatology_hit"]:
+            train_zero_hits.append(i)
+        else:
+            train_ids.append(i)
+            observations.append(observation)
+    if not train_ids:
+        raise ValueError("No estimable positive-grid training observations remain after excluding "
+                         "unestimable and zero-hit rows")
     grids = []
     predictions = []
     for row, descriptor in zip(targets, descriptors, strict=True):
@@ -1100,9 +1115,13 @@ def export_frozen_predictions(train_rows, target_descriptor_rows, *, split="l0l1
             raise ValueError("Target budgets disagree with effective_budgets")
         prediction.update(budgets=budgets, effective_budgets=grid.tolist(), models={})
         predictions.append(prediction)
-    models = _fit_models([observations[i] for i in train_ids], **spec)
+    models = _fit_models(observations, **spec)
     hazard = models["path_a"]
-    fold = dict(train_indices=train_ids, train_parents=[train[i]["parent_group"] for i in train_ids],
+    fold = dict(train_total_count=len(train), train_unestimable_indices=train_unestimable,
+                train_unestimable_count=len(train_unestimable),
+                train_estimable_count=len(train) - len(train_unestimable),
+                train_zero_hit_indices=train_zero_hits, train_indices=train_ids,
+                train_parents=[train[i]["parent_group"] for i in train_ids],
                 test_indices=list(range(len(targets))), unseen_hazard_steps=hazard.unseen_steps(grids),
                 features=hazard.features, matches_size_only_null=hazard.matches_size_only_null_)
     for name, model in models.items():

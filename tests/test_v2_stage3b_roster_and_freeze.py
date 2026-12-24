@@ -138,7 +138,7 @@ def test_positive_development_allowlist_and_seal_precedence():
                 check([ledger.stage3c_record("eea_L2", target, train)], allowlist)
 
 
-def _split(root, panel, n, *, power=False, validation=False, status="DEV_ONLY"):
+def _split(root, panel, n, *, power=False, validation=False, status="DEV_ONLY", missing_rotation=None):
     folder = root / panel
     folder.mkdir(parents=True)
     ids = [f"{panel}::bus_{i}" if power else f"eea::{i}" for i in range(n)]
@@ -161,6 +161,9 @@ def _split(root, panel, n, *, power=False, validation=False, status="DEV_ONLY"):
         # automatically clear the thresholds for the higher-variance L2 sites.
         val = rng.normal(size=(12, n)) * np.geomspace(.1, 10., n)
         val[::3, ::2] = np.nan
+        if missing_rotation is not None:
+            _, pairs = controls.selection_cohort(runner._training(panel, root), None)
+            val[:, pairs[missing_rotation][1]] = np.nan
         np.savez(folder / "val.npz", Y_val_raw=val, mask_val=np.isfinite(val), dates_val_ns=dates[80:])
     hashes = {f"{panel}/{name}.npz": receipts.digest(folder / f"{name}.npz") for name in ("meta", "train")}
     hashes[f"{panel}/val.npz"] = receipts.digest(folder / "val.npz") if validation else "e" * 64
@@ -435,20 +438,53 @@ def test_stage3b_blind_freeze_to_authorized_stage3c_scoring(tmp_path, monkeypatc
                                               expected_freeze_sha256=digest)
 
 
+def test_blind_freeze_excludes_unobserved_training_rotation(tmp_path, monkeypatch):
+    lower, panel = ["eea_L0", "eea_L1"], "eea_L2"
+    infos, hashes = {}, {}
+    for name, n in zip([*lower, panel], (12, 16, 28), strict=True):
+        infos[name], files, _ = _split(tmp_path, name, n, validation=name in lower,
+                                      missing_rotation=1 if name == "eea_L1" else None)
+        hashes.update(files)
+    manifest = tmp_path / l0.STAGE3A_MANIFEST
+    receipts.write(manifest, dict(panels=infos, sha256=hashes))
+    training = []
+    for name in lower:
+        result = runner.mechanistic(name, tmp_path)
+        training.extend(sc.split_canonical_service_curves(result["canonical_curves"]))
+    missing = [r for r in training if r["level"] == "L1" and r["rotation"] == 1]
+    assert missing and all(r["physical_cells"] == r["standardized_sites"] == 0
+                           and r["unestimable_service"] and r["errors"] == [None] * len(r["budgets"])
+                           for r in missing)
+
+    _never_open(monkeypatch)
+    manifests = builder.load_manifests([manifest])
+    roster = builder.build_roster(lower, [panel], [tmp_path], manifests)
+    exported = exporter.export_panel(*builder.load_panel(panel, [tmp_path], manifests), roster=roster)
+    assert roster["val_files_opened"] == exported["val_files_opened"] == 0
+    targets = sc.expand_descriptor_targets(exported)
+    suite = sc.export_frozen_predictions_suite(training, targets)
+    assert len(suite["slices"]) == 12
+    for part in suite["slices"]:
+        fold = part["fold"]
+        assert fold["train_total_count"] == 6
+        assert fold["train_unestimable_count"] == 1 and fold["train_estimable_count"] == 5
+        assert fold["train_unestimable_indices"] == [4]
+        assert fold["train_zero_hit_indices"] == []
+        assert fold["train_indices"] == [0, 1, 2, 3, 5]
+    with pytest.raises(ValueError, match="No estimable positive-grid training observations remain "
+                                        "after excluding unestimable and zero-hit rows"):
+        sc.export_frozen_predictions_suite(missing, targets[:1])
+
+
 def _authorized_tamu(tmp_path, *, missing_rotation=None):
     """Freeze one physical service on three ordinary, lexicographically drawn rotations."""
     lower, panel = "tamu_voltage_N2000", "tamu_voltage_N10000"
     low, hashes, _ = _split(tmp_path, lower, 16, power=True, validation=True)
-    info, files, _ = _split(tmp_path, panel, 28, power=True, validation=True)
+    info, files, _ = _split(tmp_path, panel, 28, power=True, validation=True, missing_rotation=missing_rotation)
     archive = tmp_path / panel / "val.npz"
     with np.load(archive) as data:
         val = dict(data)
     val["dates_val_ns"] += np.datetime64("2022-01-01", "ns").astype(np.int64)
-    if missing_rotation is not None:
-        _, pairs = controls.selection_cohort(runner._training(panel, tmp_path), None)
-        held = pairs[missing_rotation][1]
-        val["Y_val_raw"][:, held] = np.nan
-        val["mask_val"][:, held] = False
     np.savez(archive, **val)
     files[f"{panel}/val.npz"] = receipts.digest(archive)
     manifest = tmp_path / l0.STAGE3A_MANIFEST
