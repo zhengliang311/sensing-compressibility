@@ -15,6 +15,7 @@ from .scaling_protocol import CANONICAL_BUDGET_CONVENTION, LEGACY_BUDGET_CONVENT
 
 ALPHAS = (0., .25, .5, .75, 1.)
 PREDICTORS = (pf.GRAPH, pf.LW, pf.MISMATCH, pf.MASKED, pf.REPLAY)
+NO_ROUTING = "unavailable_no_routing"
 
 
 def variance_concentration(scale, supported_mask):
@@ -729,7 +730,7 @@ def physical_only_bandwidth(Z_train, W_phys, *, sparse_graph_layers: bool = Fals
     """95% energy bandwidth of the standardized training signals on the physical layer alone."""
     if sparse_graph_layers:
         lap = spectral.sparse_laplacian(W_phys)
-        return spectral.sparse_basis_and_bandwidth(lap, Z_train)[2]["k_resolved"]
+        return spectral.sparse_basis_and_bandwidth(lap, Z_train, graph=W_phys)[2]["k_resolved"]
     w = W_phys.toarray() if sparse.issparse(W_phys) else W_phys
     evals, basis = spectral._eigh(spectral._laplacian(w))
     return spectral._k95(spectral._energy(Z_train.T @ Z_train, basis), evals)
@@ -756,9 +757,15 @@ def matched_physical_rewiring_control(rep, W_sym, Z_val, supported_mask, n_seeds
     width = max(k, k_phys, k_only or 0)
 
     def retention(w):
-        basis = (spectral._low_modes(spectral.sparse_laplacian(w), width)[0] if sparse_graph_layers
-                 else spectral._basis(spectral._laplacian(w)))
-        return np.array([spectral._energy(g, basis[:, :width]).cumsum() for g in grams])
+        lap = spectral.sparse_laplacian(w) if sparse_graph_layers else spectral._laplacian(w)
+        values, basis = spectral._fixed_spectrum(lap, width, graph=w)
+        energy = np.array([spectral._energy(g, basis) for g in grams])
+        # Use one eigensolve and one projection per view for all three ranks.
+        for rank in {k, k_phys, k_only} - {None}:
+            tied = spectral._tied(values, rank)
+            if rank < len(values) and tied[rank]:
+                energy[:, tied] = energy[:, tied].mean(axis=1, keepdims=True)
+        return energy[:, :width].cumsum(axis=1)
 
     w = sparse.csr_matrix(W_sym) if sparse_graph_layers else (
         W_sym.toarray() if sparse.issparse(W_sym) else W_sym)
@@ -774,7 +781,8 @@ def matched_physical_rewiring_control(rep, W_sym, Z_val, supported_mask, n_seeds
         return dict(K=width, physical_only_retention=observed, rewired_1layer_mean=null.mean(),
                     rewired_1layer_std=null.std(), rewired_1layer_q05=np.quantile(null, .05),
                     rewired_1layer_q95=np.quantile(null, .95), delta_mean=observed - null.mean(),
-                    empirical_p_value=(1 + np.count_nonzero(null >= observed)) / (n_seeds + 1),
+                    # Equal projectors count as ties despite eigensolver roundoff.
+                    empirical_p_value=(1 + np.count_nonzero(null >= observed - 1e-12)) / (n_seeds + 1),
                     n_seeds=n_seeds, component_preserved=True)
 
     def at_widths(view):
@@ -792,8 +800,14 @@ def matched_physical_rewiring_control(rep, W_sym, Z_val, supported_mask, n_seeds
     return result
 
 
+def _has_routing(graph):
+    return graph is not None and (graph.nnz > 0 if sparse.issparse(graph) else np.any(graph))
+
+
 def directed_operator_laplacians(W_phys_directed, W_phys_sym, *, sparse_graph_layers: bool = False):
     """Global scaling retains distance weights at single outlets. Keep the legacy output key."""
+    if not _has_routing(W_phys_directed):
+        return {}
     w = sparse.csr_matrix(W_phys_directed, dtype=float, copy=True)
     positive = w.data[w.data > 0]
     if positive.size:
@@ -829,6 +843,8 @@ def crossed_directed_factorial(train, fit, val, rotations, *, weight=.25, fusion
     reference cells each use the same prior for placement and decoding.
     """
     trial = _directed_designs(train, fit, rotations, weight, fusion, beta)
+    if trial is None:
+        return dict(directed_controls_status=NO_ROUTING)
     return _score_directed_designs(fit, val, rotations, trial)
 
 
@@ -838,6 +854,8 @@ def _directed_designs(train, fit, rotations, weight=.25, fusion="covariance", be
     laps = directed_operator_laplacians(
         train.W_phys_directed, train.W_phys,
         sparse_graph_layers=getattr(fit, "realized_backend", "dense") == "sparse_csr")
+    if not laps:
+        return None
     laps["distance_weighted_directed"] = laps.pop("travel_time_weighted_directed")
     _, lw = pl.ledoit_wolf(fit.z)
     precision = pl._inverse(lw) if fusion.startswith("precision") else None
@@ -897,8 +915,8 @@ def _fit_directed(train, fit, selection, rotations):
         placement = decoder
         if selection["placement_covariance"] != selection["decoder_covariance"]:
             placement = pl.fit_covariance(fit.z, lap, selection["placement_covariance"]).std
-        basis = spectral._low_modes(lap, k)[0] if sparse.issparse(lap) else spectral._basis(lap)[:, :k]
-        controls[name] = dict(decoder=decoder, basis=basis)
+        basis = spectral._fixed_modes(lap, k, graph=train.W_phys if name == "symmetric" else None)
+        controls[name] = dict(decoder=decoder, basis=basis, K_optw=k)
         for rotation in rotations:
             candidates = np.setdiff1d(np.flatnonzero(fit.support), rotation["held"])
             rotation["directed_orders"][name] = {
@@ -910,6 +928,8 @@ def _fit_directed(train, fit, selection, rotations):
 
 def evaluate_directed_operators(fit, val, rotations, Z_val=None):
     """Q1 and D1 validation for all pre-fitted physical operators and sentinel draws."""
+    if not fit.directed:
+        return {}
     if Z_val is None:
         Z_val = a._later(fit, val.y, val.mask)
     grams = _validation_grams(Z_val, fit.support)
@@ -925,7 +945,7 @@ def evaluate_directed_operators(fit, val, rotations, Z_val=None):
                 rows.extend(dict(rotation=i, placement=layout, **size, **score)
                             for size, score in zip(rotation["budgets"], curve, strict=True))
         energy = [spectral._energy(gram, op["basis"]).sum() for gram in grams]
-        results[name] = dict(K_optw=op["basis"].shape[1], retention=energy[0],
+        results[name] = dict(K_optw=op["K_optw"], retention=energy[0],
                              retention_supported_only=energy[-1], rotations=rows)
     return results
 
@@ -1026,8 +1046,11 @@ def fair_placement_orders(cov_std, scale, supported_mask, candidate_idx, held, m
     orders = dict(MI_target_sentinel=pl.mi_greedy(cov_std, eligible, limit, target_idx=held),
                   P2_target_phys=pl.a_optimal(cov_std, eligible, max_budget=limit, target_weights=weights),
                   top_var=descending(np.square(scale)))
-    if "drainage_area_km2" in meta:
-        orders["top_area"] = descending(meta["drainage_area_km2"])
+    if meta.get("drainage_area_km2") is not None:
+        area = np.asarray(meta["drainage_area_km2"], float)
+        known = np.isfinite(area) & (area > 0)
+        if np.count_nonzero(known[eligible]) >= 2:
+            orders["top_area"] = descending(np.where(known, area, -np.inf))
     for i in range(n_random_seeds):
         orders[f"random_repeated_{i}"] = np.random.default_rng(seed + i).permutation(eligible)[:limit]
     return orders
@@ -1071,6 +1094,10 @@ def _fit_rotations(train, fit, pairs, requested, choices, n_random_seeds):
         rotations.append(dict(held=held, capacity=len(eligible), budgets=sizes, orders=orders,
                               covariance_cv=cv, alpha_orders={str(k): v for k, v in alpha.items()},
                               directed_orders={}))
+    # Compare placements over the same sentinel draws, including for sparse area records.
+    if any("top_area" not in r["orders"] for r in rotations):
+        for rotation in rotations:
+            rotation["orders"].pop("top_area", None)
     return rotations
 
 
@@ -1121,6 +1148,9 @@ def selection_cohort(train, origin_weather_graphs):
 
 def _final_fit(train, selection):
     fit = a._prefix(train, len(train.y))
+    fit.directed_controls_status = "not_applicable"
+    if train.domain == "hydrology":
+        fit.directed_controls_status = "available" if _has_routing(train.W_phys_directed) else NO_ROUTING
     sparse_graph_layers = selection.get("sparse_graph_layers", False)
     fit.basis = spectral.fit_representation(fit.filled, train.W_phys, selection["weights"],
                                             selection["best_single"], mu=fit.center, sd=fit.sd,
@@ -1133,13 +1163,23 @@ def _final_fit(train, selection):
     return fit
 
 
-def fit_prescale_mechanisms(train, origin_weather_graphs=None, *, scaling_grid=None,
+def is_feederbw(train, panel=None):
+    """Identify FeederBW by panel name or the source recorded in its training split."""
+    meta = train.metadata
+    name = (panel or getattr(train, "panel", None) or meta.get("panel_id")
+            or meta.get("panel") or meta.get("dataset"))
+    if name:
+        return name.lower() == "feederbw" or name.lower().startswith("feederbw_")
+    return "voltage_grouping_cutoff_utc" in meta or meta.get("source") == "Netze BW, Zenodo 17831177"
+
+
+def fit_prescale_mechanisms(train, origin_weather_graphs=None, *, panel=None, scaling_grid=None,
                             sparse_graph_layers: bool = False):
     """Build the new designs and all calibration forecasts before reading validation."""
     train = copy(train)
     train.mask = train.mask & np.isfinite(train.y)
     train.origin_weather_graphs = origin_weather_graphs
-    if train.domain == "power" and not origin_weather_graphs:
+    if is_feederbw(train, panel) and not origin_weather_graphs:
         raise ValueError("FeederBW requires origin-specific weather graphs")
     t, n = train.y.shape
     early, pairs = selection_cohort(train, origin_weather_graphs)
@@ -1188,8 +1228,10 @@ def fit_prescale_mechanisms(train, origin_weather_graphs=None, *, scaling_grid=N
     first["orders"].update(MI=pl.mi_greedy(joint, eligible, limit),
                            random=np.random.default_rng(20261223).permutation(eligible)[:limit])
     forecast = _calibrate(train, stops, selection, pool, held, requested, a.LAYOUTS, fit, first)
-    directed = _directed_designs(train, fit, rotations) if train.domain == "hydrology" else None
+    directed = (_directed_designs(train, fit, rotations)
+                if fit.directed_controls_status == "available" else None)
     params = dict(joint_cv=joint_params, true_std_cv=standard, decoder=selection["decoder_covariance"],
+                  directed_controls_status=fit.directed_controls_status,
                   realized_backend=fit.realized_backend, spectral=fit.basis.spectral,
                   weights=selection["weights"], best_single=selection["best_single"],
                   standardized_cv_scores=cv_scores, selection_stops=cv_stops, calibration_stops=stops)
@@ -1201,6 +1243,7 @@ def score_prescale_mechanisms(trial, val):
     """Compare the frozen designs on the same physical targets and validation masks."""
     fit, rotations = trial.fit, trial.rotations
     result = dict(parameters=trial.params, realized_backend=fit.realized_backend,
+                  directed_controls_status=fit.directed_controls_status,
                   standardized_placement=[], legacy_curves=[], canonical_curves=[],
                   variance_weight_permutation_control=_score_variance_designs(
                       fit, val, rotations, trial.permutations),
@@ -1268,7 +1311,7 @@ def fit_panel(train, *, n_random_seeds=10, origin_weather_graphs=None, panel=Non
     t, n = train.y.shape
     params = dict(n=n, unit=train.unit, domain=train.domain, train_rows=t,
                   weather_stops=sorted(origin_weather_graphs or {}))
-    if train.domain == "power":
+    if is_feederbw(train, panel):
         four_channel = (panel or "").startswith("feederbw_4ch_") or (
             panel is None and "voltage_grouping_cutoff_utc" in train.metadata)
         if four_channel and not origin_weather_graphs and not allow_fixed_power_weather:
@@ -1298,10 +1341,12 @@ def fit_panel(train, *, n_random_seeds=10, origin_weather_graphs=None, panel=Non
     fit = _final_fit(train, selection)
     rotations = _fit_rotations(train, fit, pairs, requested, choices, n_random_seeds)
     fit.directed = {}
+    params["directed_controls_status"] = fit.directed_controls_status
     fit.q95 = None
     fit.meta = {}
     if train.domain == "hydrology":
-        fit.directed = _fit_directed(train, fit, selection, rotations)
+        if fit.directed_controls_status == "available":
+            fit.directed = _fit_directed(train, fit, selection, rotations)
         fit.q95 = np.nanpercentile(np.where(train.mask, train.y, np.nan), 95, axis=0)
         if "drainage_area_km2" in train.metadata:
             fit.meta["drainage_area_km2"] = train.metadata["drainage_area_km2"]
@@ -1341,6 +1386,7 @@ def score_panel(state, val, design, forecast, *, n_rewire_seeds=25, qc_clean_mas
         return dict(**forecast, rotations=[])
     z = a._later(state, val.y, val.mask)
     result = dict(alpha_sweep=score_alpha_sweep(state, val, rotations, state.meta, state.q95),
+                  directed_controls_status=state.directed_controls_status,
                   matched_rewiring=matched_physical_rewiring_control(
                       state.basis, state.W_sym, z, state.support, n_seeds=n_rewire_seeds,
                       sparse_graph_layers=getattr(state, "realized_backend", "dense") == "sparse_csr"),

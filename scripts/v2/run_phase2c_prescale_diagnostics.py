@@ -20,7 +20,7 @@ if __name__ == "__main__":
     sys.dont_write_bytecode = True
     sys.path.insert(0, str(ROOT))
 
-from scripts.v2.run_phase2c_l0_controls import _training, _validation, _weather_graphs
+from scripts.v2.run_phase2c_l0_controls import _check_l2, _training, _validation, _weather_graphs
 from sensingcompress.v2 import data_loading as dl, phase2a, phase2c_controls as controls
 from sensingcompress.v2 import decoders, placement, receipts
 from sensingcompress.v2.scaling_protocol import LEGACY_BUDGET_CONVENTION, canonical_budget_grid
@@ -34,23 +34,26 @@ SEEDS = (20261222, 20261223, 20261224)
 
 
 def _split_root(panel, roots):
-    label = ("usgs_det" if panel == USGS else
-             "lamah_qc" if panel.startswith("lamah_") else "feederbw4ch")
-    matches = [folder for root in roots for folder in (root, root / f"v2_splits_phase2c_{label}")
-               if (folder / panel / "train.npz").is_file()]
+    folders = list(roots)
+    if panel in MECHANISTIC or panel in FEEDER:
+        label = ("usgs_det" if panel == USGS else
+                 "lamah_qc" if panel.startswith("lamah_") else "feederbw4ch")
+        folders.extend(root / f"v2_splits_phase2c_{label}" for root in roots)
+    matches = [folder for folder in folders if (folder / panel / "train.npz").is_file()]
     if len(matches) != 1:
         raise ValueError(f"Expected one materialized split for {panel}, found {matches}")
     return matches[0]
 
 
 def _weather(panel, root, train):
-    if train.domain == "power":
+    if controls.is_feederbw(train, panel):
         return _weather_graphs(receipts.load(root / "origin_weather_graphs.json"), panel, train)
 
 
-def mechanistic(panel, root, *, sparse_graph_layers: bool = False):
+def mechanistic(panel, root, *, sparse_graph_layers: bool = False, allow_l2=False):
     train = _training(panel, root)
-    trial = controls.fit_prescale_mechanisms(train, _weather(panel, root, train),
+    _check_l2(panel, train.metadata, allow_l2)
+    trial = controls.fit_prescale_mechanisms(train, _weather(panel, root, train), panel=panel,
                                             scaling_grid=canonical_budget_grid,
                                             sparse_graph_layers=sparse_graph_layers)
     val = _validation(panel, root)
@@ -123,7 +126,8 @@ def _d4_group(panels, roots, args):
     seeds = tuple(SEEDS[0] + i for i in range(args.seeds))
     devices = (args.device, "cpu") if args.compare_cpu else (args.device,)
     trains = {p: _training(p, roots[p]) for p in panels}
-    for train in trains.values():
+    for panel, train in trains.items():
+        _check_l2(panel, train.metadata, args.allow_l2)
         train.mask = train.mask & np.isfinite(train.y)
     first = trains[panels[0]]
     weather = _weather(panels[0], roots[panels[0]], first)
@@ -227,6 +231,8 @@ def main(argv=None):
     parser.add_argument("--mode", choices=("mechanistic", "d4-diagnostics", "grouped-d4-canary"),
                         required=True)
     parser.add_argument("--splits-root", type=Path, action="append", help="Repeat for separate roots")
+    parser.add_argument("--panels", help="Comma-separated panel names under the supplied split roots")
+    parser.add_argument("--allow-l2", action="store_true", help="Permit explicitly selected L2 panels")
     parser.add_argument("--out-dir", type=Path, default=ROOT / "output/phase2c_prescale")
     parser.add_argument("--threads", type=int, default=1)
     parser.add_argument("--sparse-layers", action="store_true", help="Use CSR graph layers")
@@ -248,16 +254,27 @@ def main(argv=None):
         if not torch.cuda.is_available():
             parser.error("CUDA unavailable, use --device cpu for a CPU-only run")
     panels = MECHANISTIC if args.mode == "mechanistic" else (*FEEDER, LAMAH)
+    if args.panels is not None:
+        panels = tuple(p.strip() for p in args.panels.split(","))
+        if not all(panels) or len(set(panels)) != len(panels):
+            parser.error("--panels requires distinct, nonempty names")
+        for panel in panels:
+            _check_l2(panel, {}, args.allow_l2)
+        if args.mode != "mechanistic" and len(set(panels).intersection(FEEDER)) == 1:
+            parser.error("The paired FeederBW D4 comparison requires both " + ", ".join(FEEDER))
     roots = {p: _split_root(p, args.splits_root or [dl.DATA]) for p in panels}
     args.out_dir.mkdir(parents=True, exist_ok=True)
     with threadpool_limits(limits=args.threads):
         if args.mode == "mechanistic":
             for panel in panels:
-                result = mechanistic(panel, roots[panel], sparse_graph_layers=args.sparse_layers)
+                result = mechanistic(panel, roots[panel], sparse_graph_layers=args.sparse_layers,
+                                     allow_l2=args.allow_l2)
                 receipts.write(args.out_dir / f"mechanistic_{panel}.json", result)
                 print(f"Scored {panel}", flush=True)
         else:
-            for name, group in (("feederbw", FEEDER), ("lamah", (LAMAH,))):
+            groups = [("feederbw", FEEDER)] if FEEDER[0] in panels else []
+            groups.extend(("lamah" if p == LAMAH else p, (p,)) for p in panels if p not in FEEDER)
+            for name, group in groups:
                 result = _d4_group(group, roots, args)
                 prefix = "grouped_d4_canary" if args.mode == "grouped-d4-canary" else "d4"
                 receipts.write(args.out_dir / f"{prefix}_{name}.json", result)
