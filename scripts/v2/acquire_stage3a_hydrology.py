@@ -6,15 +6,17 @@ columns or basin_id,discharge (m^3/s). Remote mixed-year discharge archives
 are excluded unless the development members can be retrieved separately.
 """
 import argparse
+from collections import defaultdict
+from contextlib import contextmanager
 import csv
 from datetime import date
 from functools import partial
 import io
 import json
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 import re
 import sys
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs, urljoin, urlsplit
 import zipfile
 
 import numpy as np
@@ -47,7 +49,26 @@ UK_DATES = {"mineq-date": EU[0], "maxeq-date": EU[2]}
 METRIC = "m^3/s"
 
 
+@contextmanager
+def _zenodo_get(url, **kwargs):
+    """Follow HTTPS redirects only for static Zenodo resources, preserving ranges."""
+    for _ in range(requests.sessions.DEFAULT_REDIRECT_LIMIT):
+        if urlsplit(url).scheme != "https":
+            raise ValueError("Zenodo downloads require HTTPS")
+        with requests.get(url, allow_redirects=False, timeout=120, **kwargs) as response:
+            if response.status_code in (301, 302, 303, 307, 308):
+                url = urljoin(url, response.headers["Location"])
+                continue
+            yield response
+            return
+    raise ValueError("Too many Zenodo redirects")
+
+
 def _read(url, params):
+    if url == ZENODO:
+        with _zenodo_get(url) as response:
+            response.raise_for_status()
+            return response.json()
     response = requests.get(url, params=params, timeout=120, allow_redirects=False)
     if response.status_code == 404 and url.startswith(nwis.NLDI):
         return {"features": [], "status": "not_found"}
@@ -218,10 +239,10 @@ def _inventory(downloads, source, limit):
                 yield dict(id=r["code_station"], lat=r.get("latitude_station"),
                            lon=r.get("longitude_station"))
         for r in downloads.fetch("sites", HUB + "/referentiel/stations",
-                                 dict(FR_DATES, size=2000), stations, limit):
+                                 dict(size=2000), stations, limit):
             sites[r["id"]] = r
     else:
-        params = dict(UK_DATES, parameter="flow", period=86400, valueType="mean", _limit=1000)
+        params = dict(parameter="flow", period=86400, valueType="mean", _limit=1000)
         for r in downloads.fetch("sites", EA + "/id/measures", params, _ea_measures, limit):
             sites.setdefault(r["id"], r)
     return {k: sites[k] for k in sorted(sites)[:limit]}
@@ -258,8 +279,7 @@ def _downstream(downloads, sites, ids):
             yield dict(status=page.get("status", "ok"),
                        downstream=[f["properties"]["identifier"].removeprefix("USGS-")
                                    for f in page["features"]])
-        results = downloads.fetch("routes_" + site, url, dict(US_DATES, f="json", distance=1000),
-                                  parse)
+        results = downloads.fetch("routes_" + site, url, dict(f="json", distance=1000), parse)
         records[site] = dict(status=results[0]["status"], drainage_area=sites[site]["area"],
                              downstream=[s for r in results for s in r["downstream"]])
     stats = nwis.extract_immediate_downstream_edges(ids, records)
@@ -289,7 +309,7 @@ class _ZenodoZip:
         if stop <= self.pos:
             return b""
         headers = {"Range": f"bytes={self.pos}-{stop - 1}", "Accept-Encoding": "identity"}
-        with requests.get(self.url, headers=headers, stream=True, timeout=120) as response:
+        with _zenodo_get(self.url, headers=headers, stream=True) as response:
             if response.status_code != 206:
                 raise ValueError("Zenodo does not support selective retrieval of this archive")
             self.pos = stop
@@ -313,13 +333,47 @@ def _member_kind(name, remote):
         return "discharge"
 
 
+def _relative_member(name):
+    # Accept ZIP or Windows separators on either host. Keep year directories intact.
+    path = PureWindowsPath(name)
+    if path.anchor or ".." in path.parts:
+        raise ValueError(f"Unsafe Zenodo member path: {name}")
+    return path.as_posix()
+
+
+def _discharge_header(name, header):
+    header = header.decode("utf-8-sig")
+    sep = ";" if ";" in header else ","
+    columns = next(csv.reader([header], delimiter=sep))
+    if columns[0].lower() not in ("date", "time", "datetime", "timestamp"):
+        raise ValueError(f"{name}: expected date as the first column")
+    return sep, columns
+
+
+def _discharge_lines(stream, sep, long):
+    """Inspect the date before consuming the observation, including during staging."""
+    while prefix := base._through(stream, sep.encode()):
+        day = prefix.strip(b' "\r\n')[:10].decode()
+        if day > EU[2]:
+            if long:
+                raise ValueError("Refusing mixed-year long-format EStreams file containing post-2015 observations")
+            break  # chronologically ordered wide series
+        if day < EU[0]:
+            stream.readline()
+            continue
+        yield _day(day, EU), prefix + stream.readline()
+        if not long and day == EU[2]:
+            break
+
+
 def _stage_zenodo(downloads):
     """Pull only static catalogues and independently addressable development files."""
     root = downloads.root
     checkpoint = root / "zenodo_members.json"
     if downloads.resume and checkpoint.is_file():
         members = receipts.load(checkpoint)
-        if members and all((root / name).is_file() for name in members):
+        if (members and len(set(members)) == len(members)
+                and all((root / _relative_member(name)).is_file() for name in members)):
             downloads.audit["resumed_batches"] += 1
             downloads.audit["batches"] += 1
             return
@@ -327,20 +381,24 @@ def _stage_zenodo(downloads):
     members = []
 
     def stage(name, kind, stream):
-        path = root / Path(name).name
-        members.append(path.name)
+        relative = _relative_member(name)
+        path = root / relative
+        if relative in members:
+            raise ValueError(f"Duplicate Zenodo member path: {relative}")
+        members.append(relative)
         if downloads.resume and path.is_file():
             return
+        path.parent.mkdir(parents=True, exist_ok=True)
         part = path.with_suffix(".part")
         with part.open("wb") as target:
-            target.write(stream.readline())
-            for line in stream:
-                if kind == "discharge":
-                    day = line.lstrip(b' "')[:10].decode()
-                    if day < EU[0]:
-                        continue
-                    _day(day, EU)
-                target.write(line)
+            if kind == "discharge":
+                header = stream.readline()
+                sep, columns = _discharge_header(name, header)
+                target.write(header)
+                for _, line in _discharge_lines(stream, sep, "basin_id" in columns):
+                    target.write(line)
+            else:
+                target.writelines(stream)
         part.replace(path)
 
     for file in files:
@@ -354,7 +412,7 @@ def _stage_zenodo(downloads):
                         with archive.open(member) as stream:
                             stage(member, kind, stream)
         elif kind := _member_kind(name, remote=True):
-            with requests.get(url, stream=True, timeout=120) as response:
+            with _zenodo_get(url, stream=True) as response:
                 response.raise_for_status()
                 response.raw.decode_content = True
                 stage(name, kind, response.raw)
@@ -365,7 +423,7 @@ def _members(root, kinds):
     for path in sorted(root.rglob("*.csv")):
         if _member_kind(path.relative_to(root).as_posix(), remote=False) in kinds:
             with path.open("rb") as stream:
-                yield path.name, stream
+                yield path.relative_to(root).as_posix(), stream
     for path in sorted(root.glob("*.zip")):
         with zipfile.ZipFile(path) as archive:
             for name in sorted(archive.namelist()):
@@ -376,6 +434,11 @@ def _members(root, kinds):
 
 def _field(row, *names):
     return next((row[n] for n in names if row.get(n)), None)
+
+
+def _station_id(provider, site):
+    """Use one provider namespace even for a previously qualified gauge ID."""
+    return f"{provider}::{str(site).rsplit(':', 1)[-1]}"
 
 
 def _hierarchy(root, limit):
@@ -394,7 +457,7 @@ def _hierarchy(root, limit):
                           area=nwis._number(_field(row, "area", "area_official", "area_estreams",
                                                  "drainage_area_km2")),
                           reach_id=_field(row, "reach_id", "hydroriv_id", "hyriv_id"),
-                          alias=f"{prefix}::{row['gauge_id']}" if prefix and row.get("gauge_id") else None)
+                          alias=_station_id(prefix, row["gauge_id"]) if prefix and row.get("gauge_id") else None)
             fields.update({k: v for k, v in values.items() if v is not None})
             if "hierarchy" not in name.lower():
                 continue
@@ -418,25 +481,15 @@ def _estreams_rows(root, sites):
     found = False
     for name, stream in _members(root, {"discharge"}):
         found = True
-        header = stream.readline().decode("utf-8-sig")
-        sep = ";" if ";" in header else ","
-        columns = next(csv.reader([header], delimiter=sep))
-        if columns[0].lower() not in ("date", "time", "datetime", "timestamp"):
-            raise ValueError(f"{name}: expected date as the first column")
+        sep, columns = _discharge_header(name, stream.readline())
         long = "basin_id" in columns
         if long:
             gauge = columns.index("basin_id")
             flow = next(columns.index(k) for k in ("discharge", "streamflow", "qobs") if k in columns)
         else:
             selected = [(i, s) for i, s in enumerate(columns) if s in sites]
-        while prefix := base._through(stream, sep.encode()):
-            day = prefix.strip(b' "\r\n')[:10].decode()
-            if day > EU[2] and not long:
-                break  # chronologically ordered wide series
-            if not EU[0] <= day <= EU[2]:
-                stream.readline()  # skip the unparsed tail before the next gauge
-                continue
-            row = next(csv.reader([(prefix + stream.readline()).decode()], delimiter=sep))
+        for day, line in _discharge_lines(stream, sep, long):
+            row = next(csv.reader([line.decode()], delimiter=sep))
             if long:
                 if row[gauge] in sites:
                     if "unit" in columns:
@@ -445,8 +498,6 @@ def _estreams_rows(root, sites):
             else:
                 for i, site in selected:
                     yield site, day, row[i], []
-                if day == EU[2]:
-                    break
     if not found:
         raise ValueError("EStreams excluded: no cutoff-qualified discharge members in the catalogue. "
                          "Stage provider discharge CSVs under <data-root>/estreams/")
@@ -519,9 +570,10 @@ def _known_gauges(root, current):
             reaches = fields.get("reach_ids", [None] * len(ids))
             providers = fields.get("provider_ids", [None] * len(ids))
             for s, (lat, lon), area, reach, alias in zip(ids, coords, areas, reaches, providers, strict=True):
-                sid = s if "::" in s else f"lamah::{s}"
+                sid = _station_id(panel.split("_")[0], s)
                 yield dict(station_id=sid, lat=lat, lon=lon, drainage_area_km2=area,
-                           reach_id=reach, alias_component=alias or sid, panel=panel)
+                           reach_id=reach, alias_component=alias, physical_alias_component=sid,
+                           panel=panel)
 
 
 def _deduplicate(args, sites, ids):
@@ -529,22 +581,23 @@ def _deduplicate(args, sites, ids):
     current = []
     for site in ids:
         row = sites[site]
-        sid = f"{source}::{site}"
+        sid = _station_id(source, site)
         current.append(dict(station_id=sid, lat=row.get("lat"), lon=row.get("lon"),
                             reach_id=row.get("reach_id"), drainage_area_km2=row.get("area"),
-                            alias_component=row.get("alias", sid), panel=PANELS[source]))
+                            alias_component=row.get("alias"), physical_alias_component=sid,
+                            panel=PANELS[source]))
     prior = list(_known_gauges(args.splits_root, PANELS[source]))
     all_rows = prior + current
-    walk = exposure_ledger.AliasCrosswalk(all_rows)
+    walk = exposure_ledger.AliasCrosswalk(all_rows, max_km=1.0, max_area_rel_diff=.05)
+    confirmed = walk.physical_components
     candidates = walk.spatial_block_components
-    # Without catchment area, proximity alone is insufficient evidence of identity.
-    confirmed = exposure_ledger.AliasCrosswalk(
-        [row if (row["drainage_area_km2"] or 0) > 0 else dict(row, lat=None, lon=None)
-         for row in all_rows], max_km=.1).spatial_block_components
+    # Flag spatial blocks spanning multiple physical gauges without merging them.
+    block_gauges = defaultdict(set)
+    for sid, block in candidates.items():
+        block_gauges[block].add(confirmed[sid])
     lama = {candidates[r["station_id"]] for r in prior if r["panel"].startswith("lamah")}
-    aliases, overlaps, retained = {}, [], []
-    seen = {confirmed[r["station_id"]]: r["station_id"] for r in prior
-            if not r["panel"].startswith("lamah")}
+    aliases, overlaps, retained, proximity = {}, [], [], []
+    seen = {confirmed[r["station_id"]]: r["station_id"] for r in prior}
     for site, row in zip(ids, current, strict=True):
         sid = row["station_id"]
         if candidates[sid] in lama:
@@ -555,9 +608,11 @@ def _deduplicate(args, sites, ids):
         else:
             seen[component] = sid
             retained.append(site)
+            if len(block_gauges[candidates[sid]]) > 1:
+                proximity.append(sid)
     if not retained:
         raise ValueError("All eligible gauges are already present under another provider")
-    return retained, dict(aliases=aliases, lamah_overlap_ids=overlaps,
+    return retained, dict(aliases=aliases, lamah_overlap_ids=overlaps, proximity_candidates=proximity,
                           lamah_registry_available=bool(lama), candidate_components=candidates)
 
 
@@ -590,13 +645,18 @@ def acquire(args):
     selected = [sites[site] for site in ids]
     full = set(sites) | {node for edge in edges for node in edge}
     graph, stats, coords = base._routing(full, edges, ids, selected, weighted=us)
+    has_routing = bool(graph.nnz)
+    if not has_routing:
+        stats["is_dag"] = None
     topology.update(stats)
+    areas = [s.get("area") for s in selected]
     index = {s: i for i, s in enumerate(sites)}
     cols = [index[s] for s in ids]
     panel = PANELS[source]
     directory = args.splits_root / panel
     directory.mkdir(parents=True, exist_ok=True)
-    manifest = dict(panel=panel, source=source, n_sites=len(ids), source_unit=unit,
+    provider = "usgs" if us else source
+    manifest = dict(panel=panel, source=provider, n_sites=len(ids), source_unit=unit,
                     converted_unit=METRIC, unit=METRIC, conversion_factor=factor,
                     variable="daily_mean_discharge", day_convention="provider calendar date",
                     ladder_id="F7_usgs_discharge" if us else "F8_eu_discharge",
@@ -605,20 +665,22 @@ def acquire(args):
                     exposure_status="DEV_ONLY", min_train_coverage=.70,
                     sealed_payload_untouched=True, calendar_audit=audit,
                     pagination_audit=downloads.audit, topology=topology, is_dag=stats["is_dag"],
-                    routing="NLDI downstream mainstem" if us else
-                            "EStreams hierarchy" if source == "estreams" else "absent",
+                    has_routing=has_routing, directed_controls_eligible=has_routing and stats["is_dag"],
+                    routing="absent" if not has_routing else
+                            "NLDI downstream mainstem" if us else "EStreams hierarchy",
+                    has_drainage_area=any(a is not None for a in areas),
                     lamah_overlap_count=len(crosswalk.get("lamah_overlap_ids", [])),
                     lamah_registry_available=crosswalk.get("lamah_registry_available"),
                     aliases=len(crosswalk.get("aliases", {})))
     metadata = dict(manifest, train_start=calendar[0], train_end=manifest["train_date_range"][1],
                     val_start=calendar[1], val_end=calendar[2],
-                    drainage_area_km2=[s.get("area") for s in selected],
                     reach_ids=[s.get("reach_id") for s in selected],
                     provider_ids=[s.get("alias") for s in selected], crosswalk=crosswalk)
+    if manifest["has_drainage_area"]:
+        metadata["drainage_area_km2"] = areas
     # Keep full-calendar availability and download counts in the receipt only.
     del metadata["calendar_audit"], metadata["pagination_audit"]
-    prefix = "usgs" if us else source
-    write_meta(directory / "meta.npz", graph, [f"{prefix}::{s}" for s in ids],
+    write_meta(directory / "meta.npz", graph, [_station_id(provider, s) for s in ids],
                domain="hydrology", unit=METRIC, nonnegative=True, n_test_locked=731,
                metadata=metadata, coords=coords)
     for label, block in (("train", slice(None, cut)), ("val", slice(cut, None))):

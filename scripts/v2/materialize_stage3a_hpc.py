@@ -1,16 +1,21 @@
-"""Build Stage 3A development splits from local HPC inputs. No scheduler or network access."""
+"""Build Stage 3A development splits offline unless --fetch-webtris-dev is requested."""
 from __future__ import annotations
 
 import argparse
+import gzip
+import inspect
 import json
 from pathlib import Path
 import re
 import subprocess
 import sys
+from types import SimpleNamespace
+from urllib.parse import parse_qs, urlsplit
 import zipfile
 
 import numpy as np
 import pandas as pd
+import requests
 from scipy.sparse import csr_matrix
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -19,11 +24,11 @@ if __name__ == "__main__":
     sys.path.insert(0, str(ROOT))
 
 from scripts.v2.audit_hpc_aliases_and_exposure import CACHE_SPECS, _Buffer, _StaticCache
-from scripts.v2.materialize_dev_splits import write_meta
-from scripts.v2.materialize_phase2a_canaries import _webtris_window, eligible, pems_graph
+from scripts.v2.materialize_dev_splits import _volumes, write_meta
+from scripts.v2.materialize_phase2a_canaries import eligible, pems_graph
+from scripts.v2.materialize_phase2b_canaries import _through
 from sensingcompress.graphs import freeway_topology, physical_distance_knn
-from sensingcompress.v2 import exposure_ledger, receipts
-from sensingcompress.v2.data_loading import fit_window
+from sensingcompress.v2 import exposure_ledger, phase2a, receipts
 
 
 # First included time, validation start, first excluded time, cadence, locked slots.
@@ -52,11 +57,26 @@ def _ns(dates):
     return dates.to_numpy(dtype="datetime64[ns]").view(np.int64)
 
 
-def _training(frame, cutoff, graph_builder, coverage, max_gap):
-    train = frame.loc[:cutoff]
+def _station_id(provider, site, *, bus=False):
+    local = str(site).strip().removeprefix(provider + "::").removeprefix(provider + ":")
+    if bus:
+        local = "bus_" + local.removeprefix("bus_")
+    return f"{provider}::{local}"
+
+
+def _extract_training(raw, cutoff):
+    return raw.loc[:cutoff]
+
+
+def _training(raw, cutoff, graph_builder, *, coverage, max_gap, graph_args, family,
+              extract=_extract_training):
+    train = extract(raw, cutoff)
     y = train.to_numpy()
     if coverage is None:  # Fixed electrical network, including constant buses.
         indices = np.arange(y.shape[1])
+    elif family == "simbench":
+        # Apply the producer's completeness criterion to Q1-Q2 only.
+        indices = np.flatnonzero(np.isfinite(y).mean(0) >= coverage)
     elif max_gap is None:
         indices = np.flatnonzero(eligible(y, coverage))
     else:
@@ -68,31 +88,37 @@ def _training(frame, cutoff, graph_builder, coverage, max_gap):
                             <= max_gap + 1], dtype=int)
     if not len(indices):
         raise ValueError("No eligible training sites")
-    graph = csr_matrix(graph_builder(indices))
+    graph = csr_matrix(graph_builder(train, indices, *graph_args))
     if graph.shape != (len(indices), len(indices)):
         raise ValueError("Physical graph and site registry disagree")
     return indices, train.index, y if len(indices) == y.shape[1] else y[:, indices], graph
 
 
 def verify_panel_builder_invariance(frame, cutoff_ts, site_ids, graph_builder, *,
-                                    coverage=.9, max_gap=None):
-    """Perturb development rows after the last training timestamp and rebuild the panel."""
+                                    coverage=.9, max_gap=None, graph_args=(), family=None,
+                                    extract=_extract_training):
+    """Rebuild from perturbed raw observations, including extraction and cohort selection.
+
+    Pass static geography or topology explicitly in graph_args. A callback closing
+    over the original observations could return the same contaminated graph twice.
+    """
+    for name, fn in (("W_phys", graph_builder), ("extraction", extract)):
+        if (not inspect.isfunction(fn) or fn.__closure__ or fn.__defaults__ or fn.__kwdefaults__
+                or any(not (inspect.ismodule(obj) or callable(obj))
+                       for obj in inspect.getclosurevars(fn).globals.values())):
+            raise AssertionError(f"{name} builder must use explicit inputs, without captured data")
+
     def build(raw, cutoff):
-        idx, times, y, graph = _training(raw, cutoff, graph_builder, coverage, max_gap)
+        idx, times, y, graph = _training(raw, cutoff, graph_builder, coverage=coverage,
+                                         max_gap=max_gap, graph_args=graph_args,
+                                         family=family, extract=extract)
         mask = np.isfinite(y)
-        filled, mu, sd = fit_window(y, mask)
-        filled -= mu
-        filled /= sd
-        # The original PeMS audit used observed means. Causal filling can
-        # change the fitted mean, so retain both artifacts independently.
-        counts = mask.sum(axis=0)
-        means = np.sum(y, where=mask, axis=0, dtype=float) / counts.clip(min=1)
-        means[counts == 0] = np.nan
+        fit = phase2a._prefix(SimpleNamespace(y=y, mask=mask, nonnegative=True), len(y))
         sym = graph.maximum(graph.T).tocsr()
         sym.setdiag(0)
         sym.eliminate_zeros()
         return dict(eligible_sites=np.asarray(site_ids, str)[idx], dates_train_ns=_ns(times),
-                    train_means=means, mask_train=mask, Y_train=filled, mu=mu, sd=sd,
+                    train_means=fit.mu, mask_train=mask, Y_train=fit.z, mu=fit.mu, sd=fit.sd,
                     W_phys=sym, W_phys_directed=graph)
 
     return exposure_ledger.verify_future_row_invariance(build, frame, cutoff_ts)
@@ -100,19 +126,22 @@ def verify_panel_builder_invariance(frame, cutoff_ts, site_ids, graph_builder, *
 
 def _panel(out_root, panel, family, values, site_ids, coords, graph_builder, *,
            domain, unit, ladder_id, parent_group, variable, verify,
-           coverage=.9, max_gap=None, **details):
+           coverage=.9, max_gap=None, graph_args=(), **details):
     dates, cut = _calendar(family)
     if values.shape != (len(dates), len(site_ids)):
         raise ValueError(f"{panel}: unexpected development matrix shape")
+    provider = panel if domain == "power" else family
+    site_ids = [_station_id(provider, s, bus=domain == "power") for s in site_ids]
     frame = pd.DataFrame(values, index=dates, copy=False)
     cutoff = dates[cut - 1]
+    options = dict(coverage=coverage, max_gap=max_gap, graph_args=graph_args, family=family)
     check = None
     if verify:
-        check = verify_panel_builder_invariance(frame, cutoff, site_ids, graph_builder,
-                                                coverage=coverage, max_gap=max_gap)
-    idx, times, train, graph = _training(frame, cutoff, graph_builder, coverage, max_gap)
+        check = verify_panel_builder_invariance(frame, cutoff, site_ids, graph_builder, **options)
+    idx, times, train, graph = _training(frame, cutoff, graph_builder, **options)
     val = values[cut:, idx]
     metadata = dict(panel_id=panel, dataset=family, variable=variable, ladder_id=ladder_id,
+                    source=provider,
                     parent_group=parent_group, unit=unit, n_sites=len(idx), n_candidates=len(site_ids),
                     min_train_coverage=coverage, max_gap_hours=max_gap,
                     exposure_status="DEV_EXPOSED" if family == "epa" else "DEV_ONLY",
@@ -191,11 +220,12 @@ def pems(work_root, out_root, verify, pandas3_python=None):
         raise FileNotFoundError("Missing PeMS D4 development days")
 
     def build(name, sites, values):
-        return _panel(out_root, name, "pems", values, ["pems::" + str(i) for i in sites.ID],
+        return _panel(out_root, name, "pems", values, sites.ID,
                       sites[["Latitude", "Longitude"]].to_numpy(float),
-                      lambda idx: pems_graph(sites.iloc[idx]), domain="traffic", unit="veh/5min",
+                      lambda train, idx, s: pems_graph(s.iloc[idx]), graph_args=(sites,),
+                      domain="traffic", unit="veh/5min",
                       ladder_id="F1_pems_flow", parent_group="pems", variable="total_flow",
-                      verify=verify, source="PeMS published 5-minute mainline flow")
+                      verify=verify, input_source="PeMS published 5-minute mainline flow")
 
     sites, y = _pems_district(*sources[4])
     fwy = (sites.Fwy == 101).to_numpy()
@@ -256,18 +286,74 @@ def _prefix(reader, signal, shape, stop):
     if (actual != shape or order not in ("F", "C") or not isinstance(buf, _Buffer)
             or dt.kind != "f" or buf.size != shape[0] * shape[1] * dt.itemsize):
         raise ValueError("Raw signal layout disagrees with the static axes")
+    return _array_prefix(reader.stream, buf.offset, shape, dt, order, stop)
+
+
+def _array_prefix(stream, offset, shape, dt, order, stop):
     y = np.empty((stop, shape[1]), dtype=dt, order=order)
     # In column-major storage each station has its own sealed suffix.
     blocks = y.T if order == "F" else (y,)
     for j, block in enumerate(blocks):
-        reader.stream.seek(buf.offset + j * shape[0] * dt.itemsize)
+        stream.seek(offset + j * shape[0] * dt.itemsize)
         # A C-contiguous SimBench L2 prefix exceeds Linux's single-read limit.
         remaining = memoryview(block).cast("B")
         while remaining:
-            n = reader.stream.readinto(remaining)
+            n = stream.readinto(remaining)
             if not n:
                 raise ValueError("Incomplete development signal")
             remaining = remaining[n:]
+    return y
+
+
+def _powerflow_checkpoint(path, meta):
+    """Match the cache's network and run tag, including the producer's original layout."""
+    scale = meta.get("scale_id", path.stem.partition("_15min_vm_pu_")[0])
+    tag = meta.get("checkpoint_tag")
+    if tag:
+        name = f"{scale}_{tag}_powerflow_X.npy"
+        for root in (path.parent, path.parent.parent / "simbench" / "checkpoints" / scale / tag):
+            if (root / name).is_file():
+                return root / name
+    sibling = path.with_name(path.stem + "_powerflow_X.npy")
+    if sibling.is_file():
+        return sibling
+    if not tag:
+        matches = list(path.parent.glob(f"{scale}_*powerflow_X.npy"))
+        if len(matches) > 1:
+            raise ValueError(f"Ambiguous SimBench power-flow checkpoints for {scale}")
+        if matches:
+            return matches[0]
+    return None
+
+
+def _simbench_prefix(path, reader, cache, sites, shape, stop, meta):
+    checkpoint = _powerflow_checkpoint(path, meta)
+    if checkpoint is not None:
+        with checkpoint.open("rb", buffering=0) as stream:
+            if np.lib.format.read_magic(stream) != (1, 0):
+                raise ValueError("Unexpected SimBench checkpoint header")
+            actual, fortran, dt = np.lib.format.read_array_header_1_0(stream)
+            # The producer stores every bus in network order before finite_filter.
+            # A narrower cache cannot identify the omitted checkpoint columns.
+            if actual != shape or dt.kind != "f":
+                raise ValueError("SimBench checkpoint disagrees with the calendar or bus registry")
+            meta["powerflow_checkpoint"] = checkpoint.name
+            return _array_prefix(stream, stream.tell(), shape, dt, "F" if fortran else "C", stop)
+
+    failed = meta.get("failed_powerflows")
+    if type(failed) is not int or failed != 0:
+        raise ValueError("Refusing potentially Q4-interpolated SimBench X_raw without explicit "
+                         "integer failed_powerflows=0 or an unfilled power-flow checkpoint")
+    in_service = None
+    if "in_service" in sites:
+        in_service = bool(sites.in_service.eq(True).fillna(False).all())
+        if not in_service:
+            raise ValueError("SimBench X_raw requires every retained bus to be in_service")
+    y = _prefix(reader, cache["X_raw"], shape, stop)
+    if not np.isfinite(y).all():
+        raise ValueError("SimBench X_raw requires a finite Q1-Q3 prefix")
+    meta["upstream_zero_interpolation_proof"] = dict(
+        failed_powerflows=0, all_retained_in_service=in_service, q1_q3_all_finite=True)
     return y
 
 
@@ -279,17 +365,24 @@ def read_cache(path, family, pandas3_python=None):
     with path.open("rb", buffering=0) as stream:
         reader = _StaticCache(stream)
         cache = reader.load()
+        meta = cache["meta"]
+        if family == "webtris" and "min_completeness" in meta:
+            # Neither the full-period cohort nor its interpolated values are inputs.
+            return None, expected, None, None, meta
         sites, dates = _axes(reader, cache, path, pandas3_python)
         if not np.array_equal(_ns(dates[:len(expected)]), _ns(expected)):
             raise ValueError(f"{family}: missing or misaligned development calendar")
-        meta = cache["meta"]
         if "bus_ids" in cache:
             ids = reader._resolve(cache["bus_ids"])
             if "bus_id" in sites and not np.array_equal(sites.bus_id, ids):
                 raise ValueError("Inconsistent bus ordering")
             sites["bus_id"] = ids
         graph = None if family == "webtris" else reader._resolve(cache["W_road"])
-        y = _prefix(reader, cache["X_raw"], (len(dates), len(sites)), len(expected))
+        shape = (len(dates), len(sites))
+        if family == "simbench":
+            y = _simbench_prefix(path, reader, cache, sites, shape, len(expected), meta)
+        else:
+            y = _prefix(reader, cache["X_raw"], shape, len(expected))
     return y, expected, sites, graph, meta
 
 
@@ -331,38 +424,118 @@ def _webtris_graph(sites):
     return physical_distance_knn(sites.latitude, sites.longitude, k=8, sigma_km=10.)
 
 
-def webtris(panel, path, out_root, verify, pandas3_python):
+WEBTRIS_DEV = "20240101_20240303"
+WEBTRIS_DAYS = {d.strftime("%Y-%m-%d"): 96 * i
+                for i, d in enumerate(pd.date_range("2024-01-01", "2024-03-03"))}
+
+
+def _webtris_window(files, ids, dates):
+    """Only accept development partitions. Even within them, inspect the date first."""
+    if not dates.equals(_calendar("webtris")[0]):
+        raise ValueError("Expected the WebTRIS development calendar")
+    offsets = {day.encode(): slot for day, slot in WEBTRIS_DAYS.items()}
+
+    def rows(stream):
+        # Reports may be paginated out of order. Never skip a late row by
+        # consuming its remaining fields to advance to the next record.
+        while first := _through(stream, b","):
+            day = stream.read(10)
+            if day not in offsets:
+                raise ValueError(f"WebTRIS date {day!r} outside 2024-01-01 through 2024-03-03")
+            yield bytes(first) + day + stream.readline()
+
+    y = np.empty((len(dates), len(ids)), order="F")
+    for j, site in enumerate(ids):
+        path = files[site]
+        if path.parent.name != WEBTRIS_DEV or path.name != f"site_{site}_{WEBTRIS_DEV}.csv.gz":
+            raise ValueError(f"WebTRIS requires development-only {WEBTRIS_DEV} reports")
+        with gzip.open(path, "rb") as stream:
+            header = stream.readline().strip().split(b",")
+            if (header[1:4:2] != [b"Report Date", b"Time Interval"]
+                    or header[-2:] != [b"Total Volume", b"site_id"]):
+                raise ValueError("Unexpected WebTRIS report format")
+            y[:, j] = _volumes(rows(stream), str(site).encode(), offsets, len(dates))
+    return y
+
+
+def _fetch_webtris_report(site, path):
+    """Reuse the bounded query for each page. Publish only after all pages validate."""
+    url = "https://webtris.nationalhighways.co.uk/api/v1.0/reports/daily"
+    params = dict(sites=site, start_date="01012024", end_date="03032024", page_size=10000)
+    rows = []
+    page = 1
+    while True:
+        response = requests.get(url, params=dict(params, page=page), timeout=120, allow_redirects=False)
+        response.raise_for_status()
+        if response.is_redirect:
+            raise ValueError("Refusing WebTRIS redirect without verified development filters")
+        payload = response.json()
+        header = payload["Header"]
+        if int(header.get("page", page)) != page:
+            raise ValueError("Unexpected WebTRIS page number")
+        for row in payload["Rows"]:
+            day = str(row["Report Date"])[:10]
+            if day not in WEBTRIS_DAYS:
+                raise ValueError(f"WebTRIS date {day} outside 2024-01-01 through 2024-03-03")
+            if str(row.get("Site ID", site)) != site:
+                raise ValueError("WebTRIS report site mismatch")
+            rows.append((site, day, row.get("Time Period Ending"), row["Time Interval"],
+                         row.get("Avg Speed"), row["Total Volume"], site))
+        link = next((item for item in header.get("links") or []
+                     if item["rel"].lower() == "nextpage"), None)
+        if link is None:
+            break
+        page += 1
+        query = parse_qs(urlsplit(link.get("href", "")).query, keep_blank_values=True)
+        expected = dict(params, page=page)
+        if not payload["Rows"] or any(k.lower() in expected and v != [str(expected[k.lower()])]
+                                      for k, v in query.items()):
+            raise ValueError("WebTRIS pagination changed the page or development filters")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".gz.tmp")
+    pd.DataFrame(rows, columns=["Site ID", "Report Date", "Time Period Ending", "Time Interval",
+                                "Avg Speed", "Total Volume", "site_id"]).to_csv(
+        tmp, index=False, compression="gzip")
+    tmp.replace(path)
+
+
+def webtris(panel, path, out_root, verify, pandas3_python, *, fetch_webtris_dev=False):
     raw, dates, sites, _, meta = read_cache(path, "webtris", pandas3_python)
-    values, logged = restore_volume(raw, meta)
-    source = "X_raw"
     if "min_completeness" in meta:
         # webtris_12week_cache preselects sites and interpolates both ways.
-        # Recover the original cohort and missing cells from date-gated reports.
+        # Recover the cohort and missing cells independently of that cache.
         scope = panel.removeprefix("webtris_")
         folder = path.parents[1] / "webtris"
-        root = folder / "raw" / scope / "20240101_20240324"
-        files = {p.name.split("_")[1]: p for p in root.glob("site_*_20240101_20240324.csv.gz")}
-        if not files:
-            raise FileNotFoundError(f"{root}: interpolated cache needs raw WebTRIS observation masks")
+        root = folder / "raw" / scope / WEBTRIS_DEV
+        files = {p.name.split("_")[1]: p for p in root.glob(f"site_*_{WEBTRIS_DEV}.csv.gz")}
+        if not files and not fetch_webtris_dev:
+            raise ValueError(f"WebTRIS requires development-only reports in {root}. "
+                             "Mixed 12-week gzip reports are prohibited under the zero-touch "
+                             "sealed-window policy. Use --fetch-webtris-dev on a networked host.")
         inventory = pd.read_csv(folder / "webtris_sites.csv", dtype={"site_id": str})
+        if fetch_webtris_dev:
+            from scripts.revision.webtris_12week_cache import select_sites
+
+            for site in select_sites(inventory, scope.split("_")[-1]).site_id:
+                if site not in files:
+                    target = root / f"site_{site}_{WEBTRIS_DEV}.csv.gz"
+                    _fetch_webtris_report(site, target)
+                    files[site] = target
         ids = sorted(files)
-        observed = _webtris_window(files, ids, dates)
-        positions = pd.Index(ids).get_indexer(sites.site_id.astype(str))
-        for j, pos in enumerate(positions):
-            if pos < 0:
-                raise ValueError("Missing raw report for cached WebTRIS site")
-            valid = np.isfinite(observed[:, pos])
-            if not np.allclose(values[valid, j], observed[valid, pos], rtol=1e-8, atol=1e-7):
-                raise ValueError("WebTRIS cache and observed volumes disagree")
-        if np.any(observed < 0):
+        values = _webtris_window(files, ids, dates)
+        if np.any(values < 0):
             raise ValueError("Negative raw WebTRIS volume")
         sites = inventory.set_index("site_id", drop=False).loc[ids].reset_index(drop=True)
-        values, source = observed, "raw reports, duplicate finite volumes summed"
-    return _panel(out_root, panel, "webtris", values, ["webtris::" + str(i) for i in sites.site_id],
+        source, logged = "development-only raw reports, duplicate finite volumes summed", False
+    else:
+        values, logged = restore_volume(raw, meta)
+        source = "X_raw"
+    return _panel(out_root, panel, "webtris", values, sites.site_id,
                   sites[["latitude", "longitude"]].to_numpy(float),
-                  lambda idx: _webtris_graph(sites.iloc[idx]), domain="traffic", unit="veh/15min",
+                  lambda train, idx, s: _webtris_graph(s.iloc[idx]), graph_args=(sites,),
+                  domain="traffic", unit="veh/15min",
                   ladder_id="F2_webtris_volume", parent_group="webtris", variable="vehicle_count",
-                  source=source, restored_from_log1p=logged, verify=verify)
+                  input_source=source, restored_from_log1p=logged, verify=verify)
 
 
 def power(panel, path, out_root, verify=True, pandas3_python=None):
@@ -380,13 +553,20 @@ def power(panel, path, out_root, verify=True, pandas3_python=None):
     buses = sites.bus_id if "bus_id" in sites else sites.index
     if pd.isna(buses).any() or (isinstance(buses, pd.RangeIndex) and buses.name is None):
         raise ValueError("Unresolved bus registry")
-    ids = [f"{panel}::bus_{i}" for i in buses]
+    coverage, details = None, {}
+    if sim:
+        if "powerflow_checkpoint" in meta:
+            coverage = float(meta.get("min_completeness", .95))
+        else:
+            details["upstream_zero_interpolation_proof"] = meta["upstream_zero_interpolation_proof"]
     coords = sites[["lat", "lon"]].to_numpy(float) if {"lat", "lon"} <= set(sites) else None
     ladder = "F6_simbench_voltage_pu" if sim else ("F5_tamu_load_MW" if load else "F5_tamu_voltage_pu")
-    return _panel(out_root, panel, family, y, ids, coords, lambda idx: graph,
-                  domain="power", unit=unit, ladder_id=ladder, variable=signal, coverage=None,
+    return _panel(out_root, panel, family, y, buses, coords,
+                  lambda train, idx, g: g[idx][:, idx], graph_args=(csr_matrix(graph),),
+                  domain="power", unit=unit, ladder_id=ladder, variable=signal, coverage=coverage,
                   parent_group="simbench_synthetic_eu" if sim else "tamu_synthetic_us",
-                  source=path.name, ladder_complete=sim, verify=verify)
+                  input_source=meta.get("powerflow_checkpoint", path.name),
+                  ladder_complete=sim, verify=verify, **details)
 
 
 def _add_hourly(series, key, length, positions, values):
@@ -451,12 +631,14 @@ def _eea(root):
     elif not (manifests / template.format(2018, 2018)).is_file():
         ranges = [(2018, 2024)]
     fields = {"CountryCode", "AirPollutantCode", "AirQualityStationEoICode", "AirQualityStation",
-              "SamplingPoint", "Latitude", "Longitude", "series_path", "series_status"}
+              "SamplingPoint", "Latitude", "Longitude", "series_path", "series_status",
+              "UnitOfAirpollutionLevel"}
     for start, end in ranges:
         manifest = manifests / template.format(start, end)
         rows = pd.read_csv(manifest, usecols=fields.__contains__, dtype=str, keep_default_na=False)
         slots = np.flatnonzero((dates.year >= start) & (dates.year <= end))
-        for row in rows.drop_duplicates("series_path").to_dict("records"):
+        seen = set()
+        for row in rows.to_dict("records"):
             if row["series_status"] not in ("built", "cached") or row["AirPollutantCode"] != "6001":
                 continue
             path = Path(row["series_path"])
@@ -469,6 +651,12 @@ def _eea(root):
                    or row["SamplingPoint"]).strip()
             if not key or not row["Latitude"] or not row["Longitude"]:
                 continue
+            unit = row.get("UnitOfAirpollutionLevel", "").strip().casefold().replace("μ", "u")
+            if unit not in ("ug/m3", "ug.m-3", "ug/m³"):
+                raise ValueError(f"{key}: expected EEA UnitOfAirpollutionLevel in ug/m3, got {unit!r}")
+            if path in seen:
+                continue
+            seen.add(path)
             values = _eea_prefix(path, slots)
             valid = np.isfinite(values)
             _add_hourly(series, key, len(dates), slots[valid], values[valid])
@@ -500,8 +688,9 @@ def air(family, root, out_root, verify):
         coords = np.array([sites[k][1:] for k in keys])
         values = np.column_stack([series[k][0] for k in keys])
         panels[panel] = _panel(
-            out_root, panel, family, values, [f"{family}::{k}" for k in keys], coords,
-            lambda idx: physical_distance_knn(*coords[idx].T, k=8, sigma_km=sigma),
+            out_root, panel, family, values, keys, coords,
+            lambda train, idx, xy, km: physical_distance_knn(*xy[idx].T, k=8, sigma_km=km),
+            graph_args=(coords, sigma),
             domain="air", unit="ug/m3", ladder_id=ladder, parent_group=family,
             variable="pm25_concentration", coverage=.5, max_gap=720, verify=verify,
             parameter="88101" if family == "epa" else "6001",
@@ -521,7 +710,8 @@ def _materialize(args, family):
     for level, path in paths.items():
         if family == "webtris":
             panel = path.stem.removesuffix("_20240101_20240324")
-            panels[panel] = webtris(panel, path, out, verify, args.pandas3_python)
+            panels[panel] = webtris(panel, path, out, verify, args.pandas3_python,
+                                    fetch_webtris_dev=args.fetch_webtris_dev)
         else:
             panel = ("simbench_" + level if family == "simbench" else
                      {"L0": "tamu_load_N1125", "L1": "tamu_voltage_N2000", "L2": "tamu_voltage_N10000"}[level])
@@ -536,6 +726,8 @@ def main(argv=None):
     parser.add_argument("--out-root", type=Path, required=True, help="Dedicated Stage 3A split directory")
     parser.add_argument("--pandas3-python", type=Path, help="Python with pandas 3.0.2 for static axes")
     parser.add_argument("--verify-invariance", action=argparse.BooleanOptionalAction, default=True)
+    parser.add_argument("--fetch-webtris-dev", action="store_true",
+                        help="Fetch missing WebTRIS reports for 2024-01-01 through 2024-03-03")
     args = parser.parse_args(argv)
     out = args.out_root
     path = out / "stage3a_hpc_manifest.json"
