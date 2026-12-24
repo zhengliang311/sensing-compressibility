@@ -8,6 +8,7 @@ import pytest
 from scipy import sparse
 
 from scripts.v2 import benchmark_phase2c_d4_and_l2 as bench
+from scripts.v2 import materialize_phase2b_canaries as river
 from sensingcompress.v2 import phase2a, phase2c_controls as controls, placement, receipts
 from sensingcompress.v2 import representation as rep
 
@@ -195,6 +196,93 @@ def test_partial_target_hit_at_last_mode_requests_rest_of_tied_block():
 def _cycles(m):
     cycle = sparse.diags([1.] * 4, [1 - m, -1, 1, m - 1], shape=(m, m), format="csr")
     return sparse.kron(sparse.eye(4), cycle, format="csr")
+
+
+@pytest.fixture
+def tributaries():
+    # Outlet 0 receives six disjoint, ten-gauge branches.
+    ids = np.arange(61)
+    edges = [(i, i - 1 if (i - 1) % 10 else 0) for i in range(1, 61)]
+    routing, _, _ = river._routing(ids, edges, ids, [{}] * 61, weighted=False)
+    graph = routing + routing.T
+    profile = np.sin(np.arange(1, 11) * np.pi / 20)
+    return routing, graph, profile
+
+
+@pytest.mark.parametrize("omit_one", [False, True], ids=["eigsh", "missing_mode"])
+def test_six_tributaries_partial_recovers_first_positive_block(tributaries, monkeypatch, omit_one):
+    _, graph, profile = tributaries
+    lap = rep.sparse_laplacian(graph)
+    values, dense = rep._eigh(rep._laplacian(graph.toarray()))
+    # Branch amplitudes sum to zero, so the outlet has zero flow contrast.
+    contrast = np.r_[0., np.kron([1., 1., 1., -1., -1., -1.], profile)]
+    mode = dense[:, 1] if omit_one else contrast * np.sqrt(np.asarray(graph.sum(1)).ravel())
+    train = np.outer([-1., 1.], mode)
+    reference = rep._dense_bandwidth(lap, dense, values, rep._projected_energy(train, dense))
+
+    if omit_one:
+        # Make the ARPACK omission reproducible across builds. Four exact
+        # eigenvectors followed by a genuine gap still leave one mode missing.
+        eigsh = sparse.linalg.eigsh
+        omitted = False
+
+        def omit_initial_mode(operator, k, **kwargs):
+            nonlocal omitted
+            if k == 6 and not omitted:
+                omitted = True
+                keep = [1, 2, 3, 4, 6, 7]
+                return values[keep], dense[:, keep]
+            return eigsh(operator, k=k, **kwargs)
+
+        monkeypatch.setattr(sparse.linalg, "eigsh", omit_initial_mode)
+
+    partial, _, info = rep.sparse_basis_and_bandwidth(lap, train, k_init=7, graph=graph)
+    assert info["used_sparse"]
+    if omit_one:
+        assert omitted
+    for diagnostics in (reference, info):
+        assert diagnostics["boundary_eigenvalue"] == pytest.approx(1 - np.cos(np.pi / 20), abs=1e-13)
+        assert diagnostics["boundary_multiplicity"] == 5
+        assert diagnostics["k_resolved"] == 6
+        assert diagnostics["boundary_gap"] > 1e-8
+    u = partial[:, :6]
+    assert np.linalg.norm(u.T @ u - np.eye(6)) < 1e-13
+    assert np.linalg.norm(lap @ u - u * values[:6]) < 1e-13
+    assert np.max(np.abs(u @ u.T - dense[:, :6] @ dense[:, :6].T)) < 1e-12
+
+
+def test_six_tributaries_fit_and_score_physical_retention(tributaries):
+    routing, graph, profile = tributaries
+    rng = np.random.default_rng(12)
+    # Common runoff plus two independent contrasts across the six tributaries.
+    angles = np.arange(6) * np.pi / 3
+    branches = np.kron(np.vstack((np.sin(angles), np.cos(angles))), profile)
+    contrasts = np.column_stack((np.zeros(2), branches))
+    y = (10 + rng.normal(size=(200, 1)) + .9 * rng.normal(size=(200, 2)) @ contrasts
+         + .08 * rng.normal(size=(200, 61)))
+    train = SimpleNamespace(y=y[:160], mask=np.isfinite(y[:160]), W_phys=graph,
+                            W_phys_directed=routing, domain="hydrology", unit="m^3/s",
+                            nonnegative=True, site_ids=np.arange(61), coords=None, metadata={})
+    val = SimpleNamespace(y=y[160:], mask=np.isfinite(y[160:]))
+
+    def evaluate(csr):
+        params, design, forecast, state = controls.fit_panel(
+            train, n_random_seeds=1, sparse_graph_layers=csr)
+        assert params["realized_backend"] == ("sparse_csr" if csr else "dense")
+        metrics = state.basis.metrics
+        assert (metrics["K_optw"], metrics["K_std"], metrics["K_phys_only"]) == (3, 5, 6)
+        result = controls.score_panel(state, val, design, forecast, n_rewire_seeds=1)
+        row = result["matched_rewiring"]["at_K_phys_only"]
+        assert row["K"] == 6
+        return row["physical_only_retention"]
+
+    with bench.threadpool_limits(1):
+        dense, csr = evaluate(False), evaluate(True)
+        z = rep.standardize_window(val.y, train.y.mean(0), train.y.std(0))
+        basis = rep._basis(rep._laplacian(graph.toarray()))[:, :6]
+        expected = np.sum((z @ basis) ** 2) / np.sum(z ** 2)
+    assert abs(dense - expected) < 1e-12
+    assert abs(dense - csr) < 1e-12
 
 
 def test_four_40_cycles_partial_includes_every_zero_mode():

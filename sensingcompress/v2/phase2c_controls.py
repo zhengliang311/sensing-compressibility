@@ -728,6 +728,8 @@ def rewiring_diagnostics(W_phys, n_seeds=25, seed=20261223):
 
 def physical_only_bandwidth(Z_train, W_phys, *, sparse_graph_layers: bool = False):
     """95% energy bandwidth of the standardized training signals on the physical layer alone."""
+    if not _has_routing(W_phys):
+        return None
     if sparse_graph_layers:
         lap = spectral.sparse_laplacian(W_phys)
         return spectral.sparse_basis_and_bandwidth(lap, Z_train, graph=W_phys)[2]["k_resolved"]
@@ -751,6 +753,8 @@ def _validation_grams(Z_val, supported_mask):
 def matched_physical_rewiring_control(rep, W_sym, Z_val, supported_mask, n_seeds=25, seed=20261223,
                                       *, sparse_graph_layers: bool = False):
     """Share physical null draws across bandwidths. K_phys retains its legacy K_std meaning."""
+    if not _has_routing(W_sym):
+        return dict(status=NO_ROUTING, n_edges=0, K_phys_only=None)
     grams = _validation_grams(Z_val, supported_mask)
     k, k_phys = (rep.metrics[key] for key in ("K_optw", "K_std"))
     k_only = rep.metrics.get("K_phys_only")
@@ -1156,11 +1160,18 @@ def _final_fit(train, selection):
                                             selection["best_single"], mu=fit.center, sd=fit.sd,
                                             sparse_graph_layers=sparse_graph_layers)
     fit.realized_backend = "sparse_csr" if sparse.isspmatrix_csr(fit.basis.L) else "dense"
-    fit.basis.metrics["K_phys_only"] = physical_only_bandwidth(
-        fit.z, train.W_phys, sparse_graph_layers=sparse_graph_layers)
+    k_only = physical_only_bandwidth(fit.z, train.W_phys, sparse_graph_layers=sparse_graph_layers)
+    fit.physical_topology_status = "available" if k_only is not None else NO_ROUTING
+    fit.basis.metrics.update(K_phys_only=k_only, physical_topology_status=fit.physical_topology_status)
     fit.cov = pl.fit_covariance(fit.z, fit.basis.L, selection["decoder_covariance"])
     fit.decoder = fit.cov.std
     return fit
+
+
+def _topology_status(fit):
+    return dict(directed_controls_status=fit.directed_controls_status,
+                physical_topology_status=fit.physical_topology_status,
+                K_phys_only=fit.basis.metrics["K_phys_only"])
 
 
 def is_feederbw(train, panel=None):
@@ -1231,7 +1242,7 @@ def fit_prescale_mechanisms(train, origin_weather_graphs=None, *, panel=None, sc
     directed = (_directed_designs(train, fit, rotations)
                 if fit.directed_controls_status == "available" else None)
     params = dict(joint_cv=joint_params, true_std_cv=standard, decoder=selection["decoder_covariance"],
-                  directed_controls_status=fit.directed_controls_status,
+                  **_topology_status(fit),
                   realized_backend=fit.realized_backend, spectral=fit.basis.spectral,
                   weights=selection["weights"], best_single=selection["best_single"],
                   standardized_cv_scores=cv_scores, selection_stops=cv_stops, calibration_stops=stops)
@@ -1243,7 +1254,7 @@ def score_prescale_mechanisms(trial, val):
     """Compare the frozen designs on the same physical targets and validation masks."""
     fit, rotations = trial.fit, trial.rotations
     result = dict(parameters=trial.params, realized_backend=fit.realized_backend,
-                  directed_controls_status=fit.directed_controls_status,
+                  **_topology_status(fit),
                   standardized_placement=[], legacy_curves=[], canonical_curves=[],
                   variance_weight_permutation_control=_score_variance_designs(
                       fit, val, rotations, trial.permutations),
@@ -1341,7 +1352,7 @@ def fit_panel(train, *, n_random_seeds=10, origin_weather_graphs=None, panel=Non
     fit = _final_fit(train, selection)
     rotations = _fit_rotations(train, fit, pairs, requested, choices, n_random_seeds)
     fit.directed = {}
-    params["directed_controls_status"] = fit.directed_controls_status
+    params.update(_topology_status(fit))
     fit.q95 = None
     fit.meta = {}
     if train.domain == "hydrology":
@@ -1386,7 +1397,7 @@ def score_panel(state, val, design, forecast, *, n_rewire_seeds=25, qc_clean_mas
         return dict(**forecast, rotations=[])
     z = a._later(state, val.y, val.mask)
     result = dict(alpha_sweep=score_alpha_sweep(state, val, rotations, state.meta, state.q95),
-                  directed_controls_status=state.directed_controls_status,
+                  **_topology_status(state),
                   matched_rewiring=matched_physical_rewiring_control(
                       state.basis, state.W_sym, z, state.support, n_seeds=n_rewire_seeds,
                       sparse_graph_layers=getattr(state, "realized_backend", "dense") == "sparse_csr"),

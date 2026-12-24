@@ -32,12 +32,14 @@ _OUTCOME_FIELDS = frozenset({
     "hit_index", "first_hit_budget", "sustained_hit_budget",
     "positive_hit_index", "climatology_passed", "climatology_hit", "no_hit", "floor_hit",
     "nonmonotone_after_hit", "evaluation_labels", "observation_endpoint",
+    "Y_val_raw", "mask_val", "dates_val_ns", "returned_mask", "quality_flags",
+    "approved_clean_mask", "calendar_audit", "pagination_audit",
 })
 
 
 def _is_outcome(name):
     return (name in _OUTCOME_FIELDS or name.endswith("_errors")
-            or name.startswith(("val_", "hit_", "first_hit_", "sustained_hit_")))
+            or name.startswith(("val_", "validation_", "hit_", "first_hit_", "sustained_hit_")))
 
 
 def _validate_predictors(features, group_effects):
@@ -501,9 +503,7 @@ def _check_split(train, test, split, mode, require_thinning_provenance, strict_c
         raise ValueError(f"Unknown split {split}")
     if mode is None:
         mode = "within_parent_extrapolation" if split == "l0l1_to_l2" else "independent_transfer"
-    exposure_ledger.validate_panel_harmonization(
-        r for r in train + test if r.get("unit") and ("ladder_id" in r or "parent_group" in r)
-    )
+    exposure_ledger.validate_panel_harmonization(r for r in train + test if r.get("unit"))
     exposure_ledger.check_transfer_split_leakage(
         train, test, split=split, mode=mode, strict_confirmation=strict_confirmation,
         allow_conditional_windows=allow_conditional_windows,
@@ -634,6 +634,7 @@ def evaluate_scaling_protocol(rows, split="l0l1_to_l2", *, features=None, mode=N
     _validate_predictors(features, group_effects)
     if require_thinning_provenance is None:
         require_thinning_provenance = split == "l0l1_to_l2"
+    rows = [_normalize_evaluation(r) for r in rows]
     folds = list(_folds(rows, split))
     if not folds:
         raise ValueError("Empty split")
@@ -734,18 +735,45 @@ _IDENTITY_FIELDS = (
     "n_supported", "window_id", "window_start", "window_end", "evaluation_labels",
     "exposure_status", "embargo_status", "status", "zero_anchor", "source", "station_id",
     "reach_id", "alias", "alias_component", "physical_alias_component",
-    "physical_station_ids", "alias_components",
+    "physical_station_ids", "alias_components", "provider_ids", "reach_ids",
 )
 
 
-def _identity(row):
-    identity = {key: row[key] for key in _IDENTITY_FIELDS if key in row}
+def _normalize_evaluation(row):
+    """Resolve producer names before split checks, response filtering and scoring."""
+    result = dict(row)
+
+    def bind(key, value):
+        if key in result and not np.array_equal(result[key], value):
+            raise ValueError(f"Conflicting evaluation identity for {key}")
+        result[key] = value
+
+    if "val_date_range" in row:
+        dates = row["val_date_range"]
+        if np.shape(dates) != (2,):
+            raise ValueError("Expected val_date_range with start and end")
+        bind("window_start", dates[0])
+        bind("window_end", dates[1])
+    for native, key in (("val_start", "window_start"), ("val_end", "window_end"),
+                        ("panel", "panel_id")):
+        if native in row:
+            bind(key, row[native])
     if row.get("station_id") is not None:
-        identity["station_id"] = exposure_ledger._station_key(row, row["station_id"])
-    for key in ("physical_station_ids", "alias_components"):
+        result["station_id"] = exposure_ledger._station_key(row, row["station_id"])
+
+    def stations(ids):
+        return sorted(exposure_ledger._physical_station_key(row, sid) for sid in ids)
+
+    if "physical_station_ids" in row:
+        result["physical_station_ids"] = stations(row["physical_station_ids"])
+    if "site_ids" in row:
+        bind("physical_station_ids", stations(row["site_ids"]))
+    # A provider alias can identify a different registry. Keep its set separate
+    # from resolved crosswalk components and from the river reach identifiers.
+    for key in ("alias_components", "provider_ids", "reach_ids"):
         if key in row:
-            identity[key] = sorted(exposure_ledger._station_key({}, sid) for sid in row[key])
-    return identity
+            result[key] = sorted(set(exposure_ledger._member_ids(row, key)))
+    return result
 
 
 def _check_threshold(row, frozen):
@@ -776,7 +804,8 @@ def export_frozen_predictions(train_rows, target_descriptor_rows, *, split="l0l1
     participate in split and identity checks only. Validation responses are
     discarded before constructing the prediction design.
     """
-    train, descriptors = list(train_rows), list(target_descriptor_rows)
+    train = [_normalize_evaluation(r) for r in train_rows]
+    descriptors = [_normalize_evaluation(r) for r in target_descriptor_rows]
     mode = _check_split(train, descriptors, split, mode, require_thinning_provenance,
                         strict_confirmation, allow_conditional_windows)
     targets = [{k: v for k, v in row.items() if not _is_outcome(k)} for row in descriptors]
@@ -785,14 +814,9 @@ def export_frozen_predictions(train_rows, target_descriptor_rows, *, split="l0l1
     observations = [_observation(r, endpoint) for r in train]
     train_ids = [i for i, r in enumerate(observations) if not r["climatology_hit"]]
     grids = _grids(targets, None)
-    models = _fit_models([observations[i] for i in train_ids], **spec)
-    hazard = models["path_a"]
-    fold = dict(train_indices=train_ids, train_parents=[train[i]["parent_group"] for i in train_ids],
-                test_indices=list(range(len(targets))), unseen_hazard_steps=hazard.unseen_steps(grids),
-                features=hazard.features, matches_size_only_null=hazard.matches_size_only_null_)
     predictions = []
     for row, grid in zip(descriptors, grids, strict=True):
-        prediction = _identity(row)
+        prediction = {key: row[key] for key in _IDENTITY_FIELDS if key in row}
         for key in ("eps_ratio", "baseline_scale", "eps_abs"):
             if key in row:
                 prediction[key] = row[key]
@@ -806,6 +830,11 @@ def export_frozen_predictions(train_rows, target_descriptor_rows, *, split="l0l1
             raise ValueError("Target budgets disagree with effective_budgets")
         prediction.update(budgets=budgets, effective_budgets=grid.tolist(), models={})
         predictions.append(prediction)
+    models = _fit_models([observations[i] for i in train_ids], **spec)
+    hazard = models["path_a"]
+    fold = dict(train_indices=train_ids, train_parents=[train[i]["parent_group"] for i in train_ids],
+                test_indices=list(range(len(targets))), unseen_hazard_steps=hazard.unseen_steps(grids),
+                features=hazard.features, matches_size_only_null=hazard.matches_size_only_null_)
     for name, model in models.items():
         log_p = model._log_probabilities(model._design(targets), grids)
         summary = _summaries(log_p, grids)
@@ -843,10 +872,10 @@ def score_frozen_predictions(frozen_payload, observed_target_outcomes):
     for pred, outcome in zip(predictions, outcomes, strict=True):
         metadata = {k: v for k, v in pred.items() if k != "models"}
         _check_threshold(outcome, metadata)
-        identity = _identity(outcome)
+        outcome = _normalize_evaluation(outcome)
         for key in _IDENTITY_FIELDS:
-            if key in metadata and (key not in identity
-                                    or not np.array_equal(metadata[key], identity[key])):
+            if key in metadata and (key not in outcome
+                                    or not np.array_equal(metadata[key], outcome[key])):
                 raise ValueError(f"Outcome disagrees with frozen {key}")
         if not any(k in outcome for k in ("budgets", "positive_budgets", "effective_budgets")):
             raise ValueError("Missing outcome budgets")

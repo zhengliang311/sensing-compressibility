@@ -1,5 +1,6 @@
 """Historical exposure, physical-gauge overlap and cutoff checks for Phase 2C."""
 
+import re
 from collections import defaultdict
 from datetime import date, timedelta
 from hashlib import sha256
@@ -41,21 +42,35 @@ def _reported_statuses(row):
             yield status
 
 
+_PROVIDER_FIELDS = ("source", "provider", "dataset", "dataset_id", "panel", "panel_id", "family")
+_PROVIDER = re.compile(
+    r"(?<![a-z0-9])(?:webtris|pems|usgs|lamah|hub['’ ]?eau|uk[ _-]?ea|estreams|epa|eea|"
+    r"simbench|tamu|feederbw)(?![a-z])"
+)
+
+
+def _providers(row):
+    """Recognize both descriptive L0 sources and panel names such as F5_tamu_L1."""
+    for field in _PROVIDER_FIELDS:
+        if field in row:
+            for name in _PROVIDER.findall(str(row[field]).lower()):
+                yield re.sub("[^a-z]", "", name)
+
+
 def validate_panel_harmonization(panel_specs):
     """Check quantities within ladders and generation regime within parents and families."""
     ladders = defaultdict(set)
     families = defaultdict(set)
     for row in panel_specs:
-        name = str(row.get("dataset", row.get("dataset_id", row.get("provider")))).lower()
-        if "tamu" in name:
+        providers = set(_providers(row))
+        if "tamu" in providers:
             ladders[row.get("ladder_id")].add(row["unit"].strip().lower().replace(".", ""))
-        for source in ("simbench", "feederbw"):
-            if source in name:
-                parent = row.get("parent_group")
-                family = row.get("parent_family", row.get("family", parent))
-                families["family", family].add(source)
-                if parent is not None:
-                    families["parent", parent].add(source)
+        for source in providers & {"simbench", "feederbw"}:
+            parent = row.get("parent_group")
+            family = row.get("parent_family", row.get("family", parent))
+            families["family", family].add(source)
+            if parent is not None:
+                families["parent", parent].add(source)
 
     if {"mw", "pu"} <= set().union(*ladders.values()) and any(
         not ladder or {"mw", "pu"} <= units for ladder, units in ladders.items()
@@ -65,14 +80,34 @@ def validate_panel_harmonization(panel_specs):
         raise ValueError("SimBench and FeederBW require separate parent families")
 
 
-def _station_key(row, station_id):
-    """Use the registry embedded in a qualified ID, even across provider tiers."""
-    sid = str(station_id)
+def _physical_station_key(row, station_id):
+    """Qualify local IDs from known registries, preserving electrical network namespaces."""
+    sid = str(station_id).strip()
     registry, separator, local = sid.partition(":")
     if separator:
+        if _PROVIDER.fullmatch(registry.lower()):
+            registry = re.sub("[^a-z]", "", registry.lower())
         return f"{registry}::{local.removeprefix(':')}"
+    if sid[:5].lower() == "usgs-":
+        return f"usgs::{sid[5:]}"
+    provider = next(_providers(row), None)
+    return sid if provider is None else f"{provider}::{sid}"
+
+
+def _station_key(row, station_id):
+    """Individual gauges may also belong to an unlisted local registry."""
+    key = _physical_station_key(row, station_id)
+    if "::" in key:
+        return key
     source = row.get("source", row.get("provider", row.get("dataset", row.get("dataset_id"))))
-    return sid if source is None else f"{source}::{sid}"
+    return key if source is None else f"{source}::{key}"
+
+
+def _member_ids(row, field):
+    """Hydrology metadata has one nullable alias and reach slot per gauge."""
+    for value in row.get(field, ()):
+        if value is not None and str(value) not in ("", "nan"):
+            yield str(value) if field == "reach_ids" else _station_key({}, value)
 
 
 def _explicit_aliases(row):
@@ -170,13 +205,14 @@ class AliasCrosswalk:
             yield kind, value
             if kind == "alias_component":
                 yield "alias component", self.physical_components.get(value, value)
-        for alias in row.get("alias_components", ()):
-            key = _station_key({}, alias)
-            yield "alias component", self.physical_components.get(key, key)
-        # Network-level physical IDs are already canonical. Also resolve local
-        # keys to compare summaries against individual gauges and their aliases.
+        for field in ("alias_components", "provider_ids"):
+            for key in _member_ids(row, field):
+                yield "alias component", self.physical_components.get(key, key)
+        for reach in _member_ids(row, "reach_ids"):
+            yield "reach_id", reach
+        # Compare summary IDs directly and resolve their individual gauge aliases.
         for sid in row.get("physical_station_ids", ()):
-            sid = _station_key({}, sid)
+            sid = _physical_station_key(row, sid)
             yield "station IDs", sid
             key = sid if sid in self.physical_components else _station_key(row, sid)
             yield "alias component", self.physical_components.get(key, key)

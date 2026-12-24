@@ -525,23 +525,52 @@ def _component_nullspace(lap, graph=None):
 
 
 def _positive_modes(lap, k, zero):
-    """Lift the known kernel above the spectrum without a dense projector."""
+    """Complete the low spectrum of one component, including repeated frequencies."""
     n = lap.shape[0]
     skip = int(zero is not None)
     if not _prefer_partial(n, k):
         values, u = _eigh(lap.toarray(order="F"))
         return values[skip:skip + k], u[:, skip:skip + k]
+    rng = np.random.default_rng(20261222)
+    # The maximum absolute row sum bounds the spectrum of both D-W and
+    # normalized layers, including their weighted combinations.
+    shift = 1. + np.max(np.asarray(abs(lap).sum(axis=1)))
     operator = lap
     if zero is not None:
-        shift = 1. + np.max(np.asarray(abs(lap).sum(axis=1)))
         operator = sparse.linalg.LinearOperator(
             lap.shape, matvec=lambda x: lap @ x + shift * zero * (zero @ x), dtype=float)
-    values, u = sparse.linalg.eigsh(
-        operator, k=k, which="SA", v0=np.random.default_rng(20261222).normal(size=n))
-    order = np.argsort(values)
-    if values[order[0]] <= np.finfo(float).eps:
+    values, u = sparse.linalg.eigsh(operator, k=k, which="SA", v0=rng.normal(size=n))
+    if values.min() <= np.finfo(float).eps:
         raise ValueError("Unresolved zero mode after component deflation")
-    return values[order], u[:, order]
+
+    # A gap among Lanczos Ritz values can hide a missing vector even below
+    # the gap. Check the minimum on the orthogonal complement of *all* modes
+    # through the requested width, using the wider of the two tie tolerances.
+    bound = values.max()
+    cutoff = bound + 1e-8 * max(1., abs(bound))
+    if zero is not None:
+        u = np.column_stack((zero, u))
+    found, _ = linalg.qr(u, mode="economic", check_finite=False)
+
+    def deflated(x):
+        parallel = found @ (found.T @ x)
+        y = lap @ (x - parallel)
+        return y - found @ (found.T @ y) + shift * parallel
+
+    complement = sparse.linalg.LinearOperator(lap.shape, matvec=deflated, dtype=float)
+    while found.shape[1] < n:
+        extra, vector = sparse.linalg.eigsh(
+            complement, k=1, which="SA", v0=rng.normal(size=n), tol=0.)
+        if extra[0] > cutoff:
+            break
+        vector -= found @ (found.T @ vector)
+        found = np.column_stack((found, vector / np.linalg.norm(vector)))
+
+    # Rayleigh–Ritz in the completed span. Its analytic zero block is already
+    # diagonal, so preserve it exactly even for very weakly connected graphs.
+    positive = found[:, skip:]
+    values, rotation = _eigh(positive.T @ (lap @ positive))
+    return values[:k], positive @ rotation[:, :k]
 
 
 def _low_modes(lap, k, *, graph=None):
