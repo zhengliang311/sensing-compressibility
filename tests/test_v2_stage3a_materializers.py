@@ -1,6 +1,5 @@
 """Offline Stage 3A regressions using synthetic producer files and paginated replies."""
 import builtins
-from contextlib import nullcontext
 import gzip
 from hashlib import sha256
 import io
@@ -11,6 +10,7 @@ import socket
 import sys
 from types import SimpleNamespace
 import zipfile
+import zlib
 
 import numpy as np
 import pandas as pd
@@ -22,20 +22,65 @@ from scripts.v2 import materialize_stage3a_hpc as hpc
 from scripts.v2.audit_hpc_aliases_and_exposure import CACHE_SPECS
 
 
-class ReadTrace(io.BytesIO):
-    def __init__(self, payload):
-        super().__init__(payload)
-        self.consumed = bytearray()
+def _trace_raw_reads(monkeypatch, path):
+    """Measure reads and the furthest offset on the actual unbuffered descriptor."""
+    trace = SimpleNamespace(bytes_read=0, end=0)
+    original = Path.open
 
-    def read(self, n=-1):
-        chunk = super().read(n)
-        self.consumed.extend(chunk)
-        return chunk
+    def opened(p, *args, **kwargs):
+        stream = original(p, *args, **kwargs)
+        if p == path:
+            assert isinstance(stream, io.FileIO)
+            read, readinto = stream.read, stream.readinto
 
-    def readline(self, n=-1):
-        chunk = super().readline(n)
-        self.consumed.extend(chunk)
-        return chunk
+            def record(n):
+                trace.bytes_read += n
+                trace.end = max(trace.end, stream.tell())
+
+            def traced_read(n=-1):
+                data = read(n)
+                record(len(data))
+                return data
+
+            def traced_readinto(buf):
+                n = readinto(buf)
+                record(n)
+                return n
+
+            stream.read, stream.readinto = traced_read, traced_readinto
+        return stream
+
+    monkeypatch.setattr(Path, "open", opened)
+    return trace
+
+
+def _trace_inflation(monkeypatch):
+    """Collect actual zlib output below gzip and ZipExtFile buffering."""
+    inflated = bytearray()
+
+    class TracedInflater:
+        def __init__(self, inflater):
+            self.inflater = inflater
+
+        def __getattr__(self, name):
+            return getattr(self.inflater, name)
+
+        def decompress(self, *args, **kwargs):
+            data = self.inflater.decompress(*args, **kwargs)
+            inflated.extend(data)
+            return data
+
+        def flush(self):
+            data = self.inflater.flush()
+            inflated.extend(data)
+            return data
+
+    # gzip on Python 3.13 uses _ZlibDecompressor, ZIP uses decompressobj.
+    for name in ("decompressobj", "_ZlibDecompressor"):
+        factory = getattr(zlib, name, None)
+        if factory is not None:
+            monkeypatch.setattr(zlib, name, lambda *a, _f=factory, **kw: TracedInflater(_f(*a, **kw)))
+    return inflated
 
 
 @pytest.fixture(autouse=True)
@@ -289,7 +334,7 @@ def test_webtris_interpolated_legacy_roster_rebuilt_from_raw_reports(tmp_path, m
     sites.to_csv(root / "webtris_sites.csv", index=False)
     days = dates[:6048].strftime("%Y-%m-%d")
     for site in sites.site_id:
-        with gzip.open(reports / f"site_{site}_20240101_20240303.csv.gz", "wt") as stream:
+        with (reports / f"site_{site}_20240101_20240303.csv").open("w") as stream:
             stream.write("x,Report Date,x,Time Interval,x,Total Volume,site_id\n")
             for i, day in enumerate(days):
                 if site == 22 and i < 404:
@@ -303,14 +348,53 @@ def test_webtris_interpolated_legacy_roster_rebuilt_from_raw_reports(tmp_path, m
 
 @pytest.mark.parametrize("day", [b"2024-03-04", b"2023-12-31"])
 def test_webtris_refuses_mispartitioned_row_before_payload(tmp_path, monkeypatch, day):
-    path = tmp_path / "20240101_20240303/site_11_20240101_20240303.csv.gz"
+    path = tmp_path / "20240101_20240303/site_11_20240101_20240303.csv"
+    path.parent.mkdir()
     prefix = b"x,Report Date,x,Time Interval,x,Total Volume,site_id\nx," + day
-    stream = ReadTrace(prefix + b",x,0,x,123456789,11\nx,2024-01-01,x,0,x,99,11\n")
-    monkeypatch.setattr(gzip, "open", lambda *args: nullcontext(stream))
+    path.write_bytes(prefix + b",x,0,x,123456789,11\nx,2024-01-01,x,0,x,99,11\n")
+    trace = _trace_raw_reads(monkeypatch, path)
     with pytest.raises(ValueError, match="outside"):
         hpc._webtris_window({"11": path}, ["11"], hpc._calendar("webtris")[0])
-    # The trace ends at the date, before even the separator preceding the payload.
-    assert stream.consumed == prefix
+    assert trace.bytes_read == trace.end == len(prefix) == 65
+
+
+def test_webtris_rejects_uncertified_and_tampered_gzip_before_inflation(tmp_path, monkeypatch):
+    path = tmp_path / "20240101_20240303/site_1_20240101_20240303.csv.gz"
+    path.parent.mkdir()
+    manifest = path.parent / "partition_manifest.json"
+    payload = (b"x,Report Date,x,Time Interval,x,Total Volume,site_id\n"
+               b"x,2024-03-04,x,0,x,123456789,1\r\nx,2024-01-01,x,0,x,99,1\r\n")
+    path.write_bytes(gzip.compress(payload))
+    dates = hpc._calendar("webtris")[0]
+    entry = dict(sha256=sha256(path.read_bytes()).hexdigest(), date_start="2024-01-01",
+                 date_end="2024-03-03", sealed_windows_excluded=True)
+    inflated = _trace_inflation(monkeypatch)
+    opened = []
+    original = gzip.open
+
+    def traced_open(name, *args, **kwargs):
+        opened.append(name)
+        return original(name, *args, **kwargs)
+
+    monkeypatch.setattr(gzip, "open", traced_open)
+    with pytest.raises(ValueError, match="partition_manifest"):
+        hpc._webtris_window({"1": path}, ["1"], dates)
+    for files in ({"other.csv.gz": entry}, {path.name: dict(entry, date_start="2023-12-31")},
+                  {path.name: dict(entry, date_end="2024-03-04")},
+                  {path.name: dict(entry, sealed_windows_excluded=1)},
+                  {path.name: dict(entry, sha256=sha256(gzip.compress(b"other")).hexdigest())}):
+        manifest.write_text(json.dumps({"files": files}), encoding="utf-8")
+        with pytest.raises(ValueError, match="Uncertified|SHA-256 mismatch"):
+            hpc._webtris_window({"1": path}, ["1"], dates)
+    assert opened == []
+    assert len(inflated) == 0
+
+    # A deliberately false producer declaration exercises the line check
+    # and demonstrates that the counter detects the entire 110-byte block.
+    manifest.write_text(json.dumps({"files": {path.name: entry}}), encoding="utf-8")
+    with pytest.raises(ValueError, match="outside"):
+        hpc._webtris_window({"1": path}, ["1"], dates)
+    assert opened == [path] and inflated == payload and len(inflated) == 110
 
 
 def test_webtris_fetch_opt_in_preserves_bounds_and_recovers_uncached_sites(tmp_path, monkeypatch):
@@ -353,7 +437,14 @@ def test_webtris_fetch_opt_in_preserves_bounds_and_recovers_uncached_sites(tmp_p
     assert calls == []
     hpc.main(args + ["--fetch-webtris-dev"])
     assert calls == [("11", 1), ("11", 2), ("22", 1), ("22", 2)]
-    assert (root / "raw/m25_L0/20240101_20240303/site_22_20240101_20240303.csv.gz").is_file()
+    reports = root / "raw/m25_L0/20240101_20240303"
+    entries = json.loads((reports / "partition_manifest.json").read_text(encoding="utf-8"))["files"]
+    assert set(entries) == {f"site_{s}_20240101_20240303.csv.gz" for s in ("11", "22")}
+    for name, entry in entries.items():
+        assert entry == dict(sha256=sha256((reports / name).read_bytes()).hexdigest(),
+                             date_start="2024-01-01", date_end="2024-03-03", sealed_windows_excluded=True)
+    hpc.main(args)  # Reuse the certified reports without fetching.
+    assert len(calls) == 4
     folder = out / "webtris_m25_L0"
     assert _graphs(folder)[0] == ["webtris::11", "webtris::22"]
     assert _window(folder, "val", "2024-02-12", "2024-03-04", "15min")[-1].tolist() == [99, 99]
@@ -402,7 +493,8 @@ def test_power_quantity_ladders_and_unread_q4(tmp_path, monkeypatch, panel, sour
     path = _cache(tmp_path, source)
     producer = dict(signal=signal, unit=unit)
     if simbench:
-        producer["failed_powerflows"] = 0
+        registry = dict(pre_filter_n_buses=2) if panel == "simbench_L2" else dict(pre_filter_dropped_buses=0)
+        producer.update(failed_powerflows=0, pre_filter_nonfinite_cells=0, **registry)
         if panel != "simbench_L2":
             coords["in_service"] = True
     _mixed_cache(monkeypatch, path, dates, values, coords, producer,
@@ -417,7 +509,8 @@ def test_power_quantity_ladders_and_unread_q4(tmp_path, monkeypatch, panel, sour
     if simbench:
         assert meta["parent_group"] == "simbench_synthetic_eu"
         assert meta["upstream_zero_interpolation_proof"] == dict(
-            failed_powerflows=0, all_retained_in_service=True if "in_service" in coords else None,
+            failed_powerflows=0, pre_filter_nonfinite_cells=0, **registry,
+            all_retained_in_service=True if "in_service" in coords else None,
             q1_q3_all_finite=True)
     train = _window(folder, "train", "2016-01-01", "2016-07-01", freq)
     val = _window(folder, "val", "2016-07-01", "2016-10-01", freq)
@@ -439,7 +532,7 @@ def test_simbench_rejects_unproven_pickle(tmp_path, monkeypatch, failure, servic
     if missing:
         raw[26303, 1] = np.nan
     coords = pd.DataFrame(dict(bus_id=[17, 24], in_service=[True, service]))
-    meta = dict(signal="voltage_vm_pu")
+    meta = dict(signal="voltage_vm_pu", pre_filter_nonfinite_cells=0, pre_filter_dropped_buses=0)
     if failure is not None:
         meta["failed_powerflows"] = failure
     _mixed_cache(monkeypatch, path, dates, raw, coords, meta, "2016-10-01", 5)
@@ -447,6 +540,76 @@ def test_simbench_rejects_unproven_pickle(tmp_path, monkeypatch, failure, servic
     with pytest.raises(ValueError, match=reason):
         hpc.power("simbench_L0", path, tmp_path, verify=False)
     assert not (tmp_path / "simbench_L0").exists()
+
+
+@pytest.mark.parametrize("counts,reason", [
+    (dict(pre_filter_dropped_buses=0), "pre_filter_nonfinite_cells"),
+    (dict(pre_filter_nonfinite_cells=1, pre_filter_dropped_buses=0), "pre_filter_nonfinite_cells"),
+    (dict(pre_filter_nonfinite_cells=False, pre_filter_dropped_buses=0), "pre_filter_nonfinite_cells"),
+    (dict(pre_filter_nonfinite_cells=0., pre_filter_dropped_buses=0), "pre_filter_nonfinite_cells"),
+    (dict(pre_filter_nonfinite_cells=0), "pre_filter_dropped_buses"),
+    (dict(pre_filter_nonfinite_cells=0, pre_filter_dropped_buses=1), "pre_filter_dropped_buses"),
+    (dict(pre_filter_nonfinite_cells=0, pre_filter_dropped_buses=False), "pre_filter_dropped_buses"),
+    (dict(pre_filter_nonfinite_cells=0, pre_filter_n_buses=3), "pre_filter_n_buses"),
+    (dict(pre_filter_nonfinite_cells=0, pre_filter_n_buses=2, pre_filter_dropped_buses=1),
+     "pre_filter_dropped_buses"),
+])
+def test_simbench_requires_explicit_prefilter_proof_before_reading_pickle(
+        tmp_path, monkeypatch, counts, reason):
+    path = _cache(tmp_path, "F6_simbench_L0")
+    dates = pd.date_range("2016-01-01", periods=35136, freq="15min")
+    raw = np.arange(len(dates)*2, dtype=float).reshape(-1, 2)
+    coords = pd.DataFrame(dict(bus_id=[17, 24], in_service=True))
+    meta = dict(signal="voltage_vm_pu", failed_powerflows=0, **counts)
+    _mixed_cache(monkeypatch, path, dates, raw, coords, meta, "2016-01-01", 5)
+    with pytest.raises(ValueError, match=reason):
+        hpc.power("simbench_L0", path, tmp_path)
+
+
+def test_simbench_annual_interpolation_rejected_and_checkpoint_invariant(tmp_path, monkeypatch):
+    from scripts.revision.simbench_power_cache import finite_filter
+
+    dates = pd.date_range("2016-01-01", periods=35136, freq="15min")
+    buses = list(range(8))
+    coords = pd.DataFrame(dict(bus_id=buses, in_service=True))
+    monkeypatch.setitem(hpc.POWER_SIZES, "simbench_L0", len(buses))
+    meta = dict(signal="voltage_vm_pu", failed_powerflows=0, min_completeness=.95)
+    july, october = 17472, 26304
+    raw = 1. + (np.arange(len(dates)*8).reshape(-1, 8) % 5000) * 1e-6
+    raw[july-2:july+1, 0] = [1.000929, np.nan, 1.000931]
+    raw[october-2:october+1, 0] = [1.004611, np.nan, 1.004613]
+    for change in (0., .02):
+        root = tmp_path / str(change)
+        path = _cache(root, "F6_simbench_L0")
+        raw[[july, october], 0] += change
+        filtered, kept, _ = finite_filter(raw, buses, .95)
+        assert kept == buses and np.isfinite(filtered).all()
+        np.testing.assert_allclose(filtered[[july-1, october-1], 0],
+                                   np.array([1.000930, 1.004612]) + change/2, rtol=0, atol=1e-15)
+        # Every cached observation is off limits, including the interpolated prefix.
+        _mixed_cache(monkeypatch, path, dates, filtered, coords, meta, "2016-01-01", 5)
+        with pytest.raises(ValueError, match="pre_filter_nonfinite_cells"):
+            hpc.power("simbench_L0", path, root)
+
+        checkpoint = path.with_name(path.stem + "_powerflow_X.npy")
+        np.save(checkpoint, raw)
+        size = checkpoint.stat().st_size
+        header = size - raw.nbytes
+        trace = _trace_raw_reads(monkeypatch, checkpoint)
+        result = hpc.power("simbench_L0", path, root)
+        assert trace.bytes_read == trace.end == header + 1_683_456
+        assert size - trace.end == 565_248
+        folder = root / "simbench_L0"
+        train = _window(folder, "train", "2016-01-01", "2016-07-01", "15min")
+        val = _window(folder, "val", "2016-07-01", "2016-10-01", "15min")
+        np.testing.assert_array_equal(np.vstack((train, val)), raw[:october])
+        assert np.isnan(train[-1, 0]) and np.isnan(val[-1, 0])
+        if change == 0:
+            baseline = result["future_row_invariance"]
+            original_val = val
+        else:
+            assert result["future_row_invariance"] == baseline
+            np.testing.assert_array_equal(val[1:], original_val[1:])
 
 
 @pytest.mark.parametrize("order,producer_layout", [("C", True), ("F", False)])
@@ -867,8 +1030,8 @@ def test_estreams_reconciles_prior_provider_ids_without_collapsing_neighbours(tm
     assert crosswalk["aliases"] == {"estreams::FR1": "hubeau::Q123"}
 
 
-@pytest.mark.parametrize("long_format", [True, False])
-def test_estreams_stops_at_first_post_2015_separator(monkeypatch, long_format):
+@pytest.mark.parametrize("long_format,permitted", [(True, 84), (False, 62)])
+def test_estreams_stops_at_first_post_2015_separator(tmp_path, monkeypatch, long_format, permitted):
     if long_format:
         header = b"date,basin_id,discharge,unit\n"
         row = b"2015-12-30,A,7,m^3/s\n"
@@ -876,9 +1039,10 @@ def test_estreams_stops_at_first_post_2015_separator(monkeypatch, long_format):
         header = b"date,A,B,C\n"
         row = b"2015-12-30,7,8,9\n"
     allowed = header + b"2011-12-31,old,old,old\n" + row + b"2016-01-01,"
-    stream = ReadTrace(allowed + b"A,invalid,invalid\n")
-    monkeypatch.setattr(hydro, "_members", lambda *_: [("discharge.csv", stream)])
-    rows = hydro._estreams_rows(None, {"A"})
+    path = tmp_path / "discharge.csv"
+    path.write_bytes(allowed + b"A,invalid,invalid\n")
+    trace = _trace_raw_reads(monkeypatch, path)
+    rows = hydro._estreams_rows(tmp_path, {"A"})
     assert next(rows) == ("A", "2015-12-30", "7", [])
     if long_format:
         message = "Refusing mixed-year long-format EStreams file containing post-2015 observations"
@@ -886,7 +1050,45 @@ def test_estreams_stops_at_first_post_2015_separator(monkeypatch, long_format):
             next(rows)
     else:
         assert list(rows) == []
-    assert stream.consumed == allowed
+    assert trace.bytes_read == trace.end == len(allowed) == permitted
+
+
+@pytest.mark.parametrize("zenodo", [False, True])
+def test_estreams_deflated_members_qualified_before_open(tmp_path, monkeypatch, zenodo):
+    blob = io.BytesIO()
+    qualified = "discharge_2012_2015.csv"
+    development = b"date,A,B\n2012-01-01,1,2\n2015-12-31,3,4\n"
+    mixed = development + b"2016-01-01,invalid,invalid\n"
+    with zipfile.ZipFile(blob, "w", zipfile.ZIP_DEFLATED) as archive:
+        for name in ("discharge.csv", "2016/discharge.csv", "discharge_2012_2016.csv"):
+            archive.writestr(name, mixed)
+        archive.writestr(qualified, development)
+    opened = []
+    original = zipfile.ZipFile.open
+
+    def traced_open(archive, name, *args, **kwargs):
+        opened.append(name)
+        return original(archive, name, *args, **kwargs)
+
+    monkeypatch.setattr(zipfile.ZipFile, "open", traced_open)
+    inflated = _trace_inflation(monkeypatch)
+    if zenodo:
+        file = {"key": "EStreams.zip", "size": blob.tell(), "links": {"self": "https://zenodo.org/archive"}}
+        monkeypatch.setattr(hydro, "_ZenodoZip", lambda *_: blob)
+        hydro._stage_zenodo(SimpleNamespace(root=tmp_path, resume=False, fetch=lambda *_: [file]))
+    else:
+        (tmp_path / "EStreams.zip").write_bytes(blob.getvalue())
+    assert list(hydro._estreams_rows(tmp_path, {"A"})) == [
+        ("A", "2012-01-01", "1", []), ("A", "2015-12-31", "3", [])]
+    assert opened == [qualified]
+    assert inflated == development  # Zero bytes from any of the three excluded members.
+
+
+def test_estreams_checks_dates_through_end_of_qualified_zip_member(tmp_path):
+    with zipfile.ZipFile(tmp_path / "EStreams.zip", "w", zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr("2015/discharge.csv", b"date,A\n2015-12-31,7\n2016-01-01,invalid\n")
+    with pytest.raises(ValueError, match="post-2015"):
+        list(hydro._estreams_rows(tmp_path, {"A"}))
 
 
 def _response(status, body=b"", **headers):

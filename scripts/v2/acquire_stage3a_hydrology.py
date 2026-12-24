@@ -2,8 +2,8 @@
 
 For EStreams, use Zenodo 15756335 or stage its hierarchy and provider discharge
 CSVs under <data-root>/estreams/. The latter start with date, followed by basin
-columns or basin_id,discharge (m^3/s). Remote mixed-year discharge archives
-are excluded unless the development members can be retrieved separately.
+columns or basin_id,discharge (m^3/s). Each ZIP discharge member must declare
+development years in its own name or relative path before decompression.
 """
 import argparse
 from collections import defaultdict
@@ -350,20 +350,35 @@ def _discharge_header(name, header):
     return sep, columns
 
 
+def _discharge_part(stream, sep=None):
+    """Read through the separator or end of this line, without looking ahead."""
+    data = bytearray()
+    while char := stream.read(1):
+        data += char
+        if char == sep or char == b"\n":
+            break
+    return data
+
+
 def _discharge_lines(stream, sep, long):
     """Inspect the date before consuming the observation, including during staging."""
-    while prefix := base._through(stream, sep.encode()):
+    delimiter = sep.encode()
+    while prefix := _discharge_part(stream, delimiter):
+        if not prefix.strip():
+            continue
         day = prefix.strip(b' "\r\n')[:10].decode()
         if day > EU[2]:
             if long:
                 raise ValueError("Refusing mixed-year long-format EStreams file containing post-2015 observations")
+            if isinstance(stream, zipfile.ZipExtFile):
+                raise ValueError("EStreams ZIP member contains post-2015 observations")
             break  # chronologically ordered wide series
+        if not prefix.endswith(delimiter):
+            raise ValueError("Missing EStreams discharge fields after date")
         if day < EU[0]:
-            stream.readline()
+            _discharge_part(stream)
             continue
-        yield _day(day, EU), prefix + stream.readline()
-        if not long and day == EU[2]:
-            break
+        yield _day(day, EU), prefix + _discharge_part(stream)
 
 
 def _stage_zenodo(downloads):
@@ -392,7 +407,7 @@ def _stage_zenodo(downloads):
         part = path.with_suffix(".part")
         with part.open("wb") as target:
             if kind == "discharge":
-                header = stream.readline()
+                header = _discharge_part(stream)
                 sep, columns = _discharge_header(name, header)
                 target.write(header)
                 for _, line in _discharge_lines(stream, sep, "basin_id" in columns):
@@ -422,12 +437,12 @@ def _stage_zenodo(downloads):
 def _members(root, kinds):
     for path in sorted(root.rglob("*.csv")):
         if _member_kind(path.relative_to(root).as_posix(), remote=False) in kinds:
-            with path.open("rb") as stream:
+            with path.open("rb", buffering=0) as stream:
                 yield path.relative_to(root).as_posix(), stream
     for path in sorted(root.glob("*.zip")):
         with zipfile.ZipFile(path) as archive:
             for name in sorted(archive.namelist()):
-                if _member_kind(name, remote=False) in kinds:
+                if _member_kind(name, remote=True) in kinds:
                     with archive.open(name) as stream:
                         yield name, stream
 
@@ -481,7 +496,7 @@ def _estreams_rows(root, sites):
     found = False
     for name, stream in _members(root, {"discharge"}):
         found = True
-        sep, columns = _discharge_header(name, stream.readline())
+        sep, columns = _discharge_header(name, _discharge_part(stream))
         long = "basin_id" in columns
         if long:
             gauge = columns.index("basin_id")
