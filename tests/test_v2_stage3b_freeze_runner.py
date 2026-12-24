@@ -129,6 +129,36 @@ def test_disjoint_rehearsal_accepts_ordinary_l1_diagnostics(tmp_path):
     assert all(r["level"] == "L1" and len(r["site_ids"]) == 16 for r in descriptors["rotations"])
 
 
+def test_non_l2_mechanistic_uses_committed_roster_rotations(tmp_path):
+    low, high, l2 = "eea_L0", "eea_L1", "eea_L2"
+    common = _cohort(tmp_path, {low: 12, high: 24, l2: 36})
+    roster_path = tmp_path / "rehearsal_roster.json"
+    builder.main([*common, "--lower-panels", low, "--target-panels", high, "--out-json", str(roster_path)])
+    roster = receipts.load(roster_path)
+    lower = _mechanistic(tmp_path, low)
+    # Mechanistic CLI on a non-L2 target accepts --roster-json and emits exact committed novel draws.
+    committed_high = _mechanistic(tmp_path, high, roster_json=roster_path)
+    curves = receipts.load(committed_high)["canonical_curves"]
+    for draw in roster["novel_sentinel_rotations"][high]:
+        matching = [c for c in curves if c["rotation"] == draw["rotation"]]
+        assert matching and all(c["held_site_ids"] == draw["held_site_ids"] for c in matching)
+    out = tmp_path / "rehearsal"
+    cli.main(["rehearsal", *common, "--train-panels", low, "--target-panels", high,
+              "--train-mech-json", str(lower), "--target-mech-json", str(committed_high),
+              "--placements", "MI", "--eps-ratios", "0.25", "--out-dir", str(out)])
+    assert receipts.load(out / "rehearsal_scored_report.json")["n_scored"] == 6
+    # L2 still fails closed even when --roster-json is provided without full Stage 3C authorization.
+    with pytest.raises(ValueError, match="--allow-l2"):
+        diagnostics.mechanistic(l2, tmp_path, roster_json=roster_path)
+    with pytest.raises(ValueError, match="Stage 3C authorization"):
+        diagnostics.mechanistic(l2, tmp_path, allow_l2=True, roster_json=roster_path)
+    # Tampered roster fails closed on non-L2 targets too.
+    tampered = tmp_path / "tampered_roster.json"
+    receipts.write(tampered, dict(roster, roster_sha256="0" * 64))
+    with pytest.raises(ValueError, match="Roster commitment mismatch"):
+        diagnostics.mechanistic(high, tmp_path, roster_json=tampered)
+
+
 def test_freeze_authorized_mechanistic_and_score(tmp_path, monkeypatch):
     lower = ["eea_L0", "eea_L1", "tamu_voltage_N2000"]
     fresh, retro, sealed = "eea_L2", "eea_retro_L2", "eea_sealed_L2"

@@ -94,6 +94,17 @@ def _panel_context(panel, root, train, *, manifest=None, **authorization):
             raise ValueError(f"{panel}: validation partition differs from frozen commitment")
         for name in ("train.npz", "meta.npz"):
             receipts.verify(root / panel / name, hashes[f"{panel}/{name}"])
+    elif authorization.get("roster_json") is not None:
+        from scripts.v2.build_stage3b_roster_and_crosswalk import verify_roster
+        source = authorization["roster_json"]
+        roster = verify_roster(source if isinstance(source, dict) else receipts.load(source))
+        target = roster.get("prior_use_crosswalk", {}).get(panel)
+        if target is not None and hashes.get(f"{panel}/val.npz"):
+            if target.get("partition_commitment_sha256") != hashes[f"{panel}/val.npz"]:
+                raise ValueError(f"{panel}: validation partition differs from roster commitment")
+        for name in ("train.npz", "meta.npz"):
+            if hashes.get(f"{panel}/{name}"):
+                receipts.verify(root / panel / name, hashes[f"{panel}/{name}"])
     meta = dict(train.metadata, **info)
     levels = _panel_levels(panel, meta)
     # Lower cutoff panels need the same date and variable normalization as their
@@ -125,7 +136,7 @@ def mechanistic(panel, root, *, sparse_graph_layers: bool = False, allow_l2=Fals
     trial = controls.fit_prescale_mechanisms(train, _weather(panel, root, train), panel=panel,
                                             roster=roster, meta=meta, scaling_grid=canonical_budget_grid,
                                             sparse_graph_layers=sparse_graph_layers)
-    if roster is not None:
+    if predictions:
         grids = [draw["scaling_grid"] for draw in trial.rotations]
         _verify_design_and_validation(panel, root, manifest, predictions, grids)
     val = _validation(panel, root)
@@ -275,12 +286,16 @@ def _d4_group(panels, roots, args, rotation=0, *, roster_json=None, stage3c_allo
             stage3c_allowlist_json=stage3c_allowlist_json, frozen_predictions_json=frozen_predictions_json,
             expected_freeze_sha256=expected_freeze_sha256)
         train.mask = train.mask & np.isfinite(train.y)
-        if roster is not None:
+        if predictions:
             from scripts.v2.export_stage3b_descriptors import export_panel
             grids = export_panel(train, meta, manifest["sha256"], roster=roster,
                                  sparse_layers=args.sparse_layers)["rotations"]
             _verify_design_and_validation(panel, roots[panel], manifest, predictions, grids)
             committed[panel] = grids
+        elif roster is not None:
+            from scripts.v2.export_stage3b_descriptors import export_panel
+            committed[panel] = export_panel(train, meta, manifest["sha256"] if manifest else {},
+                                            roster=roster, sparse_layers=args.sparse_layers)["rotations"]
 
     def evaluate(i):
         draws = {panel: grids[i] for panel, grids in committed.items()}
