@@ -468,7 +468,7 @@ def _rolling_history(train, stops, selection, pool, held, requested, layouts):
 
 def calibrate_q3_decision_aware(train, stops, selection, pool, held, requested_budgets, *,
                                 n_origins=None, shrinkage_tau=2.0, alpha_upper=.10,
-                                layouts=a.LAYOUTS):
+                                layouts=a.LAYOUTS, sparse_graph_layers: bool = False):
     """Learn all actions from expanding training prefixes, with a separate initial replay block."""
     train = copy(train)
     train.mask = train.mask & np.isfinite(train.y)
@@ -478,6 +478,8 @@ def calibrate_q3_decision_aware(train, stops, selection, pool, held, requested_b
     issue = _variation_issue(train, [len(train.y), *stops[:-1]])
     if issue:
         return issue
+    if sparse_graph_layers:
+        selection = dict(selection, sparse_graph_layers=True)
     final = a._refit(train, len(train.y), selection)
     rotation = a._rank(final, pool, requested, layouts=layouts)
     return _calibrate(train, stops, selection, pool, held, requested, layouts, final, rotation,
@@ -645,15 +647,20 @@ def score_q3_three_endpoints(forecast, actual):
 
 def rewire_physical_preserving_components(W_sym, rng, swaps_per_edge=10):
     """Attempt a fixed number of double-edge switches per component, keeping edge weights."""
-    return _physical_swaps(W_sym, rng, swaps_per_edge)[0]
+    w = W_sym.toarray() if sparse.issparse(W_sym) else np.asarray(W_sym)
+    return _physical_swaps(w, rng, swaps_per_edge)[0]
 
 
 def _physical_swaps(W_sym, rng, swaps_per_edge=10):
-    out = W_sym.toarray() if sparse.issparse(W_sym) else np.array(W_sym, copy=True)
-    if not np.array_equal(out, out.T) or np.any(out < 0):
+    csr = sparse.issparse(W_sym)
+    if csr:
+        invalid = (W_sym != W_sym.T).nnz or (W_sym.data < 0).any()
+    else:
+        invalid = not np.array_equal(W_sym, W_sym.T) or np.any(W_sym < 0)
+    if invalid:
         raise ValueError("Expected a symmetric nonnegative physical layer")
-    np.fill_diagonal(out, 0)
-    graph = nx.from_numpy_array(out)
+    graph = nx.from_scipy_sparse_array(W_sym) if csr else nx.from_numpy_array(W_sym)
+    graph.remove_edges_from(list(nx.selfloop_edges(graph)))
     accepted = attempts = 0
     for nodes in list(nx.connected_components(graph)):
         edges = list(graph.subgraph(nodes).edges())
@@ -666,30 +673,37 @@ def _physical_swaps(W_sym, rng, swaps_per_edge=10):
             x, y = edges[j]
             if flip:
                 x, y = y, x
-            if len({u, v, x, y}) < 4 or out[u, y] or out[x, v]:
+            if len({u, v, x, y}) < 4 or graph.has_edge(u, y) or graph.has_edge(x, v):
                 continue
+            weights = graph[u][v], graph[x][y]
             new = [(u, y), (x, v)]
             graph.remove_edges_from([edges[i], edges[j]])
-            graph.add_edges_from(new)
+            graph.add_edges_from([(u, y, weights[0]), (x, v, weights[1])])
             # The two new links connect all four endpoints iff u still reaches v.
             if not nx.has_path(graph, u, v):
                 graph.remove_edges_from(new)
-                graph.add_edges_from([edges[i], edges[j]])
+                graph.add_edges_from([(u, v, weights[0]), (x, y, weights[1])])
                 continue
-            out[u, y] = out[y, u] = out[u, v]
-            out[x, v] = out[v, x] = out[x, y]
-            out[u, v] = out[v, u] = out[x, y] = out[y, x] = 0
             edges[i], edges[j] = new
             accepted += 1
+    out = (sparse.csr_matrix(nx.to_scipy_sparse_array(graph, format="csr")) if csr
+           else nx.to_numpy_array(graph, dtype=W_sym.dtype))
     return out, accepted, attempts
 
 
 def _rewiring_trials(W_phys, n_seeds, seed):
     if n_seeds < 1:
         raise ValueError("At least one rewiring is required")
-    w = W_phys.toarray() if sparse.issparse(W_phys) else np.array(W_phys, copy=True)
-    np.fill_diagonal(w, 0)
-    u, v = np.nonzero(np.triu(w, 1))
+    if sparse.issparse(W_phys):
+        w = sparse.csr_matrix(W_phys, copy=True)
+        w.setdiag(0)
+        w.eliminate_zeros()
+        w.sort_indices()
+        u, v = sparse.triu(w, 1).nonzero()
+    else:
+        w = np.array(W_phys, copy=True)
+        np.fill_diagonal(w, 0)
+        u, v = np.nonzero(np.triu(w, 1))
     strength = w.sum(1)
     for trial in np.random.SeedSequence(seed).spawn(n_seeds):
         draw, accepted, attempts = _physical_swaps(w, np.random.default_rng(trial))
@@ -711,11 +725,14 @@ def rewiring_diagnostics(W_phys, n_seeds=25, seed=20261223):
     return _rewiring_summary([stats for _, stats in _rewiring_trials(W_phys, n_seeds, seed)])
 
 
-def physical_only_bandwidth(Z_train, W_phys):
+def physical_only_bandwidth(Z_train, W_phys, *, sparse_graph_layers: bool = False):
     """95% energy bandwidth of the standardized training signals on the physical layer alone."""
+    if sparse_graph_layers:
+        lap = spectral.sparse_laplacian(W_phys)
+        return spectral.sparse_basis_and_bandwidth(lap, Z_train)[2]["k_resolved"]
     w = W_phys.toarray() if sparse.issparse(W_phys) else W_phys
-    basis = spectral._basis(spectral._laplacian(w))
-    return spectral._k95(spectral._energy(Z_train.T @ Z_train, basis))
+    evals, basis = spectral._eigh(spectral._laplacian(w))
+    return spectral._k95(spectral._energy(Z_train.T @ Z_train, basis), evals)
 
 
 def _validation_grams(Z_val, supported_mask):
@@ -730,7 +747,8 @@ def _validation_grams(Z_val, supported_mask):
     return grams
 
 
-def matched_physical_rewiring_control(rep, W_sym, Z_val, supported_mask, n_seeds=25, seed=20261223):
+def matched_physical_rewiring_control(rep, W_sym, Z_val, supported_mask, n_seeds=25, seed=20261223,
+                                      *, sparse_graph_layers: bool = False):
     """Share physical null draws across bandwidths. K_phys retains its legacy K_std meaning."""
     grams = _validation_grams(Z_val, supported_mask)
     k, k_phys = (rep.metrics[key] for key in ("K_optw", "K_std"))
@@ -738,11 +756,14 @@ def matched_physical_rewiring_control(rep, W_sym, Z_val, supported_mask, n_seeds
     width = max(k, k_phys, k_only or 0)
 
     def retention(w):
-        basis = spectral._basis(spectral._laplacian(w))
+        basis = (spectral._low_modes(spectral.sparse_laplacian(w), width)[0] if sparse_graph_layers
+                 else spectral._basis(spectral._laplacian(w)))
         return np.array([spectral._energy(g, basis[:, :width]).cumsum() for g in grams])
 
-    original = retention(W_sym.toarray() if sparse.issparse(W_sym) else W_sym)
-    samples = _rewiring_trials(W_sym, n_seeds, seed)
+    w = sparse.csr_matrix(W_sym) if sparse_graph_layers else (
+        W_sym.toarray() if sparse.issparse(W_sym) else W_sym)
+    original = retention(w)
+    samples = _rewiring_trials(w, n_seeds, seed)
     draws, trials = zip(*((retention(w), info) for w, info in samples), strict=True)
     draws = np.array(draws)
 
@@ -771,21 +792,30 @@ def matched_physical_rewiring_control(rep, W_sym, Z_val, supported_mask, n_seeds
     return result
 
 
-def directed_operator_laplacians(W_phys_directed, W_phys_sym):
+def directed_operator_laplacians(W_phys_directed, W_phys_sym, *, sparse_graph_layers: bool = False):
     """Global scaling retains distance weights at single outlets. Keep the legacy output key."""
-    w = sparse.csr_matrix(W_phys_directed, dtype=float).toarray()
-    sym = W_phys_sym.toarray() if sparse.issparse(W_phys_sym) else np.asarray(W_phys_sym)
-    positive = w[w > 0]
+    w = sparse.csr_matrix(W_phys_directed, dtype=float, copy=True)
+    positive = w.data[w.data > 0]
     if positive.size:
         w /= np.median(positive)
     total = w + w.T
-    lap = np.diag(total.sum(1)) - total
-    n = len(w)
-    if positive.size:
-        lap /= linalg.eigvalsh(lap, subset_by_index=(n - 1, n - 1))[0]
-    residual = np.eye(n) - w / (w.sum(1).max() or 1.)
+    n = w.shape[0]
+    lap = sparse.diags(np.asarray(total.sum(1)).ravel()) - total
+    residual = sparse.eye(n, format="csr") - w / (w.sum(1).max() or 1.)
+    if sparse_graph_layers:
+        symmetric = spectral.sparse_laplacian(W_phys_sym)
+        if positive.size:
+            lap /= sparse.linalg.eigsh(lap, k=1, which="LA", return_eigenvectors=False,
+                                       v0=np.random.default_rng(20261222).normal(size=n))[0]
+    else:
+        sym = W_phys_sym.toarray() if sparse.issparse(W_phys_sym) else np.asarray(W_phys_sym)
+        symmetric = spectral._laplacian(sym)
+        lap, residual = lap.toarray(), residual.toarray()
+        if positive.size:
+            lap /= linalg.eigvalsh(lap, subset_by_index=(n - 1, n - 1))[0]
     distance = .5 * (lap + residual.T @ residual)
-    return dict(symmetric=spectral._laplacian(sym),
+    # Uniform restart makes the two Chung routing operators dense.
+    return dict(symmetric=symmetric,
                 forward_directed=spectral.directed_routing_laplacian(W_phys_directed),
                 reversed_directed=spectral.directed_routing_laplacian(W_phys_directed.T),
                 travel_time_weighted_directed=distance)
@@ -805,7 +835,9 @@ def crossed_directed_factorial(train, fit, val, rotations, *, weight=.25, fusion
 def _directed_designs(train, fit, rotations, weight=.25, fusion="covariance", beta=.01):
     if not 0 < weight <= 1 or fusion == "lw":
         raise ValueError("The crossed operators require nonzero graph fusion")
-    laps = directed_operator_laplacians(train.W_phys_directed, train.W_phys)
+    laps = directed_operator_laplacians(
+        train.W_phys_directed, train.W_phys,
+        sparse_graph_layers=getattr(fit, "realized_backend", "dense") == "sparse_csr")
     laps["distance_weighted_directed"] = laps.pop("travel_time_weighted_directed")
     _, lw = pl.ledoit_wolf(fit.z)
     precision = pl._inverse(lw) if fusion.startswith("precision") else None
@@ -858,12 +890,15 @@ def _fit_directed(train, fit, selection, rotations):
     """Use each physical operator directly as the graph prior at the two frozen fusion settings."""
     controls = {}
     k = fit.basis.metrics["K_optw"]
-    for name, lap in directed_operator_laplacians(train.W_phys_directed, train.W_phys).items():
+    laps = directed_operator_laplacians(train.W_phys_directed, train.W_phys,
+                                       sparse_graph_layers=selection.get("sparse_graph_layers", False))
+    for name, lap in laps.items():
         decoder = pl.fit_covariance(fit.z, lap, selection["decoder_covariance"]).std
         placement = decoder
         if selection["placement_covariance"] != selection["decoder_covariance"]:
             placement = pl.fit_covariance(fit.z, lap, selection["placement_covariance"]).std
-        controls[name] = dict(decoder=decoder, basis=spectral._basis(lap)[:, :k])
+        basis = spectral._low_modes(lap, k)[0] if sparse.issparse(lap) else spectral._basis(lap)[:, :k]
+        controls[name] = dict(decoder=decoder, basis=basis)
         for rotation in rotations:
             candidates = np.setdiff1d(np.flatnonzero(fit.support), rotation["held"])
             rotation["directed_orders"][name] = {
@@ -917,7 +952,7 @@ def tune_standardized_p2_covariance(train, candidates, selection):
     def folds():
         for start, end in zip(stops[1:3], stops[2:4], strict=True):
             fit = a._prefix(train, start)
-            lap = spectral.combine(spectral.layers(fit.z, train.W_phys), selection["weights"])
+            lap = a._selected_laplacian(fit.z, train.W_phys, selection)
             valid = train.mask[start:end] & np.isfinite(train.y[start:end])
             hold = a._later(fit, train.y[start:end], valid)
             yield pl._CVFold(fit.z, hold, valid, fit.sd, lap, candidates, fit.mu,
@@ -937,7 +972,7 @@ def tune_independent_mi_covariance(train, candidates, selection):
         fit = a._prefix(train, start)
         if issue := _support_issue(start, fit.support):
             return issue
-        lap = spectral.combine(spectral.layers(fit.z, train.W_phys), selection["weights"])
+        lap = a._selected_laplacian(fit.z, train.W_phys, selection)
         decoder = pl.fit_covariance(fit.z, lap, selection["decoder_covariance"]).std
         valid = train.mask[start:end] & np.isfinite(train.y[start:end])
         hold = a._later(fit, train.y[start:end], valid)
@@ -1086,15 +1121,20 @@ def selection_cohort(train, origin_weather_graphs):
 
 def _final_fit(train, selection):
     fit = a._prefix(train, len(train.y))
+    sparse_graph_layers = selection.get("sparse_graph_layers", False)
     fit.basis = spectral.fit_representation(fit.filled, train.W_phys, selection["weights"],
-                                            selection["best_single"], mu=fit.center, sd=fit.sd)
-    fit.basis.metrics["K_phys_only"] = physical_only_bandwidth(fit.z, train.W_phys)
+                                            selection["best_single"], mu=fit.center, sd=fit.sd,
+                                            sparse_graph_layers=sparse_graph_layers)
+    fit.realized_backend = "sparse_csr" if sparse.isspmatrix_csr(fit.basis.L) else "dense"
+    fit.basis.metrics["K_phys_only"] = physical_only_bandwidth(
+        fit.z, train.W_phys, sparse_graph_layers=sparse_graph_layers)
     fit.cov = pl.fit_covariance(fit.z, fit.basis.L, selection["decoder_covariance"])
     fit.decoder = fit.cov.std
     return fit
 
 
-def fit_prescale_mechanisms(train, origin_weather_graphs=None, *, scaling_grid=None):
+def fit_prescale_mechanisms(train, origin_weather_graphs=None, *, scaling_grid=None,
+                            sparse_graph_layers: bool = False):
     """Build the new designs and all calibration forecasts before reading validation."""
     train = copy(train)
     train.mask = train.mask & np.isfinite(train.y)
@@ -1107,7 +1147,7 @@ def fit_prescale_mechanisms(train, origin_weather_graphs=None, *, scaling_grid=N
     cv_stops, stops = _training_plan(train, held, origin_weather_graphs)
     if issue := _variation_issue(train, [t, *cv_stops[:-1], *stops[:-1]]):
         raise ValueError(issue["reason"])
-    selection = a.select_models(early, pool, cv_stops)
+    selection = a.select_models(early, pool, cv_stops, sparse_graph_layers=sparse_graph_layers)
     standard, cv_scores = tune_standardized_p2_covariance(early, pool, selection)
     if standard is None:
         raise ValueError("No observed supported common targets for standardized CV")
@@ -1123,13 +1163,15 @@ def fit_prescale_mechanisms(train, origin_weather_graphs=None, *, scaling_grid=N
         rotation = dict(held=targets, capacity=len(eligible), budgets=sizes,
                         order_limit=sizes[-1]["effective_b"])
         if scaling_grid is not None:
-            grid = scaling_grid(len(eligible), n_nominal=n, n_supported=int(fit.support.sum()))
-            # Absolute anchors can extend past ceil(.70 * N) in a small network.
-            rotation["order_limit"] = max(rotation["order_limit"], grid["max_budget_cap"])
-            counts = train.mask[:, targets].sum(0)
+            grid = scaling_grid(len(eligible))
+            rotation["order_limit"] = max([rotation["order_limit"], *grid["effective_budgets"]])
+            baseline = a._service(fit, train.y, train.mask, targets, np.empty(0, dtype=int))
             rotation["scaling_grid"] = dict(
-                **grid, baseline_scale=np.sqrt(np.average(fit.target_var[targets], weights=counts))
-                if counts.sum() else None)
+                grid, n_nominal=n, n_supported=int(fit.support.sum()), n_candidates=len(eligible),
+                baseline_scale=baseline["rmse"],
+                standardized_baseline_scale=baseline["equal_site_standardized_rmse"],
+                standardized_baseline_sites=baseline["standardized_sites"],
+                unsupported_targets=int((~fit.support[targets]).sum()))
         rotations.append(rotation)
     permutations = _variance_designs(fit, rotations, joint)
     for rotation, (candidates, _), draws in zip(rotations, pairs, permutations.orders, strict=True):
@@ -1148,6 +1190,8 @@ def fit_prescale_mechanisms(train, origin_weather_graphs=None, *, scaling_grid=N
     forecast = _calibrate(train, stops, selection, pool, held, requested, a.LAYOUTS, fit, first)
     directed = _directed_designs(train, fit, rotations) if train.domain == "hydrology" else None
     params = dict(joint_cv=joint_params, true_std_cv=standard, decoder=selection["decoder_covariance"],
+                  realized_backend=fit.realized_backend, spectral=fit.basis.spectral,
+                  weights=selection["weights"], best_single=selection["best_single"],
                   standardized_cv_scores=cv_scores, selection_stops=cv_stops, calibration_stops=stops)
     return SimpleNamespace(fit=fit, rotations=rotations, params=params, forecast=forecast,
                            permutations=permutations, directed=directed, W_phys=train.W_phys)
@@ -1156,11 +1200,13 @@ def fit_prescale_mechanisms(train, origin_weather_graphs=None, *, scaling_grid=N
 def score_prescale_mechanisms(trial, val):
     """Compare the frozen designs on the same physical targets and validation masks."""
     fit, rotations = trial.fit, trial.rotations
-    result = dict(parameters=trial.params, standardized_placement=[], legacy_curves=[], canonical_curves=[],
+    result = dict(parameters=trial.params, realized_backend=fit.realized_backend,
+                  standardized_placement=[], legacy_curves=[], canonical_curves=[],
                   variance_weight_permutation_control=_score_variance_designs(
                       fit, val, rotations, trial.permutations),
                   matched_rewiring=matched_physical_rewiring_control(
-                      fit.basis, trial.W_phys, a._later(fit, val.y, val.mask), fit.support))
+                      fit.basis, trial.W_phys, a._later(fit, val.y, val.mask), fit.support,
+                      sparse_graph_layers=fit.realized_backend == "sparse_csr"))
     if trial.directed is not None:
         result["crossed_directed_factorial"] = _score_directed_designs(fit, val, rotations, trial.directed)
     for i, rotation in enumerate(rotations):
@@ -1184,10 +1230,15 @@ def score_prescale_mechanisms(trial, val):
                 requested_budgets=[s["requested_b"] for s in rotation["budgets"]],
                 effective_budgets=legacy, errors=errors))
             if grid is not None:
+                # The validation mask and training support are fixed across all budgets.
+                rows = [climatology, *(by_size[b] for b in positive)]
+                physical = [row["rmse"] for row in rows]
                 result["canonical_curves"].append(dict(
-                    budget_convention=CANONICAL_BUDGET_CONVENTION, rotation=i, placement=name,
-                    **grid, budgets=[0, *positive],
-                    errors=[climatology["rmse"]] + [by_size[b]["rmse"] for b in positive]))
+                    grid, budget_convention=CANONICAL_BUDGET_CONVENTION, rotation=i, placement=name,
+                    budgets=[0, *positive], errors=physical, physical_errors=physical,
+                    standardized_errors=[row["equal_site_standardized_rmse"] for row in rows],
+                    standardized_sites=climatology["standardized_sites"],
+                    physical_cells=climatology["cells"]))
             if name in a.LAYOUTS:
                 actual[name] = errors
             else:
@@ -1209,7 +1260,7 @@ def score_prescale_mechanisms(trial, val):
 
 
 def fit_panel(train, *, n_random_seeds=10, origin_weather_graphs=None, panel=None,
-              allow_fixed_power_weather=False):
+              allow_fixed_power_weather=False, sparse_graph_layers: bool = False):
     """Fit once on training and seal every rotation, model and deployment decision."""
     train = copy(train)
     train.mask = train.mask & np.isfinite(train.y)
@@ -1239,7 +1290,7 @@ def fit_panel(train, *, n_random_seeds=10, origin_weather_graphs=None, panel=Non
     issue = _variation_issue(train, [*cv_stops[:-1], *stops[:-1]])
     if issue:
         return unestimable(issue)
-    selection = a.select_models(selection_train, pool, cv_stops)
+    selection = a.select_models(selection_train, pool, cv_stops, sparse_graph_layers=sparse_graph_layers)
     mi = tune_independent_mi_covariance(selection_train, pool, selection)
     choices = select_objective_specific_covariances(selection["cv"])
     choices.update({key: mi[key] for key in ("MI_indep_phys_cv", "MI_indep_std_cv")})
@@ -1255,6 +1306,7 @@ def fit_panel(train, *, n_random_seeds=10, origin_weather_graphs=None, panel=Non
         if "drainage_area_km2" in train.metadata:
             fit.meta["drainage_area_km2"] = train.metadata["drainage_area_km2"]
     fit.W_sym = train.W_phys
+    params["spectral"] = fit.basis.spectral
     fit.basis = SimpleNamespace(metrics=fit.basis.metrics)
     del fit.filled, fit.z
     forecast = _calibrate(train, stops, selection, pool, held, requested, a.LAYOUTS, fit, rotations[0])
@@ -1262,6 +1314,7 @@ def fit_panel(train, *, n_random_seeds=10, origin_weather_graphs=None, panel=Non
     params.update(**selection, n_supported=int(fit.support.sum()),
                   variance_concentration=variance_concentration(fit.sd, fit.support),
                   mi_cv=mi["cv"], covariance_choices=choices)
+    params["realized_backend"] = fit.realized_backend
     return params, dict(site_ids=train.site_ids, rotations=rotations), forecast, fit
 
 
@@ -1289,7 +1342,8 @@ def score_panel(state, val, design, forecast, *, n_rewire_seeds=25, qc_clean_mas
     z = a._later(state, val.y, val.mask)
     result = dict(alpha_sweep=score_alpha_sweep(state, val, rotations, state.meta, state.q95),
                   matched_rewiring=matched_physical_rewiring_control(
-                      state.basis, state.W_sym, z, state.support, n_seeds=n_rewire_seeds),
+                      state.basis, state.W_sym, z, state.support, n_seeds=n_rewire_seeds,
+                      sparse_graph_layers=getattr(state, "realized_backend", "dense") == "sparse_csr"),
                   directed_operators=evaluate_directed_operators(state, val, rotations, z),
                   rotations=[], random_repeated=[])
     for i, rotation in enumerate(rotations):

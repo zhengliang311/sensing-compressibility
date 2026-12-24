@@ -164,7 +164,7 @@ class _CVFold:
     hold: np.ndarray
     mask: np.ndarray
     sd: np.ndarray
-    lap: np.ndarray
+    lap: np.ndarray | sparse.csr_matrix
     pool: np.ndarray
     mu: np.ndarray
     nonnegative: bool
@@ -502,6 +502,14 @@ class _Residual:
         self.r = self.r[:, :-1]
 
 
+def _best_gain(gain, pool):
+    # Repeated signals can leave equivalent gains a few ULPs apart across
+    # dense and sparse fits. Break numerical ties by site, not pool order.
+    best = gain.max()
+    ties = np.flatnonzero(gain >= best - 1e-12 * max(1., best))
+    return ties[0] if len(ties) == 1 else ties[pool[ties].argmin()]
+
+
 def _schur_order(cov, candidate_idx, footprints, probabilities, max_budget, weights, p_fail):
     pool = np.array(candidate_idx, dtype=int)
     order = np.empty(_budget(pool, max_budget), dtype=int)
@@ -519,11 +527,7 @@ def _schur_order(cov, candidate_idx, footprints, probabilities, max_budget, weig
             if not p_fail and t and t % 128 == 0:
                 case.compact(selected)
             gain += case.gains(pool, weights, noise)
-        # Repeated signals can leave equivalent gains a few ULPs apart across
-        # dense and sparse fits. Break numerical ties by site, not pool order.
-        best = gain.max()
-        ties = np.flatnonzero(gain >= best - 1e-12 * max(1., best))
-        j = ties[0] if len(ties) == 1 else ties[pool[ties].argmin()]
+        j = _best_gain(gain, pool)
         order[t] = pool[j]
         selected[pool[j]] = True
         for case in cases:
@@ -594,7 +598,7 @@ def mi_greedy(cov_std, candidate_idx, max_budget: int | None = None, target_idx=
         else:
             gain = np.full(len(candidate_idx), -np.inf)
             np.divide(R.diagonal(), P.diagonal(), out=gain, where=available)
-        v = np.argmax(gain)
+        v = _best_gain(gain, candidate_idx)
         order[t] = candidate_idx[v]
         available[v] = False
         for A in (R, P):

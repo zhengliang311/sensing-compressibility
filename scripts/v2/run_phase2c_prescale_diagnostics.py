@@ -5,8 +5,11 @@ By default the task-specific directories from materialize_phase2c_controls.py ar
 """
 
 import argparse
+from decimal import Decimal, InvalidOperation
+from math import ceil
 from pathlib import Path
 import sys
+from time import perf_counter
 
 import numpy as np
 from scipy.sparse.csgraph import laplacian
@@ -19,7 +22,7 @@ if __name__ == "__main__":
 
 from scripts.v2.run_phase2c_l0_controls import _training, _validation, _weather_graphs
 from sensingcompress.v2 import data_loading as dl, phase2a, phase2c_controls as controls
-from sensingcompress.v2 import placement, receipts
+from sensingcompress.v2 import decoders, placement, receipts
 from sensingcompress.v2.scaling_protocol import LEGACY_BUDGET_CONVENTION, canonical_budget_grid
 
 
@@ -45,10 +48,11 @@ def _weather(panel, root, train):
         return _weather_graphs(receipts.load(root / "origin_weather_graphs.json"), panel, train)
 
 
-def mechanistic(panel, root):
+def mechanistic(panel, root, *, sparse_graph_layers: bool = False):
     train = _training(panel, root)
     trial = controls.fit_prescale_mechanisms(train, _weather(panel, root, train),
-                                            scaling_grid=canonical_budget_grid)
+                                            scaling_grid=canonical_budget_grid,
+                                            sparse_graph_layers=sparse_graph_layers)
     val = _validation(panel, root)
     scores = controls.score_prescale_mechanisms(trial, val)
     q3 = scores["q3"]
@@ -62,15 +66,65 @@ def mechanistic(panel, root):
                 n_supported=int(trial.fit.support.sum()), **scores)
 
 
+def _budget_fractions(text):
+    try:
+        values = tuple(Decimal(f) for f in text.split(","))
+    except InvalidOperation as exc:
+        raise argparse.ArgumentTypeError("Expected comma-separated budget fractions") from exc
+    if not all(f.is_finite() and 0 < f <= 1 for f in values):
+        raise argparse.ArgumentTypeError("Budget fractions must be in (0, 1]")
+    return sorted(set(values))
+
+
+def _score_baselines(models, val, held, sites, budgets):
+    """Use exactly the observed sentinel cells and retained inputs used by D4."""
+    observed = val.mask[:, held]
+    target = val.y[:, held][observed]
+    results = []
+    for b in budgets:
+        retained = sites[:b]
+        for name, (model, params) in models.items():
+            start = perf_counter()
+            pred = model.predict(retained, val.y[:, retained], val.mask[:, retained])
+            error = pred[:, held][observed] - target
+            sse = float(error @ error)
+            results.append(dict(b=b, model=name, params=params, n_cells=target.size, sse=sse,
+                                rmse=np.sqrt(sse / target.size), score_seconds=perf_counter() - start))
+    return results
+
+
+def _cpu_parity(primary, cpu):
+    """Pair each model, retained prefix and optimization seed across devices."""
+    by_key = {(r["b"], r["model"], r["seed"]): r for r in cpu}
+    comparisons = []
+    for row in primary:
+        b, model, seed = row["b"], row["model"], row["seed"]
+        other = by_key[b, model, seed]
+        comparison = dict(b=b, model=model, seed=seed, stop_epoch=row["stop_epoch"],
+                          cpu_stop_epoch=other["stop_epoch"])
+        for key in ("rmse", "constrained_only_rmse", "fallback_only_rmse"):
+            comparison[key + "_difference"] = (
+                row[key] - other[key] if row[key] is not None else None)
+        comparisons.append(comparison)
+    return comparisons
+
+
 def _d4_group(panels, roots, args):
     """Hold the signed-power placement fixed across both FeederBW channels and heads."""
     from sensingcompress.v2 import transformer_d4 as d4
 
+    start = perf_counter()
     feeder = panels == FEEDER
-    variants = (("D4_full", d4.SIGNED_READOUT) if feeder else
+    canary = args.mode == "grouped-d4-canary"
+    variants = (d4.D4_OPTION_A_7_NAMES if canary else
+                ("D4_full", d4.SIGNED_READOUT) if feeder else
                 ("D4_full", "D4_temporal_only", d4.TOPOLOGY_CONSTRAINED,
                  d4.MATCHED_RANDOM_MASK, d4.SIGNED_READOUT))
+    seeds = tuple(SEEDS[0] + i for i in range(args.seeds))
+    devices = (args.device, "cpu") if args.compare_cpu else (args.device,)
     trains = {p: _training(p, roots[p]) for p in panels}
+    for train in trains.values():
+        train.mask = train.mask & np.isfinite(train.y)
     first = trains[panels[0]]
     weather = _weather(panels[0], roots[panels[0]], first)
     _, pairs = controls.selection_cohort(first, weather)
@@ -84,30 +138,44 @@ def _d4_group(panels, roots, args):
         if (not np.array_equal(first.site_ids, other.site_ids) or not first.dates.equals(other.dates)
                 or not np.array_equal(first.mask, other.mask) or (first.W_phys != other.W_phys).nnz):
             raise ValueError("FeederBW training cohorts, times, masks or graphs differ")
-    prefixes = {}
-    for panel, train in trains.items():
-        train.mask = train.mask & np.isfinite(train.y)
-        prefixes[panel] = phase2a._prefix(train, len(train.y))
+    prefixes = {p: phase2a._prefix(t, len(t.y)) for p, t in trains.items()}
     supported = np.logical_and.reduce([fit.support for fit in prefixes.values()])
     candidates = placement.eligible_candidates(pool, supported)
-    budget = (first.y.shape[1] + 4) // 5
-    if len(candidates) < budget:
-        raise ValueError("Insufficient common supported candidates for the 20% D4 budget")
-    # Match the existing D4 canary's physical prior and fixed P2_phys covariance.
-    lap = laplacian(first.W_phys, normed=True).toarray()
+    # The D4 resource rehearsal uses the planned fractions of total sites, including 50%.
+    fractions = args.budget_fracs if canary else (Decimal(".20"),)
+    requested = [ceil(f * first.y.shape[1]) for f in fractions]
+    budgets = sorted(set(requested))
+    if len(candidates) < budgets[-1]:
+        raise ValueError(f"Need {budgets[-1]} common supported candidates, found {len(candidates)}")
+    graph = laplacian(first.W_phys, normed=True).tocsr()
+    lap = graph.toarray()  # D3 smoothing and the torch spatial readout use dense operators.
+    prior = graph if args.sparse_layers else lap
     reference = prefixes[panels[0]]
     params = dict(fusion="precision_raw", weight=.15, beta=.01)
-    cov = placement.fit_covariance(reference.z, lap, params).std
-    sites = placement.a_optimal(cov, candidates, max_budget=budget, target_weights=reference.target_var)
-    options = dict(device=args.device, threads=args.threads)
-    fits = {}
+    cov = placement.fit_covariance(reference.z, prior, params).std
+    sites = placement.a_optimal(cov, candidates, max_budget=budgets[-1], target_weights=reference.target_var)
+    fits, baselines, panel_seconds = {}, {}, {}
     for panel, train in trains.items():
+        tick = perf_counter()
         fit = prefixes[panel]
-        fits[panel] = d4.fit_d4_suite(
-            train, fit.mu, fit.sd, lap, sites, [budget], variants=variants, seeds=SEEDS,
-            epochs=args.epochs, batch_size=args.batch_size, k_hops=2, max_train_rows=None, **options)
+        if canary:
+            decoder_cov = cov if fit is reference else placement.fit_covariance(fit.z, prior, params).std
+            common = fit.filled, fit.mu, fit.sd, decoder_cov, lap, train.nonnegative
+            ridge_params = dict(alpha_rel=.25, gamma=.02)
+            ridge = decoders.Decoder(decoders.D3_GRAPH, *common, param=ridge_params)
+            for b in budgets:
+                ridge.fit_ridge(sites[:b])
+            baselines[panel] = {"D1_graph_reg_lmmse": (decoders.Decoder("D1", *common), params),
+                                decoders.D3_GRAPH: (ridge, ridge_params)}
+        for device in devices:
+            fits[panel, device] = d4.fit_d4_suite(
+                train, fit.mu, fit.sd, lap, sites, budgets, variants=variants, seeds=seeds,
+                epochs=args.epochs, batch_size=args.batch_size, k_hops=2, max_train_rows=None,
+                device=device, threads=args.threads)
+        panel_seconds[panel] = perf_counter() - tick
     results = {}
     for panel, train in trains.items():
+        tick = perf_counter()
         val = _validation(panel, roots[panel])
         val.mask = val.mask & np.isfinite(val.y)
         if panel == panels[0]:
@@ -117,45 +185,82 @@ def _d4_group(panels, roots, args):
         if not val.mask[:, held].any():
             raise ValueError(f"No observed validation sentinels for {panel}")
         fit = prefixes[panel]
-        scores = d4.score_d4_suite(fits[panel], val, fit.mu, fit.sd, lap, sites, held,
-                                  nonnegative=train.nonnegative, **options)
-        for row in scores["per_seed"]:
-            row["reached_epoch_cap"] = row["epochs"] == args.epochs
+
+        def score(device):
+            scores = d4.score_d4_suite(fits[panel, device], val, fit.mu, fit.sd, lap, sites, held,
+                                       nonnegative=train.nonnegative, device=device, threads=args.threads)
+            for row in scores["per_seed"]:
+                row["reached_epoch_cap"] = row["epochs"] == args.epochs
+            return scores
+
+        scores = score(args.device)
+        if canary:
+            scores["baselines"] = _score_baselines(baselines[panel], val, held, sites, budgets)
+            if args.compare_cpu:
+                cpu = scores["cpu"] = score("cpu")
+                scores["cpu_parity"] = _cpu_parity(scores["per_seed"], cpu["per_seed"])
         results[panel] = dict(budget_convention=LEGACY_BUDGET_CONVENTION,
                               unit=train.unit, train_rows=len(train.y), validation_rows=len(val.y),
+                              wall_seconds=panel_seconds[panel] + (perf_counter() - tick),
+                              cuda_peak_mb=max(r["cuda_peak_mb"] for r in scores["per_seed"]),
                               **scores)
-    return dict(budget_convention=LEGACY_BUDGET_CONVENTION,
-                n_fits=sum(len(v) for v in fits.values()), variants=variants, seeds=SEEDS,
-                max_epochs=args.epochs, batch_size=args.batch_size, device=args.device,
-                placement="P2_phys", placement_panel=panels[0], covariance=params, budget=budget,
-                retained=sites, sentinels=held, sentinel_ids=first.site_ids[held], panels=results)
+    result = dict(budget_convention=LEGACY_BUDGET_CONVENTION,
+                  n_fits=sum(len(v) for v in fits.values()), variants=variants, seeds=seeds,
+                  max_epochs=args.epochs, batch_size=args.batch_size, device=args.device,
+                  threads=args.threads, realized_backend="sparse_csr" if prior is graph else "dense",
+                  placement="P2_phys", placement_panel=panels[0], covariance=params,
+                  retained=sites, sentinels=held, sentinel_ids=first.site_ids[held], panels=results,
+                  wall_seconds=perf_counter() - start, peak_rss_mb=receipts.peak_rss_mb(),
+                  cuda_peak_mb=max(p["cuda_peak_mb"] for p in results.values()))
+    if canary:
+        result.update(devices=devices, budgets=budgets, n_nominal=first.y.shape[1],
+                      n_candidates=len(candidates), budget_fracs=[float(f) for f in fractions],
+                      layouts=[dict(b=b, retained=sites[:b], retained_ids=first.site_ids[sites[:b]])
+                               for b in budgets])
+    else:
+        result["budget"] = budgets[0]
+    return result
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--mode", choices=("mechanistic", "d4-diagnostics"), required=True)
+    parser.add_argument("--mode", choices=("mechanistic", "d4-diagnostics", "grouped-d4-canary"),
+                        required=True)
     parser.add_argument("--splits-root", type=Path, action="append", help="Repeat for separate roots")
     parser.add_argument("--out-dir", type=Path, default=ROOT / "output/phase2c_prescale")
     parser.add_argument("--threads", type=int, default=1)
+    parser.add_argument("--sparse-layers", action="store_true", help="Use CSR graph layers")
     parser.add_argument("--device", default="cuda", help="D4 device, e.g. cuda:0 or cpu")
+    parser.add_argument("--compare-cpu", action="store_true",
+                        help="Also fit each grouped CUDA model on CPU with identical seeds")
+    parser.add_argument("--seeds", type=int, default=3, help="Number of seeds starting at 20261222")
+    parser.add_argument("--budget-fracs", type=_budget_fractions, default="0.20,0.50",
+                        help="Grouped canary retained fractions of total sites")
     parser.add_argument("--epochs", type=int, default=80)
     parser.add_argument("--batch-size", type=int, default=64)
     args = parser.parse_args(argv)
-    if min(args.threads, args.epochs, args.batch_size) < 1:
-        parser.error("Threads, epochs and batch size must be positive")
+    if min(args.threads, args.epochs, args.batch_size, args.seeds) < 1:
+        parser.error("Threads, epochs, batch size and seed count must be positive")
+    if args.compare_cpu and (args.mode != "grouped-d4-canary" or not args.device.startswith("cuda")):
+        parser.error("--compare-cpu requires grouped-d4-canary with a CUDA device")
+    if args.mode != "mechanistic" and args.device.startswith("cuda"):
+        import torch
+        if not torch.cuda.is_available():
+            parser.error("CUDA unavailable, use --device cpu for a CPU-only run")
     panels = MECHANISTIC if args.mode == "mechanistic" else (*FEEDER, LAMAH)
     roots = {p: _split_root(p, args.splits_root or [dl.DATA]) for p in panels}
     args.out_dir.mkdir(parents=True, exist_ok=True)
     with threadpool_limits(limits=args.threads):
         if args.mode == "mechanistic":
             for panel in panels:
-                result = mechanistic(panel, roots[panel])
+                result = mechanistic(panel, roots[panel], sparse_graph_layers=args.sparse_layers)
                 receipts.write(args.out_dir / f"mechanistic_{panel}.json", result)
                 print(f"Scored {panel}", flush=True)
         else:
             for name, group in (("feederbw", FEEDER), ("lamah", (LAMAH,))):
                 result = _d4_group(group, roots, args)
-                receipts.write(args.out_dir / f"d4_{name}.json", result)
+                prefix = "grouped_d4_canary" if args.mode == "grouped-d4-canary" else "d4"
+                receipts.write(args.out_dir / f"{prefix}_{name}.json", result)
                 print(f"Scored {name} ({result['n_fits']} fits)", flush=True)
 
 

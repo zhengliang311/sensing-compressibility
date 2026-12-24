@@ -8,8 +8,9 @@ import torch
 from scipy import sparse
 
 from scripts.v2 import materialize_phase2b_canaries as materialize
+from scripts.v2 import run_phase2c_l0_controls as l0
 from scripts.v2 import run_phase2c_prescale_diagnostics as runner
-from sensingcompress.v2 import phase2a as a, phase2c_controls as c, placement as pl
+from sensingcompress.v2 import decoders, phase2a as a, phase2b, phase2c_controls as c, placement as pl
 from sensingcompress.v2 import prior_forecast as pf, receipts, representation as spectral, transformer_d4 as d4
 
 
@@ -361,6 +362,7 @@ def retained_series():
 def test_signed_head_learns_negative_mass_without_sentinel_or_future_inputs(retained_series):
     train, mu, sd, lap, sites, held = retained_series
     assert d4.D4_EXTENDED_NAMES == d4.D4_ALL_NAMES + ("D4_signed_readout", "D4_matched_random_mask")
+    assert d4.D4_OPTION_A_7_NAMES == d4.D4_ALL_NAMES + ("D4_signed_readout",)
     args = mu, sd, lap, sites, d4.SIGNED_READOUT
     state, meta = d4.fit_d4(train.y, train.mask, *args, epochs=6, batch_size=16, lr=.03)
     model = d4.CausalGraphTemporalTransformer(lap, sites, d4.SIGNED_READOUT)
@@ -371,7 +373,10 @@ def test_signed_head_learns_negative_mass_without_sentinel_or_future_inputs(reta
     mass = (-expected).clamp_min(0).sum(1).mean().item()
     error = (expected.sum(1) - 1).abs().max().item()
     assert mass > 0 and error < 1e-5
-    pred, score = d4.score_d4(state, train.y, train.mask, *args, nonnegative=False)
+    pred, score = d4.score_d4(state, train.y, train.mask, *args, nonnegative=False, sentinels=held)
+    selected = (-expected[held]).clamp_min(0).sum(1)
+    assert score["sentinel_negative_weight_mass_mean"] == pytest.approx(selected.mean().item())
+    assert score["sentinel_negative_weight_mass_max"] == pytest.approx(selected.max().item())
     for row in (meta, score):
         assert row["mean_negative_weight_mass"] == pytest.approx(mass)
         assert row["max_abs_row_sum_error"] == pytest.approx(error)
@@ -398,16 +403,35 @@ def test_matched_random_mask_preserves_row_counts_and_sentinel_fallback(retained
         assert model.fallback_mask.nonzero().flatten().tolist() == [8]
         assert (model.spatial_weights()[~model.support_mask] == 0).all()
     fits = d4.fit_d4_suite(train, mu, sd, lap, sites, [3], variants=variants, seeds=(42,), epochs=1)
+    train.mask[::3, held[0]] = False
+    train.mask[::4, held[2]] = False
     scores = d4.score_d4_suite(fits, train, mu, sd, lap, sites, held, nonnegative=False)
     assert len(scores["per_seed"]) == 2
-    for row in scores["per_seed"]:
+    for fit, row in zip(fits, scores["per_seed"], strict=True):
         assert row["sentinel_constrained_fraction"] == pytest.approx(2 / 3)
         assert row["sentinel_mean_allowed_sites"] == 2
         assert row["sentinel_fallback_count"] == 1
+        pred, _ = d4.score_d4(fit["state"], train.y, train.mask, mu, sd, lap, sites,
+                              row["model"], nonnegative=False)
+        for kind, subset in (("constrained", held[:2]), ("fallback", held[2:])):
+            err = (pred - train.y)[:, subset][train.mask[:, subset]]
+            assert row[f"{kind}_only_n_cells"] == err.size
+            assert row[f"{kind}_only_rmse"] == pytest.approx(np.sqrt(np.mean(err**2)))
 
 
-def test_prescale_runner_materialized_splits_and_fit_counts(tmp_path):
-    """Exercise both CLI modes with training and validation NPZs only."""
+def test_naturally_full_support_is_neither_constrained_nor_fallback(retained_series):
+    train, mu, sd, lap, sites, held = retained_series
+    # At four hops, site 4 reaches all three retained nodes without fallback.
+    fits = d4.fit_d4_suite(train, mu, sd, lap, sites, [3], variants=(d4.TOPOLOGY_CONSTRAINED,),
+                           seeds=(42,), k_hops=4, epochs=1)
+    row, = d4.score_d4_suite(fits, train, mu, sd, lap, sites, held[1:2])["per_seed"]
+    assert row["sentinel_constrained_count"] == row["sentinel_fallback_count"] == 0
+    assert row["constrained_only_rmse"] is row["fallback_only_rmse"] is None
+
+
+@pytest.fixture
+def prescale_splits(tmp_path):
+    """Materialize synthetic training and validation NPZs only."""
     splits, out = tmp_path / "splits", tmp_path / "results"
     dates = pd.date_range("2020-01-01", periods=96, freq="h")
     args = SimpleNamespace(splits_root=splits, min_train_coverage=.7)
@@ -419,6 +443,7 @@ def test_prescale_runner_materialized_splits_and_fit_counts(tmp_path):
         nonnegative = panel != runner.FEEDER[0]
         if nonnegative:
             y = np.abs(y)
+        y[80::4, ::2] = np.nan
         meta = dict(voltage_group_ids=np.repeat(np.arange(3), 28).tolist()) if power else {}
         materialize._write_panel(
             args, panel, np.arange(n), w, dates[:80], dates[80:], y[:80], y[80:], meta,
@@ -426,15 +451,25 @@ def test_prescale_runner_materialized_splits_and_fit_counts(tmp_path):
             nonnegative=nonnegative, n_test_locked=-1)
     edges = [(i, i + 1, 1.) for i in range(83)]
     receipts.write(splits / "origin_weather_graphs.json", {"20": {"edges": edges}})
+    return splits, out
+
+
+def test_prescale_runner_materialized_splits_and_fit_counts(prescale_splits):
+    splits, out = prescale_splits
     common = ["--splits-root", str(splits), "--out-dir", str(out)]
     runner.main(["--mode", "mechanistic", *common])
     for panel in runner.MECHANISTIC:
         scores = receipts.load(out / f"mechanistic_{panel}.json")
+        assert scores["realized_backend"] == "dense"
         assert scores["budget_convention"] == scores["q3"]["budget_convention"] == "round5_legacy_ceil_total"
         assert {r["budget_convention"] for r in scores["canonical_curves"]} == {
             "canonical_supported_floor_with_anchors"}
         assert {r["n_candidates"] for r in scores["canonical_curves"]} == {
             56 if panel.startswith("feederbw_") else 13}
+        for row in scores["canonical_curves"]:
+            grid = runner.canonical_budget_grid(row["n_candidates"])
+            assert row["budgets"] == [0, *grid["effective_budgets"]]
+            assert len(row["errors"]) == len(row["standardized_errors"]) == len(row["budgets"])
         assert ("crossed_directed_factorial" in scores) == (not panel.startswith("feederbw_"))
         assert {r["placement"] for r in scores["standardized_placement"]} == {
             "P2_std", "P2_std__true_std_cv"}
@@ -465,7 +500,7 @@ def test_prescale_runner_materialized_splits_and_fit_counts(tmp_path):
     assert all("sentinel_fallback_count" in r for r in lamah["panels"][runner.LAMAH]["per_seed"])
 
 
-def test_canonical_curves_score_full_anchor_past_legacy_maximum(monkeypatch):
+def test_canonical_curves_follow_supplied_grid_past_legacy_maximum(monkeypatch):
     from sensingcompress.v2 import scaling_protocol as sp
 
     rng = np.random.default_rng(768)
@@ -479,6 +514,9 @@ def test_canonical_curves_score_full_anchor_past_legacy_maximum(monkeypatch):
     train.y[:, pool[0]] = 0.  # 24 nominal, 23 supported, 20 eligible after the sentinel draw.
     monkeypatch.setattr(runner, "_training", lambda *_: train)
     monkeypatch.setattr(runner, "_validation", lambda *_: val)
+    # Exercise a caller-supplied grid independent of the default operational cap.
+    monkeypatch.setattr(runner, "canonical_budget_grid",
+                        lambda n: dict(effective_budgets=[2, 8, n], zero_anchor=0, max_budget_cap=n))
     result = runner.mechanistic("synthetic", None)
     cv_scores = result["parameters"]["standardized_cv_scores"]
     assert cv_scores and all(len(r["fold_mse"]) == 2 for r in cv_scores)
@@ -488,9 +526,9 @@ def test_canonical_curves_score_full_anchor_past_legacy_maximum(monkeypatch):
     row = result["canonical_curves"][0]
     assert row["budget_convention"] == "canonical_supported_floor_with_anchors"
     assert (row["n_nominal"], row["n_supported"], row["n_candidates"]) == (24, 23, 20)
-    assert row["effective_budgets"] == [1, 2, 4, 5, 6, 10, 14, 20]
+    assert row["effective_budgets"] == [2, 8, 20]
     assert row["budgets"] == [0, *row["effective_budgets"]]
-    assert row["errors"][2] == legacy["errors"][0]
+    assert row["errors"][1] == legacy["errors"][0]
     fit = a._prefix(train, 80)
     expected = np.sqrt(np.mean((val.y[:, held] - fit.mu[held])**2))
     assert row["errors"][0] == pytest.approx(expected)
@@ -500,3 +538,161 @@ def test_canonical_curves_score_full_anchor_past_legacy_maximum(monkeypatch):
     score = a._service(fit, val.y, val.mask, held, pool[1:])
     assert row["errors"][-1] == pytest.approx(score["rmse"], rel=0, abs=1e-12)
     assert sp._observation(dict(row, eps_ratio=0.), "first_hit")["hit_index"] is None
+
+
+def test_dual_canonical_curves_use_frozen_scales_and_observed_sentinel_cells():
+    rng = np.random.default_rng(782)
+    y = rng.normal(size=(96, 24)) * np.geomspace(.1, 10., 24)
+    graph = sparse.diags([1., 1.], [-1, 1], shape=(24, 24), format="csr")
+    train = SimpleNamespace(y=y[:80], mask=np.isfinite(y[:80]), W_phys=graph, coords=None,
+                            site_ids=np.arange(24), metadata={}, domain="synthetic",
+                            nonnegative=False, unit="count")
+    val = SimpleNamespace(y=y[80:], mask=np.isfinite(y[80:]))
+    _, held = c.selection_cohort(train, None)[1][0]
+    # Two different observations in one block contribute to physical loss only.
+    train.mask[:-2, held[0]] = False
+    train.y[-2:, held[0]] = [-100., 100.]
+    train.mask[::3, held[1]] = False
+    val.mask[::2, held[1]] = False
+    trial = c.fit_prescale_mechanisms(train, scaling_grid=runner.canonical_budget_grid)
+    result = c.score_prescale_mechanisms(trial, val)
+    fit = trial.fit
+    assert fit.support[held].tolist() == [False, True, True]
+
+    def expected(window, pred):
+        valid = window.mask[:, held]
+        sq = (window.y[:, held] - pred)**2
+        sites = [sq[valid[:, j], j].mean() / fit.sd[held[j]]**2 for j in (1, 2)]
+        return np.sqrt(sq[valid].mean()), np.sqrt(np.mean(sites))
+
+    baseline, scaled = expected(train, fit.mu[held])
+    rows = {row["placement"]: row for row in result["canonical_curves"] if row["rotation"] == 0}
+    assert {"P2_phys", "P2_std", "P2_std__true_std_cv"} <= rows.keys()
+    for name, row in rows.items():
+        assert row["unsupported_targets"] == 1
+        assert row["standardized_sites"] == row["standardized_baseline_sites"] == 2
+        assert row["baseline_scale"] == pytest.approx(baseline)
+        assert row["standardized_baseline_scale"] == pytest.approx(scaled)
+        assert row["physical_errors"] == row["errors"]
+        order = trial.rotations[0]["orders"][name]
+        for b, physical, standard in zip(row["budgets"], row["errors"], row["standardized_errors"],
+                                         strict=True):
+            pred = phase2b._predict(fit, val.y, val.mask, held, order[:b])
+            assert (physical, standard) == pytest.approx(expected(val, pred), abs=1e-12)
+
+
+def test_grouped_canary_shared_prefixes_baselines_and_seed_receipts(prescale_splits):
+    splits, out = prescale_splits
+    runner.main(["--mode", "grouped-d4-canary", "--device", "cpu", "--epochs", "1",
+                 "--seeds", "1", "--splits-root", str(splits), "--out-dir", str(out),
+                 "--sparse-layers"])
+    for name, panels, budgets in (("feederbw", runner.FEEDER, [17, 42]), ("lamah", (runner.LAMAH,), [3, 8])):
+        group = receipts.load(out / f"grouped_d4_canary_{name}.json")
+        assert group["realized_backend"] == "sparse_csr"
+        assert group["budgets"] == budgets and group["budget_fracs"] == [.2, .5]
+        assert group["variants"] == list(d4.D4_OPTION_A_7_NAMES)
+        assert group["n_fits"] == 14 * len(panels) and group["seeds"] == [runner.SEEDS[0]]
+        held = group["sentinels"]
+        assert len(held) == (28 if name == "feederbw" else 2)
+        assert not set(held).intersection(group["retained"])
+        for panel in panels:
+            train, val = runner._training(panel, splits), runner._validation(panel, splits)
+            np.testing.assert_array_equal(train.site_ids[held], group["sentinel_ids"])
+            scores = group["panels"][panel]
+            observed = val.mask[:, held]
+            assert {r["n_cells"] for r in scores["per_seed"]} == {observed.sum()}
+            assert {(r["model"], r["b"]) for r in scores["per_seed"]} == {
+                (model, b) for model in group["variants"] for b in budgets}
+            for row in scores["per_seed"]:
+                assert row["stop_epoch"] == 1 and row["wall_seconds"] > 0 and row["cuda_peak_mb"] == 0
+                if row["model"] == d4.SIGNED_READOUT:
+                    assert row["sentinel_negative_weight_mass_max"] >= row["sentinel_negative_weight_mass_mean"]
+            fit = a._prefix(train, len(train.y))
+            lap = runner.laplacian(train.W_phys, normed=True).toarray()
+            cov = pl.fit_covariance(fit.z, lap, group["covariance"]).std
+            assert {(r["model"], r["b"]) for r in scores["baselines"]} == {
+                (model, b) for model in ("D1_graph_reg_lmmse", decoders.D3_GRAPH) for b in budgets}
+            for row in scores["baselines"]:
+                layout = group["layouts"][budgets.index(row["b"])]
+                sites = layout["retained"]
+                np.testing.assert_array_equal(train.site_ids[sites], layout["retained_ids"])
+                assert sites == group["retained"][:row["b"]]
+                model = decoders.Decoder(row["model"], fit.filled, fit.mu, fit.sd, cov, lap,
+                                         train.nonnegative, param=row["params"])
+                pred = model.predict(sites, val.y[:, sites], val.mask[:, sites])
+                err = (pred[:, held] - val.y[:, held])[observed]
+                assert row["n_cells"] == err.size
+                assert row["rmse"] == pytest.approx(np.sqrt(np.mean(err**2)), abs=1e-12)
+
+
+def test_canary_device_pairing_uses_seed_model_and_budget():
+    rows = [dict(b=b, model=m, seed=s, rmse=i + .25, stop_epoch=i + 1,
+                 constrained_only_rmse=None, fallback_only_rmse=None)
+            for i, (b, m, s) in enumerate([(2, "full", 1), (2, "full", 2),
+                                            (2, "signed", 1), (3, "full", 1)])]
+    other = [dict(r, rmse=r["rmse"] + .1) for r in reversed(rows)]
+    paired = runner._cpu_parity(rows, other)
+    assert all(r["rmse_difference"] == pytest.approx(-.1) and r["stop_epoch"] == r["cpu_stop_epoch"]
+               for r in paired)
+
+
+def test_sparse_scientific_runner_parity(prescale_splits, monkeypatch):
+    splits, root = prescale_splits
+    panel = runner.LAMAH
+    manifest = splits / "manifest_phase2c_synthetic.json"
+    receipts.write(manifest, dict(sha256={f"{panel}/{p.name}": receipts.digest(p)
+                                          for p in (splits / panel).glob("*.npz")}))
+    train, val = runner._training(panel, splits), runner._validation(panel, splits)
+
+    def run(csr):
+        out = root / ("sparse" if csr else "dense")
+        flags = ["--sparse-layers"] if csr else []
+        scores = l0.main(["--splits-root", str(splits), "--out-dir", str(out),
+                          "--n-rewire-seeds", "2", "--n-random-seeds", "2", *flags])[panel]
+        backend = "sparse_csr" if csr else "dense"
+        assert receipts.load(out / receipts.CONFIG)["realized_backend"] == backend
+        assert scores["parameters"]["realized_backend"] == backend
+        designs = receipts.load(out / "placement_orders.json")[panel]
+        forecasts = receipts.load(out / "forecast_arrays.json")[panel]
+        trial = c.fit_prescale_mechanisms(train, scaling_grid=runner.canonical_budget_grid,
+                                          sparse_graph_layers=csr)
+        assert sparse.isspmatrix_csr(trial.fit.basis.L) == csr
+        result = c.score_prescale_mechanisms(trial, val)
+        assert result["realized_backend"] == backend
+        assert result["parameters"]["spectral"]["K_optw"]["k_resolved"] == trial.fit.basis.metrics["K_optw"]
+        return scores, designs, forecasts, trial, result
+
+    dense, designs, forecasts, trial, result = run(False)
+    monkeypatch.setattr(spectral, "layers", lambda *_: pytest.fail("Dense layer construction in CSR CV or Q3"))
+    monkeypatch.setattr(spectral, "_layer_adjacencies", lambda *_: pytest.fail("Dense final layers"))
+    csr, orders, forecast_csr, other, score_csr = run(True)
+    assert designs == orders
+    for key in ("decoder_covariance", "covariance_choices", "best_single"):
+        assert dense["parameters"][key] == csr["parameters"][key]
+    for key in ("joint_cv", "true_std_cv", "decoder", "best_single"):
+        assert trial.params[key] == other.params[key]
+    np.testing.assert_allclose(trial.params["weights"], other.params["weights"], atol=1e-12, rtol=0)
+    for r, s in zip(trial.rotations, other.rotations, strict=True):
+        for name, order in r["orders"].items():
+            np.testing.assert_array_equal(order, s["orders"][name])
+    for metric in ("rmse", "equal_site_standardized_rmse"):
+        np.testing.assert_allclose([r[metric] for r in dense["rotations"]],
+                                   [r[metric] for r in csr["rotations"]], atol=1e-12, rtol=0)
+    for r, s in zip(result["canonical_curves"], score_csr["canonical_curves"], strict=True):
+        for key in ("errors", "standardized_errors"):
+            np.testing.assert_allclose(r[key], s[key], atol=1e-12, rtol=0)
+    for left, right in ((forecasts, forecast_csr), (trial.forecast, other.forecast)):
+        for p, q in zip(left["policies"], right["policies"], strict=True):
+            assert p["chosen_layouts"] == q["chosen_layouts"]
+            assert p["decisions"] == q["decisions"]
+
+
+def test_mi_breaks_equal_gains_by_site_across_dense_and_csr():
+    np.testing.assert_array_equal(pl.mi_greedy(np.eye(3), [2, 1, 0]), [0, 1, 2])
+    z = np.random.default_rng(5).normal(size=(48, 10)).repeat(2, axis=1)
+    graph, weights = sparse.eye(20, format="csr"), np.full(5, .2)
+    dense = spectral.combine(spectral.layers(z, graph), weights)
+    csr = spectral.combine_sparse(spectral.sparse_layers(z, graph), weights)
+    orders = [pl.mi_greedy(pl.fit_covariance(z, lap, pl.CV_GRID[3]).std, np.arange(18), 14)
+              for lap in (dense, csr)]
+    np.testing.assert_array_equal(*orders)

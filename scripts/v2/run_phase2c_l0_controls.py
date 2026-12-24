@@ -117,7 +117,7 @@ def _weather_graphs(source, panel, train):
 
 def fit_and_seal(out, splits, cache, panels=None, *, manifest_path=None, threads=1,
                  n_rewire_seeds=25, n_random_seeds=10, origin_weather_graphs=None,
-                 allow_fixed_power_weather=False):
+                 allow_fixed_power_weather=False, sparse_graph_layers: bool = False):
     """Open only static metadata, training windows and optional origin graphs."""
     manifest = _manifest(splits, manifest_path)
     hashes = rc.load(manifest)["sha256"]
@@ -133,7 +133,8 @@ def fit_and_seal(out, splits, cache, panels=None, *, manifest_path=None, threads
             origin_weather_graphs = path
     if origin_weather_graphs is not None and not Path(origin_weather_graphs).is_file():
         raise ValueError(f"Missing weather graphs at {origin_weather_graphs}")
-    config = dict(panels=panels, threads=threads, n_rewire_seeds=n_rewire_seeds,
+    config = dict(panels=panels, threads=threads, sparse_graph_layers=sparse_graph_layers,
+                  n_rewire_seeds=n_rewire_seeds,
                   n_random_seeds=n_random_seeds, percent=phase2a.PERCENT,
                   thresholds=phase2a.THRESHOLDS, covariance_grid=placement.CV_GRID,
                   weather_sha256=rc.digest(origin_weather_graphs) if origin_weather_graphs else None)
@@ -150,6 +151,7 @@ def fit_and_seal(out, splits, cache, panels=None, *, manifest_path=None, threads
             train = _training(panel, splits)
             params, designs[panel], forecasts[panel], state = controls.fit_panel(
                 train, panel=panel, n_random_seeds=n_random_seeds,
+                sparse_graph_layers=sparse_graph_layers,
                 allow_fixed_power_weather=allow_fixed_power_weather,
                 origin_weather_graphs=_weather_graphs(weather, panel, train))
         name = panel + ".pkl"
@@ -157,6 +159,8 @@ def fit_and_seal(out, splits, cache, panels=None, *, manifest_path=None, threads
             pickle.dump(state, stream, protocol=5)
         states.append(name)
         parameters[panel] = dict(**params, states=[name])
+        if "realized_backend" in params:
+            config["realized_backend"] = params["realized_backend"]
         representations[panel] = state.basis.metrics if designs[panel]["rotations"] else None
         del train, state
         print(f"{panel} {params.get('status', 'fitted')}, supported {params['n_supported']}/{params['n']}",
@@ -254,6 +258,8 @@ def main(argv=None):
     parser.add_argument("--stage", choices=("all", "fit", "score", "aggregate", "restart-check"),
                         default="all")
     parser.add_argument("--threads", type=int, help="BLAS and OpenMP threads (default 1)")
+    parser.add_argument("--sparse-layers", action="store_true",
+                        help="Use CSR graph layers for selection, final fitting and calibration")
     parser.add_argument("--n-rewire-seeds", type=int, help="Matched physical rewires (default 25)")
     parser.add_argument("--n-random-seeds", type=int, help="Random layouts (default 10)")
     parser.add_argument("--origin-weather-graphs", type=Path, help="FeederBW graphs by origin (JSON)")
@@ -269,6 +275,8 @@ def main(argv=None):
     if not fitting:
         rc.verify(out / rc.CONFIG, rc.load(out / rc.FORECAST)["config_sha256"])
         config = rc.load(out / rc.CONFIG)
+        if args.sparse_layers and not config.get("sparse_graph_layers", False):
+            parser.error("--sparse-layers must match the sealed fit")
         if args.origin_weather_graphs:
             rc.verify(args.origin_weather_graphs, config["weather_sha256"])
         settings = {key: config[key] for key in settings}
@@ -283,6 +291,7 @@ def main(argv=None):
     with threadpool_limits(limits=settings["threads"]):
         if fitting:
             fit_and_seal(*paths, **shared, **settings, origin_weather_graphs=args.origin_weather_graphs,
+                         sparse_graph_layers=args.sparse_layers,
                          allow_fixed_power_weather=args.allow_fixed_power_weather)
         if stage in ("score", "all"):
             score_validation(*paths, **shared)

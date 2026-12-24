@@ -353,18 +353,30 @@ def choose_weights(inner_layers, Z_fit, Z_hold, supported_mask=None):
             raise ValueError("Expected one support flag per site")
         Z_fit = np.where(keep, Z_fit, 0.)
         Z_hold = np.where(keep, Z_hold, 0.)
-    equal_basis = _basis(np.mean(inner_layers, axis=0))
-    k = _k95(_energy(Z_fit.T @ Z_fit, equal_basis))
-    gram = Z_hold.T @ Z_hold
-    loss = np.array([np.einsum("ij,ij->", lap, gram) for lap in inner_layers]) / gram.trace()
-    singles = np.eye(len(loss))
+    csr = sparse.issparse(inner_layers[0])
+    blend = combine_sparse if csr else combine
+    singles = np.eye(len(inner_layers))
     equal = singles.mean(axis=0)
+    lap = blend(inner_layers, equal)
+    if csr:
+        equal_basis, _, info = sparse_basis_and_bandwidth(lap, Z_fit)
+        k = info["k_resolved"]
+    else:
+        evals, equal_basis = _eigh(lap)
+        k = _k95(_energy(Z_fit.T @ Z_fit, equal_basis), evals)
+    gram = Z_hold.T @ Z_hold
+    loss = np.array([lap.multiply(gram).sum() if csr else np.einsum("ij,ij->", lap, gram)
+                     for lap in inner_layers]) / gram.trace()
 
     def retained(lap):
         # For a wide passband, measure the smaller orthogonal complement.
-        n = len(lap)
+        n = lap.shape[0]
         if k == n:
             return 1.
+        if csr:
+            if _prefer_partial(n, k):
+                return _energy(gram, _low_modes(lap, k)[0]).sum()
+            lap = lap.toarray(order="F")
         low = k <= n // 2
         subset = (0, k - 1) if low else (k, n - 1)
         u = linalg.eigh(lap, subset_by_index=subset, check_finite=False)[1]
@@ -378,7 +390,7 @@ def choose_weights(inner_layers, Z_fit, Z_hold, supported_mask=None):
                (singles[first] + equal) / 2, (singles[second] + equal) / 2]
     candidates = np.vstack((singles, equal, blends))
     scores.append(_energy(gram, equal_basis[:, :k]).sum())
-    scores.extend(retained(combine(inner_layers, w)) for w in blends)
+    scores.extend(retained(blend(inner_layers, w)) for w in blends)
     entropy = -xlogy(candidates, candidates).sum(axis=1)
     return candidates[np.argmax(scores + 1e-4 * entropy)], int(first)
 
@@ -388,12 +400,35 @@ def _energy(gram, u):
     return power / gram.trace()
 
 
-def _k95(p):
-    return int(np.searchsorted(p.cumsum(), .95) + 1)
+def _k95(p, evals=None):
+    if evals is None:
+        return int(np.searchsorted(p.cumsum(), .95) + 1)
+    return _k95_with_ties(p, evals)
+
+
+def _k95_with_ties(energy, evals, tie_tol=1e-8, *, target_energy=.95, diagnostics=None):
+    """Close the passband at the end of the first-hit eigenvalue's entire block."""
+    evals = np.asarray(evals)
+    raw = min(int(np.searchsorted(np.cumsum(energy), target_energy)) + 1, len(evals))
+    boundary = evals[raw - 1]
+    tied = np.flatnonzero(np.abs(evals - boundary) <= tie_tol * max(1., abs(boundary)))
+    resolved = int(tied[-1]) + 1
+    if diagnostics is not None:
+        following = float(evals[resolved]) if resolved < len(evals) else None
+        gap = None if following is None else following - float(evals[resolved - 1])
+        diagnostics.update(k_raw_before_tie=raw, k_resolved=resolved,
+                           boundary_multiplicity=len(tied), expanded_for_tie=resolved > raw,
+                           boundary_eigenvalue=float(boundary), next_eigenvalue=following,
+                           boundary_gap=gap)
+    return resolved
+
+
+def _eigh(lap):
+    return linalg.eigh(lap, driver="evd", check_finite=False)
 
 
 def _basis(lap):
-    return linalg.eigh(lap, driver="evd", check_finite=False)[1]
+    return _eigh(lap)[1]
 
 
 def _prefer_partial(n, k):
@@ -403,15 +438,16 @@ def _prefer_partial(n, k):
 
 
 def _low_modes(lap, k):
-    """Return eigenvectors in increasing frequency order and the solver used."""
+    """Return ordered eigenvectors, partial-solver flag and matching eigenvalues."""
     n = lap.shape[0]
     if _prefer_partial(n, k):
         values, u = sparse.linalg.eigsh(
             lap, k=k, which="SM", v0=np.random.default_rng(20261222).normal(size=n))
-        return u[:, np.argsort(values)], True
-    u = linalg.eigh(lap.toarray(order="F"), overwrite_a=True, check_finite=False,
-                    driver="evd" if n <= 2048 else "evr")[1]
-    return u if k == n else u[:, :k].copy(), False
+        order = np.argsort(values)
+        return u[:, order], True, values[order]
+    values, u = linalg.eigh(lap.toarray(order="F"), overwrite_a=True, check_finite=False,
+                            driver="evd" if n <= 2048 else "evr")
+    return u if k == n else u[:, :k].copy(), False, values[:k]
 
 
 def _projected_energy(z, u, *, center=None):
@@ -434,9 +470,14 @@ def sparse_basis_and_bandwidth(L_csr, Z_fit, *, target_energy=.95, k_init=512,
                                k_step=256, k_max=None):
     """Return (basis, per-mode energy, diagnostics) for the training passband.
 
-    k_requested counts eigenpairs in the final solve. k_resolved is the first
-    frequency count reaching the target, or the explicit cap if insufficient.
+    k_requested counts eigenpairs in the final solve. k_resolved closes the
+    target-frequency block, or reports the explicit cap if insufficient. At
+    k_max a single lookahead mode tests whether the cap splits a tied block.
     """
+    return _adaptive_spectrum(L_csr, Z_fit, k_init, target_energy, k_step, k_max)[:3]
+
+
+def _adaptive_spectrum(L_csr, Z_fit, k_init, target_energy=.95, k_step=256, k_max=None):
     n = L_csr.shape[0]
     limit = n if k_max is None else min(k_max, n)
     if min(k_init, k_step, limit) < 1 or not 0 < target_energy <= 1:
@@ -444,23 +485,41 @@ def sparse_basis_and_bandwidth(L_csr, Z_fit, *, target_energy=.95, k_init=512,
     k = min(k_init, limit)
     requests = []
     while True:
-        if not _prefer_partial(n, k):
+        if k < limit and not _prefer_partial(n, k):
             k = limit  # A full solve need only run once.
         requests.append(k)
-        u, used_sparse = _low_modes(L_csr, k)
+        u, used_sparse, evals = _low_modes(L_csr, k)
         energy = _projected_energy(Z_fit, u)
         cumulative = energy.cumsum()
         if k == n:
             cumulative[-1] = 1.  # Complete orthonormal basis, up to roundoff.
         below = bool(cumulative[-1] < target_energy)
-        if not below or k == limit:
-            resolved = k if below else int(np.searchsorted(cumulative, target_energy)) + 1
-            return u, energy, dict(k_requested=k, k_resolved=resolved, requests=requests,
-                                   energy_captured=float(cumulative[resolved - 1]),
-                                   used_sparse=used_sparse, truncated_below_target=below)
+        info = dict(k_requested=k, requests=requests, used_sparse=used_sparse,
+                    truncated_below_target=below)
+        resolved = _k95_with_ties(energy, evals, target_energy=target_energy, diagnostics=info)
+        # The first mode *outside* the block establishes that the block is complete.
+        if resolved > limit:
+            raise ValueError("k_max cuts the boundary eigenspace; increase k_max")
+        if resolved < k or k == n or (below and k == limit):
+            info["energy_captured"] = float(cumulative[resolved - 1])
+            info["boundary_residual"] = _boundary_residual(L_csr, u, evals, resolved)
+            return u[:, :limit], energy[:limit], info, evals[:limit]
         del u
         # Avoid successive near-identical ARPACK solves for high bandwidths.
-        k = min(k + max(k_step, k // 2), limit)
+        k = k + 1 if k == limit else min(k + max(k_step, k // 2), limit)
+
+
+def _boundary_residual(lap, basis, evals, k):
+    v = basis[:, k - 1]
+    return float(np.linalg.norm(lap @ v - evals[k - 1] * v))
+
+
+def _dense_bandwidth(lap, basis, evals, energy):
+    info = dict(k_requested=len(evals), used_sparse=False, truncated_below_target=False)
+    k = _k95_with_ties(energy, evals, diagnostics=info)
+    info["energy_captured"] = float(energy[:k].sum())
+    info["boundary_residual"] = _boundary_residual(lap, basis, evals, k)
+    return info
 
 
 @dataclass
@@ -472,6 +531,7 @@ class Representation:
     L: np.ndarray | sparse.csr_matrix
     metrics: dict
     controls: dict
+    spectral: dict | None = None
 
 
 def _fit_sparse(filled, physical, w, best, mu, sd, directed, stage):
@@ -491,12 +551,14 @@ def _fit_sparse(filled, physical, w, best, mu, sd, directed, stage):
     with stage("combine"):
         lap = combine_sparse(laps, equal)
     with stage("spectral") as report:
-        base, std_energy, std = sparse_basis_and_bandwidth(lap, z, k_init=start)
+        base, std_energy, std, evals = _adaptive_spectrum(lap, z, start)
         if report is not None:
             report["spectral"] = std
-    k_raw = _k95(_projected_energy(filled, base, center=mu))
-    if k_raw > base.shape[1]:
-        # Raw-scale power can require more modes than standardized power.
+            if not uniform:
+                report["spectral_weighted"] = opt
+    k_raw = _k95(_projected_energy(filled, base, center=mu), evals)
+    if k_raw == base.shape[1] < lap.shape[0]:
+        # Raw-scale power or its boundary tie can require additional modes.
         start = base.shape[1] + 256
         del base
         base, _, raw_info = sparse_basis_and_bandwidth(lap, filled - mu, k_init=start)
@@ -534,7 +596,8 @@ def _fit_sparse(filled, physical, w, best, mu, sd, directed, stage):
     weighted = combine_sparse(laps, equal if uniform else w)
     del laps
     gc.collect()
-    return Representation(base, k_raw, u, energy, weighted, metrics, controls)
+    return Representation(base, k_raw, u, energy, weighted, metrics, controls,
+                          spectral=dict(K_std=std, K_optw=opt))
 
 
 def fit_representation(filled_train, W_phys, w, best_single, *, mu=None, sd=None,
@@ -555,25 +618,27 @@ def fit_representation(filled_train, W_phys, w, best_single, *, mu=None, sd=None
     with stage("combine"):
         equal = np.mean(laps, axis=0)
     with stage("spectral") as report:
-        equal_basis = _basis(equal)
+        equal_evals, equal_basis = _eigh(equal)
     if np.all(w == w[0]):
-        weighted, u = equal, equal_basis
+        weighted, evals, u = equal, equal_evals, equal_basis
     else:
         weighted = combine(laps, w)
-        u = _basis(weighted)
+        evals, u = _eigh(weighted)
     gram = z.T @ z
     energy = _energy(gram, u)
     eigenvalues, pca = linalg.eigh(gram, driver="evd", check_finite=False)
     p = eigenvalues[::-1].clip(min=0) / gram.trace()
-    k_raw = _k95(_energy(raw.T @ raw, equal_basis))
-    k = _k95(energy)
-    std_energy = _energy(gram, equal_basis)
-    metrics = dict(K_raw=k_raw, K_std=_k95(std_energy), K_optw=k,
+    k_raw = _k95(_energy(raw.T @ raw, equal_basis), equal_evals)
+    opt = _dense_bandwidth(weighted, u, evals, energy)
+    k = opt["k_resolved"]
+    std = opt if weighted is equal else _dense_bandwidth(
+        equal, equal_basis, equal_evals, _energy(gram, equal_basis))
+    metrics = dict(K_raw=k_raw, K_std=std["k_resolved"], K_optw=k,
                    d_eff=float(np.exp(-xlogy(p, p).sum())), d95=_k95(p))
     if report is not None:
-        report["spectral"] = dict(k_requested=len(equal), k_resolved=metrics["K_std"],
-                                  energy_captured=std_energy[:metrics["K_std"]].sum(),
-                                  used_sparse=False, truncated_below_target=False)
+        report["spectral"] = std
+        if weighted is not equal:
+            report["spectral_weighted"] = opt
     physical = _basis(laps[0])[:, :k]
     if w[best_single] == 1:
         single = u[:, :k]
@@ -588,7 +653,8 @@ def fit_representation(filled_train, W_phys, w, best_single, *, mu=None, sd=None
         routing = sparse.csr_matrix(W_phys_directed)
         if routing.nnz and (routing != routing.T).nnz:
             controls["directed_routing"] = _basis(directed_routing_laplacian(routing))[:, :k]
-    return Representation(equal_basis, k_raw, u, energy, weighted, metrics, controls)
+    return Representation(equal_basis, k_raw, u, energy, weighted, metrics, controls,
+                          spectral=dict(K_std=std, K_optw=opt))
 
 
 def retention(rep, Z_val, supported_mask=None):
@@ -648,8 +714,10 @@ def proposition_one():
     x = rng.standard_normal((4096, n))
     gram = x.T @ x
     lifted = np.tile(gram, (count, count))
-    k_sup = _k95(_energy(lifted, _basis(supra)))
-    k_node = _k95(_energy(gram, _basis(np.mean(laps, axis=0))))
+    evals, basis = _eigh(supra)
+    k_sup = _k95(_energy(lifted, basis), evals)
+    evals, basis = _eigh(np.mean(laps, axis=0))
+    k_node = _k95(_energy(gram, basis), evals)
     return dict(N=n, n_layers=count, omega=omega, K_supra=k_sup, K_collapsed=k_node,
                 rho_supra=1 - k_sup / (n * count), rho_collapsed=1 - k_node / n,
                 floor=1 - 1 / count)

@@ -5,6 +5,7 @@ from time import perf_counter
 
 import numpy as np
 import torch
+from scipy.sparse import issparse
 from torch import nn
 from torch.nn import functional as F
 
@@ -19,6 +20,8 @@ D4_ALL_NAMES = D4_NAMES + (TOPOLOGY_CONSTRAINED,)
 SIGNED_READOUT = "D4_signed_readout"
 MATCHED_RANDOM_MASK = "D4_matched_random_mask"
 D4_EXTENDED_NAMES = D4_ALL_NAMES + (SIGNED_READOUT, MATCHED_RANDOM_MASK)
+D4_OPTION_A_7_NAMES = ("D4_full", "D4_graph_free", "D4_shuffled_graph", "D4_temporal_only",
+                       SPATIAL_ONLY, TOPOLOGY_CONSTRAINED, SIGNED_READOUT)
 
 
 class CausalGraphTemporalTransformer(nn.Module):
@@ -37,6 +40,8 @@ class CausalGraphTemporalTransformer(nn.Module):
         self.history, self.variant = history, variant
         self.signed_lambda = signed_lambda
         self.register_buffer("sites", torch.as_tensor(S, dtype=torch.long))
+        if issparse(L):
+            L = L.toarray()
         adjacency = (-torch.as_tensor(L, dtype=torch.float32)).clamp_min_(0)
         if variant == "D4_shuffled_graph":
             order = torch.randperm(len(L), generator=torch.Generator().manual_seed(seed))
@@ -125,21 +130,32 @@ class CausalGraphTemporalTransformer(nn.Module):
         return weights
 
     @torch.no_grad()
-    def signed_diagnostics(self):
+    def signed_diagnostics(self, sentinels=None):
         weights = self.spatial_weights()
-        return dict(signed_lambda=self.signed_lambda,
-                    mean_negative_weight_mass=(-weights).clamp_min(0).sum(1).mean().item(),
-                    max_abs_row_sum_error=(weights.sum(1) - 1).abs().max().item())
+        mass = (-weights).clamp_min(0).sum(1)
+        out = dict(signed_lambda=self.signed_lambda, mean_negative_weight_mass=mass.mean().item(),
+                   max_abs_row_sum_error=(weights.sum(1) - 1).abs().max().item())
+        if sentinels is not None:
+            selected = mass[sentinels]
+            out.update(
+                sentinel_negative_weight_mass_mean=selected.mean().item() if len(selected) else None,
+                sentinel_negative_weight_mass_max=selected.max().item() if len(selected) else None)
+        return out
 
     def sentinel_support(self, sentinels):
         """Count effective support and distinguish fallback from full coverage."""
         if self.variant not in (TOPOLOGY_CONSTRAINED, MATCHED_RANDOM_MASK):
             return dict(sentinel_constrained_fraction=0., sentinel_mean_allowed_sites=float(len(self.sites)),
-                        sentinel_fallback_count=0)
+                        sentinel_constrained_count=0, sentinel_fallback_count=0,
+                        constrained_sites=[], fallback_sites=[])
         allowed = self.support_mask[sentinels]
-        return dict(sentinel_constrained_fraction=(~allowed.all(1)).sum().item() / len(allowed),
+        # Natural full coverage belongs to neither subset.
+        constrained = np.asarray(sentinels)[~allowed.all(1).cpu().numpy()]
+        fallback = np.asarray(sentinels)[self.fallback_mask[sentinels].cpu().numpy()]
+        return dict(sentinel_constrained_fraction=len(constrained) / len(allowed),
                     sentinel_mean_allowed_sites=allowed.sum().item() / len(allowed),
-                    sentinel_fallback_count=self.fallback_mask[sentinels].sum().item())
+                    sentinel_constrained_count=len(constrained), sentinel_fallback_count=len(fallback),
+                    constrained_sites=constrained.tolist(), fallback_sites=fallback.tolist())
 
     def forward(self, z, mask):
         return self.decode(self.windows(z, mask))
@@ -270,7 +286,7 @@ def score_d4(state_dict, y_val, mask_val, mu, scale, L, S, variant, nonnegative=
     elapsed = perf_counter() - start
     cost = dict(latency_ms=1000 * elapsed / len(y), score_seconds=elapsed, peak_rss_mb=peak_rss_mb())
     if variant == SIGNED_READOUT:
-        cost.update(model.signed_diagnostics())
+        cost.update(model.signed_diagnostics(sentinels))
     if sentinels is not None:
         cost.update(model.sentinel_support(sentinels))
     return pred, cost
@@ -315,17 +331,34 @@ def score_smoke(fits, val, mu, scale, L, order, H, *, nonnegative=True, device="
         torch.set_num_threads(threads)
     observed = val.mask[:, H]
     target = val.y[:, H][observed]
+    cuda = str(device).startswith("cuda")
     rows = []
     for fit in fits:
         row = fit.copy()
         sites = np.asarray(order[:row["b"]])
         if np.intersect1d(sites, H).size:
             raise ValueError("D4 sentinels overlap retained sites")
+        start = perf_counter()
+        if sentinel_diagnostics and cuda:
+            torch.cuda.reset_peak_memory_stats(device)
         pred, cost = score_d4(row.pop("state"), val.y, val.mask, mu, scale, L, sites,
                               row["model"], nonnegative=nonnegative, device=device,
                               sentinels=H if sentinel_diagnostics else None)
         err = pred[:, H][observed] - target
         sse = float(err @ err)
+        if sentinel_diagnostics:
+            for group in ("constrained", "fallback"):
+                subset = cost.pop(f"{group}_sites")
+                live = val.mask[:, subset]
+                residual = pred[:, subset][live] - val.y[:, subset][live]
+                row[f"{group}_only_n_cells"] = residual.size
+                row[f"{group}_only_rmse"] = (
+                    float(np.sqrt(np.mean(residual**2))) if residual.size else None)
+            row["stop_epoch"] = row["epochs"]
+            row["wall_seconds"] = row["train_seconds"] + (perf_counter() - start)
+            if cuda:
+                score_peak = torch.cuda.max_memory_allocated(device) / 2**20
+                row["cuda_peak_mb"] = max(row["cuda_peak_mb"], score_peak)
         row.update(rmse=float(np.sqrt(sse / target.size)) if target.size else None,
                    sse=sse, n_cells=target.size, score_high_water_mb=cost.pop("peak_rss_mb"), **cost)
         rows.append(row)
