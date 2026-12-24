@@ -22,13 +22,28 @@ from scripts.v2 import materialize_stage3a_hpc as hpc
 from scripts.v2.audit_hpc_aliases_and_exposure import CACHE_SPECS
 
 
+class ReadTrace(io.BytesIO):
+    def __init__(self, payload):
+        super().__init__(payload)
+        self.consumed = bytearray()
+
+    def read(self, n=-1):
+        chunk = super().read(n)
+        self.consumed.extend(chunk)
+        return chunk
+
+    def readline(self, n=-1):
+        chunk = super().readline(n)
+        self.consumed.extend(chunk)
+        return chunk
+
+
 @pytest.fixture(autouse=True)
 def offline(monkeypatch):
     def unexpected(*args, **kwargs):
         pytest.fail("Unexpected network access")
 
     monkeypatch.setattr(socket, "getaddrinfo", unexpected)
-    monkeypatch.setattr(hydro, "_read", unexpected)
     monkeypatch.setattr(hydro.requests, "get", unexpected)
 
 
@@ -113,20 +128,24 @@ def test_pems_only_development_filenames_and_training_cohort(tmp_path, monkeypat
     assert panels[panel]["sealed_windows_untouched"] and panels[panel]["future_row_invariance"]
     folder = tmp_path / "splits" / panel
     ids, graph = _graphs(folder)
-    assert len(ids) == 2 and graph[0, 1] > 0 and graph[1, 0] == 0
+    assert ids == ["pems::1011", "pems::1012"] and graph[0, 1] > 0 and graph[1, 0] == 0
     train = _window(folder, "train", "2026-04-13", "2026-04-27", "5min")
     val = _window(folder, "val", "2026-04-27", "2026-05-04", "5min")
     assert np.isfinite(train).sum(0).tolist() == [required, 4032]
     assert np.isnan(val[:, 0]).all()
 
 
-def test_training_invariance_covers_fitted_artifacts_and_detects_graph_change():
+original_frame: pd.DataFrame  # Module-level input in the captured graph regression.
+
+
+def test_training_invariance_covers_fitted_artifacts_and_detects_graph_change(monkeypatch):
     dates = pd.date_range("2020-01-01", periods=8, freq="D")
     frame = pd.DataFrame({"A": [1., 1., 4., 8., 2., 3., 4., 5.],
                           "B": [5., 5., 5., 5., 5., 5., 9., 1.],
                           "C": [2., 3., np.nan, 5., 6., 7., 8., 9.]}, index=dates)
 
-    def graph(keep):
+    def graph(raw_train, keep):
+        assert len(raw_train) == 6
         np.testing.assert_array_equal(keep, [0, 2])
         return csr_matrix([[0., 1.], [0., 0.]])
 
@@ -142,9 +161,39 @@ def test_training_invariance_covers_fitted_artifacts_and_detects_graph_change():
     changed.iloc[0, 0] = 900.
     refit = verify(changed)
     assert all(original[key] != refit[key] for key in ("mu", "sd", "Y_train"))
-    scales = iter([1., 2.])
+    # Capturing the untouched frame would produce the same leaking graph twice.
     with pytest.raises(AssertionError, match="W_phys"):
-        verify(frame, lambda indices: next(scales) * graph(indices))
+        verify(frame, lambda train, idx: frame.iloc[-1, 0] * graph(train, idx))
+    monkeypatch.setitem(globals(), "original_frame", frame)
+    with pytest.raises(AssertionError, match="W_phys"):
+        verify(frame, lambda train, idx: np.eye(len(idx)) * original_frame.iloc[-1, 0])
+    with pytest.raises(AssertionError, match="W_phys"):
+        hpc.verify_panel_builder_invariance(
+            frame, dates[5], list(frame), lambda train, idx, scale: next(scale) * np.eye(len(idx)),
+            coverage=.8, graph_args=(iter([1., 2.]),))
+
+    # The training boundary value would depend on validation if extraction
+    # interpolated across the split before selecting the cohort.
+    frame.iloc[5, 0] = np.nan
+    with pytest.raises(AssertionError, match="Y_train"):
+        hpc.verify_panel_builder_invariance(
+            frame, dates[5], list(frame), graph, coverage=.8,
+            extract=lambda raw, cutoff: raw.interpolate(limit_direction="both").loc[:cutoff])
+
+
+def test_invariance_fits_the_phase2a_observed_scale(monkeypatch):
+    dates = pd.date_range("2020-01-01", periods=8)
+    raw = pd.DataFrame({"A": [2., 3., np.nan, 5., 6., 7., 8., 9.]}, index=dates)
+    y = raw.iloc[:6].to_numpy()
+    expected = hpc.phase2a._prefix(SimpleNamespace(y=y, mask=np.isfinite(y), nonnegative=True), 6)
+    monkeypatch.setattr(hpc.exposure_ledger, "verify_future_row_invariance",
+                        lambda build, frame, cutoff: build(frame, cutoff))
+    built = hpc.verify_panel_builder_invariance(raw, dates[5], ["A"], lambda train, idx: np.eye(1),
+                                                coverage=.8)
+    assert built["mu"][0] == pytest.approx(4.600000)
+    assert built["sd"][0] == pytest.approx(1.854724, abs=5e-7)
+    for name, value in (("mu", expected.mu), ("sd", expected.sd), ("Y_train", expected.z)):
+        np.testing.assert_array_equal(built[name], value)
 
 
 def _mixed_cache(monkeypatch, path, dates, raw, coords, meta, stop, protocol):
@@ -154,9 +203,13 @@ def _mixed_cache(monkeypatch, path, dates, raw, coords, meta, stop, protocol):
                  W_road=csr_matrix(np.triu(np.ones((raw.shape[1],)*2), 1)))
     payload = pickle.dumps(cache, protocol=protocol)
     path.write_bytes(payload)
-    offset = payload.index(raw.tobytes(order="A"))
     spans = [(payload.index(centered.tobytes(order="A")), centered.nbytes)]
     cutoff = dates.get_loc(pd.Timestamp(stop))
+    _guard_array_reads(monkeypatch, path, payload, raw, cutoff, spans)
+
+
+def _guard_array_reads(monkeypatch, path, payload, raw, cutoff, spans):
+    offset = payload.index(raw.tobytes(order="A"))
     columns = raw.shape[1] if raw.flags.f_contiguous else 1
     stride = raw.nbytes // (len(raw) * columns)
     for i in range(columns):
@@ -194,7 +247,7 @@ def test_webtris_physical_volume_and_selective_cache_reads(tmp_path, monkeypatch
     volume[:404, 3] = np.nan
     volume[6048:] = 9000.
     raw = np.array(np.log1p(volume) if logged else volume, order=order)
-    coords = pd.DataFrame(dict(site_id=[11, 22, 33, 44], route="M25", direction="CW",
+    coords = pd.DataFrame(dict(site_id=["webtris::11", "webtris:22", "33", "44"], route="M25", direction="CW",
                                chain_pos=range(4), latitude=51., longitude=[.1, .11, .12, .13]))
     meta = dict(signal="log1p(total_volume)" if logged else "total_volume", log1p=logged,
                 sampling="15min")
@@ -220,25 +273,104 @@ def test_webtris_interpolated_legacy_roster_rebuilt_from_raw_reports(tmp_path, m
     sites = pd.DataFrame(dict(site_id=[11, 22, 33], route="M25", direction="CW",
                               chain_pos=[0, 1, 2], latitude=51., longitude=[.1, .11, .12]))
     meta = dict(signal="log1p(total_volume)", sampling="15min", min_completeness=.7)
-    _mixed_cache(monkeypatch, path, dates, np.log1p(raw), sites.iloc[:2], meta, "2024-03-04", 5)
+    # Even the first interpolated cache row is forbidden.
+    _mixed_cache(monkeypatch, path, dates, np.log1p(raw), sites.iloc[:2], meta, "2024-01-01", 5)
     root = path.parents[1] / "webtris"
-    reports = root / "raw/m25_L0/20240101_20240324"
-    reports.mkdir(parents=True)
+    mixed = root / "raw/m25_L0/20240101_20240324/site_11_20240101_20240324.csv.gz"
+    mixed.parent.mkdir(parents=True)
+    mixed.touch()
+    _never_open(monkeypatch, [mixed])
+    panel = "webtris_m25_L0"
+    with pytest.raises(ValueError, match="20240101_20240303.*zero-touch.*--fetch-webtris-dev"):
+        hpc.webtris(panel, path, tmp_path / "out", True, None)
+
+    reports = root / "raw/m25_L0/20240101_20240303"
+    reports.mkdir()
     sites.to_csv(root / "webtris_sites.csv", index=False)
     days = dates[:6048].strftime("%Y-%m-%d")
     for site in sites.site_id:
-        with gzip.open(reports / f"site_{site}_20240101_20240324.csv.gz", "wt") as stream:
+        with gzip.open(reports / f"site_{site}_20240101_20240303.csv.gz", "wt") as stream:
             stream.write("x,Report Date,x,Time Interval,x,Total Volume,site_id\n")
-            stream.write("x,2024-03-04,unparseable locked row\n")
             for i, day in enumerate(days):
                 if site == 22 and i < 404:
                     continue
                 stream.write(f"x,{day},x,{i%96},x,{site + i%23},{site}\n")
-    panel = "webtris_m25_L0"
     hpc.webtris(panel, path, tmp_path / "out", True, None)
     folder = tmp_path / "out" / panel
     assert _graphs(folder)[0] == ["webtris::11", "webtris::33"]
     assert _window(folder, "train", "2024-01-01", "2024-02-12", "15min")[0].tolist() == [11, 33]
+
+
+@pytest.mark.parametrize("day", [b"2024-03-04", b"2023-12-31"])
+def test_webtris_refuses_mispartitioned_row_before_payload(tmp_path, monkeypatch, day):
+    path = tmp_path / "20240101_20240303/site_11_20240101_20240303.csv.gz"
+    prefix = b"x,Report Date,x,Time Interval,x,Total Volume,site_id\nx," + day
+    stream = ReadTrace(prefix + b",x,0,x,123456789,11\nx,2024-01-01,x,0,x,99,11\n")
+    monkeypatch.setattr(gzip, "open", lambda *args: nullcontext(stream))
+    with pytest.raises(ValueError, match="outside"):
+        hpc._webtris_window({"11": path}, ["11"], hpc._calendar("webtris")[0])
+    # The trace ends at the date, before even the separator preceding the payload.
+    assert stream.consumed == prefix
+
+
+def test_webtris_fetch_opt_in_preserves_bounds_and_recovers_uncached_sites(tmp_path, monkeypatch):
+    path = _cache(tmp_path, "F2_webtris_L0")
+    dates = pd.date_range("2024-01-01", periods=8064, freq="15min")
+    sites = pd.DataFrame(dict(site_id=[11, 22, 33, 44], route=["M25", "M25", "M6", "M25"],
+                              status=["Active"] * 3 + ["Inactive"], direction="CW",
+                              chain_pos=range(4), latitude=51., longitude=[.1, .11, .12, .13]))
+    _mixed_cache(monkeypatch, path, dates, np.arange(1., len(dates) + 1.)[:, None], sites.iloc[:1],
+                 dict(min_completeness=.7, log1p=True), "2024-01-01", 5)
+    root = path.parents[1] / "webtris"
+    root.mkdir()
+    sites.to_csv(root / "webtris_sites.csv", index=False)
+    monkeypatch.setattr(hpc, "CACHE_SPECS", [s for s in CACHE_SPECS if s[0] == "F2_webtris_L0"])
+    calls = []
+    days = dates[:4032].strftime("%Y-%m-%d")
+
+    def get(url, *, params, timeout, allow_redirects):
+        assert url == "https://webtris.nationalhighways.co.uk/api/v1.0/reports/daily"
+        assert allow_redirects is False
+        site, page = params["sites"], params["page"]
+        assert params == dict(sites=site, page=page, page_size=10000, start_date="01012024",
+                              end_date="03032024")
+        calls.append((site, page))
+        if page == 1:
+            rows = [{"Report Date": "2024-03-03", "Time Interval": 95, "Total Volume": 99}]
+            links = [{"rel": "nextPage", "href": "?page=2&end_date=03032024"}]
+        else:
+            rows = [{"Report Date": day, "Time Interval": i % 96, "Total Volume": i % 23}
+                    for i, day in enumerate(days)]
+            links = []
+        return SimpleNamespace(is_redirect=False, raise_for_status=lambda: None,
+                               json=lambda: {"Header": {"links": links}, "Rows": rows})
+
+    monkeypatch.setattr(hpc.requests, "get", get)
+    out = tmp_path / "out"
+    args = ["--family", "webtris", "--work-root", str(tmp_path), "--out-root", str(out)]
+    with pytest.raises(ValueError, match="--fetch-webtris-dev"):
+        hpc.main(args)
+    assert calls == []
+    hpc.main(args + ["--fetch-webtris-dev"])
+    assert calls == [("11", 1), ("11", 2), ("22", 1), ("22", 2)]
+    assert (root / "raw/m25_L0/20240101_20240303/site_22_20240101_20240303.csv.gz").is_file()
+    folder = out / "webtris_m25_L0"
+    assert _graphs(folder)[0] == ["webtris::11", "webtris::22"]
+    assert _window(folder, "val", "2024-02-12", "2024-03-04", "15min")[-1].tolist() == [99, 99]
+
+
+@pytest.mark.parametrize("fault", ["date", "pagination", "redirect"])
+def test_webtris_fetch_rejects_unsafe_pages_before_writing(tmp_path, monkeypatch, fault):
+    target = tmp_path / "site_11_20240101_20240303.csv.gz"
+    row = {"Report Date": "2024-03-04" if fault == "date" else "2024-01-01",
+           "Time Interval": 0, "Total Volume": 123456789}
+    link = {"rel": "nextPage", "href": "?page=2&end_date=24032024"}
+    reply = SimpleNamespace(is_redirect=fault == "redirect", raise_for_status=lambda: None,
+                            json=lambda: {"Header": {"links": [link]}, "Rows": [row]})
+    monkeypatch.setattr(hpc.requests, "get", lambda *args, **kwargs: reply)
+    with pytest.raises(ValueError, match=fault):
+        hpc._fetch_webtris_report("11", target)
+    assert not target.exists()
 
 
 def test_webtris_unknown_scale_and_invalid_volume():
@@ -268,19 +400,101 @@ def test_power_quantity_ladders_and_unread_q4(tmp_path, monkeypatch, panel, sour
                           index=pd.Index([17, 24], name="bus_id" if simbench else "BUS_I"))
     signal = "voltage_vm_pu" if simbench else ("load_mw" if unit == "MW" else "voltage_pu")
     path = _cache(tmp_path, source)
-    _mixed_cache(monkeypatch, path, dates, values, coords, dict(signal=signal, unit=unit),
+    producer = dict(signal=signal, unit=unit)
+    if simbench:
+        producer["failed_powerflows"] = 0
+        if panel != "simbench_L2":
+            coords["in_service"] = True
+    _mixed_cache(monkeypatch, path, dates, values, coords, producer,
                  "2016-10-01", 5 if simbench else 4)
     monkeypatch.setitem(hpc.POWER_SIZES, panel, 2)
     meta = hpc.power(panel, path, tmp_path, verify=False)
     assert (meta["unit"], meta["ladder_id"]) == (unit, ladder)
     folder = tmp_path / panel
     ids, _ = _graphs(folder)
+    assert ids == [f"{panel}::bus_17", f"{panel}::bus_24"]
+    assert meta["source"] == panel
     if simbench:
         assert meta["parent_group"] == "simbench_synthetic_eu"
-        assert ids == [f"{panel}::bus_17", f"{panel}::bus_24"]
+        assert meta["upstream_zero_interpolation_proof"] == dict(
+            failed_powerflows=0, all_retained_in_service=True if "in_service" in coords else None,
+            q1_q3_all_finite=True)
     train = _window(folder, "train", "2016-01-01", "2016-07-01", freq)
     val = _window(folder, "val", "2016-07-01", "2016-10-01", freq)
     np.testing.assert_array_equal(np.vstack((train, val)), values[:len(train)+len(val)])
+
+
+@pytest.mark.parametrize("failure,service,missing,reason", [
+    (None, True, False, "failed_powerflows"),
+    (1, True, False, "failed_powerflows"),
+    (False, True, False, "failed_powerflows"),
+    (0., True, False, "failed_powerflows"),
+    (0, False, False, "in_service"),
+    (0, True, True, "finite Q1-Q3"),
+])
+def test_simbench_rejects_unproven_pickle(tmp_path, monkeypatch, failure, service, missing, reason):
+    path = _cache(tmp_path, "F6_simbench_L0")
+    dates = pd.date_range("2016-01-01", periods=35136, freq="15min")
+    raw = np.arange(len(dates)*2, dtype=float).reshape(-1, 2)
+    if missing:
+        raw[26303, 1] = np.nan
+    coords = pd.DataFrame(dict(bus_id=[17, 24], in_service=[True, service]))
+    meta = dict(signal="voltage_vm_pu")
+    if failure is not None:
+        meta["failed_powerflows"] = failure
+    _mixed_cache(monkeypatch, path, dates, raw, coords, meta, "2016-10-01", 5)
+    monkeypatch.setitem(hpc.POWER_SIZES, "simbench_L0", 2)
+    with pytest.raises(ValueError, match=reason):
+        hpc.power("simbench_L0", path, tmp_path, verify=False)
+    assert not (tmp_path / "simbench_L0").exists()
+
+
+@pytest.mark.parametrize("order,producer_layout", [("C", True), ("F", False)])
+def test_simbench_unfilled_checkpoint_training_cohort_and_byte_boundary(
+        tmp_path, monkeypatch, order, producer_layout):
+    path = _cache(tmp_path, "F6_simbench_L0")
+    dates = pd.date_range("2016-01-01", periods=35136, freq="15min")
+    coords = pd.DataFrame(dict(bus_id=[17, 21, 24], in_service=True))
+    scale, tag = "simbench_power_L0", "1-HVMV-mixed-all-0-sw_Tfull"
+    meta = dict(signal="voltage_vm_pu", failed_powerflows=2, min_completeness=.95,
+                scale_id=scale, checkpoint_tag=tag)
+    raw = np.array(1. + np.arange(len(dates)*3).reshape(-1, 3) * 1e-6, order=order)
+    # Forbid every cached observation. Only the registry and topology are usable.
+    _mixed_cache(monkeypatch, path, dates, raw + 100, coords, meta, "2016-01-01", 5)
+    raw[17471, 0] = raw[26303, 0] = np.nan
+    raw[:1000, 1] = np.nan  # Fails Q1-Q2 coverage, passes full-year coverage.
+    raw[17472:, 2] = np.nan  # Missing validation cannot exclude a training bus.
+    if producer_layout:
+        directory = path.parents[1] / "simbench/checkpoints" / scale / tag
+        directory.mkdir(parents=True)
+        checkpoint = directory / f"{scale}_{tag}_powerflow_X.npy"
+    else:
+        checkpoint = path.with_name(path.stem + "_powerflow_X.npy")
+    np.save(checkpoint, raw)
+    _guard_array_reads(monkeypatch, checkpoint, checkpoint.read_bytes(), raw, 26304, [])
+    monkeypatch.setitem(hpc.POWER_SIZES, "simbench_L0", 3)
+    result = hpc.power("simbench_L0", path, tmp_path)
+    assert result["input_source"] == checkpoint.name
+    assert result["future_row_invariance"] and "upstream_zero_interpolation_proof" not in result
+    folder = tmp_path / "simbench_L0"
+    ids, graph = _graphs(folder)
+    assert ids == ["simbench_L0::bus_17", "simbench_L0::bus_24"]
+    np.testing.assert_array_equal(graph, [[0., 1.], [0., 0.]])
+    train = _window(folder, "train", "2016-01-01", "2016-07-01", "15min")
+    val = _window(folder, "val", "2016-07-01", "2016-10-01", "15min")
+    np.testing.assert_array_equal(np.vstack((train, val)), raw[:26304, [0, 2]])
+
+
+def test_simbench_checkpoint_requires_complete_bus_registry(tmp_path, monkeypatch):
+    path = _cache(tmp_path, "F6_simbench_L0")
+    dates = pd.date_range("2016-01-01", periods=35136, freq="15min")
+    raw = np.arange(len(dates)*3, dtype=float).reshape(-1, 3)
+    meta = dict(signal="voltage_vm_pu", failed_powerflows=0, scale_id="simbench_power_L0")
+    _mixed_cache(monkeypatch, path, dates, raw[:, :2].copy(), pd.DataFrame(dict(bus_id=[17, 24])),
+                 meta, "2016-01-01", 5)
+    np.save(path.with_name("simbench_power_L0_run_Tfull_powerflow_X.npy"), raw)
+    with pytest.raises(ValueError, match="bus registry"):
+        hpc.power("simbench_L0", path, tmp_path)
 
 
 def test_tamu_static_axis_subprocess_after_string_dtype_error(tmp_path, monkeypatch):
@@ -352,6 +566,7 @@ def test_epa_88101_site_mean_coverage_gap_and_exposure(tmp_path, monkeypatch):
         assert panels[panel]["exposure_status"] == "DEV_EXPOSED"
         assert panels[panel]["n_sites"] == 2
     folder = tmp_path / "splits/epa_us_L2"
+    assert _graphs(folder)[0] == ["epa::06-001-0001", "epa::06-001-0003"]
     train = _window(folder, "train", "2018-01-01", "2022-01-01", "h")
     val = _window(folder, "val", "2022-01-01", "2023-01-01", "h")
     assert train[0, 0] == 5 and np.isnan(val[:, 0]).all()
@@ -379,6 +594,7 @@ def test_eea_development_prefix_and_station_mean(tmp_path, monkeypatch):
         values[43824:] = 9900.
         np.savez_compressed(path, values=values)
         records.append(dict(CountryCode=country, AirPollutantCode=6001, SamplingPoint=f"sample{i}",
+                            UnitOfAirpollutionLevel=["ug/m3", "µg/m3", " UG.M-3 ", "ug/m3", "ug/m3"][i],
                             AirQualityStationEoICode=station, Latitude=50., Longitude=float(ord(station)-90),
                             series_status="built", series_path=path.relative_to(root).as_posix()))
     for filename in forbidden:
@@ -401,9 +617,23 @@ def test_eea_development_prefix_and_station_mean(tmp_path, monkeypatch):
     for name, count in [("eea_germany_L0", 2), ("eea_west_central_eu_L1", 3), ("eea_europe_L2", 4)]:
         assert panels[name]["n_sites"] == count
     folder = tmp_path / "splits/eea_germany_L0"
+    assert _graphs(folder)[0] == ["eea::a", "eea::b"]
     train = _window(folder, "train", "2018-01-01", "2022-01-01", "h")
     val = _window(folder, "val", "2022-01-01", "2023-01-01", "h")
     np.testing.assert_array_equal(np.vstack((train, val))[:, 0], np.arange(43824) % 7 + 1.)
+
+
+@pytest.mark.parametrize("unit", ["mg/m3", ""])
+def test_eea_requires_micrograms_before_opening_series(tmp_path, unit):
+    metadata = tmp_path / "data/eea/metadata"
+    metadata.mkdir(parents=True)
+    record = dict(CountryCode="DE", AirPollutantCode="6001", AirQualityStationEoICode="a",
+                  Latitude=51., Longitude=6., series_status="built", series_path="unread.npz",
+                  UnitOfAirpollutionLevel=unit)
+    pd.DataFrame([record]).to_csv(
+        metadata / "eea_hourly_pm25_europe_L2_2018_2022_series_manifest.csv", index=False)
+    with pytest.raises(ValueError, match="UnitOfAirpollutionLevel"):
+        hpc._eea(metadata.parent)
 
 
 def _acquire(root, source, *extra):
@@ -423,17 +653,21 @@ def test_usgs_hucs_pagination_duplicates_quality_and_resume(tmp_path, monkeypatc
     days = pd.date_range("2018-01-01", "2021-12-31").strftime("%Y-%m-%d")
 
     def read(url, params):
-        assert params["startDT"] == "2018-01-01" and params["endDT"] == "2022-12-31"
-        if "/navigation/DM/" in url:
+        if url.endswith("/navigation/DM/nwissite"):
+            assert params == {"f": "json", "distance": 1000}
             return {"features": [{"properties": {"identifier": "USGS-002"}}]}
-        assert params["parameterCd"] == "00060"
+        common = dict(startDT="2018-01-01", endDT="2022-12-31", parameterCd="00060")
         if url.endswith("/site/"):
+            assert params == dict(common, format="rdb", huc=params["huc"], siteType="ST",
+                                  siteOutput="expanded", hasDataTypeCd="dv", agencyCd="USGS")
             hucs.append(params["huc"])
             header = "site_no\tdec_lat_va\tdec_long_va\thuc_cd\n15s\t16n\t16n\t16s\n"
             if params["huc"] != "05":
                 return header
             return header + "001\t36\t-80\t05010000\n002\t37\t-81\t05010000\n"
-        assert url.endswith("/dv/") and params["statCd"] == "00003"
+        assert url.endswith("/dv/")
+        expected = dict(common, format="json", sites="001,002", statCd="00003")
+        assert params == (dict(expected, cursor="2") if cursors else expected)
         cursors.append(params.get("cursor"))
         payload = {"value": {"timeSeries": []}}
         if "cursor" not in params:
@@ -460,6 +694,10 @@ def test_usgs_hucs_pagination_duplicates_quality_and_resume(tmp_path, monkeypatc
     assert meta["date_ceiling"] == "2022-12-31" and meta["conversion_factor"] == .028316846592
     ids, graph = _graphs(folder)
     assert ids == ["usgs::001", "usgs::002"] and graph[0, 1] > 0 and graph[1, 0] == 0
+    assert meta["source"] == "usgs"
+    with np.load(folder / "meta.npz") as data:
+        assert json.loads(data["metadata_json"].item())["source"] == "usgs"
+    assert meta["has_routing"] and meta["directed_controls_eligible"]
     _window(folder, "train", "2018-01-01", "2022-01-01", "D")
     val = _window(folder, "val", "2022-01-01", "2023-01-01", "D")
     np.testing.assert_allclose(val[[0, -1], 0], np.array([10., 2.]) * .028316846592)
@@ -480,12 +718,19 @@ def test_eu_daily_mean_conversion_and_pagination(tmp_path, monkeypatch, source):
     calls = []
 
     def read(url, params):
-        assert (params[first], params[last]) == ("2012-01-01", "2015-12-31")
         if url.endswith("/referentiel/stations"):
+            assert hub and params == {"size": 2000}
             return {"data": [{"code_station": "a"}]}
         if url.endswith("/id/measures"):
+            assert not hub and params == dict(parameter="flow", period=86400, valueType="mean", _limit=1000)
             return {"items": [{"@id": hydro.EA + "/id/measures/123", "stationReference": "a",
                                "unitName": "m3/s", "parameter": "flow", "period": 86400, "valueType": "mean"}]}
+        expected = {first: "2012-01-01", last: "2015-12-31"}
+        if hub:
+            expected.update(grandeur_hydro_elab="QmnJ", code_entite="a", size=2000)
+        else:
+            expected.update(_limit=2000)
+        assert params == (dict(expected, cursor="2") if calls else expected)
         calls.append(params.get("cursor"))
         if "cursor" in params:
             days = ["2015-01-01", "2015-12-31"]
@@ -494,11 +739,11 @@ def test_eu_daily_mean_conversion_and_pagination(tmp_path, monkeypatch, source):
             days = pd.date_range("2012-01-01", "2014-12-31").strftime("%Y-%m-%d")
             page = {"next": "?cursor=2"}
         if hub:
-            assert url.endswith("/obs_elab") and params["grandeur_hydro_elab"] == "QmnJ"
+            assert url.endswith("/obs_elab")
             page["data"] = [dict(code_station="a", grandeur_hydro_elab="QmnJ", date_obs_elab=d,
                                  resultat_obs_elab=2500+i, unite_obs_elab="L/s") for i, d in enumerate(days)]
         else:
-            assert url.endswith("/readings")
+            assert url.endswith("/id/measures/123/readings")
             page["items"] = [dict(date=d, value=2.5+i) for i, d in enumerate(days)]
         return page
 
@@ -507,6 +752,13 @@ def test_eu_daily_mean_conversion_and_pagination(tmp_path, monkeypatch, source):
     assert calls == [None, "2"] and meta["date_ceiling"] == "2015-12-31"
     assert meta["source_unit"] == ("L/s" if hub else "m^3/s")
     assert meta["conversion_factor"] == (.001 if hub else 1.)
+    with np.load(folder / "meta.npz") as data:
+        assert data["site_ids"].tolist() == [f"{source}::a"]
+        fields = json.loads(data["metadata_json"].item())
+    for record in (meta, fields):
+        assert record["routing"] == "absent" and record["has_routing"] is False
+        assert record["is_dag"] is None and record["directed_controls_eligible"] is False
+        assert record["has_drainage_area"] is False and "drainage_area_km2" not in record
     train = _window(folder, "train", "2012-01-01", "2015-01-01", "D")
     val = _window(folder, "val", "2015-01-01", "2016-01-01", "D")
     assert train[0, 0] == val[0, 0] == 2.5
@@ -571,13 +823,12 @@ def test_estreams_cutoff_routing_aliases_and_lamah_overlap(tmp_path, monkeypatch
     (root / "estreams_catchments_hierarchy.csv").write_text(
         "basin_id,downstream_id,lat,lon,area,reach_id\n"
         "A,X,51,6,50,up\nX,B,51.5,6,90,mid\nB,,52,6,100,down\n"
-        "C,X,51,6,50,up\nD,X,51.0001,6,51,\n", encoding="utf-8")
+        "C,X,51,6,50,up\nD,X,51.0001,6,51,other\n", encoding="utf-8")
     with (root / "discharge.csv").open("w", encoding="utf-8") as stream:
         stream.write("date,basin_id,discharge,unit\n")
         for site in "ABCD":
             for i, day in enumerate(pd.date_range("2012-01-01", "2015-12-31")):
                 stream.write(f"{day:%Y-%m-%d},{site},{1+i%11},m^3/s\n")
-            stream.write(f"2016-01-01,{site},invalid,invalid\n")
     forbidden = root / "discharge_2017.csv"
     forbidden.touch()
     lama = tmp_path / "splits/lamah_ce_L0_q"
@@ -587,15 +838,18 @@ def test_estreams_cutoff_routing_aliases_and_lamah_overlap(tmp_path, monkeypatch
     _never_open(monkeypatch, [forbidden])
     folder, meta = _acquire(tmp_path, "estreams")
     assert meta["is_dag"] and meta["date_ceiling"] == "2015-12-31"
+    assert meta["has_routing"] and meta["directed_controls_eligible"]
     assert meta["lamah_registry_available"] and meta["lamah_overlap_count"] == 1
     with np.load(folder / "meta.npz") as data:
-        crosswalk = json.loads(data["metadata_json"].item())["crosswalk"]
+        fields = json.loads(data["metadata_json"].item())
+        assert fields["has_drainage_area"] and fields["drainage_area_km2"] == [50, 100, 51]
+        crosswalk = fields["crosswalk"]
         assert crosswalk["lamah_overlap_ids"] == ["estreams::B"]
-        for alias in ("estreams::C", "estreams::D"):
-            assert crosswalk["aliases"][alias] == "estreams::A"
+        assert crosswalk["aliases"] == {"estreams::C": "estreams::A"}
+        assert {"estreams::A", "estreams::D"} <= set(crosswalk["proximity_candidates"])
     ids, graph = _graphs(folder)
-    assert ids == ["estreams::A", "estreams::B"]
-    np.testing.assert_array_equal(graph, [[0, 1], [0, 0]])
+    assert ids == ["estreams::A", "estreams::B", "estreams::D"]
+    np.testing.assert_array_equal(graph, [[0, 1, 0], [0, 0, 0], [0, 1, 0]])
     val = _window(folder, "val", "2015-01-01", "2016-01-01", "D")
     assert np.isfinite(val).all()
 
@@ -613,35 +867,111 @@ def test_estreams_reconciles_prior_provider_ids_without_collapsing_neighbours(tm
     assert crosswalk["aliases"] == {"estreams::FR1": "hubeau::Q123"}
 
 
-def test_zenodo_only_requests_development_members_by_range(tmp_path, monkeypatch):
+@pytest.mark.parametrize("long_format", [True, False])
+def test_estreams_stops_at_first_post_2015_separator(monkeypatch, long_format):
+    if long_format:
+        header = b"date,basin_id,discharge,unit\n"
+        row = b"2015-12-30,A,7,m^3/s\n"
+    else:
+        header = b"date,A,B,C\n"
+        row = b"2015-12-30,7,8,9\n"
+    allowed = header + b"2011-12-31,old,old,old\n" + row + b"2016-01-01,"
+    stream = ReadTrace(allowed + b"A,invalid,invalid\n")
+    monkeypatch.setattr(hydro, "_members", lambda *_: [("discharge.csv", stream)])
+    rows = hydro._estreams_rows(None, {"A"})
+    assert next(rows) == ("A", "2015-12-30", "7", [])
+    if long_format:
+        message = "Refusing mixed-year long-format EStreams file containing post-2015 observations"
+        with pytest.raises(ValueError, match=message):
+            next(rows)
+    else:
+        assert list(rows) == []
+    assert stream.consumed == allowed
+
+
+def _response(status, body=b"", **headers):
+    response = hydro.requests.Response()
+    response.status_code = status
+    response.headers.update(headers)
+    response.raw = io.BytesIO(body)
+    return response
+
+
+@pytest.mark.parametrize("url,params", [
+    (hydro.NWIS + "/dv/", hydro.US_DATES),
+    (hydro.HUB + "/obs_elab", hydro.FR_DATES),
+    (hydro.EA + "/id/measures/123/readings", hydro.UK_DATES),
+    (hydro.ZENODO, {}),
+])
+def test_observation_redirects_and_zenodo_http_downgrade_refused(monkeypatch, url, params):
+    def redirect(endpoint, **kwargs):
+        assert endpoint == url and kwargs["allow_redirects"] is False
+        target = "http://zenodo.org/record" if url == hydro.ZENODO else "https://example.invalid/no-filters"
+        return _response(302, Location=target)
+
+    monkeypatch.setattr(hydro.requests, "get", redirect)
+    with pytest.raises(ValueError, match="redirect|HTTPS"):
+        hydro._read(url, params)
+
+
+def test_zenodo_preserves_year_partitions_and_only_requests_development_ranges(tmp_path, monkeypatch):
     data = io.BytesIO()
-    days = pd.date_range("2012-01-01", "2015-12-31")
+    years = range(2012, 2016)
+    hierarchy = "estreams_catchments_hierarchy.csv"
     locked = b"date,A,B\n2016-01-01,forbidden,forbidden\n"
     with zipfile.ZipFile(data, "w", zipfile.ZIP_STORED) as archive:
-        archive.writestr("estreams_catchments_hierarchy.csv", "basin_id,downstream_id\nA,B\nB,\n")
-        archive.writestr("discharge_2012_2015.csv", "date,A,B\n" + "".join(
-            f"{day:%Y-%m-%d},{i%17},{i%13}\n" for i, day in enumerate(days)))
+        for year in years:
+            days = pd.date_range(f"{year}-01-01", f"{year}-12-31")
+            archive.writestr(f"{year}/discharge.csv", "date,A,B\n" + "".join(
+                f"{day:%Y-%m-%d},{i%17},{i%13}\n" for i, day in enumerate(days)))
         archive.writestr("discharge_2016.csv", locked)
     blob = data.getvalue()
     start = blob.index(locked)
-    link = "https://example.invalid/EStreams.zip"
+    link = "https://zenodo.org/EStreams.zip"
+    csv_link = "https://zenodo.org/" + hierarchy
+    catalogue = {"files": [
+        {"key": "EStreams.zip", "size": len(blob), "links": {"self": link}},
+        {"key": hierarchy, "links": {"content": csv_link}}]}
+    redirects = {hydro.ZENODO: "https://zenodo.org/api/records/current",
+                 link: "https://storage.invalid/archive", csv_link: "https://storage.invalid/static"}
 
-    def catalogue(url, params):
-        assert url.endswith("/15756335")
-        return {"links": {"self": url}, "files": [
-            {"key": "EStreams.zip", "size": len(blob), "links": {"self": link}}]}
-
-    def get(url, *, headers, **kwargs):
-        assert url == link
+    def get(url, **kwargs):
+        assert kwargs["allow_redirects"] is False
+        if url in redirects:
+            return _response(302, Location=redirects[url])
+        if url == redirects[hydro.ZENODO]:
+            return _response(200, json.dumps(catalogue).encode())
+        if url == redirects[csv_link]:
+            return _response(200, b"basin_id,downstream_id\nA,B\nB,\n")
+        assert url == redirects[link]
+        headers = kwargs["headers"]
         lo, hi = map(int, headers["Range"].removeprefix("bytes=").split("-"))
         assert hi < start or lo >= start + len(locked)
-        return nullcontext(SimpleNamespace(status_code=206, content=blob[lo:hi+1]))
+        return _response(206, blob[lo:hi+1])
 
-    monkeypatch.setattr(hydro, "_read", catalogue)
     monkeypatch.setattr(hydro.requests, "get", get)
     folder, meta = _acquire(tmp_path, "estreams")
-    assert meta["n_sites"] == 2 and not (tmp_path / "data/estreams/discharge_2016.csv").exists()
+    root = tmp_path / "data/estreams"
+    assert meta["n_sites"] == 2 and not (root / "discharge_2016.csv").exists()
+    members = json.loads((root / "zenodo_members.json").read_text(encoding="utf-8"))
+    assert sorted(members) == [f"{year}/discharge.csv" for year in years] + [hierarchy]
+    for year in years:
+        assert (root / str(year) / "discharge.csv").read_bytes().startswith(f"date,A,B\n{year}-01-01,".encode())
+    assert np.isfinite(_window(folder, "train", "2012-01-01", "2015-01-01", "D")).all()
     assert np.isfinite(_window(folder, "val", "2015-01-01", "2016-01-01", "D")).all()
     monkeypatch.setattr(hydro.requests, "get", lambda *a, **kw: pytest.fail("Repeated ZIP request"))
     _, resumed = _acquire(tmp_path, "estreams", "--resume")
     assert resumed["sha256"] == meta["sha256"]
+
+
+@pytest.mark.parametrize("member", ["/2012/discharge.csv", "../2012/discharge.csv"])
+def test_zenodo_rejects_non_relative_members(tmp_path, monkeypatch, member):
+    data = io.BytesIO()
+    with zipfile.ZipFile(data, "w") as archive:
+        archive.writestr(member, "date,A\n2012-01-01,1\n")
+    file = {"key": "EStreams.zip", "size": data.tell(), "links": {"self": "https://zenodo.org/archive"}}
+    monkeypatch.setattr(hydro, "_ZenodoZip", lambda *_: data)
+    downloads = SimpleNamespace(root=tmp_path, resume=False, fetch=lambda *_: [file])
+    with pytest.raises(ValueError, match="Unsafe Zenodo member path"):
+        hydro._stage_zenodo(downloads)
+    assert not (tmp_path / "zenodo_members.json").exists()
