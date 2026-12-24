@@ -1,0 +1,108 @@
+{
+  "job_id": "66bf1b88e04743d8",
+  "kind": "send",
+  "site": "chatgpt",
+  "tab_id": 791079102,
+  "thread_url": "https://chatgpt.com/c/6b2a209d-203c-83ee-9fcf-c29c440df41d",
+  "client_id": "prof-mxo5lumx-kh5lvy58",
+  "expected_model": "6.3 Astra Pro",
+  "select_effort": "max",
+  "model_label": "6.3 Astra Pro",
+  "turn_model_slug": null,
+  "thinking_sec": null,
+  "downgrade_notice": null,
+  "model_downgrade_suspected": false,
+  "model_downgrade_severity": null,
+  "model_downgrade_reason": null,
+  "refusal_suspected": false,
+  "refusal_kind": null,
+  "refusal_reason": null,
+  "tab_hidden_at_submit": true,
+  "stream_stalled": false,
+  "stream_stall_reason": null,
+  "auto_failover_used": false,
+  "failover_from_client_id": null,
+  "failover_from_site": null,
+  "fallback_site": null,
+  "alternate_profiles": [],
+  "failover_recommended": false,
+  "attachment_download_failed": false,
+  "failed_downloads": [],
+  "backup_link_requested": false,
+  "repo_context": {
+    "repo_url": "https://github.com/zhengliang311/sensing-compressibility",
+    "branch": "main",
+    "commit": "c10395203c1eb4b34c068628214788b0803f738f",
+    "commit_url": "https://github.com/zhengliang311/sensing-compressibility/commit/c10395203c1eb4b34c068628214788b0803f738f",
+    "push_verified": true,
+    "unpushed_hint": false
+  },
+  "repo_context_injected": true,
+  "repo_context_warning": null,
+  "thread_limit_reached": false,
+  "suggested_new_thread_url": "https://chatgpt.com/",
+  "target": {
+    "alias": "sensing-compressibility-code-gpt",
+    "site": "chatgpt",
+    "tab_id": 791079102,
+    "client_id": "prof-mxo5lumx-kh5lvy58",
+    "thread_url": "https://chatgpt.com/c/6b2a209d-203c-83ee-9fcf-c29c440df41d",
+    "open_new_tab": false
+  },
+  "delivery_mode": "attach:file_input",
+  "attachment_paths": [
+    "D:\\FFFFFFFFFFFFFFF\\NaturePaper_SensorCompress\\sensing-compressibility\\workflow\\03_diagnosis\\batch_006_phase2c_prescale_hardening\\01_handoff.md",
+    "D:\\FFFFFFFFFFFFFFF\\NaturePaper_SensorCompress\\sensing-compressibility\\workflow\\03_diagnosis\\batch_006_phase2c_prescale_hardening\\phase2c_prescale_hardening_summary.md",
+    "D:\\FFFFFFFFFFFFFFF\\NaturePaper_SensorCompress\\sensing-compressibility\\workflow\\03_diagnosis\\batch_006_phase2c_prescale_hardening\\05_plan_fidelity_and_integrity_audit.md",
+    "D:\\FFFFFFFFFFFFFFF\\NaturePaper_SensorCompress\\sensing-compressibility\\workflow\\03_diagnosis\\batch_006_phase2c_prescale_hardening\\attachments\\round6_prescale_dossier.zip"
+  ],
+  "downloaded_attachments": [
+    {
+      "name": "Round6_PathA_Review.md",
+      "path": "D:\\FFFFFFFFFFFFFFF\\NaturePaper_SensorCompress\\sensing-compressibility\\workflow\\03_diagnosis\\batch_006_phase2c_prescale_hardening\\web_attachments\\Round6_PathA_Review.md",
+      "size_bytes": 20716,
+      "sha256": "9d2f53ee97514d3195279b135af00b7e1087ac1cf58c03a239996102042a7fb0",
+      "mime": "text/markdown"
+    },
+    {
+      "name": "Round6_PathA_Probes.py",
+      "path": "D:\\FFFFFFFFFFFFFFF\\NaturePaper_SensorCompress\\sensing-compressibility\\workflow\\03_diagnosis\\batch_006_phase2c_prescale_hardening\\web_attachments\\Round6_PathA_Probes.py",
+      "size_bytes": 14310,
+      "sha256": "ba19587a03ecaa4851b374a094b6060c730e96ffb6aaab6a4706adb320a66420",
+      "mime": "text/x-python"
+    }
+  ],
+  "output_md": "D:\\FFFFFFFFFFFFFFF\\NaturePaper_SensorCompress\\sensing-compressibility\\workflow\\03_diagnosis\\batch_006_phase2c_prescale_hardening\\03_web_diagnosis.md",
+  "response_chars": 23587,
+  "response_sha256": "1268762e180165ff1f84a78744eb8346bf454e091c8395b7d4c887a1b2d9381e",
+  "duration_sec": 665.9,
+  "captured_at": "2026-12-24T12:42:15+0800",
+  "assistant_turns_count": 2,
+  "download_debug": [
+    {
+      "summary": {
+        "clicked": 2,
+        "directCount": 0,
+        "hookedCount": 2,
+        "interceptedCount": 0,
+        "sandboxLinksCount": 0,
+        "toastErrors": [],
+        "failedCount": 0
+      }
+    },
+    {
+      "source": "anchor_hook",
+      "url": "blob://https://chatgpt.com/083e13ff-9b98-4362-a332-943ea5351ed3",
+      "attempts": [
+        "tab(include):ok:20716B"
+      ]
+    },
+    {
+      "source": "anchor_hook",
+      "url": "blob://https://chatgpt.com/44a7b2c1-1515-44b5-a2e7-f7eb3cadd77c",
+      "attempts": [
+        "tab(include):ok:14310B"
+      ]
+    }
+  ]
+}
