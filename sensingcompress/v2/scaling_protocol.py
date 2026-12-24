@@ -8,6 +8,8 @@ climatology is a separate diagnostic. By default log_n is log(n_supported).
 
 from collections.abc import Mapping
 from decimal import Decimal
+from hashlib import sha256
+import json
 from math import ceil, floor, log
 
 import numpy as np
@@ -26,17 +28,22 @@ SENSITIVITY_FEATURES = (*STRUCTURAL_FEATURES, "effective_var_support_frac", "mat
 
 
 def canonical_budget_grid(
-    n_supported_candidates: int,
+    n_candidates: int | None = None,
     fractions=(0.05, 0.10, 0.20, 0.30, 0.50, 0.70),
-    abs_anchors=(0, 5, 10, 20, 40),
+    abs_anchors=(0, 1, 2, 5, 10, 20, 40),
     rounding="floor",
     *,
     include_zero=True,
     n_nominal=None,
     n_supported=None,
+    n_supported_candidates=None,
 ):
-    """Count duplicate positive caps after excluding anchors outside the candidate pool."""
-    n = max(0, int(n_supported_candidates))
+    """Apply the fractional operating ceiling to the entire positive grid."""
+    if n_candidates is None:
+        n_candidates = n_supported_candidates
+    elif n_supported_candidates is not None:
+        raise ValueError("Supply the candidate count only once")
+    n = max(0, int(n_candidates))
     supported = n if n_supported is None else int(n_supported)
     nominal = supported if n_nominal is None else int(n_nominal)
     if not n <= supported <= nominal:
@@ -45,9 +52,10 @@ def canonical_budget_grid(
         raise ValueError("rounding must be floor or ceil")
     round_cap = floor if rounding == "floor" else ceil
     # Decimal fractions avoid losing one sensor at exact boundaries such as 0.70 * 90.
-    caps = [round_cap(Decimal(str(f)) * n) for f in fractions]
-    caps.extend(abs_anchors)
-    positive = [int(b) for b in caps if 0 < b <= n]
+    raw = [Decimal(str(f)) * n for f in fractions]
+    op_cap = min(n, floor(max(raw))) if raw else n
+    caps = [round_cap(v) for v in raw] + list(abs_anchors)
+    positive = [int(b) for b in caps if 1 <= b <= op_cap]
     budgets = sorted(set(positive))
     status = "ok" if budgets else "unestimable_no_positive_budget"
     return dict(
@@ -55,7 +63,7 @@ def canonical_budget_grid(
         n_nominal=nominal, n_supported=supported, n_candidates=n,
         effective_budgets=budgets, zero_anchor=0 if include_zero else None,
         collapsed_duplicate_caps=len(positive) - len(budgets),
-        max_budget_cap=max(budgets, default=0), rounding=rounding,
+        max_budget_cap=max(budgets, default=0), op_cap=op_cap, rounding=rounding,
     )
 
 
@@ -83,13 +91,14 @@ def extract_first_hit_outcome(budgets, errors, eps_ratio, baseline_scale):
     passed = errors <= eps_abs
     start = int(b[0] == 0)
     first = int(passed.argmax()) if passed.any() else None
+    positive_hit_index = first - start if first is not None and first >= start else None
     last_failure = int(np.flatnonzero(~passed)[-1]) if not passed.all() else -1
     return dict(
         eps_abs=eps_abs, hit_index=first, hit_index_grid="input",
         positive_budgets=list(budgets)[start:],
-        positive_hit_index=first - start if first is not None and first >= start else None,
+        positive_hit_index=positive_hit_index,
         climatology_passed=bool(passed[0]) if start else None,
-        no_hit=first is None, floor_hit=first == 0,
+        no_hit=first is None, floor_hit=bool(positive_hit_index == 0),
         first_hit_budget=None if first is None else budgets[first],
         nonmonotone_after_hit=first is not None and last_failure > first,
         sustained_hit_budget=budgets[last_failure + 1] if passed[-1] else None,
@@ -103,8 +112,11 @@ def _feature(row, name):
         return row[name]
     if name == "log_n":
         return log(row["n_supported"])
-    if name == "log_d_eff":
-        return log(row["d_eff"])
+    if name in ("log_d_eff", "log_deff"):
+        if "log_deff" in row or "log_d_eff" in row:
+            return row.get("log_d_eff", row.get("log_deff"))
+        if "d_eff" in row:
+            return log(row["d_eff"])
     raise ValueError(f"Missing feature {name}")
 
 
@@ -176,14 +188,26 @@ def _optimize(objective, initial, *, jac=False, bounds=None):
 class _ScalingModel:
     """Learn normalization and optional ridge group intercepts inside the training fold."""
 
-    def __init__(self, features=("log_n",), *, l2_reg=0.1, group_effects=()):
+    def __init__(self, features=None, *, l2_reg=0.1, group_effects=()):
         if not np.isfinite(l2_reg) or l2_reg <= 0:
             raise ValueError("l2_reg must be positive")
-        self.features = tuple(features)
+        self._requested_features = None if features is None else tuple(features)
+        self.features = STRUCTURAL_FEATURES if features is None else self._requested_features
         self.group_effects = tuple(group_effects)
         self.l2_reg = l2_reg
 
     def _design(self, X, *, fit=False):
+        if fit and self._requested_features is None:
+            # Freeze available columns on training data alone. Partial columns
+            # must be supplied consistently, including at prediction time.
+            if isinstance(X[0], Mapping):
+                columns = set().union(*(r.keys() for r in X))
+                if {"d_eff", "log_deff"} & columns:
+                    columns.add("log_d_eff")
+                self.features = tuple(f for f in STRUCTURAL_FEATURES if f == "log_n" or f in columns)
+            else:
+                self.features = (STRUCTURAL_FEATURES if np.shape(X)[1:] == (len(STRUCTURAL_FEATURES),)
+                                 else ("log_n",))
         if isinstance(X[0], Mapping):
             values = np.asarray([[_feature(r, f) for f in self.features] for r in X], float)
         else:
@@ -195,6 +219,8 @@ class _ScalingModel:
         if not np.isfinite(values).all():
             raise ValueError("Scaling features must be finite")
         if fit:
+            self.matches_size_only_null_ = (self.features == ("log_n",) and not self.group_effects
+                                            and getattr(self, "fixed_size_slope", None) is None)
             self.mean_ = values.mean(axis=0)
             sd = values.std(axis=0)
             self.scale_ = np.where(sd > 1e-12, sd, 1.)
@@ -242,65 +268,11 @@ def _summaries(log_p, grids):
     return dict(achievability=np.asarray(achievable), expected_log_budget=np.asarray(expected))
 
 
-class DiscreteFirstHitHazardModel(_ScalingModel):
-    """Path A. One intercept per ordered step and a shared covariate slope."""
+class _IntervalModel(_ScalingModel):
+    """Ridge fit of location and log scale using each observed first-hit interval."""
 
-    def _fit(self, x, events, grids):
-        sizes = np.array([len(g) for g in grids])
-        steps = np.arange(sizes.max())
-        at_risk = (steps < sizes[:, None]) & (steps <= events[:, None])
-        hit = steps == events[:, None]
-
-        def objective(theta):
-            a, beta = theta[:len(steps)], theta[len(steps):]
-            z = a + (x @ beta)[:, None]
-            loss = np.logaddexp(0, np.where(hit, -z, z))[at_risk].sum()
-            residual = (expit(z) - hit) * at_risk
-            grad = np.r_[residual.sum(axis=0), x.T @ residual.sum(axis=1)]
-            return loss + 0.5 * self.l2_reg * (theta @ theta), grad + self.l2_reg * theta
-
-        params = _optimize(objective, np.zeros(len(steps) + x.shape[1]), jac=True)
-        self.alpha_, self.beta_ = params[:len(steps)], params[len(steps):]
-
-    def predict(self, X, grid=None):
-        grids = _grids(X, grid)
-        summary = _summaries(self._log_probabilities(self._design(X), grids), grids)
-        summary["unseen_hazard_steps"] = np.array([max(0, len(g) - len(self.alpha_)) for g in grids])
-        return summary
-
-    def _log_probabilities(self, x, grids):
-        # Extrapolate the last fitted conditional hazard onto longer grids.
-        extra = max(0, max(map(len, grids)) - len(self.alpha_))
-        alpha = np.pad(self.alpha_, (0, extra), mode="edge")
-        out = []
-        for eta, g in zip(x @ self.beta_, grids, strict=True):
-            z = alpha[:len(g)] + eta
-            survival = np.r_[0., np.cumsum(log_expit(-z))]
-            out.append(np.r_[log_expit(z) + survival[:-1], survival[-1]])
-        return out
-
-
-def _log_interval(lo, hi):
-    """Log normal mass on (lo, hi], including either infinite endpoint."""
-    # Subtract survival probabilities in the upper tail to avoid two CDFs near 1.
-    upper_tail = lo >= 0
-    large = np.where(upper_tail, norm.logsf(lo), norm.logcdf(hi))
-    small = np.where(upper_tail, norm.logsf(hi), norm.logcdf(lo))
-    return large + np.log(-np.expm1(np.minimum(small - large, -np.finfo(float).tiny)))
-
-
-class CensoredAFTScalingModel(_ScalingModel):
-    """Path B. Log-normal interval likelihood, with no separate achievability term.
-
-    A fixed size slope constrains the location to intercept + slope * log_n.
-    """
-
-    def __init__(self, features=("log_n",), *, l2_reg=0.1, group_effects=(),
-                 fixed_size_slope=None):
-        super().__init__(features, l2_reg=l2_reg, group_effects=group_effects)
-        if fixed_size_slope is not None and (self.features != ("log_n",) or group_effects):
-            raise ValueError("A fixed size comparator requires log_n alone")
-        self.fixed_size_slope = fixed_size_slope
+    fixed_size_slope = None
+    regularize_hit_location = False
 
     def _location_design(self, x):
         if self.fixed_size_slope is None:
@@ -314,19 +286,29 @@ class CensoredAFTScalingModel(_ScalingModel):
         edges = [np.r_[-np.inf, np.log(g), np.inf] for g in grids]
         lower, upper = np.array([e[j:j + 2] for e, j in zip(edges, events, strict=True)]).T
         center = np.mean([e[1:-1].mean() for e in edges]) - offset.mean()
+        if self.regularize_hit_location:
+            center = np.where(np.isfinite(upper), upper, lower).mean()
+            interior = np.isfinite(lower) & np.isfinite(upper)
+            widths = upper[interior] - lower[interior]
 
         def objective(theta):
             mu = center + theta[0] + offset + x @ theta[1:-1]
             sigma = np.exp(theta[-1])
             lo, hi = (lower - mu) / sigma, (upper - mu) / sigma
-            lp = _log_interval(lo, hi)
-            # Boundary densities divided by interval mass, evaluated in log space.
-            left, right = np.exp(norm.logpdf([lo, hi]) - lp)
+            lp, left, right = self._interval(lo, hi, gradient=True)
             d_mu = (right - left) / sigma
             d_log_s = np.where(np.isfinite(hi), hi, 0.) @ right
             d_log_s -= np.where(np.isfinite(lo), lo, 0.) @ left
+            penalty = theta @ theta
+            if self.regularize_hit_location:
+                # When intervals separate perfectly, many slopes fit almost
+                # equally well. Shrink toward the observed passing counts in
+                # units of tested log spacing. Never impute a censored hit.
+                residual = (mu[interior] - upper[interior]) / widths
+                penalty += residual @ residual
+                d_mu[interior] += self.l2_reg * residual / widths
             grad = np.r_[d_mu.sum(), x.T @ d_mu, d_log_s]
-            return -lp.sum() + 0.5 * self.l2_reg * (theta @ theta), grad + self.l2_reg * theta
+            return -lp.sum() + 0.5 * self.l2_reg * penalty, grad + self.l2_reg * theta
 
         bounds = [(None, None)] * (x.shape[1] + 1) + [(-8., 6.)]
         params = _optimize(objective, np.zeros(len(bounds)), jac=True, bounds=bounds)
@@ -340,19 +322,98 @@ class CensoredAFTScalingModel(_ScalingModel):
         out = []
         for m, g in zip(mu, grids, strict=True):
             z = (np.log(g) - m) / self.sigma_
-            out.append(_log_interval(np.r_[-np.inf, z], np.r_[z, np.inf]))
+            out.append(self._interval(np.r_[-np.inf, z], np.r_[z, np.inf]))
         return out
 
 
+class DiscreteFirstHitHazardModel(_IntervalModel):
+    """Path A. Proportional odds of success by count, with a common log-count slope.
+
+    For z_j = (log b_j - mu(x)) / sigma, the conditional first-hit hazard is
+    expit(z_j) * (1 - (b_prev / b_j)**(1/sigma)), starting at b_prev = 0.
+    Multiplying by survival through b_prev gives the interval mass below.
+    Outside training support the same regularized curve continues, with no
+    additional step parameters. Risk counts include right-censored networks.
+    """
+
+    regularize_hit_location = True
+
+    @staticmethod
+    def _interval(lo, hi, gradient=False):
+        width = -np.expm1(lo - hi)
+        lp = log_expit(-lo) + log_expit(hi) + np.log(width)
+        if not gradient:
+            return lp
+        # Derivatives of log mass at the two edges include the width term.
+        correction = np.exp(lo - hi) / width
+        return lp, expit(lo) + correction, expit(-hi) + correction
+
+    def _fit(self, x, events, grids):
+        last = sorted(g[min(j, len(g) - 1)] for g, j in zip(grids, events, strict=True))
+        self.risk_budgets_ = np.unique(np.concatenate(grids))
+        self.at_risk_counts_ = len(last) - np.searchsorted(last, self.risk_budgets_)
+        self.supported_count_range_ = (self.risk_budgets_[0], last[-1])
+        super()._fit(x, events, grids)
+        # Diagnostic logits at mean covariates on the pooled numerical grid.
+        z = (np.log(self.risk_budgets_) - self.intercept_) / self.sigma_
+        self.alpha_ = self._interval(np.r_[-np.inf, z[:-1]], z) - log_expit(-z)
+
+    def unseen_steps(self, grids):
+        low, high = self.supported_count_range_
+        return [int(np.count_nonzero((g < low) | (g > high))) for g in grids]
+
+    def predict(self, X, grid=None):
+        grids = _grids(X, grid)
+        summary = _summaries(self._log_probabilities(self._design(X), grids), grids)
+        summary["unseen_hazard_steps"] = np.asarray(self.unseen_steps(grids))
+        return summary
+
+
+class CensoredAFTScalingModel(_IntervalModel):
+    """Path B. Log-normal interval likelihood on the available STRUCTURAL_FEATURES.
+
+    The fitted matches_size_only_null_ flag identifies size-only primary fits.
+    A fixed size slope constrains the location to intercept + slope * log_n.
+    """
+
+    def __init__(self, features=None, *, l2_reg=0.1, group_effects=(), fixed_size_slope=None):
+        if fixed_size_slope is not None and features is None:
+            features = ("log_n",)
+        super().__init__(features, l2_reg=l2_reg, group_effects=group_effects)
+        if fixed_size_slope is not None and (self.features != ("log_n",) or group_effects):
+            raise ValueError("A fixed size comparator requires log_n alone")
+        self.fixed_size_slope = fixed_size_slope
+
+    @staticmethod
+    def _interval(lo, hi, gradient=False):
+        # Subtract survival probabilities in the upper tail to avoid two CDFs near 1.
+        upper_tail = lo >= 0
+        large = np.where(upper_tail, norm.logsf(lo), norm.logcdf(hi))
+        small = np.where(upper_tail, norm.logsf(hi), norm.logcdf(lo))
+        lp = large + np.log(-np.expm1(np.minimum(small - large, -np.finfo(float).tiny)))
+        if not gradient:
+            return lp
+        left, right = np.exp(norm.logpdf([lo, hi]) - lp)
+        return lp, left, right
+
+
 def fit_null_comparators(X, hit_indices=None, grid=None, *, l2_reg=0.1):
-    """Fit three log-normal comparators to training records or a log_n column."""
+    """Fit three log-normal comparators and the size-only Path A hazard."""
     slopes = {"null_const_frac": 1., "null_const_count": 0., "null_size_only": None}
-    return {
-        name: CensoredAFTScalingModel(l2_reg=l2_reg, fixed_size_slope=slope).fit(
+    models = {
+        name: CensoredAFTScalingModel(("log_n",), l2_reg=l2_reg, fixed_size_slope=slope).fit(
             X, hit_indices, grid
         )
         for name, slope in slopes.items()
     }
+    models["null_size_only_hazard"] = DiscreteFirstHitHazardModel(
+        ("log_n",), l2_reg=l2_reg
+    ).fit(X, hit_indices, grid)
+    return models
+
+
+_HELD_KEYS = {"lopo": "parent_group", "loprovider": "provider", "lodo": "domain",
+              "lodomain": "domain"}
 
 
 def _folds(rows, split):
@@ -363,14 +424,44 @@ def _folds(rows, split):
             raise ValueError("Expected L0, L1 or L2")
         yield "L2", train, test
         return
-    keys = {"lopo": "parent_group", "loprovider": "provider", "lodo": "domain",
-            "lodomain": "domain"}
-    if split not in keys:
+    if split not in _HELD_KEYS:
         raise ValueError(f"Unknown split {split}")
-    labels = [r[keys[split]] for r in rows]
+    labels = [r[_HELD_KEYS[split]] for r in rows]
     for held in dict.fromkeys(labels):
         yield (held, [i for i, v in enumerate(labels) if v != held],
                [i for i, v in enumerate(labels) if v == held])
+
+
+def _check_split(train, test, split, mode, require_thinning_provenance, strict_confirmation,
+                 allow_conditional_windows):
+    if require_thinning_provenance and any(
+        not isinstance(r.get("is_l2_derived_thinning"), (bool, np.bool_)) for r in train + test
+    ):
+        raise ValueError("Expected explicit boolean is_l2_derived_thinning")
+    if any(r.get("is_l2_derived_thinning") for r in train):
+        raise ValueError("L2-derived thinning leakage detected")
+    if not train or not test:
+        raise ValueError("Every split requires nonempty training and held-out observations")
+    if split == "l0l1_to_l2":
+        if (any(r.get("level") not in ("L0", "L1") for r in train)
+                or any(r.get("level") != "L2" for r in test)):
+            raise ValueError("Expected L0/L1 training rows and L2 targets")
+    elif split not in _HELD_KEYS:
+        raise ValueError(f"Unknown split {split}")
+    if mode is None:
+        mode = "within_parent_extrapolation" if split == "l0l1_to_l2" else "independent_transfer"
+    exposure_ledger.check_transfer_split_leakage(
+        train, test, split=split, mode=mode, strict_confirmation=strict_confirmation,
+        allow_conditional_windows=allow_conditional_windows,
+    )
+    return mode
+
+
+def _fit_models(train, *, features=None, group_effects=(), l2_reg=0.1):
+    opts = dict(features=features, group_effects=group_effects, l2_reg=l2_reg)
+    return dict(path_a=DiscreteFirstHitHazardModel(**opts).fit(train),
+                path_b=CensoredAFTScalingModel(**opts).fit(train),
+                **fit_null_comparators(train, l2_reg=l2_reg))
 
 
 def _observation(row, endpoint):
@@ -412,9 +503,13 @@ def _observation(row, endpoint):
         hit, zero = None, True
     elif endpoint == "first_hit" and ("positive_hit_index" in outcome or "hit_index" in outcome):
         hit, zero = outcome.get("positive_hit_index", outcome.get("hit_index")), False
+    elif endpoint == "first_hit" and outcome.get("no_hit"):
+        hit, zero = None, False
     else:
         raise ValueError(f"Missing outcome for {endpoint}")
     if endpoint == "first_hit":
+        if "no_hit" in row and row["no_hit"] != (hit is None and not zero):
+            raise ValueError("Inconsistent no_hit and first-hit outcome")
         # The extractor also reports the legacy position on its zero-inclusive input.
         expected = hit
         if row.get("hit_index_grid") == "input" and climatology is not None:
@@ -428,16 +523,11 @@ def _observation(row, endpoint):
                 observation_endpoint=endpoint)
 
 
-def _fold_losses(model, test, grids, events):
-    log_p = model._log_probabilities(model._design(test), grids)
-    summary = _summaries(log_p, grids)
-    losses = []
-    for i, (g, j, p) in enumerate(zip(grids, events, log_p, strict=True)):
-        hit = j < len(g)
-        brier = (summary["achievability"][i] - float(hit)) ** 2
-        error = summary["expected_log_budget"][i] - log(g[j]) if hit else np.nan
-        losses.append((-p[j], brier, error))
-    return losses
+def _loss(g, j, log_p, achievability, expected_log_budget):
+    hit = j < len(g)
+    gap = achievability - float(hit)
+    error = expected_log_budget - log(g[j]) if hit else np.nan
+    return -log_p[j], gap ** 2, error, gap
 
 
 def _macro(rows, losses, indices):
@@ -449,29 +539,32 @@ def _macro(rows, losses, indices):
     n_hits = 0
     for group in by_parent.values():
         values = losses[group]
-        parent_scores.append(values[:, :2].mean(axis=0))
+        parent_scores.append(values[:, [0, 1, 3]].mean(axis=0))
         hits = values[[rows[i]["hit_index"] is not None for i in group], 2]
         n_hits += len(hits)
         if len(hits):
             parent_errors.append((np.abs(hits).mean(), (hits ** 2).mean()))
-    nll, brier = np.mean(parent_scores, axis=0)
+    nll, brier, gap = np.mean(parent_scores, axis=0)
     mae, mse = np.mean(parent_errors, axis=0) if n_hits else (None, None)
     return dict(proper_log_score=float(nll), achievability_brier=float(brier),
+                mean_log_likelihood=-float(nll), calibration_gap=float(gap),
                 log_budget_mae=None if not n_hits else float(mae),
                 log_budget_rmse=None if not n_hits else float(np.sqrt(mse)),
                 n_observations=len(indices), n_hits=n_hits, n_parents=len(by_parent))
 
 
-_METRICS = ("proper_log_score", "achievability_brier", "log_budget_mae", "log_budget_rmse")
+_METRICS = ("proper_log_score", "achievability_brier", "mean_log_likelihood", "calibration_gap",
+            "log_budget_mae", "log_budget_rmse")
 
 
 def _difference(a, b):
     return {k: a[k] - b[k] if a[k] is not None and b[k] is not None else None for k in _METRICS}
 
 
-def evaluate_scaling_protocol(rows, split="l0l1_to_l2", *, features=("log_n",),
+def evaluate_scaling_protocol(rows, split="l0l1_to_l2", *, features=None, mode=None,
                               group_effects=(), l2_reg=0.1, endpoint="first_hit",
-                              require_thinning_provenance=None, strict_confirmation=False):
+                              require_thinning_provenance=None, strict_confirmation=False,
+                              allow_conditional_windows=frozenset()):
     """Fit both paths and all nulls independently in each outer training fold.
 
     Each row supplies parent_group, positive budgets, features, and hit_index or
@@ -486,20 +579,12 @@ def evaluate_scaling_protocol(rows, split="l0l1_to_l2", *, features=("log_n",),
     """
     if require_thinning_provenance is None:
         require_thinning_provenance = split == "l0l1_to_l2"
-    if require_thinning_provenance and any(
-        not isinstance(r.get("is_l2_derived_thinning"), (bool, np.bool_)) for r in rows
-    ):
-        raise ValueError("Expected explicit boolean is_l2_derived_thinning")
     folds = list(_folds(rows, split))
+    if not folds:
+        raise ValueError("Empty split")
     for _, train, test in folds:
-        if any(rows[i].get("is_l2_derived_thinning") for i in train):
-            raise ValueError("L2-derived thinning leakage detected")
-        exposure_ledger.check_transfer_split_leakage(
-            [rows[i] for i in train], [rows[i] for i in test],
-            strict_confirmation=strict_confirmation,
-        )
-    if not folds or any(not train or not test for _, train, test in folds):
-        raise ValueError("Every split requires nonempty training and held-out observations")
+        mode = _check_split([rows[i] for i in train], [rows[i] for i in test], split, mode,
+                            require_thinning_provenance, strict_confirmation, allow_conditional_windows)
     observations = [_observation(r, endpoint) for r in rows]
     zero_hits = [i for i, r in enumerate(observations) if r["climatology_hit"]]
     losses, partitions, scored = {}, [], []
@@ -513,32 +598,42 @@ def evaluate_scaling_protocol(rows, split="l0l1_to_l2", *, features=("log_n",),
             continue
         train = [observations[i] for i in train_ids]
         test = [observations[i] for i in test_ids]
-        opts = dict(features=features, group_effects=group_effects, l2_reg=l2_reg)
-        hits = [r["hit_index"] for r in train]
-        nulls = fit_null_comparators(train, hits, l2_reg=l2_reg)
-        models = dict(path_a=DiscreteFirstHitHazardModel(**opts).fit(train, hits),
-                      path_b=CensoredAFTScalingModel(**opts).fit(train, hits), **nulls)
+        models = _fit_models(train, features=features, group_effects=group_effects, l2_reg=l2_reg)
         grids = _grids(test, None)
-        partition["unseen_hazard_steps"] = [max(0, len(g) - len(models["path_a"].alpha_))
-                                            for g in grids]
+        partition.update(unseen_hazard_steps=models["path_a"].unseen_steps(grids),
+                         features=models["path_b"].features,
+                         matches_size_only_null=models["path_b"].matches_size_only_null_)
         events = _events(test, None, grids)
         for name, model in models.items():
             if name not in losses:
-                losses[name] = np.full((len(rows), 3), np.nan)
-            losses[name][test_ids] = _fold_losses(model, test, grids, events)
+                losses[name] = np.full((len(rows), 4), np.nan)
+            log_p = model._log_probabilities(model._design(test), grids)
+            summary = _summaries(log_p, grids)
+            losses[name][test_ids] = [
+                _loss(g, j, p, a, e) for g, j, p, a, e in zip(
+                    grids, events, log_p, summary["achievability"], summary["expected_log_budget"],
+                    strict=True)
+            ]
         scored.extend(test_ids)
 
+    return _report(observations, split, mode, endpoint, partitions, losses, scored, zero_hits)
+
+
+def _report(observations, split, mode, endpoint, partitions, losses, scored, zero_hits):
+    """Parent-macro scores. Calibration gap is predicted minus observed hit rate."""
     def scores(indices):
         return {name: _macro(observations, values, indices) for name, values in losses.items()}
 
     def deltas(metrics):
+        nulls = [name for name in metrics if name.startswith("null_")]
         return {path: {n: _difference(metrics[path], metrics[n]) for n in nulls}
                 for path in ("path_a", "path_b")}
 
-    overall = scores(scored)
+    overall = scores(scored) if scored else {}
     families = {}
     for i in scored:
-        families.setdefault(rows[i].get("family", rows[i]["parent_group"]), []).append(i)
+        row = observations[i]
+        families.setdefault(row.get("family", row["parent_group"]), []).append(i)
     family_deltas, influence = {}, {}
     for family, ids in families.items():
         family_deltas[family] = deltas(scores(ids))
@@ -548,7 +643,135 @@ def evaluate_scaling_protocol(rows, split="l0l1_to_l2", *, features=("log_n",),
             influence[family] = {k: _difference(reduced[k], overall[k]) for k in overall}
         else:
             influence[family] = None
-    return dict(split=split, endpoint=endpoint, folds=partitions, metrics=overall,
+    return dict(split=split, mode=mode, endpoint=endpoint, folds=partitions, metrics=overall,
                 climatology_hit_indices=zero_hits,
                 deltas=deltas(overall) if scored else {}, family_deltas=family_deltas,
                 leave_one_family_influence=influence)
+
+
+_OUTCOME_FIELDS = frozenset({
+    "hit_index", "first_hit_budget", "positive_hit_index", "errors", "climatology_passed",
+    "no_hit", "sustained_hit_budget", "climatology_hit", "floor_hit", "nonmonotone_after_hit",
+})
+
+
+def _canonical_json(value):
+    def native(obj):
+        if isinstance(obj, (np.generic, np.ndarray)):
+            return obj.tolist()
+        raise TypeError(f"Cannot freeze {type(obj).__name__}")
+
+    return json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False,
+                      default=native).encode("utf-8")
+
+
+def _model_record(model):
+    record = dict(features=model.features, group_effects=model.group_effects,
+                  groups=model.groups_, mean=model.mean_, scale=model.scale_,
+                  matches_size_only_null=model.matches_size_only_null_, l2_reg=model.l2_reg,
+                  intercept=model.intercept_, beta=model.beta_, sigma=model.sigma_,
+                  fixed_size_slope=model.fixed_size_slope)
+    if isinstance(model, DiscreteFirstHitHazardModel):
+        record.update(risk_budgets=model.risk_budgets_, at_risk_counts=model.at_risk_counts_,
+                      supported_count_range=model.supported_count_range_)
+    return record
+
+
+def export_frozen_predictions(train_rows, target_descriptor_rows, *, split="l0l1_to_l2",
+                              model_spec=None, require_thinning_provenance=True,
+                              strict_confirmation=False, allow_conditional_windows=frozenset(),
+                              mode=None):
+    """Fit a single prospective fold and freeze all conditional positive-grid forecasts.
+
+    model_spec may supply features, group_effects, l2_reg and endpoint. Pass only
+    descriptors for the target partition, in scoring order. An explicit target_id
+    or row_id binds an outcome to its descriptor. Otherwise order defines identity.
+    """
+    train, targets = list(train_rows), list(target_descriptor_rows)
+    for row in targets:
+        hidden = _OUTCOME_FIELDS.intersection(row)
+        if hidden:
+            raise ValueError(f"Target descriptor contains outcome fields: {sorted(hidden)}")
+    mode = _check_split(train, targets, split, mode, require_thinning_provenance,
+                        strict_confirmation, allow_conditional_windows)
+    spec = dict(model_spec or {})
+    endpoint = spec.pop("endpoint", "first_hit")
+    observations = [_observation(r, endpoint) for r in train]
+    train_ids = [i for i, r in enumerate(observations) if not r["climatology_hit"]]
+    grids = _grids(targets, None)
+    models = _fit_models([observations[i] for i in train_ids], **spec)
+    hazard = models["path_a"]
+    fold = dict(train_indices=train_ids, train_parents=[train[i]["parent_group"] for i in train_ids],
+                test_indices=list(range(len(targets))), unseen_hazard_steps=hazard.unseen_steps(grids),
+                features=hazard.features, matches_size_only_null=hazard.matches_size_only_null_)
+    predictions = []
+    keys = ("target_id", "row_id", "panel_id", "parent_group", "family", "provider", "domain",
+            "ladder_id", "window_id", "variable", "level", "placement", "rotation", "n_candidates",
+            "n_supported", "eps_ratio", "baseline_scale", "eps_abs", "zero_anchor")
+    for row, grid in zip(targets, grids, strict=True):
+        prediction = {key: row[key] for key in keys if key in row}
+        if "eps_ratio" in row and "baseline_scale" in row:
+            threshold = float(row["eps_ratio"] * row["baseline_scale"])
+            if row.get("eps_abs", threshold) != threshold:
+                raise ValueError("Inconsistent target eps_abs")
+            prediction["eps_abs"] = threshold
+        prediction.update(effective_budgets=grid.tolist(), models={})
+        predictions.append(prediction)
+    for name, model in models.items():
+        log_p = model._log_probabilities(model._design(targets), grids)
+        summary = _summaries(log_p, grids)
+        for i, p in enumerate(log_p):
+            # Retain log masses for exact scoring even when exp(p) underflows.
+            predictions[i]["models"][name] = dict(
+                probabilities=np.exp(p[:-1]), no_hit_probability=np.exp(p[-1]),
+                log_probabilities=p, achievability=summary["achievability"][i],
+                expected_log_budget=summary["expected_log_budget"][i],
+            )
+    payload = dict(split=split, mode=mode, endpoint=endpoint, fold=fold,
+                   zero_action_policy="exclude_observed_zero_successes_from_positive_scores",
+                   models={name: _model_record(model) for name, model in models.items()},
+                   predictions=predictions)
+    encoded = _canonical_json(payload)
+    return dict(json.loads(encoded), freeze_sha256=sha256(encoded).hexdigest())
+
+
+def score_frozen_predictions(frozen_payload, observed_target_outcomes):
+    """Verify the entire freeze before accessing outcomes. No estimators are fitted."""
+    frozen = dict(frozen_payload)
+    digest = frozen.pop("freeze_sha256", None)
+    if digest != sha256(_canonical_json(frozen)).hexdigest():
+        raise ValueError("Invalid freeze_sha256")
+    predictions = frozen["predictions"]
+    outcomes = list(observed_target_outcomes)
+    if len(outcomes) != len(predictions):
+        raise ValueError("Expected one outcome per frozen target")
+    observations = []
+    for pred, outcome in zip(predictions, outcomes, strict=True):
+        metadata = {k: v for k, v in pred.items() if k != "models"}
+        for key in ("target_id", "row_id"):
+            if key in metadata and metadata[key] != outcome.get(key):
+                raise ValueError(f"Expected frozen {key}")
+        for key in metadata:
+            if key in outcome and not np.array_equal(metadata[key], outcome[key]):
+                raise ValueError(f"Outcome disagrees with frozen {key}")
+        if "budgets" in outcome:
+            budgets = list(outcome["budgets"])
+            grid = metadata["effective_budgets"]
+            if budgets != grid and budgets != [0, *grid]:
+                raise ValueError("Outcome disagrees with frozen budgets")
+        observations.append(_observation({**outcome, **metadata}, frozen["endpoint"]))
+
+    zero_hits = [i for i, r in enumerate(observations) if r["climatology_hit"]]
+    scored = [i for i, r in enumerate(observations) if not r["climatology_hit"]]
+    losses = {name: np.full((len(predictions), 4), np.nan) for name in frozen["models"]}
+    grids = _grids(observations, None)
+    events = _events(observations, None, grids)
+    for i in scored:
+        for name, p in predictions[i]["models"].items():
+            losses[name][i] = _loss(grids[i], events[i], p["log_probabilities"],
+                                    p["achievability"], p["expected_log_budget"])
+    fold = dict(frozen["fold"], test_indices=scored,
+                unseen_hazard_steps=[frozen["fold"]["unseen_hazard_steps"][i] for i in scored])
+    report = _report(observations, frozen["split"], frozen["mode"], frozen["endpoint"],
+                     [fold], losses, scored, zero_hits)
+    return dict(report, freeze_sha256=digest)

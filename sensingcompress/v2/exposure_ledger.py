@@ -35,12 +35,12 @@ _EMBARGO_ORDER = (
 
 def validate_panel_harmonization(panel_specs):
     """Check quantities within ladders and generation regime within parents and families."""
-    ladders = defaultdict(list)
+    ladders = defaultdict(set)
     families = defaultdict(set)
     for row in panel_specs:
         name = str(row.get("dataset", row.get("dataset_id", row.get("provider")))).lower()
         if "tamu" in name:
-            ladders[row.get("ladder_id")].append(row)
+            ladders[row.get("ladder_id")].add(row["unit"].strip().lower().replace(".", ""))
         for source in ("simbench", "feederbw"):
             if source in name:
                 parent = row.get("parent_group")
@@ -49,17 +49,31 @@ def validate_panel_harmonization(panel_specs):
                 if parent is not None:
                     families["parent", parent].add(source)
 
-    for rows in ladders.values():
-        units = {r["unit"].lower().replace(".", "") for r in rows}
-        if {"mw", "pu"} <= units and not all(r.get("harmonized_quantity_split") for r in rows):
-            raise ValueError("TAMU load (MW) and voltage (pu) require separate quantity ladders")
+    if {"mw", "pu"} <= set().union(*ladders.values()) and any(
+        not ladder or {"mw", "pu"} <= units for ladder, units in ladders.items()
+    ):
+        raise ValueError("TAMU load (MW) and voltage (pu) require distinct ladder_id values")
     if any(len(sources) > 1 for sources in families.values()):
         raise ValueError("SimBench and FeederBW require separate parent families")
 
 
-def _physical_components(records, max_km, max_area_rel_diff):
-    """Union exact identifiers and qualifying neighbours, using the smallest ID as label."""
-    ids = [str(r["station_id"]) for r in records]
+def _station_key(row, station_id):
+    """Station numbers are local to the source registry."""
+    source = row.get("source", row.get("provider", row.get("dataset", row.get("dataset_id"))))
+    if source is None or str(station_id).startswith(f"{source}:"):
+        return str(station_id)
+    return f"{source}:{station_id}"
+
+
+def _explicit_aliases(row):
+    for field in ("reach_id", "alias_component", "physical_alias_component"):
+        value = row.get(field)
+        if value is not None and str(value) not in ("", "nan"):
+            yield ("reach_id" if field == "reach_id" else "alias_component", str(value))
+
+
+def _components(records, ids, max_km, max_area_rel_diff):
+    """Freeze exact identity before adding optional neighbours to form spatial blocks."""
     parent = {sid: sid for sid in ids}
 
     def root(sid):
@@ -73,12 +87,13 @@ def _physical_components(records, max_km, max_area_rel_diff):
         parent[max(a, b)] = min(a, b)
 
     # A fold may contain only the endpoints of a previously established alias chain.
-    for field in ("reach_id", "alias_component"):
-        seen = {}
-        for sid, row in zip(ids, records, strict=True):
-            key = row.get(field)
-            if key is not None and str(key) not in ("", "nan"):
-                join(sid, seen.setdefault(str(key), sid))
+    seen = {}
+    for sid, row in zip(ids, records, strict=True):
+        for key in _explicit_aliases(row):
+            join(sid, seen.setdefault(key, sid))
+    physical = {sid: root(sid) for sid in ids}
+    if not records or max_km is None:
+        return physical, physical.copy()
 
     # On a unit sphere, chord <= 2 sin(max_km / (2R)) is exactly the haversine test.
     coords = np.asarray([(r.get("lat"), r.get("lon")) for r in records], float)
@@ -92,99 +107,145 @@ def _physical_components(records, max_km, max_area_rel_diff):
         if a > 0 and b > 0 and abs(a - b) > max_area_rel_diff * max(a, b):
             continue
         join(ids[i], ids[j])
-    return {sid: root(sid) for sid in ids}
+    return physical, {sid: root(sid) for sid in ids}
 
 
 def _labels_overlap(left, right):
-    """Explicit labels identify observations. Otherwise use inclusive gauge windows."""
-    if "evaluation_labels" in left and "evaluation_labels" in right:
-        return not set(left["evaluation_labels"]).isdisjoint(right["evaluation_labels"])
+    """Shared explicit labels have already been ruled out across the whole fold."""
     if left.get("variable") and right.get("variable") and left["variable"] != right["variable"]:
         return False
     if any(r.get(k) is None for r in (left, right) for k in ("window_start", "window_end")):
-        raise ValueError("Cannot establish disjoint evaluation labels for nested gauges")
+        if left.get("evaluation_labels") and right.get("evaluation_labels"):
+            return False
+        raise ValueError("Cannot establish disjoint evaluation labels within parent_group")
     return max(left["window_start"], right["window_start"]) <= min(
         left["window_end"], right["window_end"]
     )
 
 
 class AliasCrosswalk:
-    """Match physical gauges across providers, independent of units and observation date.
+    """Source-qualified station IDs and explicit aliases define physical identity.
 
-    The returned records are copies. A component inherits its strictest member's
-    embargo, including restrictions carried through intermediate gauges.
+    Only physical components propagate embargoes and constrain transfer. Spatial
+    blocks additionally join nearby sites for dependence analyses. Pass max_km=None
+    to omit geographic joins. The legacy components attribute denotes identity.
     """
 
     def __init__(self, records, max_km=1.0, max_area_rel_diff=0.05):
         rows = list(records)
-        self.components = _physical_components(rows, max_km, max_area_rel_diff) if rows else {}
+        ids = [_station_key(r, r["station_id"]) for r in rows]
+        self.physical_components, self.spatial_block_components = _components(
+            rows, ids, max_km, max_area_rel_diff
+        )
+        self.components = self.physical_components
         groups = defaultdict(set)
-        for row in rows:
+        for row, sid in zip(rows, ids, strict=True):
             if row.get("embargo_status") is not None:
-                groups[self.components[str(row["station_id"])]].add(row["embargo_status"])
+                groups[self.physical_components[sid]].add(row["embargo_status"])
         strictest = {key: min(values, key=_EMBARGO_ORDER.index) for key, values in groups.items()}
         self.records = []
-        for row in rows:
-            component = self.components[str(row["station_id"])]
+        for row, sid in zip(rows, ids, strict=True):
+            component = self.physical_components[sid]
             self.records.append(dict(row, alias_component=component,
+                                     physical_alias_component=component,
+                                     spatial_block_component=self.spatial_block_components[sid],
                                      original_embargo_status=row.get("embargo_status"),
                                      embargo_status=strictest.get(component)))
 
+    def _memberships(self, row):
+        for kind, value in _explicit_aliases(row):
+            yield kind, value
+            if kind == "alias_component":
+                yield "alias component", self.physical_components.get(value, value)
+        # Network-level physical IDs are already canonical. Also resolve local
+        # keys to compare summaries against individual gauges and their aliases.
+        for sid in row.get("physical_station_ids", ()):
+            yield "station IDs", str(sid)
+            key = str(sid) if str(sid) in self.physical_components else _station_key(row, sid)
+            yield "alias component", self.physical_components.get(key, key)
+        if row.get("station_id") is not None:
+            key = _station_key(row, row["station_id"])
+            yield "alias component", self.physical_components.get(key, key)
+
     def check_transfer_split_leakage(self, train_records, test_records,
-                                     allow_nested_within_parent=False):
+                                     allow_nested_within_parent=False, *, mode=None, split=None):
         """Use the full crosswalk, including aliases bridged outside this fold."""
+        if mode is None:
+            nested = split == "l0l1_to_l2" or (split is None and allow_nested_within_parent)
+        elif mode in ("independent_transfer", "within_parent_extrapolation"):
+            nested = mode == "within_parent_extrapolation"
+        else:
+            raise ValueError(f"Unknown transfer mode {mode}")
+        held_key = {"lopo": "parent_group", "loprovider": "provider",
+                    "lodomain": "domain", "lodo": "domain"}.get(split)
+        if held_key and nested:
+            raise ValueError(f"{split} requires independent_transfer")
+
         train = defaultdict(list)
+        parents = defaultdict(list)
+        missing_ids = defaultdict(list)
+        held_values = set()
         labels = set()
         for row in train_records:
-            if row.get("station_id") is not None:
-                train[self.components[str(row["station_id"])]].append(row)
+            keys = list(self._memberships(row))
+            for key in keys:
+                train[key].append(row)
+            if row.get("parent_group") is not None:
+                parents[row["parent_group"]].append(row)
+                if not keys:
+                    missing_ids[row["parent_group"]].append(row)
+            if held_key:
+                held_values.add(row[held_key])
             labels.update(row.get("evaluation_labels", ()))
         for row in test_records:
             if not labels.isdisjoint(row.get("evaluation_labels", ())):
                 raise ValueError("Overlapping evaluation labels")
-            if row.get("station_id") is None:
-                continue
-            for other in train[self.components[str(row["station_id"])]]:
-                group = row.get("parent_group")
-                same_parent = group is not None and group == other.get("parent_group")
-                if not (allow_nested_within_parent and same_parent):
-                    raise ValueError("Shared physical-gauge alias component")
-                if _labels_overlap(other, row):
-                    raise ValueError("Overlapping evaluation labels")
-
-
-def _station_ids(rows):
-    """Network-level station lists and individual gauges share an ID space."""
-    for row in rows:
-        if row.get("station_id") is not None:
-            yield str(row["station_id"])
-        yield from map(str, row.get("physical_station_ids", ()))
+            group = row.get("parent_group")
+            keys = list(self._memberships(row))
+            for key in keys:
+                for other in train.get(key, ()):
+                    if not nested or group is None or group != other.get("parent_group"):
+                        raise ValueError(f"Shared physical {key[0]} across transfer partitions")
+                    if _labels_overlap(other, row):
+                        raise ValueError("Overlapping evaluation labels on shared physical gauge")
+            if not nested and group in parents:
+                raise ValueError("Shared parent_group across transfer partitions")
+            if held_key and row[held_key] in held_values:
+                raise ValueError(f"Shared {held_key} across transfer partitions")
+            if nested:
+                # Missing station lists cannot establish physical separation.
+                for other in (missing_ids if keys else parents).get(group, ()):
+                    if _labels_overlap(other, row):
+                        raise ValueError("Unresolved physical overlap within parent_group")
 
 
 def check_transfer_split_leakage(train_records, test_records, allow_nested_within_parent=False,
-                                 *, strict_confirmation=False):
+                                 *, mode=None, split=None, strict_confirmation=False,
+                                 allow_conditional_windows=frozenset()):
     """Check a complete fold of network summaries and/or physical gauge records.
 
-    window_id identifies a registered exposure. An explicit embargo_status can
-    restrict eligibility further, including after a crosswalk has propagated it.
+    Leave-group-out splits use independent_transfer. L0/L1 to L2 uses
+    within_parent_extrapolation, requiring disjoint evaluation keys for shared
+    infrastructure. The legacy nested flag selects that mode for unspecified splits.
+    In strict confirmation both partitions require registered eligible windows.
     """
     train, test = list(train_records), list(test_records)
     rows = train + test
     if strict_confirmation:
         for row in rows:
-            status = DEFAULT_EXPOSURE_LEDGER.get(row.get("window_id"), {}).get("status")
-            for embargo in (status, row.get("embargo_status"), row.get("status")):
-                if embargo in ("DEV_ONLY", "DEV_EXPOSED"):
-                    raise ValueError(f"{embargo} window in strict confirmation")
-    crosswalk = AliasCrosswalk(r for r in rows if r.get("station_id") is not None)
-    crosswalk.check_transfer_split_leakage(train, test, allow_nested_within_parent)
-    if not allow_nested_within_parent:
-        for key in ("alias_component", "parent_group"):
-            values = {r[key] for r in train if r.get(key) is not None}
-            if any(r.get(key) in values for r in test):
-                raise ValueError(f"Shared {key} across transfer partitions")
-        if not set(_station_ids(train)).isdisjoint(_station_ids(test)):
-            raise ValueError("Overlapping physical station IDs")
+            window = row.get("window_id")
+            status = DEFAULT_EXPOSURE_LEDGER.get(window, {}).get("status", "UNREGISTERED")
+            allowed = {"SEALED_ELIGIBLE", "STRICT_BLIND_SEALED"}
+            if status == "CONDITIONAL_SEALED" and window in allow_conditional_windows:
+                allowed.add(status)
+            # Canonical budget grids also use status for grid availability.
+            reported = row.get("status")
+            for embargo in (status, row.get("embargo_status"), None if reported == "ok" else reported):
+                if embargo is not None and embargo not in allowed:
+                    raise ValueError(f"{embargo} window {window!r} in strict confirmation")
+    crosswalk = AliasCrosswalk((r for r in rows if r.get("station_id") is not None), max_km=None)
+    crosswalk.check_transfer_split_leakage(train, test, allow_nested_within_parent,
+                                           mode=mode, split=split)
 
 
 def _later(values):
