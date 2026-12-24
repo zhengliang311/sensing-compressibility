@@ -723,8 +723,13 @@ def test_epa_88101_site_mean_coverage_gap_and_exposure(tmp_path, monkeypatch):
                     rows.append(f"06,001,{site},{tick},88101,{4+i%7},37,{-119+site},1\n")
         with zipfile.ZipFile(raw / f"hourly_88101_{year}.zip", "w", zipfile.ZIP_DEFLATED) as archive:
             if year == 2020:
+                snake_rows = [
+                    "state_code,county_code,site_num,date_gmt,time_gmt,parameter_code,"
+                    "sample_measurement,latitude,longitude,poc\n",
+                    *rows[1:],
+                ]
                 archive.writestr(f"hourly_88101_{year}/", "")
-                archive.writestr(f"hourly_88101_{year}/hourly_88101_{year}.csv", "".join(rows))
+                archive.writestr(f"hourly_88101_{year}/hourly_88101_{year}.csv", "".join(snake_rows))
             else:
                 archive.writestr(f"hourly_88101_{year}.csv", "".join(rows))
     _never_open(monkeypatch, forbidden)

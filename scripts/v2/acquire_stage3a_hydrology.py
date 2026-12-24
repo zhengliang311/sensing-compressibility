@@ -645,15 +645,135 @@ def _deduplicate(args, sites, ids):
                           lamah_registry_available=bool(lama), candidate_components=candidates)
 
 
+def _usgs_ogc_acquire(args, downloads):
+    """Acquire multi-HUC USGS daily discharge via the audited Phase 2B OGC API client."""
+    context = nwis._ssl_context()
+    root = downloads.root
+    sites = {}
+    train_end = "2021-12-31"
+    for huc in HUC[args.source]:
+        huc_root = root / f"huc_{huc}"
+        locations, ts_meta = nwis._metadata(huc_root, huc, context)
+        by_id = {loc["id"]: loc for loc in locations}
+        cohort = nwis.select_cutoff_cohort(locations, ts_meta, US[0], train_end)
+        for ogc_id in cohort:
+            loc = by_id[ogc_id]
+            site_no = ogc_id.removeprefix("USGS-")
+            area = nwis._number(loc.get("drainage_area"))
+            if area is not None:
+                area *= 2.589988110336  # mi^2 to km^2
+            sites[site_no] = dict(id=site_no, ogc_id=ogc_id, lat=loc.get("lat"),
+                                  lon=loc.get("lon"), area=area, huc=loc.get("hydrologic_unit_code"))
+        if args.max_sites and len(sites) >= args.max_sites:
+            break
+    sites = {k: sites[k] for k in sorted(sites)[:args.max_sites]}
+    if not sites:
+        raise ValueError(f"{args.source}: no gauges in OGC cutoff cohort")
+
+    def daily_query(ogc_id):
+        return dict(f="json", limit=2000, monitoring_location_id=ogc_id,
+                    time=f"{US[0]}/{US[2]}", **nwis.DISCHARGE)
+
+    missing = [sites[s]["ogc_id"] for s in sites
+               if not args.resume or nwis._cached(
+                   root / "daily_by_site" / f"{sites[s]['ogc_id']}.json.gz",
+                   daily_query(sites[s]["ogc_id"]), None) is None]
+    batches = [missing[i:i + 5] for i in range(0, len(missing), 5)]
+    if batches:
+        def fetch_batch(chunk):
+            try:
+                grouped = nwis._daily_batch_csv(chunk, US[0], US[2], context)
+            except Exception:
+                return 0
+            if grouped is None:
+                return 0
+            for ogc_id, rows in grouped.items():
+                nwis._write_json(root / "daily_by_site" / f"{ogc_id}.json.gz",
+                                 {"request": daily_query(ogc_id), "data": rows})
+            return len(grouped)
+
+        from concurrent.futures import ThreadPoolExecutor, as_completed
+        with ThreadPoolExecutor(max_workers=args.workers) as pool:
+            futs = [pool.submit(fetch_batch, chunk) for chunk in batches]
+            done = 0
+            for idx, fut in enumerate(as_completed(futs), 1):
+                done += fut.result()
+                if idx % 25 == 0 or idx == len(batches):
+                    print(f"[{args.source}] OGC CSV batches {idx}/{len(batches)} cached={done}/{len(missing)}",
+                          flush=True)
+
+    def fetch_site(site_no):
+        ogc_id = sites[site_no]["ogc_id"]
+        q = daily_query(ogc_id)
+        path = root / "daily_by_site" / f"{ogc_id}.json.gz"
+        data = nwis._cached(path, q, None) if args.resume else None
+        if data is None:
+            data = nwis._cached(path, q, lambda: nwis._daily(q, context))
+        else:
+            downloads.audit["resumed_batches"] += 1
+        downloads.audit["batches"] += 1
+        out = []
+        for day, val, uom, approval, quals in data:
+            day = _day(day, US)
+            if uom:
+                _unit(uom, "ft^3/s")
+            flags = list(quals or [])
+            if str(approval or "").upper().startswith("A"):
+                flags.append("A")
+            elif str(approval or "").upper().startswith("P"):
+                flags.append("P")
+            out.append([site_no, day, val, flags])
+        return out
+
+    all_rows = []
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(max_workers=args.workers) as pool:
+        for site_rows in pool.map(fetch_site, list(sites)):
+            all_rows.extend(site_rows)
+    return sites, all_rows
+
+
+def _downstream_ogc(args, downloads, sites, ids):
+    context = nwis._ssl_context()
+    root = downloads.root
+    records = {}
+
+    def fetch_nav(site_no):
+        ogc_id = sites[site_no]["ogc_id"]
+        q = dict(site=ogc_id, distance=1000, endpoint=nwis.NLDI)
+        path = root / "nldi_by_site" / f"{ogc_id}.json.gz"
+        rec = nwis._cached(path, q, None) if args.resume else None
+        if rec is None:
+            rec = nwis._cached(path, q, lambda: nwis._navigation(ogc_id, 1000, context, fast=True))
+        else:
+            downloads.audit["resumed_batches"] += 1
+        downloads.audit["batches"] += 1
+        return site_no, dict(status=rec.get("status", "ok"), drainage_area=sites[site_no]["area"],
+                             downstream=[s.removeprefix("USGS-") for s in rec.get("downstream", [])])
+
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(max_workers=args.workers) as pool:
+        for site_no, rec in pool.map(fetch_nav, ids):
+            records[site_no] = rec
+    stats = nwis.extract_immediate_downstream_edges(ids, records)
+    if not stats["n_nldi_indexed"]:
+        raise ValueError("USGS NLDI returned no indexed gauges")
+    return stats.pop("edges"), stats
+
+
 def acquire(args):
     downloads = Downloads(args)
     source = args.source
     us = source in HUC
+    use_ogc = us and getattr(args, "usgs_backend", "nwis") == "ogc"
     calendar = US if us else EU
     unit, factor = (("ft^3/s", .028316846592) if us else
                     ("L/s", .001) if source == "hubeau" else (METRIC, 1.))
     if source == "estreams":
         sites, edges, rows = _estreams(downloads, args.max_sites)
+    elif use_ogc:
+        sites, rows = _usgs_ogc_acquire(args, downloads)
+        edges = []
     else:
         sites = _inventory(downloads, source, args.max_sites)
         edges, rows = [], _daily(downloads, source, sites)
@@ -663,7 +783,8 @@ def acquire(args):
     ids = [s for i, s in enumerate(sites) if keep[i]]
     crosswalk, topology = {}, {}
     if us:
-        edges, topology = _downstream(downloads, sites, ids)
+        edges, topology = (_downstream_ogc(args, downloads, sites, ids) if use_ogc
+                           else _downstream(downloads, sites, ids))
     else:
         ids, crosswalk = _deduplicate(args, sites, ids)
         # Retain reaches attached only to an alternate ID for the same gauge.
@@ -736,6 +857,8 @@ def main(argv=None):
     parser.add_argument("--splits-root", type=Path, required=True)
     parser.add_argument("--max-sites", type=int)
     parser.add_argument("--resume", action="store_true")
+    parser.add_argument("--usgs-backend", choices=("nwis", "ogc"), default="nwis")
+    parser.add_argument("--workers", type=int, default=4)
     args = parser.parse_args(argv)
     if args.max_sites is not None and args.max_sites < 1:
         parser.error("--max-sites must be positive")

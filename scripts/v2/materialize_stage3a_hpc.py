@@ -634,11 +634,15 @@ def _add_hourly(series, key, length, positions, values):
     np.add.at(counts, positions, 1)
 
 
+def _norm_col(name):
+    return re.sub(r"[^a-z0-9]+", "_", str(name).strip().lower()).strip("_")
+
+
 def _epa(root):
     dates, cut = _calendar("epa")
     series, sites = {}, {}
-    cols = ["State Code", "County Code", "Site Num", "Date GMT", "Time GMT", "Parameter Code",
-            "Sample Measurement", "Latitude", "Longitude"]
+    want = {"state_code", "county_code", "site_num", "date_gmt", "time_gmt",
+            "parameter_code", "sample_measurement", "latitude", "longitude"}
     for year in range(2018, 2023):
         path = root / "hourly_pm25_2018_2024" / "raw" / f"hourly_88101_{year}.zip"
         with zipfile.ZipFile(path) as archive:
@@ -647,21 +651,36 @@ def _epa(root):
             if len(csv_members) != 1:
                 raise ValueError(f"{path}: expected 1 CSV member, found {csv_members}")
             with archive.open(csv_members[0]) as raw_csv, pd.read_csv(
-                raw_csv, usecols=cols, chunksize=250000, dtype={c: str for c in cols[:3]}
+                raw_csv, usecols=lambda c: _norm_col(c) in want, chunksize=250000, dtype=str
             ) as chunks:
                 for rows in chunks:
-                    dt = pd.to_datetime(rows["Date GMT"] + " " + rows["Time GMT"], errors="coerce")
+                    rows = rows.rename(columns={c: _norm_col(c) for c in rows.columns})
+                    if not want <= set(rows.columns):
+                        raise ValueError(f"{path}: missing EPA columns {sorted(want - set(rows.columns))}")
+                    dt = pd.to_datetime(rows["date_gmt"] + " " + rows["time_gmt"], errors="coerce")
                     pos = dates.get_indexer(dt)
-                    value = pd.to_numeric(rows["Sample Measurement"], errors="coerce")
-                    valid = (pos >= 0) & (rows["Parameter Code"] == 88101) & np.isfinite(value)
-                    rows = rows.loc[valid].copy()
-                    rows["slot"], rows["value"] = pos[valid], value[valid]
-                    station = (rows["State Code"].str.zfill(2) + "-" + rows["County Code"].str.zfill(3)
-                               + "-" + rows["Site Num"].str.zfill(4))
+                    # Gate strictly by GMT development calendar BEFORE parsing any measurements
+                    # (2022 archive can contain a 2023-01-01 GMT tail).
+                    in_dev = (pos >= 0) & (rows["parameter_code"].str.strip() == "88101")
+                    if not in_dev.any():
+                        continue
+                    rows = rows.loc[in_dev].copy()
+                    slot = pos[in_dev]
+                    value = pd.to_numeric(rows["sample_measurement"], errors="coerce")
+                    ok = np.isfinite(value)
+                    if not ok.any():
+                        continue
+                    rows = rows.loc[ok].copy()
+                    rows["slot"], rows["value"] = slot[ok], value[ok].to_numpy(float)
+                    station = (rows["state_code"].str.strip().str.zfill(2) + "-"
+                               + rows["county_code"].str.strip().str.zfill(3) + "-"
+                               + rows["site_num"].str.strip().str.zfill(4))
                     for key, group in rows.groupby(station, sort=False):
                         _add_hourly(series, key, len(dates), group.slot.to_numpy(), group.value.to_numpy())
                         if key not in sites:
-                            train = group.loc[group.slot < cut, ["Latitude", "Longitude"]].dropna()
+                            train = group.loc[group.slot < cut, ["latitude", "longitude"]].apply(
+                                pd.to_numeric, errors="coerce"
+                            ).dropna()
                             if not train.empty:
                                 sites[key] = (key[:2], *train.iloc[0].to_numpy(float))
     return sites, series
