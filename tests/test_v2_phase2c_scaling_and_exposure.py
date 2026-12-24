@@ -592,7 +592,7 @@ def test_sublinear_scaling_beats_both_fixed_slopes_out_of_sample():
     assert result["folds"][0]["train_indices"] == list(range(16))
     nulls = sp.fit_null_comparators(train)
     assert set(nulls) == {"null_const_frac", "null_const_count", "null_size_only",
-                          "null_size_only_hazard"}
+                          "null_size_only_hazard", "null_size_only_hazard_matched_reg"}
     for name, model in nulls.items():
         assert metrics[name]["proper_log_score"] == pytest.approx(model.score(test))
     for path in ("path_a", "path_b"):
@@ -623,6 +623,26 @@ def test_primary_features_are_frozen_in_training_and_size_only_is_flagged():
         np.testing.assert_allclose(model.predict_distribution(rows), model.predict_distribution(logged))
     fold = sp.evaluate_scaling_protocol(_transfer_pair())["folds"][0]
     assert fold["features"] == ("log_n",) and fold["matches_size_only_null"]
+
+
+def test_size_features_separate_roster_support_capacity_and_explicit_logs():
+    row = dict(raw_roster_count=1960, n_supported=725, installation_capacity=600,
+               budgets=[5, 10, 20], hit_index=1)
+    for cls, field, size in [(MODELS[0], "n_candidates", 600), (MODELS[1], "n_supported", 725)]:
+        model = cls().fit([row, dict(row, n_candidates=600)])
+        assert model.size_field_ == field
+        assert model.mean_[0] == pytest.approx(np.log(size))
+        logged = sp._feature(dict(row, log_n=np.log(size) + 1e-11), "log_n", field)
+        assert logged == pytest.approx(np.log(size), abs=1e-14)
+        with pytest.raises(ValueError, match="Conflicting explicit log_n and size field"):
+            model.predict([dict(row, log_n=np.log(1960))])
+        with pytest.raises(ValueError, match="installation_capacity"):
+            cls().fit([dict(row, n_candidates=1960)])
+        with pytest.raises(ValueError, match="Missing size field"):
+            sp._feature(dict(raw_roster_count=1960), "log_n", field)
+        assert sp._feature(dict(log_n=3.), "log_n", field) == 3.
+    with pytest.raises(ValueError, match="Missing size field n_candidates"):
+        MODELS[0]().fit([row, {k: v for k, v in row.items() if k != "installation_capacity"}])
 
 
 @pytest.mark.parametrize("model_type", MODELS)
@@ -865,7 +885,9 @@ def test_freeze_strips_responses_and_rejects_them_as_predictors(monkeypatch):
     fields = ("hit_index", "hit_index_grid", "first_hit_budget", "positive_hit_index", "errors",
               "climatology_passed", "climatology_hit", "no_hit", "sustained_hit_budget", "floor_hit",
               "nonmonotone_after_hit", "physical_errors", "standardized_errors", "physical_cells",
-              "standardized_sites", "val_rmse", "hit_rate", "first_hit_index", "sustained_hit_index",
+              "standardized_sites", "standardized_cells", "rmse", "sse", "cells", "flood_rmse",
+              "equal_site_standardized_rmse", "unique_missing_patterns", "realized_mask",
+              "val_rmse", "hit_rate", "first_hit_index", "sustained_hit_index",
               "validation_rows", "Y_val_raw", "mask_val", "dates_val_ns", "returned_mask",
               "quality_flags", "approved_clean_mask", "calendar_audit", "pagination_audit")
     for count in (100, 300):
@@ -985,6 +1007,146 @@ def test_score_uses_frozen_absolute_threshold_for_raw_errors():
             sp.score_frozen_predictions(frozen, [{**observed, **change}])
 
 
+def _service_target():
+    return dict(target_id="T", row_id="r", panel_id="p", fold_id="f", parent_group="held",
+                level="L2", variable="q", window_start="2022-01-01", window_end="2022-12-31",
+                is_l2_derived_thinning=False, placement="P2_phys", rotation=0,
+                metric="standardized", endpoint="first_hit", raw_roster_count=9,
+                n_candidates=5, installation_capacity=5, n_supported=6,
+                held_site_ids=[5], supported_site_ids=list(range(6)),
+                installation_order=[4, 3, 2, 1, 0], descriptor_sha256="d" * 64,
+                mask_rule_id="observed", partition_commitment_sha256="a" * 64,
+                zero_anchor=0, budgets=[0, 1, 2, 5], effective_budgets=[1, 2, 5],
+                eps_ratio=.5, baseline_scale=2., standardized_baseline_scale=1.)
+
+
+def test_service_projection_selects_matching_curve_and_training_scale():
+    row = dict(_service_target(), physical_errors=[2., .4, .3, .2],
+               standardized_errors=[1., .8, .7, .6])
+    for metric, curve, scale, hit in [
+        ("physical", "physical_errors", 2., 0),
+        ("standardized", "standardized_errors", 1., None),
+        ("equal_site_standardized", "standardized_errors", 1., None),
+    ]:
+        projected = sp.project_service_curve(row, metric)
+        assert projected["errors"] == row[curve] and projected["baseline_scale"] == scale
+        assert sp._observation(dict(row, metric=metric), "first_hit")["hit_index"] == hit
+        close = np.array(row[curve]) + 1e-13
+        assert sp.project_service_curve(dict(row, errors=close), metric)["errors"] == row[curve]
+        with pytest.raises(ValueError, match=curve):
+            sp.project_service_curve(dict(row, errors=close + .01), metric)
+        with pytest.raises(ValueError, match=curve):
+            sp.project_service_curve({k: v for k, v in row.items() if k != curve}, metric)
+    assert row["baseline_scale"] == 2. and "errors" not in row
+    with pytest.raises(ValueError, match="standardized_baseline_scale"):
+        sp.project_service_curve({k: v for k, v in row.items() if k != "standardized_baseline_scale"})
+    for invalid in (0., -1., np.inf, np.nan, None):
+        with pytest.raises(ValueError, match="baseline_scale"):
+            sp.project_service_curve(dict(row, baseline_scale=invalid), "physical")
+        with pytest.raises(ValueError, match="baseline_scale"):
+            sp.project_service_curve(dict(row, standardized_baseline_scale=invalid))
+    with pytest.raises(ValueError, match="metric"):
+        sp.project_service_curve(row, "other")
+
+
+def test_freeze_projects_service_before_scoring_and_ignores_hidden_responses():
+    train = [_transfer_pair()[0]]
+    target = _service_target()
+    physical = dict(target, target_id="P", metric="physical")
+    frozen = sp.export_frozen_predictions(train, [target, physical])
+    std, phys = frozen["predictions"]
+    assert (std["metric"], std["baseline_scale"], std["eps_abs"]) == (
+        "equal_site_standardized", 1., .5)
+    assert (phys["metric"], phys["baseline_scale"], phys["eps_abs"]) == ("physical", 2., 1.)
+    hidden = dict(errors=[3.] * 4, physical_errors=[0.] * 4, standardized_errors=[2.] * 4,
+                  hit_index=3, physical_cells=11, standardized_cells=9, mask_val=[False])
+    dirty = sp.export_frozen_predictions(train, [dict(t, **hidden) for t in (target, physical)])
+    assert json.dumps(dirty).encode() == json.dumps(frozen).encode()
+    assert all(hidden.keys().isdisjoint(p) for p in dirty["predictions"])
+
+    curves = dict(physical_errors=[2., .4, .3, .2], standardized_errors=[1., .8, .7, .6])
+    observed = [dict(target, metric="equal_site_standardized", **curves), dict(physical, **curves)]
+    scores = sp.score_frozen_predictions(frozen, observed, expected_freeze_sha256=frozen["freeze_sha256"])
+    assert all(m["n_hits"] == 1 for m in scores["metrics"].values())
+    expected = -np.mean([std["models"]["path_a"]["log_probabilities"][-1],
+                         phys["models"]["path_a"]["log_probabilities"][0]])
+    assert scores["metrics"]["path_a"]["proper_log_score"] == pytest.approx(expected)
+    with pytest.raises(ValueError, match="standardized_errors"):
+        sp.score_frozen_predictions(frozen, [dict(observed[0], errors=curves["physical_errors"]),
+                                              observed[1]])
+    with pytest.raises(ValueError, match="metric"):
+        sp.score_frozen_predictions(frozen, [dict(observed[0], metric="physical"), observed[1]])
+    with pytest.raises(ValueError, match="raw errors"):
+        sp.score_frozen_predictions(frozen, [dict(target, hit_index=0), observed[1]])
+    zero = dict(observed[0], standardized_errors=[.5, .8, .7, .6])
+    assert sp.score_frozen_predictions(frozen, [zero, observed[1]])["climatology_hit_indices"] == [0]
+
+
+def test_target_ids_and_composite_service_keys_are_unique_and_ordered():
+    train = [_transfer_pair()[0]]
+    target = _service_target()
+    anonymous = {k: v for k, v in target.items() if k != "target_id"}
+    for left, right in [(target, target), (target, dict(target, rotation=1)),
+                        (anonymous, dict(anonymous, metric="equal_site_standardized"))]:
+        with pytest.raises(ValueError, match="Duplicate target identity in frozen prediction export"):
+            sp.export_frozen_predictions(train, [left, right])
+    with pytest.raises(ValueError, match="metric"):
+        sp.export_frozen_predictions(train, [target, {k: v for k, v in anonymous.items() if k != "metric"}])
+    targets = [anonymous, dict(anonymous, rotation=1)]
+    frozen = sp.export_frozen_predictions(train, targets)
+    rows = [dict(t, standardized_errors=[1., .4, .3, .2]) for t in targets]
+    for invalid in (rows[:1], rows + rows[:1], rows[::-1], [rows[0], rows[0]]):
+        with pytest.raises(ValueError, match="one outcome|rotation"):
+            sp.score_frozen_predictions(frozen, invalid)
+
+
+def test_labelled_absolute_threshold_requires_zero_and_uses_frozen_scale():
+    train = [_transfer_pair()[0]]
+    target = dict(_service_target(), metric="physical", eps_abs=1.)
+    del target["eps_ratio"], target["effective_budgets"]
+    frozen = sp.export_frozen_predictions(train, [target])
+    row = dict(target, physical_errors=[2., 1., .5, .3])
+    result = sp.score_frozen_predictions(frozen, [row])
+    assert result["metrics"]["path_a"]["n_hits"] == 1
+    grid_only = dict(target, effective_budgets=target["budgets"][1:])
+    del grid_only["budgets"]
+    assert sp.export_frozen_predictions(train, [grid_only]) == frozen
+    with pytest.raises(ValueError, match="baseline_scale"):
+        sp.score_frozen_predictions(frozen, [dict(row, baseline_scale=3.)])
+    with pytest.raises(ValueError, match="eps_ratio"):
+        sp.score_frozen_predictions(frozen, [dict(row, eps_ratio=.5)])
+    positive = dict(target, budgets=[1, 2, 5], zero_anchor=None)
+    unanchored = sp.export_frozen_predictions(train, [positive])
+    with pytest.raises(ValueError, match="zero-sensor"):
+        sp.score_frozen_predictions(unanchored, [dict(positive, physical_errors=[1., .5, .3])])
+
+
+def test_scoring_binds_service_identity_and_external_digest():
+    target = _service_target()
+    train = [_transfer_pair()[0]]
+    frozen = sp.export_frozen_predictions(train, [target])
+    row = dict(target, eps_abs=.5, standardized_errors=[1., .8, .7, .6])
+    assert sp.score_frozen_predictions(frozen, [row])["metrics"]["path_a"]["n_hits"] == 0
+    changed = dict(fold_id="other", row_id="s", endpoint="sustained_hit", placement="P2_std",
+                   raw_roster_count=10, installation_capacity=6, held_site_ids=[4],
+                   supported_site_ids=list(range(5)), installation_order=list(range(5)),
+                   descriptor_sha256="e" * 64, mask_rule_id="all", partition_commitment_sha256="b" * 64,
+                   eps_ratio=.4, eps_abs=.4, standardized_baseline_scale=2.,
+                   budgets=[0, 1, 3, 5], effective_budgets=[1, 3, 5])
+    for key, value in changed.items():
+        with pytest.raises(ValueError, match=key.removeprefix("standardized_")):
+            sp.score_frozen_predictions(frozen, [dict(row, **{key: value})])
+    for key in ("metric", "held_site_ids", "installation_order", "eps_ratio", "descriptor_sha256"):
+        with pytest.raises(ValueError, match=key):
+            sp.score_frozen_predictions(frozen, [{k: v for k, v in row.items() if k != key}])
+
+    replacement = sp.export_frozen_predictions(train, [target], model_spec=dict(l2_reg=.3))
+    assert sp.score_frozen_predictions(replacement, [row])["freeze_sha256"] != frozen["freeze_sha256"]
+    for payload in (replacement, dict(replacement, endpoint="sustained_hit")):
+        with pytest.raises(ValueError, match="expected_freeze_sha256"):
+            sp.score_frozen_predictions(payload, [row], expected_freeze_sha256=frozen["freeze_sha256"])
+
+
 def test_prospective_freeze_blind_bytes_and_scoring_without_refit(monkeypatch):
     train = _sublinear(np.geomspace(256, 500000, 16))
     targets = _sublinear([400, 1600, 3200, 560000], held_out=True)
@@ -1011,8 +1173,10 @@ def test_prospective_freeze_blind_bytes_and_scoring_without_refit(monkeypatch):
     canonical = json.dumps(body, sort_keys=True, separators=(",", ":"), allow_nan=False)
     assert sha256(canonical.encode()).hexdigest() == frozen["freeze_sha256"]
     assert len(frozen["predictions"]) == 4
-    assert set(frozen["models"]) == {"path_a", "path_b", "null_const_frac", "null_const_count",
-                                    "null_size_only", "null_size_only_hazard"}
+    assert set(frozen["models"]) == {
+        "path_a", "path_a_common_size_prior", "path_b", "path_b_capacity_size",
+        "null_const_frac", "null_const_count", "null_size_only",
+        "null_size_only_hazard", "null_size_only_hazard_matched_reg"}
     for pred, row in zip(frozen["predictions"], targets, strict=True):
         assert pred["effective_budgets"] == row["budgets"]
         assert pred["models"].keys() == frozen["models"].keys()
@@ -1390,3 +1554,117 @@ def test_pems_published_coverage_and_supported_variation(tmp_path):
     assert result["n_train_rows"] == 11290 and result["n_validation_rows"] == 5
     assert result["eligible_stations"] == ["111"]
     assert set(result["artifact_digests"]) == {"eligible_stations", "train_means", "n_train_rows"}
+
+
+def test_hazard_size_prior_with_alternating_nuisance_missingness():
+    train = []
+    for i, c in enumerate((60, 120, 200, 300, 420, 560, 680, 786)):
+        grid = sp.canonical_budget_grid(c)
+        hit = next(j for j, b in enumerate(grid["effective_budgets"]) if b >= c / 5)
+        train.append(dict(grid, hit_index=hit, d_eff=30., c_sigma=.5, missing_rate=.01 * (1 + i % 2)))
+    target = dict(sp.canonical_budget_grid(9000), d_eff=30., c_sigma=.5, missing_rate=.01)
+    j = target["effective_budgets"].index(1800)
+    models = sp._fit_models(train)
+    common = models["path_a_common_size_prior"]
+    assert common.features == sp.STRUCTURAL_FEATURES
+    assert common.predict_distribution([target])[0, j] > .99
+    assert models["path_a"].predict_distribution([target])[0, j] < 1e-6
+    assert models["null_size_only_hazard"].predict_distribution([target])[0, j] > .99
+
+    # The Round 7 control changes only the penalty on the same hazard likelihood.
+    class GenericRidge(sp.DiscreteFirstHitHazardModel):
+        _ridge = sp._IntervalModel._ridge
+
+    reference = GenericRidge(("log_n",)).fit(train)
+    matched = models["null_size_only_hazard_matched_reg"]
+    np.testing.assert_array_equal(matched.predict_distribution([target]),
+                                  reference.predict_distribution([target]))
+    with pytest.raises(ValueError, match="prior_mode"):
+        sp.DiscreteFirstHitHazardModel(prior_mode="unknown")
+
+
+def test_common_prior_tracks_log_size_after_a_structural_feature():
+    rows = [dict(n_candidates=c, missing_rate=rate, budgets=[1, 3, 7, 10], hit_index=hit)
+            for c, rate, hit in [(60, .01, 1), (200, .02, 3)]]
+    model = sp.DiscreteFirstHitHazardModel(
+        ("missing_rate", "log_n"), prior_mode="common_size_prior").fit(rows)
+    prior, weights, bounds = model._ridge(model._design(rows), np.log([1, 7]), np.log([3, 10]))
+    # Disjoint intervals favor unit elasticity. The nuisance slope keeps ordinary ridge.
+    np.testing.assert_allclose(prior, [0., 0., model.scale_[1], -np.log(np.sqrt(12.) * 10)])
+    np.testing.assert_array_equal(weights, [0., 1., 1., .1])
+    assert bounds[1:] == [(None, None), (0., model.scale_[1]), (-16., 6.)]
+
+
+def test_all_censored_structural_hazard_retains_generic_intercept_penalty():
+    rows = [dict(sp.canonical_budget_grid(c), hit_index=None, missing_rate=.01 * (i % 2 + 1))
+            for i, c in enumerate((60, 120, 200, 300))]
+    auto = sp.DiscreteFirstHitHazardModel().fit(rows)
+    generic = sp.DiscreteFirstHitHazardModel(prior_mode="generic_ridge").fit(rows)
+    np.testing.assert_array_equal(auto.predict(rows)["achievability"],
+                                  generic.predict(rows)["achievability"])
+
+
+@pytest.mark.parametrize("model_type", MODELS)
+def test_explicit_size_basis_for_scaling_models(model_type):
+    rows = [dict(sp.canonical_budget_grid(c, n_supported=n), hit_index=i + 1)
+            for i, (c, n) in enumerate([(60, 100), (120, 150), (200, 300)])]
+    for field in ("n_candidates", "n_supported"):
+        model = model_type(size_field=field).fit(rows)
+        assert model.size_field_ == field
+        np.testing.assert_allclose(model.mean_, [np.mean(np.log([r[field] for r in rows]))])
+        target = sp.canonical_budget_grid(500, n_supported=800)
+        np.testing.assert_allclose(model._design([target]) * model.scale_ + model.mean_,
+                                   [[np.log(target[field])]])
+    with pytest.raises(ValueError, match="size_field"):
+        model_type(size_field="raw_roster_count")
+
+
+def test_frozen_boundary_off_grid_and_censored_parent_influence():
+    train = _sublinear(np.geomspace(500, 10000, 12))
+    for row in train:
+        row["n_candidates"] = row["n_supported"] // 2
+    # Three requirements in one parent and one beyond the operating ceiling in another.
+    c = 9000
+    grid = sp.canonical_budget_grid(c, n_supported=10000)
+    budgets = grid["effective_budgets"]
+    requirements = (.20 * c - .5, .20 * c + .5, .35 * c, .70 * c + .5)
+    targets = [dict(grid, level="L2", is_l2_derived_thinning=False, target_id=f"T{i}",
+                    parent_group="large" if i < 3 else "small", budgets=[0, *budgets],
+                    eps_ratio=.5, baseline_scale=2.) for i in range(4)]
+    frozen = sp.export_frozen_predictions(
+        train, targets, model_spec=dict(features=("log_n",), group_effects=("parent_group",)))
+    records = frozen["models"]
+    assert records["path_a"]["prior_mode"] == "auto"
+    assert records["path_a_common_size_prior"]["prior_mode"] == "common_size_prior"
+    assert records["null_size_only_hazard_matched_reg"]["prior_mode"] == "generic_ridge"
+    assert records["path_b"]["size_field"] == "n_supported"
+    mean_log_c = np.mean(np.log([r["n_candidates"] for r in train]))
+    for name in ("path_a", "path_a_common_size_prior", "path_b_capacity_size"):
+        assert records[name]["size_field"] == "n_candidates"
+        assert records[name]["mean"][0] == pytest.approx(mean_log_c)
+
+    observed = [dict(t, errors=[2., *(need / b for b in budgets)])
+                for t, need in zip(targets, requirements, strict=True)]
+    report = sp.score_frozen_predictions(frozen, observed)
+    categories = [budgets.index(b) for b in (1800, 2700, 4500)] + [-1]
+    metrics = report["metrics"]
+    influence = report["leave_one_family_influence"]
+    assert set(influence) == {"small", "large"}
+    for name, values in metrics.items():
+        losses = [-p["models"][name]["log_probabilities"][j]
+                  for p, j in zip(frozen["predictions"], categories, strict=True)]
+        large, small = np.mean(losses[:3]), losses[-1]
+        score = (large + small) / 2
+        assert (values["n_parents"], values["n_hits"]) == (2, 3)
+        assert values["proper_log_score"] == pytest.approx(score)
+        assert influence["small"][name]["proper_log_score"] == pytest.approx(large - score)
+        assert influence["large"][name]["proper_log_score"] == pytest.approx(small - score)
+        assert influence["large"][name]["log_budget_mae"] is None
+
+    assert set(report["deltas"]) == {
+        "path_a", "path_a_common_size_prior", "path_b", "path_b_capacity_size"}
+    for path, deltas in report["deltas"].items():
+        assert set(deltas) == {name for name in metrics if name.startswith("null_")}
+        for null, difference in deltas.items():
+            expected = metrics[path]["proper_log_score"] - metrics[null]["proper_log_score"]
+            assert difference["proper_log_score"] == pytest.approx(expected)

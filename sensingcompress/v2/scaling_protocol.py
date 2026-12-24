@@ -3,8 +3,9 @@
 Models accept records with positive `budgets` (or the grid's `effective_budgets`)
 and `hit_index` (None for no hit), or a numeric feature matrix and explicit hit
 indices and grid. A grid can be shared or supplied per row. The zero-sensor
-climatology is a separate diagnostic. The hazard uses log candidate count when
-available. The AFT models use log supported count. Explicit log_n takes precedence.
+climatology is a separate diagnostic. By default the hazard uses installation
+capacity when available and AFT uses the supported count. An explicit log_n
+must agree with the selected count.
 """
 
 from collections.abc import Mapping
@@ -28,7 +29,8 @@ STRUCTURAL_FEATURES = (*PRIMARY_FEATURE_SETS[-1], "missing_rate")
 SENSITIVITY_FEATURES = (*STRUCTURAL_FEATURES, "effective_var_support_frac", "matched_horizon_flag")
 
 _OUTCOME_FIELDS = frozenset({
-    "errors", "physical_errors", "standardized_errors", "physical_cells", "standardized_sites",
+    "errors", "cells", "sse", "rmse", "standardized_sites", "physical_sites",
+    "unique_missing_patterns", "validation", "outcome", "realized_mask",
     "hit_index", "first_hit_budget", "sustained_hit_budget",
     "positive_hit_index", "climatology_passed", "climatology_hit", "no_hit", "floor_hit",
     "nonmonotone_after_hit", "evaluation_labels", "observation_endpoint",
@@ -38,8 +40,10 @@ _OUTCOME_FIELDS = frozenset({
 
 
 def _is_outcome(name):
-    return (name in _OUTCOME_FIELDS or name.endswith("_errors")
-            or name.startswith(("val_", "validation_", "hit_", "first_hit_", "sustained_hit_")))
+    return (name in _OUTCOME_FIELDS or "_val_" in name
+            or name.endswith(("_errors", "_cells", "_sse", "_rmse", "_val"))
+            or name.startswith(("val_", "validation_", "hit_", "first_hit_", "sustained_hit_",
+                                "outcome_")))
 
 
 def _validate_predictors(features, group_effects):
@@ -98,6 +102,45 @@ def _budgets(values, *, allow_zero=False):
     return b
 
 
+def project_service_curve(row, metric=None):
+    """Select one service's errors and training scale without modifying the input.
+
+    Unlabelled canonical curves use the producer's physical service. A generic
+    errors column on a labelled curve must already represent the selected service.
+    """
+    result = dict(row)
+    labelled = metric is not None or "metric" in row
+    if metric is None:
+        metric = row.get("metric", "physical")
+    if metric == "standardized":
+        metric = "equal_site_standardized"
+    if metric not in ("physical", "equal_site_standardized"):
+        raise ValueError(f"Unknown service metric {metric}")
+    if labelled:
+        result["metric"] = metric
+
+    key = "physical_errors" if metric == "physical" else "standardized_errors"
+    if key in row:
+        if "errors" in row and (np.shape(row["errors"]) != np.shape(row[key])
+                                or not np.allclose(row["errors"], row[key], rtol=1e-12, atol=1e-12)):
+            raise ValueError(f"Conflicting errors and {key}")
+        result["errors"] = row[key]
+    elif "physical_errors" in row or "standardized_errors" in row:
+        raise ValueError(f"Missing {key} for metric {metric}")
+    if metric == "equal_site_standardized":
+        if "standardized_baseline_scale" in row:
+            result["baseline_scale"] = row["standardized_baseline_scale"]
+        elif "physical_errors" in row and "standardized_errors" in row:
+            raise ValueError("Dual curves require standardized_baseline_scale")
+    for field in ("physical_errors", "standardized_errors", "standardized_baseline_scale"):
+        result.pop(field, None)
+    scale = result.get("baseline_scale")
+    if "baseline_scale" in result or ("errors" in result and (labelled or key in row)):
+        if scale is None or not np.isfinite(scale) or scale <= 0:
+            raise ValueError("Expected a finite positive baseline_scale")
+    return result
+
+
 def extract_first_hit_outcome(budgets, errors, eps_ratio, baseline_scale):
     """First passage and the beginning of the final passing suffix, without smoothing.
 
@@ -130,12 +173,23 @@ def _first_hit_at_threshold(budgets, errors, eps_abs):
 
 
 def _feature(row, name, size_field):
+    capacity = row.get("installation_capacity", row.get("n_candidates"))
+    if "n_candidates" in row and row["n_candidates"] != capacity:
+        raise ValueError("Conflicting installation_capacity and n_candidates")
+    if name == "log_n":
+        size = capacity if size_field == "n_candidates" else row.get("n_supported")
+        if size is None:
+            if "log_n" in row and capacity is None and "n_supported" not in row:
+                return row["log_n"]
+            raise ValueError(f"Missing size field {size_field}")
+        value = log(size)
+        if "log_n" in row and not np.isclose(row["log_n"], value, rtol=1e-10, atol=1e-10):
+            raise ValueError("Conflicting explicit log_n and size field")
+        return value
     if name == "effective_var_support_frac":
         return float(row["n_supported"]) ** -float(row["c_sigma"])
     if name in row:
         return row[name]
-    if name == "log_n":
-        return log(row[size_field])
     if name in ("log_d_eff", "log_deff"):
         if "log_deff" in row or "log_d_eff" in row:
             return row.get("log_d_eff", row.get("log_deff"))
@@ -214,9 +268,14 @@ class _ScalingModel:
 
     size_field = "n_supported"
 
-    def __init__(self, features=None, *, l2_reg=0.1, group_effects=()):
+    def __init__(self, features=None, *, l2_reg=0.1, group_effects=(), size_field=None):
         if not np.isfinite(l2_reg) or l2_reg <= 0:
             raise ValueError("l2_reg must be positive")
+        if size_field not in (None, "n_candidates", "n_supported"):
+            raise ValueError("size_field must be n_candidates or n_supported")
+        self._size_override = size_field
+        if size_field is not None:
+            self.size_field = size_field
         self._requested_features = None if features is None else tuple(features)
         self.features = STRUCTURAL_FEATURES if features is None else self._requested_features
         self.group_effects = tuple(group_effects)
@@ -225,9 +284,13 @@ class _ScalingModel:
 
     def _design(self, X, *, fit=False):
         if fit:
-            self.size_field_ = "n_supported"
-            if isinstance(X[0], Mapping) and all(self.size_field in r for r in X):
-                self.size_field_ = self.size_field
+            self.size_field_ = self.size_field
+            # Legacy supported-only folds lack a separate installation pool.
+            if (self._size_override is None and self.size_field == "n_candidates"
+                    and isinstance(X[0], Mapping)
+                    and all("n_candidates" not in r and "installation_capacity" not in r
+                            and "n_supported" in r for r in X)):
+                self.size_field_ = "n_supported"
         if fit and self._requested_features is None:
             # Freeze available columns on training data alone. Partial columns
             # must be supplied consistently, including at prediction time.
@@ -304,6 +367,7 @@ class _IntervalModel(_ScalingModel):
     """Ridge fit of location and log scale using each observed first-hit interval."""
 
     fixed_size_slope = None
+    prior_mode = "generic_ridge"
 
     def _ridge(self, x, lower, upper):
         n = x.shape[1] + 2
@@ -361,7 +425,11 @@ class DiscreteFirstHitHazardModel(_IntervalModel):
     tested count >= the requirement. A floor-rounded law rounds the requirement
     before this comparison. Only the tested budgets are rounded by the grid.
 
-    When only size varies, extrapolation assumes nondecreasing, at most proportional counts.
+    The default auto mode bounds size elasticity between zero and one when
+    only log_n varies and the data are two-sided. generic_ridge uses the base
+    interval ridge throughout. common_size_prior applies the same elasticity
+    bounds and count-resolution prior with or without additional predictors,
+    retaining zero-centered ridge on their coefficients.
     When the intervals admit a common count, ridge favors constant counts.
     Otherwise it favors constant fractions. Neither fixes the fitted elasticity.
     Outside training support the same regularized curve continues, with no
@@ -370,25 +438,38 @@ class DiscreteFirstHitHazardModel(_IntervalModel):
 
     size_field = "n_candidates"
 
+    def __init__(self, features=None, *, l2_reg=0.1, group_effects=(), prior_mode="auto",
+                 size_field=None):
+        super().__init__(features, l2_reg=l2_reg, group_effects=group_effects, size_field=size_field)
+        if prior_mode not in ("auto", "generic_ridge", "common_size_prior"):
+            raise ValueError("prior_mode must be auto, generic_ridge or common_size_prior")
+        self.prior_mode = prior_mode
+
     def _ridge(self, x, lower, upper):
         prior, weights, bounds = super()._ridge(x, lower, upper)
-        varying = np.flatnonzero(np.ptp(x, axis=0))
+        if self.prior_mode == "generic_ridge" or "log_n" not in self.features:
+            return prior, weights, bounds
+        one_sided = np.isneginf(lower).all() or np.isposinf(upper).all()
+        j = self.features.index("log_n")
+        if self.prior_mode == "auto":
+            varying = np.flatnonzero(np.ptp(x, axis=0))
+            # Keep structural fits on generic ridge, including censored folds.
+            if np.any(varying != j):
+                return prior, weights, bounds
+            if one_sided or not len(varying):
+                if one_sided:
+                    weights[0] = .1
+                return prior, weights, bounds
         # One-sided data need a finite location prior to keep the fit identified.
-        if np.isneginf(lower).all() or np.isposinf(upper).all():
-            weights[0] = .1
-        elif ("log_n" in self.features and len(varying) == 1
-              and varying[0] == self.features.index("log_n")):
-            weights[0] = 0.
-            # x is standardized, so unit elasticity corresponds to its original SD.
-            j = varying[0]
-            bounds[j + 1] = (0., self.scale_[j])
-            if lower.max() >= upper.min():
-                prior[j + 1] = self.scale_[j]
-            # Reference log-count resolution of one uniformly rounded sensor
-            # at the largest at-risk count. Allow tighter fits at fractional caps.
-            prior[-1] = -log(np.sqrt(12.) * self.supported_count_range_[1])
-            weights[-1] = .1
-            bounds[-1] = (-16., 6.)
+        weights[0] = .1 if one_sided else 0.
+        # x is standardized, so unit elasticity corresponds to its original SD.
+        bounds[j + 1] = (0., self.scale_[j])
+        if lower.max() >= upper.min():
+            prior[j + 1] = self.scale_[j]
+        # Reference log-count resolution at the largest at-risk count.
+        prior[-1] = -log(np.sqrt(12.) * self.supported_count_range_[1])
+        weights[-1] = .1
+        bounds[-1] = (-16., 6.)
         return prior, weights, bounds
 
     @staticmethod
@@ -429,10 +510,11 @@ class CensoredAFTScalingModel(_IntervalModel):
     A fixed size slope constrains the location to intercept + slope * log_n.
     """
 
-    def __init__(self, features=None, *, l2_reg=0.1, group_effects=(), fixed_size_slope=None):
+    def __init__(self, features=None, *, l2_reg=0.1, group_effects=(), fixed_size_slope=None,
+                 size_field=None):
         if fixed_size_slope is not None and features is None:
             features = ("log_n",)
-        super().__init__(features, l2_reg=l2_reg, group_effects=group_effects)
+        super().__init__(features, l2_reg=l2_reg, group_effects=group_effects, size_field=size_field)
         if fixed_size_slope is not None and (self.features != ("log_n",) or group_effects):
             raise ValueError("A fixed size comparator requires log_n alone")
         self.fixed_size_slope = fixed_size_slope
@@ -451,7 +533,7 @@ class CensoredAFTScalingModel(_IntervalModel):
 
 
 def fit_null_comparators(X, hit_indices=None, grid=None, *, l2_reg=0.1):
-    """Fit three log-normal comparators and the size-only Path A hazard."""
+    """Fit three log-normal comparators and both size-only hazard priors."""
     slopes = {"null_const_frac": 1., "null_const_count": 0., "null_size_only": None}
     models = {
         name: CensoredAFTScalingModel(("log_n",), l2_reg=l2_reg, fixed_size_slope=slope).fit(
@@ -461,6 +543,9 @@ def fit_null_comparators(X, hit_indices=None, grid=None, *, l2_reg=0.1):
     }
     models["null_size_only_hazard"] = DiscreteFirstHitHazardModel(
         ("log_n",), l2_reg=l2_reg
+    ).fit(X, hit_indices, grid)
+    models["null_size_only_hazard_matched_reg"] = DiscreteFirstHitHazardModel(
+        ("log_n",), l2_reg=l2_reg, prior_mode="generic_ridge"
     ).fit(X, hit_indices, grid)
     return models
 
@@ -513,8 +598,13 @@ def _check_split(train, test, split, mode, require_thinning_provenance, strict_c
 
 def _fit_models(train, *, features=None, group_effects=(), l2_reg=0.1):
     opts = dict(features=features, group_effects=group_effects, l2_reg=l2_reg)
-    return dict(path_a=DiscreteFirstHitHazardModel(**opts).fit(train),
+    hazard = DiscreteFirstHitHazardModel(**opts).fit(train)
+    return dict(path_a=hazard,
+                path_a_common_size_prior=DiscreteFirstHitHazardModel(
+                    **opts, prior_mode="common_size_prior").fit(train),
                 path_b=CensoredAFTScalingModel(**opts).fit(train),
+                path_b_capacity_size=CensoredAFTScalingModel(
+                    **opts, size_field=hazard.size_field_).fit(train),
                 **fit_null_comparators(train, l2_reg=l2_reg))
 
 
@@ -522,12 +612,16 @@ def _observation(row, endpoint, *, frozen_eps_abs=None):
     """Select the same operational endpoint for every model in a comparison."""
     if endpoint not in ("first_hit", "sustained_hit"):
         raise ValueError("Use first_hit or sustained_hit")
+    row = project_service_curve(row)
     g = _row_grid(row)
     outcome = row
     if "errors" in row:
         budgets = row.get("budgets", g)
-        if row.get("zero_anchor") == 0 and len(row["errors"]) == len(budgets) + 1:
+        if (row.get("zero_anchor") == 0 and len(budgets) and budgets[0] != 0
+                and ("metric" in row or len(row["errors"]) == len(budgets) + 1)):
             budgets = [0, *budgets]
+        if frozen_eps_abs is None and ("eps_ratio" not in row or "baseline_scale" not in row):
+            raise ValueError("Scoring errors requires eps_ratio and baseline_scale")
         threshold = (float(row["eps_ratio"] * row["baseline_scale"])
                      if frozen_eps_abs is None else frozen_eps_abs)
         outcome = _first_hit_at_threshold(budgets, row["errors"], threshold)
@@ -683,7 +777,7 @@ def _report(observations, split, mode, endpoint, partitions, losses, scored, zer
     def deltas(metrics):
         nulls = [name for name in metrics if name.startswith("null_")]
         return {path: {n: _difference(metrics[path], metrics[n]) for n in nulls}
-                for path in ("path_a", "path_b")}
+                for path in metrics if path.startswith("path_")}
 
     overall = scores(scored) if scored else {}
     families = {}
@@ -717,12 +811,13 @@ def _canonical_json(value):
 
 def _model_record(model):
     record = dict(features=model.features, group_effects=model.group_effects,
+                  size_field=model.size_field_, prior_mode=model.prior_mode,
                   groups=model.groups_, mean=model.mean_, scale=model.scale_,
                   matches_size_only_null=model.matches_size_only_null_, l2_reg=model.l2_reg,
                   intercept=model.intercept_, beta=model.beta_, sigma=model.sigma_,
                   fixed_size_slope=model.fixed_size_slope)
     if isinstance(model, DiscreteFirstHitHazardModel):
-        record.update(size_field=model.size_field_, risk_budgets=model.risk_budgets_,
+        record.update(risk_budgets=model.risk_budgets_,
                       at_risk_counts=model.at_risk_counts_,
                       supported_count_range=model.supported_count_range_)
     return record
@@ -730,13 +825,33 @@ def _model_record(model):
 
 _IDENTITY_FIELDS = (
     "target_id", "row_id", "panel_id", "parent_group", "family", "provider", "domain",
-    "dataset", "dataset_id",
+    "dataset", "dataset_id", "fold_id", "fold", "split", "metric", "endpoint",
     "ladder_id", "unit", "variable", "level", "placement", "rotation", "n_candidates",
-    "n_supported", "window_id", "window_start", "window_end", "evaluation_labels",
+    "n_supported", "raw_roster_count", "installation_capacity", "held_site_ids",
+    "supported_site_ids", "installation_order", "descriptor_sha256", "mask_rule_id",
+    "partition_commitment_sha256", "window_id", "window_start", "window_end", "evaluation_labels",
     "exposure_status", "embargo_status", "status", "zero_anchor", "source", "station_id",
     "reach_id", "alias", "alias_component", "physical_alias_component",
     "physical_station_ids", "alias_components", "provider_ids", "reach_ids",
 )
+
+
+def _check_target_identities(rows, split, endpoint):
+    """Require one ordered forecast per target within this prospective fold."""
+    ids, keys = set(), set()
+    for row in rows:
+        if ("metric" in row) != ("metric" in rows[0]):
+            raise ValueError("Supply metric on all targets or none")
+        if row.get("split", split) != split or row.get("endpoint", endpoint) != endpoint:
+            raise ValueError("Target split or endpoint disagrees with frozen protocol")
+        key = (split, endpoint) + tuple(row.get(k) for k in (
+            "fold_id", "fold", "target_id", "row_id", "panel_id", "variable", "window_start",
+            "window_end", "metric", "placement", "rotation", "eps_ratio"))
+        if key in keys or ("target_id" in row and row["target_id"] in ids):
+            raise ValueError("Duplicate target identity in frozen prediction export")
+        keys.add(key)
+        if "target_id" in row:
+            ids.add(row["target_id"])
 
 
 def _normalize_evaluation(row):
@@ -777,19 +892,20 @@ def _normalize_evaluation(row):
 
 
 def _check_threshold(row, frozen):
-    for key in ("eps_abs", "eps_ratio", "baseline_scale"):
-        if key in row and key in frozen and not np.isclose(
-                row[key], frozen[key], rtol=1e-12, atol=1e-12):
-            raise ValueError(f"Outcome disagrees with frozen {key}")
+    if "eps_abs" in row and "eps_abs" in frozen and row["eps_abs"] != frozen["eps_abs"]:
+        raise ValueError("Outcome disagrees with frozen eps_abs")
+    if (("eps_ratio" in frozen or "metric" in frozen)
+            and row.get("eps_ratio") != frozen.get("eps_ratio")):
+        raise ValueError("Outcome disagrees with frozen eps_ratio")
+    if "baseline_scale" in frozen and row.get("baseline_scale") != frozen["baseline_scale"]:
+        raise ValueError("Outcome disagrees with frozen baseline_scale")
     if "eps_abs" not in frozen:
         if "errors" in row:
             raise ValueError("Scoring errors requires a frozen eps_abs")
         return
-    ratio = row.get("eps_ratio", frozen.get("eps_ratio"))
-    scale = row.get("baseline_scale", frozen.get("baseline_scale"))
-    if "eps_ratio" in row or "baseline_scale" in row:
-        if ratio is None or scale is None or not np.isclose(
-                ratio * scale, frozen["eps_abs"], rtol=1e-12, atol=1e-12):
+    if "eps_ratio" in row:
+        if "baseline_scale" not in row or not np.isclose(
+                row["eps_ratio"] * row["baseline_scale"], frozen["eps_abs"], rtol=1e-12, atol=1e-12):
             raise ValueError("eps_ratio and baseline_scale disagree with frozen eps_abs")
 
 
@@ -808,15 +924,28 @@ def export_frozen_predictions(train_rows, target_descriptor_rows, *, split="l0l1
     descriptors = [_normalize_evaluation(r) for r in target_descriptor_rows]
     mode = _check_split(train, descriptors, split, mode, require_thinning_provenance,
                         strict_confirmation, allow_conditional_windows)
-    targets = [{k: v for k, v in row.items() if not _is_outcome(k)} for row in descriptors]
+    # Project only the training scales. Hidden curves must never be compared or
+    # used to choose a service, even if a producer supplied both curves.
+    targets = [project_service_curve({k: v for k, v in row.items() if not _is_outcome(k)})
+               for row in descriptors]
     spec = dict(model_spec or {})
-    endpoint = spec.pop("endpoint", "first_hit")
+    endpoint = spec.pop("endpoint", targets[0].get("endpoint", "first_hit"))
+    _check_target_identities(targets, split, endpoint)
     observations = [_observation(r, endpoint) for r in train]
     train_ids = [i for i, r in enumerate(observations) if not r["climatology_hit"]]
-    grids = _grids(targets, None)
+    grids = []
     predictions = []
-    for row, grid in zip(descriptors, grids, strict=True):
+    for row, descriptor in zip(targets, descriptors, strict=True):
+        source_grid = _row_grid(row)
+        grid = _budgets(source_grid, allow_zero=True)
+        if grid[0] == 0:
+            if "effective_budgets" in row or "positive_budgets" in row or len(grid) == 1:
+                raise ValueError("Expected positive effective_budgets")
+            grid = grid[1:]
+        grids.append(grid)
         prediction = {key: row[key] for key in _IDENTITY_FIELDS if key in row}
+        if "evaluation_labels" in descriptor:
+            prediction["evaluation_labels"] = descriptor["evaluation_labels"]
         for key in ("eps_ratio", "baseline_scale", "eps_abs"):
             if key in row:
                 prediction[key] = row[key]
@@ -825,7 +954,9 @@ def export_frozen_predictions(train_rows, target_descriptor_rows, *, split="l0l1
             if not np.isclose(row.get("eps_abs", threshold), threshold, rtol=1e-12, atol=1e-12):
                 raise ValueError("Inconsistent target eps_abs")
             prediction.setdefault("eps_abs", threshold)
-        budgets = list(row.get("budgets", grid))
+        budgets = list(row.get("budgets", source_grid))
+        if "budgets" not in row and row.get("zero_anchor") == 0:
+            budgets.insert(0, 0)
         if budgets != grid.tolist() and budgets != [0, *grid]:
             raise ValueError("Target budgets disagree with effective_budgets")
         prediction.update(budgets=budgets, effective_budgets=grid.tolist(), models={})
@@ -853,30 +984,41 @@ def export_frozen_predictions(train_rows, target_descriptor_rows, *, split="l0l1
     return dict(json.loads(encoded), freeze_sha256=sha256(encoded).hexdigest())
 
 
-def score_frozen_predictions(frozen_payload, observed_target_outcomes):
+def score_frozen_predictions(frozen_payload, observed_target_outcomes, *, expected_freeze_sha256=None):
     """Verify identity and grids before scoring, without refitting.
 
-    Repeat the frozen identity fields on each outcome. Raw errors are evaluated
-    at the frozen absolute threshold, including when a reported ratio and scale
-    reproduce it only to floating-point tolerance.
+    Supply the independently retained digest to bind the expected forecast.
+    Repeat the frozen identity fields on each outcome. Labelled services require
+    raw errors including the zero-sensor observation. The frozen absolute
+    threshold governs even when the ratio and scale reproduce it only to tolerance.
     """
     frozen = dict(frozen_payload)
     digest = frozen.pop("freeze_sha256", None)
+    if expected_freeze_sha256 is not None and digest != expected_freeze_sha256:
+        raise ValueError("freeze_sha256 does not match expected_freeze_sha256")
     if digest != sha256(_canonical_json(frozen)).hexdigest():
         raise ValueError("Invalid freeze_sha256")
     predictions = frozen["predictions"]
+    _check_target_identities(predictions, frozen["split"], frozen["endpoint"])
     outcomes = list(observed_target_outcomes)
     if len(outcomes) != len(predictions):
         raise ValueError("Expected one outcome per frozen target")
     observations = []
     for pred, outcome in zip(predictions, outcomes, strict=True):
         metadata = {k: v for k, v in pred.items() if k != "models"}
+        outcome = project_service_curve(_normalize_evaluation(outcome))
+        if outcome.get("metric") != metadata.get("metric"):
+            raise ValueError("Outcome disagrees with frozen metric")
         _check_threshold(outcome, metadata)
-        outcome = _normalize_evaluation(outcome)
         for key in _IDENTITY_FIELDS:
-            if key in metadata and (key not in outcome
-                                    or not np.array_equal(metadata[key], outcome[key])):
+            if (key in metadata) != (key in outcome) or (
+                    key in metadata and not np.array_equal(metadata[key], outcome[key])):
                 raise ValueError(f"Outcome disagrees with frozen {key}")
+        if "metric" in metadata:
+            if "errors" not in outcome:
+                raise ValueError("Scoring a frozen service requires raw errors")
+            if metadata["budgets"][0] != 0 and metadata.get("zero_anchor") != 0:
+                raise ValueError("Scoring a frozen service requires a zero-sensor observation")
         if not any(k in outcome for k in ("budgets", "positive_budgets", "effective_budgets")):
             raise ValueError("Missing outcome budgets")
         for key in ("budgets", "positive_budgets", "effective_budgets"):
