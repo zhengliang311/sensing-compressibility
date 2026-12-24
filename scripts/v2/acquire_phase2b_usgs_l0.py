@@ -33,6 +33,7 @@ from scipy.sparse.csgraph import connected_components
 OGC = "https://api.waterdata.usgs.gov/ogcapi/v0/collections"
 NLDI = "https://api.water.usgs.gov/nldi/linked-data/nwissite"
 DISCHARGE = {"parameter_code": "00060", "statistic_id": "00003"}
+CSV_TRANSPORT_ERRORS = (HTTPError, URLError, TimeoutError, IncompleteRead, OSError)
 DEV_END = "2022-12-31"
 CA_BUNDLE = "/etc/ssl/certs/ca-certificates.crt"
 urlopen = None  # Optional single-response transport used by the offline acquisition tests.
@@ -45,7 +46,11 @@ def _ssl_context():
     return ssl.create_default_context(cafile=ca)
 
 
-class _ObservationRedirect(ValueError):
+class _ObservationContractError(ValueError):
+    """Daily observations cannot be attributed to the requested discharge series."""
+
+
+class _ObservationRedirect(_ObservationContractError):
     """An observation request must never be retried via a different URL."""
 
 
@@ -60,7 +65,8 @@ class _GuardedRedirectHandler(urllib.request.HTTPRedirectHandler):
     http_error_301 = http_error_303 = http_error_307 = http_error_308 = http_error_302
 
 
-def _get_bytes(url, context, *, fallback_on_500=False):
+def _get_bytes(url, context):
+    """Read a single response, leaving retry and page accounting to the caller."""
     headers = {"User-Agent": "sensing-compressibility/2.0", "Accept-Encoding": "gzip"}
     api_key = os.environ.get("API_USGS_PAT")
     if api_key:
@@ -80,16 +86,36 @@ def _get_bytes(url, context, *, fallback_on_500=False):
 
         https.https_open = open_once
     opener = urllib.request.build_opener(https, _GuardedRedirectHandler())
+    with opener.open(request, timeout=60) as response:
+        try:
+            raw = response.read()
+        except OSError as exc:
+            # Headers arrived, so a timeout here is a received, incomplete page.
+            raise IncompleteRead(b"") from exc
+        enc = (getattr(response, "headers", None) or {}).get("Content-Encoding", "")
+        if enc == "gzip" or raw[:2] == b"\x1f\x8b":
+            return gzip.decompress(raw)
+        return raw
+
+
+def _count_response(audit):
+    if audit is not None:
+        audit["pages"] = audit.get("pages", 0) + 1
+        audit["responses"] = audit.get("responses", 0) + 1
+
+
+def _request_bytes(url, context, *, fallback_on_500=False, audit=None):
     for attempt in range(7):
         delay = 2 ** attempt
+        if audit is not None:
+            audit["attempts"] = audit.get("attempts", 0) + 1
         try:
-            with opener.open(request, timeout=60) as response:
-                raw = response.read()
-                enc = (getattr(response, "headers", None) or {}).get("Content-Encoding", "")
-                if enc == "gzip" or raw[:2] == b"\x1f\x8b":
-                    return gzip.decompress(raw)
-                return raw
+            raw = _get_bytes(url, context)
+        except (_ObservationRedirect, EOFError, zlib.error):
+            _count_response(audit)
+            raise
         except HTTPError as exc:
+            _count_response(audit)
             transient = exc.code == 429 or 500 <= exc.code < 600
             if not transient or (exc.code == 500 and fallback_on_500) or attempt == 6:
                 raise
@@ -102,16 +128,22 @@ def _get_bytes(url, context, *, fallback_on_500=False):
                             delay = min(max(parsed, 1.0), 120.0)
                     except ValueError:
                         pass
-        except (URLError, TimeoutError, ConnectionError, IncompleteRead, gzip.BadGzipFile, OSError):
+        except (IncompleteRead, OSError) as exc:
+            if isinstance(exc, (IncompleteRead, gzip.BadGzipFile)):
+                _count_response(audit)
             if attempt == 6:
                 raise
+        else:
+            _count_response(audit)
+            return raw
         time.sleep(delay)
 
 
 def _get_json(url, context, *, fallback_on_500=False):
     for attempt in range(7):
+        raw = _request_bytes(url, context, fallback_on_500=fallback_on_500)
         try:
-            return json.loads(_get_bytes(url, context, fallback_on_500=fallback_on_500).decode("utf-8"))
+            return json.loads(raw.decode("utf-8"))
         except json.JSONDecodeError:
             if attempt == 6:
                 raise
@@ -120,14 +152,29 @@ def _get_json(url, context, *, fallback_on_500=False):
 
 def _features(collection, query, context, *, audit=None):
     url = f"{OGC}/{collection}/items?" + urlencode(query, safe="/")
+    daily = collection == "daily"
     seen = set()
     while url:
         if url in seen:
-            raise ValueError(f"Repeated {collection} pagination link")
+            error = _ObservationContractError if daily else ValueError
+            raise error(f"Repeated {collection} pagination link")
         seen.add(url)
-        page = _get_json(url, context)
-        if audit is not None:
-            audit["pages"] += 1
+        if daily:
+            raw = _request_bytes(url, context, audit=audit)
+            try:
+                page = json.loads(raw.decode("utf-8"))
+            except (json.JSONDecodeError, UnicodeDecodeError):
+                raise _ObservationContractError("Invalid daily JSON response") from None
+            if not isinstance(page, dict) or not isinstance(page.get("features"), list):
+                raise _ObservationContractError("Invalid daily JSON feature collection")
+            links = page.get("links", [])
+            if not isinstance(links, list) or any(
+                    not isinstance(item, dict) or not item.get("rel")
+                    or (item["rel"] == "next" and not isinstance(item.get("href"), str))
+                    for item in links):
+                raise _ObservationContractError("Invalid daily JSON pagination links")
+        else:
+            page = _get_json(url, context)
         yield from page["features"]
         link = next((item["href"] for item in page.get("links", [])
                      if item["rel"] == "next"), None)
@@ -137,8 +184,10 @@ def _features(collection, query, context, *, audit=None):
         # original filter and reject a changed time range before another request.
         url = urljoin(url, link)
         params = parse_qs(urlsplit(url).query, keep_blank_values=True)
-        if collection == "daily" and "time" in params and params["time"] != [query["time"]]:
-            raise ValueError("Daily pagination changed the requested time window")
+        if daily:
+            for key in ("time", "monitoring_location_id", *DISCHARGE):
+                if key in params and params[key] != [query.get(key)]:
+                    raise _ObservationContractError("Daily pagination changed site, series or time window")
         missing = {k: v for k, v in query.items() if k not in params}
         if missing:
             url += ("&" if "?" in url else "?") + urlencode(missing, safe="/")
@@ -227,42 +276,73 @@ def _parse_qualifiers(raw):
     return [text]
 
 
-def _daily_batch_csv(sites, start, end, context, limit=10000):
+def _check_daily_query(query):
+    if (not query.get("monitoring_location_id") or query.get("parameter_code") != "00060"
+            or query.get("statistic_id") != "00003"):
+        raise _ObservationContractError("Expected a station and daily mean discharge (00060/00003)")
+
+
+def _observation_day(timestamp, unit, start, end):
+    """Return the canonical day only for in-window discharge confirmed in cfs."""
+    day = timestamp[:10] if isinstance(timestamp, str) else ""
+    try:
+        valid = start <= day <= end and date.fromisoformat(day).isoformat() == day
+    except ValueError:
+        valid = False
+    if not valid:
+        raise _ObservationContractError("Invalid date or observation outside requested time window")
+    normalized = str(unit).lower().replace("³", "3").replace("^", "").replace(" ", "")
+    if normalized not in {"ft3/s", "cfs"}:
+        raise _ObservationContractError("Daily discharge requires a confirmed ft^3/s unit")
+    return day
+
+
+def _daily_batch_csv(sites, start, end, context, limit=10000, *, audit=None):
     query = dict(f="csv", limit=limit, monitoring_location_id=",".join(sites),
                  time=f"{start}/{end}", **DISCHARGE)
     url = f"{OGC}/daily/items?" + urlencode(query, safe="/,")
-    text = _get_bytes(url, context).decode("utf-8-sig")
-    rows = list(csv.DictReader(io.StringIO(text)))
-    if len(rows) >= limit:
-        return None
+    raw = _request_bytes(url, context, fallback_on_500=True, audit=audit)
     grouped = {site: [] for site in sites}
-    for row in rows:
-        site = row.get("monitoring_location_id")
-        day = (row.get("time") or "")[:10]
-        if (site not in grouped or not start <= day <= end
-                or any(row.get(k, v) != v for k, v in DISCHARGE.items())):
-            raise ValueError("Daily CSV batch outside requested sites, series or time window")
-        val = (row.get("value") or "").strip()
-        grouped[site].append([
-            day, None if val == "" else val, row.get("unit_of_measure") or None,
-            row.get("approval_status") or None, _parse_qualifiers(row.get("qualifier") or row.get("qualifiers")),
-        ])
-    return grouped
+    count = 0
+    try:
+        rows = csv.DictReader(io.StringIO(raw.decode("utf-8-sig")), strict=True)
+        required = {"monitoring_location_id", "time", "value", "unit_of_measure"}
+        if not required.issubset(rows.fieldnames or ()):
+            raise _ObservationContractError("Missing required daily CSV columns")
+        for row in rows:
+            site = row["monitoring_location_id"]
+            if None in row or row["value"] is None:
+                raise _ObservationContractError("Malformed daily CSV row")
+            if site not in grouped or any(row.get(k, v) != v for k, v in DISCHARGE.items()):
+                raise _ObservationContractError("Daily CSV outside requested sites or series")
+            day = _observation_day(row["time"], row["unit_of_measure"], start, end)
+            grouped[site].append([
+                day, row["value"].strip() or None, "ft^3/s", row.get("approval_status") or None,
+                _parse_qualifiers(row.get("qualifier") or row.get("qualifiers")),
+            ])
+            count += 1
+    except (UnicodeDecodeError, csv.Error):
+        raise _ObservationContractError("Malformed daily CSV response") from None
+    return None if count >= limit else grouped
 
 
 def _daily(query, context, *, audit=None):
+    _check_daily_query(query)
     start, end = query["time"].split("/")
     site = query["monitoring_location_id"]
     records = []
     for feature in _features("daily", query, context, audit=audit):
-        p = feature["properties"]
-        day = p["time"][:10]
-        if (not start <= day <= end or p.get("monitoring_location_id", site) != site
+        p = feature.get("properties") if isinstance(feature, dict) else None
+        if not isinstance(p, dict) or "value" not in p:
+            raise _ObservationContractError("Invalid daily JSON observation schema")
+        # A single-site response can omit the fixed filters on the request.
+        if (p.get("monitoring_location_id", site) != site
                 or any(p.get(k, v) != v for k, v in DISCHARGE.items())):
-            raise ValueError("Daily response outside requested site, series or time window")
+            raise _ObservationContractError("Daily JSON outside requested site or series")
+        day = _observation_day(p.get("time"), p.get("unit_of_measure"), start, end)
         value = p["value"]
         qualifiers = p.get("qualifiers") or p.get("qualifier") or []
-        records.append([day, None if value is None else str(value), p.get("unit_of_measure"),
+        records.append([day, None if value is None else str(value), "ft^3/s",
                         p.get("approval_status"),
                         qualifiers if isinstance(qualifiers, list) else [qualifiers]])
     return records
@@ -497,9 +577,9 @@ def main(argv=None):
             def _fetch_batch(chunk):
                 try:
                     grouped = _daily_batch_csv(chunk, args.train_start, args.val_end, context)
-                except _ObservationRedirect:
-                    raise
-                except (OSError, IncompleteRead, ValueError, KeyError) as exc:
+                except CSV_TRANSPORT_ERRORS as exc:
+                    if isinstance(exc, HTTPError) and exc.code != 500:
+                        raise
                     print(f"daily batch {chunk[0]}..{chunk[-1]} fallback: {exc}", flush=True)
                     return 0
                 if grouped is None:
