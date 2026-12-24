@@ -7,6 +7,7 @@ import pytest
 import torch
 from scipy import sparse
 
+from scripts.v2 import acquire_stage3a_hydrology as hydro
 from scripts.v2 import materialize_phase2b_canaries as materialize
 from scripts.v2 import run_phase2c_l0_controls as l0
 from scripts.v2 import run_phase2c_prescale_diagnostics as runner
@@ -320,12 +321,39 @@ def test_hydrology_without_routing_skips_directed_experiments(river, routing, mo
     result = c.score_prescale_mechanisms(trial, val)
     assert trial.directed is None and "crossed_directed_factorial" not in result
     assert result["directed_controls_status"] == status
+    assert result["physical_topology_status"] == trial.params["physical_topology_status"] == status
+    assert result["K_phys_only"] is None
+    assert result["matched_rewiring"] == dict(status=status, n_edges=0, K_phys_only=None)
     params, design, forecast, state = c.fit_panel(train, n_random_seeds=1)
     scores = c.score_panel(state, val, design, forecast, n_rewire_seeds=1)
     assert params["directed_controls_status"] == scores["directed_controls_status"] == status
     assert not scores["directed_operators"]
     assert all(not r["directed_orders"] and "top_area" not in r["orders"] for r in design["rotations"])
     assert scores["rotations"] and result["legacy_curves"]
+
+
+def test_hubeau_twelve_gauges_without_routing_have_no_physical_control(tmp_path, monkeypatch):
+    sites = {f"Q{i:03}": dict(lat=47. + .1 * i, lon=2.) for i in range(12)}
+    days = pd.date_range(hydro.EU[0], hydro.EU[2]).strftime("%Y-%m-%d")
+    rng = np.random.default_rng(14)
+    rows = ((site, day, rng.lognormal(), []) for site in sites for day in days)
+    monkeypatch.setattr(hydro, "_inventory", lambda *_: sites)
+    monkeypatch.setattr(hydro, "_daily", lambda *_: rows)
+    manifest = hydro.acquire(SimpleNamespace(source="hubeau", data_root=tmp_path, splits_root=tmp_path,
+                                             max_sites=12, resume=False))
+    panel = manifest["panel"]
+    train = runner._training(panel, tmp_path)
+    assert train.W_phys.shape == (12, 12) and train.W_phys.nnz == train.W_phys_directed.nnz == 0
+    params, design, forecast, state = c.fit_panel(train, n_random_seeds=1)
+    scores = c.score_panel(state, runner._validation(panel, tmp_path), design, forecast)
+    status = "unavailable_no_routing"
+    assert params["directed_controls_status"] == scores["directed_controls_status"] == status
+    assert not scores["directed_operators"]
+    assert scores["rotations"] and all(row["placement"] != "top_area" for row in scores["rotations"])
+    for fields in (params, state.basis.metrics, scores):
+        assert fields["physical_topology_status"] == status
+        assert fields["K_phys_only"] is None
+    assert scores["matched_rewiring"] == dict(status=status, n_edges=0, K_phys_only=None)
 
 
 def test_empty_directed_controls_skip_validation_gram(monkeypatch):

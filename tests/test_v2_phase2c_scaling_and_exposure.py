@@ -810,8 +810,43 @@ def test_shared_parent_extrapolation_and_confirmation_in_both_entry_points():
     sp.export_frozen_predictions([train], [dict(descriptor, window_id=conditional)], **opts)
 
 
-def test_mixed_tamu_quantities_rejected_by_both_scaling_entry_points():
-    train, target = [dict(r, dataset="TAMU", unit=u, ladder_id="F5_tamu")
+@pytest.mark.parametrize("source, registry", [
+    ("UK National Highways WebTRIS raw reports", "webtris"), ("PeMS data", "pems"),
+    ("USGS OGC HUC 05", "usgs"), ("LamaH-CE", "lamah"), ("Hub'Eau", "hubeau"),
+    ("UK EA daily flow", "ukea"), ("EStreams", "estreams"), ("EPA AQS", "epa"),
+    ("EEA air quality", "eea"), ("SimBench grid", "simbench"), ("TAMU loads", "tamu"),
+    ("FeederBW measurements", "feederbw"),
+])
+def test_legacy_source_registry_names(source, registry):
+    for key in ("source", "provider", "dataset", "panel", "panel_id"):
+        assert el._station_key({key: source}, "735") == f"{registry}::735"
+    assert el._station_key({}, f"{registry}::735") == f"{registry}::735"
+
+
+@pytest.mark.parametrize("legacy, metadata, canonical", [
+    ("USGS-001", dict(source="USGS OGC HUC 05 Ohio River Basin, 00060/00003"), "usgs::001"),
+    ("usgs-001", {}, "usgs::001"),
+    ("735", dict(source="UK National Highways WebTRIS raw reports"), "webtris::735"),
+    (735, dict(dataset="webtris"), "webtris::735"),
+])
+def test_l0_station_overlap_rejected_by_both_scaling_entry_points(legacy, metadata, canonical):
+    train, target = [dict(r, parent_group="shared", window_start="2022-01-01",
+                          window_end="2022-12-31") for r in _transfer_pair()]
+    train.update(level="L0", **metadata)
+    assert el._station_key(train, legacy) == canonical
+    for key in ("station_id", "physical_station_ids", "site_ids"):
+        left = dict(train, **{key: legacy if key == "station_id" else [legacy]})
+        right = dict(target, **{key: canonical if key == "station_id" else [canonical]})
+        with pytest.raises(ValueError, match="Overlapping evaluation labels on shared physical"):
+            sp.evaluate_scaling_protocol([left, right])
+        del right["hit_index"]
+        with pytest.raises(ValueError, match="Overlapping evaluation labels on shared physical"):
+            sp.export_frozen_predictions([left], [right])
+
+
+@pytest.mark.parametrize("field", ["dataset", "panel", "panel_id", "provider", "family"])
+def test_mixed_tamu_quantities_rejected_by_both_scaling_entry_points(field):
+    train, target = [dict(r, unit=u, ladder_id="F5_tamu", **{field: f"F5_tamu_{r['level']}"})
                      for r, u in zip(_transfer_pair(), ("MW", "pu"), strict=True)]
     train["level"] = "L0"
     with pytest.raises(ValueError, match="TAMU"):
@@ -830,7 +865,9 @@ def test_freeze_strips_responses_and_rejects_them_as_predictors(monkeypatch):
     fields = ("hit_index", "hit_index_grid", "first_hit_budget", "positive_hit_index", "errors",
               "climatology_passed", "climatology_hit", "no_hit", "sustained_hit_budget", "floor_hit",
               "nonmonotone_after_hit", "physical_errors", "standardized_errors", "physical_cells",
-              "standardized_sites", "val_rmse", "hit_rate", "first_hit_index", "sustained_hit_index")
+              "standardized_sites", "val_rmse", "hit_rate", "first_hit_index", "sustained_hit_index",
+              "validation_rows", "Y_val_raw", "mask_val", "dates_val_ns", "returned_mask",
+              "quality_flags", "approved_clean_mask", "calendar_audit", "pagination_audit")
     for count in (100, 300):
         with pytest.raises(ValueError, match="physical_cells"):
             sp.export_frozen_predictions(train, [dict(target, physical_cells=count)],
@@ -891,6 +928,43 @@ def test_scoring_binds_window_membership_and_identity_even_with_same_target_id()
             sp.score_frozen_predictions(frozen, [{**observed, key: other}])
         with pytest.raises(ValueError, match=key):
             sp.score_frozen_predictions(frozen, [{k: v for k, v in observed.items() if k != key}])
+
+
+def test_native_usgs_identity_is_frozen_before_fit_and_checked_at_scoring(monkeypatch):
+    train, target = _transfer_pair()
+    train.update(level="L0", parent_group="river", site_ids=["USGS-001"],
+                 val_date_range=["2018-01-01", "2018-12-31"])
+    target.update(parent_group="river", panel="usgs_huc05_L2_q", source="usgs",
+                  val_start="2022-01-01", val_end="2022-12-31",
+                  val_date_range=["2022-01-01", "2022-12-31"],
+                  site_ids=np.array(["usgs::002", "usgs:001"]),
+                  provider_ids=["usgs:101", None], reach_ids=[None, 45])
+    del target["hit_index"]
+    frozen = sp.export_frozen_predictions([train], [target])
+    pred = frozen["predictions"][0]
+    assert [pred["window_start"], pred["window_end"]] == target["val_date_range"]
+    assert pred["physical_station_ids"] == ["usgs::001", "usgs::002"]
+    assert pred["panel_id"] == target["panel"]
+    assert pred["provider_ids"] == ["usgs::101"] and pred["reach_ids"] == ["45"]
+    observed = dict(target, hit_index=1)
+    reordered = dict(observed, site_ids=["USGS-001", "USGS-002"],
+                     provider_ids=[None, "usgs::101"], reach_ids=["45", None])
+    assert sp.score_frozen_predictions(frozen, [reordered])["metrics"]["path_a"]["n_hits"] == 1
+    old = train["val_date_range"]
+    for change in (dict(val_date_range=old, val_start=old[0], val_end=old[1]),
+                   dict(val_date_range=old), dict(val_start=old[0]), dict(val_end=old[1]),
+                   dict(site_ids=["usgs::003", "usgs::001"]), dict(panel="usgs_huc06_L2_q"),
+                   dict(provider_ids=["usgs:102", None]), dict(reach_ids=[None, 46])):
+        with pytest.raises(ValueError, match="window_|physical_station_ids|panel_id|provider_ids|reach_ids"):
+            sp.score_frozen_predictions(frozen, [{**observed, **change}])
+
+    monkeypatch.setattr(sp, "_fit_models", lambda *a, **kw: pytest.fail("Fit before identity check"))
+    for key, value in dict(window_start=old[0], window_end=old[1], panel_id="other",
+                           physical_station_ids=["usgs::001"]).items():
+        with pytest.raises(ValueError, match=key):
+            sp.export_frozen_predictions([train], [dict(target, **{key: value})])
+        with pytest.raises(ValueError, match=key):
+            sp.score_frozen_predictions(frozen, [dict(observed, **{key: value})])
 
 
 def test_score_uses_frozen_absolute_threshold_for_raw_errors():
