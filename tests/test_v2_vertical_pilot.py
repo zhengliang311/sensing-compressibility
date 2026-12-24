@@ -48,7 +48,7 @@ def test_real_split_open_boundary(monkeypatch, scale_id, loader, files):
     (dl.EPA, 689, "2018-01-01", "2022-01-01", "2023-01-01", 1440),
     (dl.PEMS, 673, "2026-04-13", "2026-04-27", "2026-05-04", 5),
 ])
-def test_split_contents_and_exclusive_calendar(scale_id, n, start, cut, locked, step):
+def test_real_split_contents_and_exclusive_calendar(scale_id, n, start, cut, locked, step):
     folder = dl.SPLITS / scale_id
     forbidden = {"W_corr", "total_load_mw", "test"}
     with np.load(folder / "meta.npz", allow_pickle=False) as meta:

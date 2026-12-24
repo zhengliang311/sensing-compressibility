@@ -28,9 +28,17 @@ DEFAULT_EXPOSURE_LEDGER = {
 
 # DEV_ONLY wins ties between the two development designations.
 _EMBARGO_ORDER = (
-    "DEV_ONLY", "DEV_EXPOSED", "CONDITIONAL_SEALED", "SEALED_AFTER_OVERLAP_AUDIT",
+    "DEV_ONLY", "DEV_EXPOSED", "UNREGISTERED", "CONDITIONAL_SEALED", "SEALED_AFTER_OVERLAP_AUDIT",
     "SEALED_ELIGIBLE", "STRICT_BLIND_SEALED",
 )
+
+
+def _reported_statuses(row):
+    for field in ("embargo_status", "exposure_status", "status"):
+        status = row.get(field)
+        # The canonical budget grid also uses status for availability.
+        if status is not None and not (field == "status" and status == "ok"):
+            yield status
 
 
 def validate_panel_harmonization(panel_specs):
@@ -58,18 +66,23 @@ def validate_panel_harmonization(panel_specs):
 
 
 def _station_key(row, station_id):
-    """Station numbers are local to the source registry."""
+    """Use the registry embedded in a qualified ID, even across provider tiers."""
+    sid = str(station_id)
+    registry, separator, local = sid.partition(":")
+    if separator:
+        return f"{registry}::{local.removeprefix(':')}"
     source = row.get("source", row.get("provider", row.get("dataset", row.get("dataset_id"))))
-    if source is None or str(station_id).startswith(f"{source}:"):
-        return str(station_id)
-    return f"{source}:{station_id}"
+    return sid if source is None else f"{source}::{sid}"
 
 
 def _explicit_aliases(row):
-    for field in ("reach_id", "alias_component", "physical_alias_component"):
+    for field in ("reach_id", "alias", "alias_component", "physical_alias_component"):
         value = row.get(field)
         if value is not None and str(value) not in ("", "nan"):
-            yield ("reach_id" if field == "reach_id" else "alias_component", str(value))
+            if field == "reach_id":
+                yield field, str(value)
+            else:
+                yield "alias_component", _station_key({}, value)
 
 
 def _components(records, ids, max_km, max_area_rel_diff):
@@ -86,8 +99,8 @@ def _components(records, ids, max_km, max_area_rel_diff):
         a, b = root(a), root(b)
         parent[max(a, b)] = min(a, b)
 
-    # A fold may contain only the endpoints of a previously established alias chain.
-    seen = {}
+    # A one-way alias can name another station directly, in either input order.
+    seen = {("alias_component", sid): sid for sid in ids}
     for sid, row in zip(ids, records, strict=True):
         for key in _explicit_aliases(row):
             join(sid, seen.setdefault(key, sid))
@@ -140,8 +153,8 @@ class AliasCrosswalk:
         self.components = self.physical_components
         groups = defaultdict(set)
         for row, sid in zip(rows, ids, strict=True):
-            if row.get("embargo_status") is not None:
-                groups[self.physical_components[sid]].add(row["embargo_status"])
+            for status in _reported_statuses(row):
+                groups[self.physical_components[sid]].add(status)
         strictest = {key: min(values, key=_EMBARGO_ORDER.index) for key, values in groups.items()}
         self.records = []
         for row, sid in zip(rows, ids, strict=True):
@@ -157,11 +170,15 @@ class AliasCrosswalk:
             yield kind, value
             if kind == "alias_component":
                 yield "alias component", self.physical_components.get(value, value)
+        for alias in row.get("alias_components", ()):
+            key = _station_key({}, alias)
+            yield "alias component", self.physical_components.get(key, key)
         # Network-level physical IDs are already canonical. Also resolve local
         # keys to compare summaries against individual gauges and their aliases.
         for sid in row.get("physical_station_ids", ()):
-            yield "station IDs", str(sid)
-            key = str(sid) if str(sid) in self.physical_components else _station_key(row, sid)
+            sid = _station_key({}, sid)
+            yield "station IDs", sid
+            key = sid if sid in self.physical_components else _station_key(row, sid)
             yield "alias component", self.physical_components.get(key, key)
         if row.get("station_id") is not None:
             key = _station_key(row, row["station_id"])
@@ -238,10 +255,8 @@ def check_transfer_split_leakage(train_records, test_records, allow_nested_withi
             allowed = {"SEALED_ELIGIBLE", "STRICT_BLIND_SEALED"}
             if status == "CONDITIONAL_SEALED" and window in allow_conditional_windows:
                 allowed.add(status)
-            # Canonical budget grids also use status for grid availability.
-            reported = row.get("status")
-            for embargo in (status, row.get("embargo_status"), None if reported == "ok" else reported):
-                if embargo is not None and embargo not in allowed:
+            for embargo in (status, *_reported_statuses(row)):
+                if embargo not in allowed:
                     raise ValueError(f"{embargo} window {window!r} in strict confirmation")
     crosswalk = AliasCrosswalk((r for r in rows if r.get("station_id") is not None), max_km=None)
     crosswalk.check_transfer_split_leakage(train, test, allow_nested_within_parent,
