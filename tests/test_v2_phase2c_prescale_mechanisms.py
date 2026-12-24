@@ -305,6 +305,46 @@ def test_crossed_river_operators_independently_reproduce_both_contrasts(river):
         assert contrasts["placement", fixed] != 0 and contrasts["decoder", fixed] != 0
 
 
+@pytest.mark.parametrize("routing", [None, sparse.csr_matrix((12, 12))], ids=["absent", "empty"])
+def test_hydrology_without_routing_skips_directed_experiments(river, routing, monkeypatch):
+    train, fit, val, rotation = river
+    train.domain, train.unit = "hydrology", "m^3/s"
+    train.site_ids, train.coords = np.arange(12), None
+    train.W_phys, train.W_phys_directed = sparse.csr_matrix((12, 12)), routing
+    train.metadata = dict(drainage_area_km2=[None] * 12)
+    monkeypatch.setattr(spectral, "directed_routing_laplacian",
+                        lambda *_: pytest.fail("No flow direction to model"))
+    status = "unavailable_no_routing"
+    assert c.crossed_directed_factorial(train, fit, val, [rotation]) == dict(directed_controls_status=status)
+    trial = c.fit_prescale_mechanisms(train)
+    result = c.score_prescale_mechanisms(trial, val)
+    assert trial.directed is None and "crossed_directed_factorial" not in result
+    assert result["directed_controls_status"] == status
+    params, design, forecast, state = c.fit_panel(train, n_random_seeds=1)
+    scores = c.score_panel(state, val, design, forecast, n_rewire_seeds=1)
+    assert params["directed_controls_status"] == scores["directed_controls_status"] == status
+    assert not scores["directed_operators"]
+    assert all(not r["directed_orders"] and "top_area" not in r["orders"] for r in design["rotations"])
+    assert scores["rotations"] and result["legacy_curves"]
+
+
+def test_empty_directed_controls_skip_validation_gram(monkeypatch):
+    monkeypatch.setattr(c, "_validation_grams", lambda *_: pytest.fail("Unexpected validation Gram"))
+    fit = SimpleNamespace(directed={}, support=np.ones(4, bool))
+    assert c.evaluate_directed_operators(fit, None, [], np.ones((5, 4))) == {}
+
+
+def test_area_placement_requires_two_known_positive_candidate_areas():
+    def orders(areas):
+        return c.fair_placement_orders(np.eye(6), np.ones(6), np.ones(6, bool), np.arange(6),
+                                       np.array([5]), 2, dict(drainage_area_km2=areas))
+
+    assert "top_area" not in orders([None] * 6)
+    assert "top_area" not in orders([0, -1, np.nan, np.inf, 0, None])
+    assert "top_area" not in orders([0, 3, None, -1, None, 9])  # The other known area is held out.
+    np.testing.assert_array_equal(orders([np.inf, 3, None, 7, -1, 9])["top_area"], [3, 1])
+
+
 def test_permuted_variances_keep_concentration_and_physical_validation_fixed(river):
     train, fit, val, rotation = river
     fit.support[0] = False
@@ -452,6 +492,93 @@ def prescale_splits(tmp_path):
     edges = [(i, i + 1, 1.) for i in range(83)]
     receipts.write(splits / "origin_weather_graphs.json", {"20": {"edges": edges}})
     return splits, out
+
+
+def _write_power_split(root, panel, info, river):
+    train, _, val, _ = river
+    args = SimpleNamespace(splits_root=root, min_train_coverage=.7)
+    dates = pd.date_range("2020-01-01", periods=80, freq="h")
+    materialize._write_panel(args, panel, np.arange(12), train.W_phys, dates[:60], dates[60:],
+                             train.y, val.y, dict(info, panel_id=panel), domain="power",
+                             unit="pu", nonnegative=False, n_test_locked=-1)
+    return {f"{panel}/{f.name}": receipts.digest(f) for f in (root / panel).glob("*.npz")}
+
+
+@pytest.fixture
+def simbench_splits(tmp_path, river):
+    panels = {f"simbench_L{i}": dict(dataset="simbench", level=f"L{i}") for i in range(3)}
+    hashes = {}
+    for panel, info in panels.items():
+        hashes.update(_write_power_split(tmp_path, panel, info, river))
+    manifest = tmp_path / "stage3a_hpc_manifest.json"
+    receipts.write(manifest, dict(panels=panels, sha256=hashes))
+    return manifest
+
+
+def test_stage3a_mixed_manifest_requires_selection_and_l2_opt_in(simbench_splits):
+    manifest = simbench_splits
+    common = ["--splits-root", str(manifest.parent), "--manifest-path", str(manifest),
+              "--n-random-seeds", "1", "--n-rewire-seeds", "1"]
+    args = [*common, "--out-dir", str(manifest.parent / "controls")]
+    with pytest.raises(ValueError, match="--panels"):
+        l0.main(args)
+    with pytest.raises(ValueError, match="--allow-l2"):
+        l0.main([*args, "--panels", "simbench_L2"])
+    scores = l0.main([*args, "--panels", "simbench_L1"])
+    assert list(scores) == ["simbench_L1"] and scores["simbench_L1"]["rotations"]
+    with pytest.raises(ValueError, match="--panels"):
+        l0.main([*args, "--stage", "score"])
+
+
+def test_l2_in_training_metadata_requires_new_opt_in_at_scoring(tmp_path, river):
+    hashes = _write_power_split(tmp_path, "voltage", dict(level="L2"), river)
+    manifest = tmp_path / "manifest.json"
+    receipts.write(manifest, dict(sha256=hashes))
+    args = ["--panels", "voltage", "--splits-root", str(tmp_path), "--manifest-path", str(manifest),
+            "--out-dir", str(tmp_path / "controls"), "--n-random-seeds", "1"]
+    with pytest.raises(ValueError, match="--allow-l2"):
+        l0.main([*args, "--stage", "fit"])
+    l0.main([*args, "--stage", "fit", "--allow-l2"])
+    with pytest.raises(ValueError, match="--allow-l2"):
+        l0.main([*args, "--stage", "score"])
+
+
+def test_panel_level_in_manifest_metadata_also_blocks_implicit_scoring(tmp_path):
+    manifest = tmp_path / "mixed.json"
+    panels = {"pilot": {"level": "L1"}, "target": {"level": "L2"}, "tamu_voltage_N10000": {}}
+    receipts.write(manifest, dict(panels=panels, sha256={f"{p}/train.npz": None for p in panels}))
+    with pytest.raises(ValueError, match="--panels"):
+        l0._select_panels(manifest, None)
+    for panel in ("target", "tamu_voltage_N10000"):
+        with pytest.raises(ValueError, match="--allow-l2"):
+            l0._select_panels(manifest, [panel])
+
+
+def test_stage3a_power_mechanisms_use_physical_graph_without_weather(simbench_splits):
+    root = simbench_splits.parent
+    out = root / "mechanisms"
+    runner.main(["--mode", "mechanistic", "--panels", "simbench_L1",
+                 "--splits-root", str(root), "--out-dir", str(out)])
+    scores = receipts.load(out / "mechanistic_simbench_L1.json")
+    assert scores["panel"] == "simbench_L1" and scores["canonical_curves"]
+    train = runner._training("simbench_L1", root)
+    train.metadata = dict(source="Netze BW, Zenodo 17831177")
+    with pytest.raises(ValueError, match="FeederBW"):
+        c.fit_prescale_mechanisms(train)
+
+
+def test_usgs_embedded_approved_mask_takes_priority_over_separate_flags(tmp_path):
+    panel = "usgs_L1"
+    folder = tmp_path / panel
+    folder.mkdir()
+    clean = np.array([[True, False], [False, True]])
+    flags = folder / "val_flags.npz"
+    np.savez(flags, approved_clean_mask=~clean)
+    hashes = {f"{panel}/val_flags.npz": receipts.digest(flags)}
+    np.savez(folder / "val.npz", mask_val=np.ones_like(clean), approved_clean_mask=clean)
+    np.testing.assert_array_equal(l0._clean_mask(panel, tmp_path, hashes), clean)
+    np.savez(folder / "val.npz", mask_val=np.ones_like(clean))
+    np.testing.assert_array_equal(l0._clean_mask(panel, tmp_path, hashes), ~clean)
 
 
 def test_prescale_runner_materialized_splits_and_fit_counts(prescale_splits):

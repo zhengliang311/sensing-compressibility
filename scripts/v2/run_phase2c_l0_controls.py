@@ -21,18 +21,60 @@ from sensingcompress.v2 import data_loading as dl, phase2a, phase2c_controls as 
 from sensingcompress.v2 import placement, receipts as rc
 
 RESULTS = "phase2c_results.json"
+STAGE3A_MANIFEST = "stage3a_hpc_manifest.json"
+# The Stage 3A TAMU materializer names its panels by bus count, without an L0/L1/L2 suffix.
+TAMU_LEVELS = {"tamu_load_N1125": "L0", "tamu_voltage_N2000": "L1", "tamu_voltage_N10000": "L2"}
 
 
 def _manifest(splits, manifest_path):
     if manifest_path is not None:
         return Path(manifest_path)
     matches = sorted(splits.glob("manifest_phase2c_*.json"))
+    if (splits / STAGE3A_MANIFEST).is_file():
+        matches.append(splits / STAGE3A_MANIFEST)
     if not matches:
         matches = [p for p in (dl.phase2b_manifest(splits), dl.phase2a_manifest(splits)) if p.is_file()]
     if len(matches) != 1:
         problem = "Ambiguous" if matches else "Missing"
         raise ValueError(f"{problem} split manifest in {splits}. Specify --manifest-path")
     return matches[0]
+
+
+def _panel_levels(panel, metadata):
+    names = (panel, metadata.get("panel_id"), metadata.get("panel"), metadata.get("level"))
+    levels = {part for name in names if name for part in str(name).upper().split("_")
+              if part in ("L0", "L1", "L2")}
+    levels.update(TAMU_LEVELS[name] for name in names if name in TAMU_LEVELS)
+    return levels
+
+
+def _check_l2(panel, metadata, allow_l2):
+    is_l2 = "L2" in _panel_levels(panel, metadata)
+    if is_l2 and not allow_l2:
+        raise ValueError(f"L2 panel {panel} requires explicit --allow-l2")
+    return is_l2
+
+
+def _select_panels(manifest, panels, *, allow_l2=False, default=None):
+    """Require explicit selection before opening any Stage 3A panel windows."""
+    data = rc.load(manifest)
+    available = [key.split("/")[0] for key in data["sha256"] if key.endswith("/train.npz")]
+    metadata = data.get("panels", {})
+    if not isinstance(metadata, dict):  # Earlier manifests list panel names only.
+        metadata = {}
+    stage3a = manifest.name == STAGE3A_MANIFEST or (
+        manifest.name == "manifest.json" and (manifest.parent / STAGE3A_MANIFEST).is_file())
+    if panels is None:
+        levels = {level for p in available for level in _panel_levels(p, metadata.get(p, data))}
+        if stage3a or len(levels) > 1:
+            raise ValueError("Stage 3A and multi-level manifests require explicit --panels")
+        panels = available if default is None else default
+    panels = list(panels)
+    if not panels or len(set(panels)) != len(panels) or not set(panels) <= set(available):
+        raise ValueError("Choose distinct panels from " + ", ".join(available))
+    for panel in panels:
+        _check_l2(panel, metadata.get(panel, data), allow_l2)
+    return panels
 
 
 def _training(panel, splits):
@@ -62,6 +104,10 @@ def _validation(panel, splits):
 
 
 def _clean_mask(panel, splits, hashes):
+    # Stage 3A USGS stores the approved mask in the already verified validation archive.
+    with np.load(splits / panel / "val.npz") as val:
+        if "approved_clean_mask" in val.files:
+            return val["approved_clean_mask"]
     # Both LamaH arms share one cohort. The materializer stores its mask with the strict arm.
     qc = f"{panel}/val_qc_mask.npz"
     if panel == "lamah_ce_L0_q_aspub" and qc not in hashes:
@@ -83,7 +129,7 @@ def _weather_graphs(source, panel, train):
     JSON maps each stop to a dense matrix or {"edges": [[i, j, weight], ...]}
     with zero-based endpoints. A shared mapping may also be keyed by panel.
     """
-    if source is None or train.domain != "power":
+    if source is None or not controls.is_feederbw(train, panel):
         return None
     source = source.get(panel, source)
     if "site_ids" in source and not np.array_equal(np.asarray(source["site_ids"], str), train.site_ids):
@@ -117,17 +163,14 @@ def _weather_graphs(source, panel, train):
 
 def fit_and_seal(out, splits, cache, panels=None, *, manifest_path=None, threads=1,
                  n_rewire_seeds=25, n_random_seeds=10, origin_weather_graphs=None,
-                 allow_fixed_power_weather=False, sparse_graph_layers: bool = False):
+                 allow_fixed_power_weather=False, sparse_graph_layers: bool = False,
+                 allow_l2=False):
     """Open only static metadata, training windows and optional origin graphs."""
     manifest = _manifest(splits, manifest_path)
-    hashes = rc.load(manifest)["sha256"]
-    available = [k.split("/")[0] for k in hashes if k.endswith("/train.npz")]
-    panels = available if panels is None else list(panels)
-    if not panels or len(set(panels)) != len(panels) or not set(panels) <= set(available):
-        raise ValueError("Choose distinct panels from " + ", ".join(available))
+    panels = _select_panels(manifest, panels, allow_l2=allow_l2)
     rc.verify_splits(splits, panels, ("meta", "train"), manifest)
-    expected = hashes.get("origin_weather_graphs.json")
-    if origin_weather_graphs is None and expected:
+    expected = rc.load(manifest)["sha256"].get("origin_weather_graphs.json")
+    if origin_weather_graphs is None and expected and any(p.startswith("feederbw_") for p in panels):
         path = splits / "origin_weather_graphs.json"
         if path.is_file() or not allow_fixed_power_weather:
             origin_weather_graphs = path
@@ -149,6 +192,10 @@ def fit_and_seal(out, splits, cache, panels=None, *, manifest_path=None, threads
         operations = resources[panel] = []
         with phase2a.measured(operations, "fit_controls"):
             train = _training(panel, splits)
+            # A hash-only manifest may omit a level recorded solely in meta.npz.
+            # Keep that classification for cold scoring without reopening training inputs.
+            if _check_l2(panel, train.metadata, allow_l2):
+                config.setdefault("l2_panels", []).append(panel)
             params, designs[panel], forecasts[panel], state = controls.fit_panel(
                 train, panel=panel, n_random_seeds=n_random_seeds,
                 sparse_graph_layers=sparse_graph_layers,
@@ -172,14 +219,18 @@ def fit_and_seal(out, splits, cache, panels=None, *, manifest_path=None, threads
     rc.seal(out, splits, cache, panels, states, manifest)
 
 
-def score_validation(out, splits, cache, *, manifest_path=None, panels=None, target=None):
+def score_validation(out, splits, cache, *, manifest_path=None, panels=None, target=None,
+                     allow_l2=False):
     """Score validation using only the fitted checkpoint and sealed design and forecasts."""
     target = target or out
     manifest = _manifest(splits, manifest_path)
-    panels = _verify(out, splits, cache, manifest, panels)
+    frozen = _verify(out, splits, cache, manifest, panels)
+    panels = _select_panels(manifest, panels, allow_l2=allow_l2, default=frozen)
+    config = rc.load(out / rc.CONFIG)
+    if config.get("l2_panels") and not allow_l2:
+        raise ValueError(f"Scoring L2 panels {config['l2_panels']} requires explicit --allow-l2")
     rc.verify_splits(splits, panels, ("val",), manifest)
     hashes = rc.load(manifest)["sha256"]
-    config = rc.load(out / rc.CONFIG)
     parameters = rc.load(out / "chosen_parameters.json")
     designs = rc.load(out / "placement_orders.json")
     forecasts = rc.load(out / "forecast_arrays.json")
@@ -208,11 +259,14 @@ def _rotation_summary(rows):
             for row in phase2a.summarize_rotations(unique.values())]
 
 
-def aggregate_and_summarize(out, splits, cache, *, manifest_path=None, panels=None, target=None):
+def aggregate_and_summarize(out, splits, cache, *, manifest_path=None, panels=None, target=None,
+                            allow_l2=False):
     """Verify both receipts and keep runtime measurements separate from scientific fields."""
     start = perf_counter()
     target = target or out
-    panels = _verify(out, splits, cache, _manifest(splits, manifest_path), panels)
+    manifest = _manifest(splits, manifest_path)
+    frozen = _verify(out, splits, cache, manifest, panels)
+    panels = _select_panels(manifest, panels, allow_l2=allow_l2, default=frozen)
     rc.verify_validation(out, target)
     validated = rc.load(target / rc.SCORES)
     parameters = rc.load(out / "chosen_parameters.json")
@@ -232,12 +286,12 @@ def aggregate_and_summarize(out, splits, cache, *, manifest_path=None, panels=No
     return result
 
 
-def restart_check(out, splits, cache, *, manifest_path=None, panels=None):
+def restart_check(out, splits, cache, *, manifest_path=None, panels=None, allow_l2=False):
     """Replay scoring and aggregation in a separate directory from sealed fit files."""
     rc.verify_validation(out, out)
     original = rc.load(out / RESULTS)
     replay = out / "restart"
-    args = dict(manifest_path=manifest_path, panels=panels, target=replay)
+    args = dict(manifest_path=manifest_path, panels=panels, target=replay, allow_l2=allow_l2)
     score_validation(out, splits, cache, **args)
     aggregate_and_summarize(out, splits, cache, **args)
     changes = _changes(original, rc.load(replay / RESULTS))
@@ -251,10 +305,11 @@ def restart_check(out, splits, cache, *, manifest_path=None, panels=None):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--splits-root", type=Path, default=dl.SPLITS)
-    parser.add_argument("--manifest-path", type=Path, help="Override automatic Phase 2C/2B/2A discovery")
+    parser.add_argument("--manifest-path", type=Path, help="Override automatic split manifest discovery")
     parser.add_argument("--checkpoint-root", type=Path, help="Default <out-dir>/checkpoints")
     parser.add_argument("--out-dir", type=Path, default=ROOT / "output/phase2c")
-    parser.add_argument("--panels", help="Comma-separated panel names, default all in manifest")
+    parser.add_argument("--panels", help="Comma-separated names, required for Stage 3A or mixed levels")
+    parser.add_argument("--allow-l2", action="store_true", help="Permit explicitly selected L2 panels")
     parser.add_argument("--stage", choices=("all", "fit", "score", "aggregate", "restart-check"),
                         default="all")
     parser.add_argument("--threads", type=int, help="BLAS and OpenMP threads (default 1)")
@@ -269,7 +324,7 @@ def main(argv=None):
     out, stage = args.out_dir, args.stage
     paths = (out, args.splits_root, args.checkpoint_root or out / "checkpoints")
     panels = [p.strip() for p in args.panels.split(",")] if args.panels is not None else None
-    shared = dict(manifest_path=args.manifest_path, panels=panels)
+    shared = dict(manifest_path=args.manifest_path, panels=panels, allow_l2=args.allow_l2)
     fitting = stage in ("fit", "all")
     settings = dict(threads=1, n_rewire_seeds=25, n_random_seeds=10)
     if not fitting:

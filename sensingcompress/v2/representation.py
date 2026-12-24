@@ -40,6 +40,7 @@ def _unit_columns(x):
 def _laplacian(w):
     # Reduce the same nonzero neighbors in site order as the CSR path. Tiny
     # differences in degree can rotate a repeated low-frequency eigenspace.
+    w = np.asarray(w, dtype=float)
     degree = np.array([row[row != 0].sum() for row in w])
     d = np.sqrt(np.where(degree > 0, degree, 1))
     return np.eye(len(w)) - w / d[:, None] / d
@@ -345,7 +346,7 @@ def combine(Ls, w):
     return sum(a * lap for a, lap in zip(w, Ls, strict=True))
 
 
-def choose_weights(inner_layers, Z_fit, Z_hold, supported_mask=None):
+def choose_weights(inner_layers, Z_fit, Z_hold, supported_mask=None, *, graphs=None):
     """Maximize inner holdout retention at the fit-only equal-weight bandwidth."""
     if supported_mask is not None:
         keep = np.asarray(supported_mask, dtype=bool)
@@ -367,24 +368,21 @@ def choose_weights(inner_layers, Z_fit, Z_hold, supported_mask=None):
     gram = Z_hold.T @ Z_hold
     loss = np.array([lap.multiply(gram).sum() if csr else np.einsum("ij,ij->", lap, gram)
                      for lap in inner_layers]) / gram.trace()
+    # Use the same 1e-12 grid as layer construction for reduction-order noise.
+    loss = np.round(loss, 12)
 
-    def retained(lap):
-        # For a wide passband, measure the smaller orthogonal complement.
+    def retained(lap, graph=None):
+        # At wide ranks score the smaller complement, including its fractional block.
         n = lap.shape[0]
         if k == n:
             return 1.
-        if csr:
-            if _prefer_partial(n, k):
-                return _energy(gram, _low_modes(lap, k)[0]).sum()
-            lap = lap.toarray(order="F")
-        low = k <= n // 2
-        subset = (0, k - 1) if low else (k, n - 1)
-        u = linalg.eigh(lap, subset_by_index=subset, check_finite=False)[1]
-        fraction = _energy(gram, u).sum()
-        return fraction if low else 1 - fraction
+        if k <= n // 2:
+            return _energy(gram, _fixed_modes(lap, k, graph=graph)).sum()
+        return 1 - _energy(gram, _fixed_modes(lap, n - k, highest=True)).sum()
 
-    scores = [retained(lap) for lap in inner_layers]
-    first, second = np.argsort(-np.array(scores), kind="stable")[:2]
+    scores = [retained(lap, None if graphs is None else graphs[i])
+              for i, lap in enumerate(inner_layers)]
+    first, second = np.argsort(-np.round(scores, 12), kind="stable")[:2]
     blends = [softmax(-loss / tau) for tau in (.05, .15, .40)]
     blends += [(singles[first] + singles[second]) / 2,
                (singles[first] + equal) / 2, (singles[second] + equal) / 2]
@@ -392,12 +390,60 @@ def choose_weights(inner_layers, Z_fit, Z_hold, supported_mask=None):
     scores.append(_energy(gram, equal_basis[:, :k]).sum())
     scores.extend(retained(blend(inner_layers, w)) for w in blends)
     entropy = -xlogy(candidates, candidates).sum(axis=1)
-    return candidates[np.argmax(scores + 1e-4 * entropy)], int(first)
+    return candidates[np.argmax(np.round(scores + 1e-4 * entropy, 12))], int(first)
 
 
 def _energy(gram, u):
     power = np.einsum("ij,ij->j", u, gram @ u).clip(min=0)
     return power / gram.trace()
+
+
+def _tied(evals, k, tie_tol=1e-10):
+    boundary = evals[k - 1]
+    return np.abs(evals - boundary) <= tie_tol * max(1., abs(boundary))
+
+
+def _fixed_basis(evals, basis, k):
+    """Factor of the fixed-width energy operator in ascending or descending order.
+
+    If k takes r of m tied modes, keep all m columns with weight sqrt(r/m).
+    Their squared projection then contributes r/m of the block energy under
+    any orthogonal change of basis. The operator's trace remains k.
+    """
+    tied = np.flatnonzero(_tied(evals, k))
+    start, stop = tied[0], tied[-1] + 1
+    if stop == k:
+        return basis[:, :k]
+    scaled = basis[:, :stop].copy()
+    scaled[:, start:] *= np.sqrt((k - start) / (stop - start))
+    return scaled
+
+
+def _fixed_spectrum(lap, k, *, graph=None, highest=False):
+    """Look beyond the requested rank until its entire tied block is available."""
+    n = lap.shape[0]
+    count = min(n, k + 1)
+    while True:
+        if sparse.issparse(lap) and not highest and _prefer_partial(n, count):
+            u, _, values = _low_modes(lap, count, graph=graph)
+        else:
+            if sparse.issparse(lap):
+                lap = lap.toarray(order="F")
+            if count == n:
+                values, u = _eigh(lap)
+            else:
+                subset = (n - count, n - 1) if highest else (0, count - 1)
+                values, u = linalg.eigh(lap, subset_by_index=subset, check_finite=False)
+            if highest:
+                values, u = values[::-1], u[:, ::-1]
+        if len(values) == n or not _tied(values, k)[-1]:
+            return values, u
+        count = min(n, len(values) + max(8, count // 2))
+
+
+def _fixed_modes(lap, k, *, graph=None, highest=False):
+    values, u = _fixed_spectrum(lap, k, graph=graph, highest=highest)
+    return _fixed_basis(values, u, k)
 
 
 def _k95(p, evals=None):
@@ -411,7 +457,7 @@ def _k95_with_ties(energy, evals, tie_tol=1e-8, *, target_energy=.95, diagnostic
     evals = np.asarray(evals)
     raw = min(int(np.searchsorted(np.cumsum(energy), target_energy)) + 1, len(evals))
     boundary = evals[raw - 1]
-    tied = np.flatnonzero(np.abs(evals - boundary) <= tie_tol * max(1., abs(boundary)))
+    tied = np.flatnonzero(_tied(evals, raw, tie_tol))
     resolved = int(tied[-1]) + 1
     if diagnostics is not None:
         following = float(evals[resolved]) if resolved < len(evals) else None
@@ -437,14 +483,95 @@ def _prefer_partial(n, k):
     return 3 * k < n and k <= 1024
 
 
-def _low_modes(lap, k):
+def _component_nullspace(lap, graph=None):
+    """Build one disjoint, unit-norm column per component with a zero mode.
+
+    A normalized layer supplies W and hence sqrt(degree). With only L available,
+    D-W and regular components have constant modes. For nonuniform normalized
+    components recover the relative square roots by fixing one entry and solving
+    the remaining equations of L u = 0. A blend of normalized operators may
+    have no common null vector, even on a connected component.
+    """
+    w = sparse.csr_matrix(lap if graph is None else graph, dtype=float, copy=True)
+    w.eliminate_zeros()
+    _, labels = sparse.csgraph.connected_components(w, directed=False)
+    root = np.ones(len(labels))
+    constant = np.bincount(labels, weights=(lap @ root)**2) < 1e-26
+    if graph is not None:
+        degree = np.asarray(w.sum(axis=1)).ravel()
+        root = np.sqrt(np.where((degree > 0) & ~constant[labels], degree, 1.))
+    elif not constant.all():
+        # Pin one node per component. Singletons need no linear solve.
+        free = ~constant[labels]
+        free[np.unique(labels, return_index=True)[1]] = False
+        if free.any():
+            grounded = lap[free][:, free]
+            rhs = -(lap[free][:, ~free] @ root[~free])
+            # Avoid fill-in from a direct factorization on large multilayer graphs.
+            root[free], status = sparse.linalg.cg(grounded, rhs, rtol=1e-14)
+            if status:
+                raise ValueError("Could not resolve the component nullspace")
+    root /= np.sqrt(np.bincount(labels, weights=root**2)[labels])
+    # The project's normalized Laplacian has L_ii=1 at a degree-zero site.
+    # In contrast, a zero diagonal singleton in D-W is itself a null mode.
+    residual = lap @ root  # Disjoint supports, so this checks every column at once.
+    valid = np.bincount(labels, weights=residual**2) < 1e-24
+    if graph is not None and not valid[labels[degree > 0]].all():
+        raise ValueError("Component modes do not match the normalized Laplacian")
+    if np.linalg.norm(residual[valid[labels]]) >= 1e-12:
+        raise ValueError("Component nullspace residual exceeds tolerance")
+    groups = np.split(np.argsort(labels, kind="stable"), np.cumsum(np.bincount(labels))[:-1])
+    return groups, root, valid
+
+
+def _positive_modes(lap, k, zero):
+    """Lift the known kernel above the spectrum without a dense projector."""
+    n = lap.shape[0]
+    skip = int(zero is not None)
+    if not _prefer_partial(n, k):
+        values, u = _eigh(lap.toarray(order="F"))
+        return values[skip:skip + k], u[:, skip:skip + k]
+    operator = lap
+    if zero is not None:
+        shift = 1. + np.max(np.asarray(abs(lap).sum(axis=1)))
+        operator = sparse.linalg.LinearOperator(
+            lap.shape, matvec=lambda x: lap @ x + shift * zero * (zero @ x), dtype=float)
+    values, u = sparse.linalg.eigsh(
+        operator, k=k, which="SA", v0=np.random.default_rng(20261222).normal(size=n))
+    order = np.argsort(values)
+    if values[order[0]] <= np.finfo(float).eps:
+        raise ValueError("Unresolved zero mode after component deflation")
+    return values[order], u[:, order]
+
+
+def _low_modes(lap, k, *, graph=None):
     """Return ordered eigenvectors, partial-solver flag and matching eigenvalues."""
     n = lap.shape[0]
     if _prefer_partial(n, k):
-        values, u = sparse.linalg.eigsh(
-            lap, k=k, which="SM", v0=np.random.default_rng(20261222).normal(size=n))
-        order = np.argsort(values)
-        return u[:, order], True, values[order]
+        groups, root, valid = _component_nullspace(lap, graph)
+        c = int(valid.sum())
+        if k < c:
+            k = min(n, c + 1)
+        values, u = np.zeros(k), np.zeros((n, k))
+        for j, i in enumerate(np.flatnonzero(valid)):
+            sites = groups[i]
+            u[sites, j] = root[sites]
+        # Equal positive frequencies on disconnected components can also
+        # disappear in a single Krylov solve. Merge their local spectra.
+        positive = []
+        if k > c:
+            for sites, has_zero in zip(groups, valid, strict=True):
+                width = min(k - c, len(sites) - int(has_zero))
+                if not width:
+                    continue
+                block = lap if len(groups) == 1 else lap[sites][:, sites]
+                vals, vectors = _positive_modes(block, width, root[sites] if has_zero else None)
+                positive.extend((val, sites, v) for val, v in zip(vals, vectors.T, strict=True))
+            positive.sort(key=lambda item: item[0])
+            for j, (value, sites, vector) in enumerate(positive[:k - c], c):
+                values[j] = value
+                u[sites, j] = vector
+        return u, True, values
     values, u = linalg.eigh(lap.toarray(order="F"), overwrite_a=True, check_finite=False,
                             driver="evd" if n <= 2048 else "evr")
     return u if k == n else u[:, :k].copy(), False, values[:k]
@@ -467,17 +594,20 @@ def _projected_energy(z, u, *, center=None):
 
 
 def sparse_basis_and_bandwidth(L_csr, Z_fit, *, target_energy=.95, k_init=512,
-                               k_step=256, k_max=None):
+                               k_step=256, k_max=None, graph=None):
     """Return (basis, per-mode energy, diagnostics) for the training passband.
 
-    k_requested counts eigenpairs in the final solve. k_resolved closes the
+    Supply graph=W for an individual layer to construct its modes from the
+    original degrees. k_requested counts eigenpairs returned by the final solve,
+    including the complete kernel. k_resolved closes the
     target-frequency block, or reports the explicit cap if insufficient. At
     k_max a single lookahead mode tests whether the cap splits a tied block.
     """
-    return _adaptive_spectrum(L_csr, Z_fit, k_init, target_energy, k_step, k_max)[:3]
+    return _adaptive_spectrum(L_csr, Z_fit, k_init, target_energy, k_step, k_max, graph=graph)[:3]
 
 
-def _adaptive_spectrum(L_csr, Z_fit, k_init, target_energy=.95, k_step=256, k_max=None):
+def _adaptive_spectrum(L_csr, Z_fit, k_init, target_energy=.95, k_step=256, k_max=None, *,
+                       graph=None, min_width=0):
     n = L_csr.shape[0]
     limit = n if k_max is None else min(k_max, n)
     if min(k_init, k_step, limit) < 1 or not 0 < target_energy <= 1:
@@ -488,7 +618,8 @@ def _adaptive_spectrum(L_csr, Z_fit, k_init, target_energy=.95, k_step=256, k_ma
         if k < limit and not _prefer_partial(n, k):
             k = limit  # A full solve need only run once.
         requests.append(k)
-        u, used_sparse, evals = _low_modes(L_csr, k)
+        u, used_sparse, evals = _low_modes(L_csr, k, graph=graph)
+        k = len(evals)  # The analytic kernel can exceed the initial request.
         energy = _projected_energy(Z_fit, u)
         cumulative = energy.cumsum()
         if k == n:
@@ -500,7 +631,8 @@ def _adaptive_spectrum(L_csr, Z_fit, k_init, target_energy=.95, k_step=256, k_ma
         # The first mode *outside* the block establishes that the block is complete.
         if resolved > limit:
             raise ValueError("k_max cuts the boundary eigenspace; increase k_max")
-        if resolved < k or k == n or (below and k == limit):
+        fixed_complete = not min_width or (k > min_width and not _tied(evals, min_width)[-1])
+        if k == n or (fixed_complete and (resolved < k or (below and k == limit))):
             info["energy_captured"] = float(cumulative[resolved - 1])
             info["boundary_residual"] = _boundary_residual(L_csr, u, evals, resolved)
             return u[:, :limit], energy[:limit], info, evals[:limit]
@@ -545,13 +677,15 @@ def _fit_sparse(filled, physical, w, best, mu, sd, directed, stage):
     uniform = np.all(w == w[0])
     equal = np.full(len(laps), 1 / len(laps))
     if not uniform:
-        u, energy, opt = sparse_basis_and_bandwidth(combine_sparse(laps, w), z)
+        layer = graphs[np.argmax(w)] if np.max(w) == 1 else None
+        u, energy, opt = sparse_basis_and_bandwidth(combine_sparse(laps, w), z, graph=layer)
     # R1 is scored at the *weighted* bandwidth even when K_std is smaller.
-    start = 512 if uniform else max(512, opt["k_resolved"])
+    width = 0 if uniform else opt["k_resolved"]
+    start = max(512, width)
     with stage("combine"):
         lap = combine_sparse(laps, equal)
     with stage("spectral") as report:
-        base, std_energy, std, evals = _adaptive_spectrum(lap, z, start)
+        base, std_energy, std, evals = _adaptive_spectrum(lap, z, start, min_width=width)
         if report is not None:
             report["spectral"] = std
             if not uniform:
@@ -561,7 +695,7 @@ def _fit_sparse(filled, physical, w, best, mu, sd, directed, stage):
         # Raw-scale power or its boundary tie can require additional modes.
         start = base.shape[1] + 256
         del base
-        base, _, raw_info = sparse_basis_and_bandwidth(lap, filled - mu, k_init=start)
+        base, _, raw_info, evals = _adaptive_spectrum(lap, filled - mu, start, min_width=width)
         k_raw = raw_info["k_resolved"]
         std_energy = _projected_energy(z, base)
     del lap
@@ -576,23 +710,24 @@ def _fit_sparse(filled, physical, w, best, mu, sd, directed, stage):
     p = values[::-1].clip(min=0) / trace
     metrics = dict(K_raw=k_raw, K_std=std["k_resolved"], K_optw=k,
                    d_eff=float(np.exp(-xlogy(p, p).sum())), d95=_k95(p))
-    controls = dict(R1_std_eq=base[:, :k], train_pca=pca[:, -k:][:, ::-1].copy())
+    controls = dict(R1_std_eq=_fixed_basis(evals, base, k),
+                    train_pca=_fixed_basis(values[::-1], pca[:, ::-1], k).copy())
     del pca, gram
     gc.collect()
 
-    controls["physical_only"] = _low_modes(laps[0], k)[0]
+    controls["physical_only"] = _fixed_modes(laps[0], k, graph=graphs[0])
     controls["best_train_single_layer"] = (
         u[:, :k] if w[best] == 1 else
-        controls["physical_only"] if best == 0 else _low_modes(laps[best], k)[0])
+        controls["physical_only"] if best == 0 else _fixed_modes(laps[best], k, graph=graphs[best]))
     rng = np.random.default_rng(20261222)
     rewired = [sparse_laplacian(rewire_degree_preserving_sparse(g, rng)) for g in graphs]
     del graphs
-    controls["degree_rewired"] = _low_modes(combine_sparse(rewired, w), k)[0]
+    controls["degree_rewired"] = _fixed_modes(combine_sparse(rewired, w), k)
     del rewired
     if directed is not None:
         routing = sparse.csr_matrix(directed)
         if routing.nnz and (routing != routing.T).nnz:
-            controls["directed_routing"] = _basis(directed_routing_laplacian(routing))[:, :k].copy()
+            controls["directed_routing"] = _fixed_modes(directed_routing_laplacian(routing), k)
     weighted = combine_sparse(laps, equal if uniform else w)
     del laps
     gc.collect()
@@ -639,20 +774,21 @@ def fit_representation(filled_train, W_phys, w, best_single, *, mu=None, sd=None
         report["spectral"] = std
         if weighted is not equal:
             report["spectral_weighted"] = opt
-    physical = _basis(laps[0])[:, :k]
+    physical = _fixed_modes(laps[0], k)
     if w[best_single] == 1:
         single = u[:, :k]
     else:
-        single = physical if best_single == 0 else _basis(laps[best_single])[:, :k]
+        single = physical if best_single == 0 else _fixed_modes(laps[best_single], k)
     rng = np.random.default_rng(20261222)
     rewired = combine([_laplacian(rewire_degree_preserving(g, rng)) for g in graphs], w)
     controls = dict(physical_only=physical, best_train_single_layer=single,
-                    R1_std_eq=equal_basis[:, :k], train_pca=pca[:, ::-1][:, :k],
-                    degree_rewired=_basis(rewired)[:, :k])
+                    R1_std_eq=_fixed_basis(equal_evals, equal_basis, k),
+                    train_pca=_fixed_basis(eigenvalues[::-1], pca[:, ::-1], k),
+                    degree_rewired=_fixed_modes(rewired, k))
     if W_phys_directed is not None:
         routing = sparse.csr_matrix(W_phys_directed)
         if routing.nnz and (routing != routing.T).nnz:
-            controls["directed_routing"] = _basis(directed_routing_laplacian(routing))[:, :k]
+            controls["directed_routing"] = _fixed_modes(directed_routing_laplacian(routing), k)
     return Representation(equal_basis, k_raw, u, energy, weighted, metrics, controls,
                           spectral=dict(K_std=std, K_optw=opt))
 

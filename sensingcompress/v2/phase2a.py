@@ -78,12 +78,19 @@ def select_models(train, candidates, stops, *, sparse_graph_layers: bool = False
         return fit, hold
 
     first, hold = fold(*stops[:2])
-    layers = (rep.sparse_layers if sparse_graph_layers else rep.layers)(first.z, train.W_phys)
-    weights, best = rep.choose_weights(layers, first.z, hold, supported_mask=first.support)
+    if sparse_graph_layers:
+        # Keep the original degrees for component modes in the single-layer comparisons.
+        graphs = rep.sparse_layer_adjacencies(first.z, train.W_phys)
+        layers = [rep.sparse_laplacian(graph) for graph in graphs]
+    else:
+        graphs = None
+        layers = rep.layers(first.z, train.W_phys)
+    weights, best = rep.choose_weights(layers, first.z, hold, supported_mask=first.support,
+                                       graphs=graphs)
     selection = dict(weights=weights, best_single=best, selection_stops=stops,
                      sparse_graph_layers=sparse_graph_layers,
                      realized_backend="sparse_csr" if sparse.isspmatrix_csr(layers[0]) else "dense")
-    del first, hold, layers
+    del first, hold, layers, graphs
 
     # Use the fixed sentinel draw before filtering the installation pool by support.
     held = np.setdiff1d(np.arange(train.y.shape[1]), candidates)

@@ -1,13 +1,15 @@
 """Offline dense references and process-level checks for the five-layer L2 path."""
 
 import os
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
 from scipy import sparse
 
 from scripts.v2 import benchmark_phase2c_d4_and_l2 as bench
-from sensingcompress.v2 import phase2a, placement, receipts, representation as rep
+from sensingcompress.v2 import phase2a, phase2c_controls as controls, placement, receipts
+from sensingcompress.v2 import representation as rep
 
 
 @pytest.fixture
@@ -190,11 +192,139 @@ def test_partial_target_hit_at_last_mode_requests_rest_of_tied_block():
         assert fitted.spectral["K_std"]["k_resolved"] == fitted.metrics["K_std"]
 
 
+def _cycles(m):
+    cycle = sparse.diags([1.] * 4, [1 - m, -1, 1, m - 1], shape=(m, m), format="csr")
+    return sparse.kron(sparse.eye(4), cycle, format="csr")
+
+
+def test_four_40_cycles_partial_includes_every_zero_mode():
+    graph = _cycles(40)
+    lap = rep.sparse_laplacian(graph)
+    train = np.outer([-1., 1.], np.repeat([1., -1., 1., -1.], 40))
+    val = np.outer([-1., 1.], np.ones(160))
+    values, dense = rep._eigh(lap.toarray())
+    reference = rep._dense_bandwidth(lap, dense, values, rep._projected_energy(train, dense))
+    partial, _, info = rep.sparse_basis_and_bandwidth(lap, train, k_init=5)
+    assert info["used_sparse"] and info["requests"] == [5]
+    for u, diagnostics in ((dense, reference), (partial, info)):
+        assert diagnostics["k_resolved"] == diagnostics["boundary_multiplicity"] == 4
+        assert np.linalg.norm(lap @ u[:, :4]) < 1e-12
+        assert abs(rep._projected_energy(val, u[:, :4]).sum() - 1.) < 1e-12
+    np.testing.assert_allclose(partial.T @ partial, np.eye(5), atol=1e-12, rtol=0)
+    assert info["next_eigenvalue"] == pytest.approx(1 - np.cos(2 * np.pi / 40), abs=1e-12)
+    with pytest.raises(ValueError, match="k_max cuts"):
+        rep.sparse_basis_and_bandwidth(lap, train, k_init=2, k_max=3)
+
+
+@pytest.mark.parametrize("normalized", [False, True])
+def test_component_modes_respect_degree_and_isolated_diagonal(normalized):
+    path = sparse.diags(np.arange(1., 30.), 1, shape=(30, 30))
+    w = sparse.block_diag([path + path.T, path + path.T, np.zeros((1, 1))], format="csr")
+    degree = np.asarray(w.sum(axis=1)).ravel()
+    lap = rep.sparse_laplacian(w) if normalized else sparse.diags(degree) - w
+    base = np.sqrt(degree[:30]) if normalized else np.ones(30)
+    expected = np.kron(np.eye(2), base[:, None] / np.linalg.norm(base))
+    expected = np.vstack([expected, np.zeros(2)])
+    if not normalized:
+        expected = np.column_stack([expected, np.eye(61)[:, -1]])
+    for graph in (w, None):
+        u, partial, values = rep._low_modes(lap, 5, graph=graph)
+        assert partial and np.count_nonzero(values == 0) == expected.shape[1]
+        np.testing.assert_allclose(u[:, :expected.shape[1]], expected, atol=1e-12, rtol=0)
+
+
+def test_fixed_rank_projector_and_matched_controls_preserve_fractional_energy():
+    # Four copies of a double positive frequency. Rank 6 takes 2/8 of the block.
+    graph = _cycles(100)
+    lap = rep.sparse_laplacian(graph)
+    signal = np.zeros((1, 400))
+    signal[0, :100] = np.cos(np.arange(100) * (2 * np.pi / 100))
+    values, u = rep._fixed_spectrum(lap, 6, graph=graph)
+    assert np.count_nonzero(rep._tied(values, 6)) == 8
+    rotated = u.copy()
+    rotated[:, 4:12] = u[:, 4:12] @ np.linalg.qr(np.random.default_rng(12).normal(size=(8, 8)))[0]
+    for basis in (u, rotated):
+        for v, b in ((values, basis), (-values, basis)):  # Descending order for PCA.
+            fixed = rep._fixed_basis(v, b, 6)
+            assert abs(rep._projected_energy(signal, fixed).sum() - .25) < 1e-12
+            assert abs(np.sum(fixed**2) - 6) < 1e-12
+    model = SimpleNamespace(metrics=dict(K_optw=6, K_std=8, K_phys_only=10))
+    for csr in (False, True):
+        result = controls.matched_physical_rewiring_control(
+            model, graph, signal, np.ones(400, bool), n_seeds=1, sparse_graph_layers=csr)
+        for row, expected in ((result, .25), (result["at_K_phys"], .5),
+                              (result["at_K_phys_only"], .75)):
+            assert abs(row["physical_only_retention"] - expected) < 1e-12
+
+
+def test_matched_null_counts_equal_projectors_as_ties():
+    # Component-preserving swaps leave a constant signal entirely in the kernel.
+    model = SimpleNamespace(metrics=dict(K_optw=2, K_std=3, K_phys_only=4))
+    for csr in (False, True):
+        result = controls.matched_physical_rewiring_control(
+            model, _cycles(10), np.ones((1, 40)), np.ones(40, bool), n_seeds=5,
+            sparse_graph_layers=csr)
+        for row in (result, result["at_K_phys"], result["at_K_phys_only"]):
+            assert abs(row["physical_only_retention"] - row["K"] / 4) < 1e-12
+            assert row["empirical_p_value"] == 1.
+
+
+@pytest.mark.parametrize("component_signal", [True, False], ids=["low", "wide"])
+def test_four_10_cycles_seed_12_cv_service_and_q3_parity(component_signal):
+    graph = _cycles(10)
+    rng = np.random.default_rng(12)
+    if component_signal:
+        # CV rank 9 splits the first positive block in the partial solver.
+        y = rng.normal(size=(200, 4)).repeat(10, axis=1) + .24 * rng.normal(size=(200, 40))
+    else:
+        # CV rank 37 splits the highest block in the complement calculation.
+        y = rng.normal(size=(200, 40))
+    train = SimpleNamespace(y=y[:160], mask=np.isfinite(y[:160]), W_phys=graph,
+                            domain="power", nonnegative=False)
+    val, mask = y[160:], np.isfinite(y[160:])
+    pool, held = placement.sentinels(40)
+    budgets = [2, 4, 8, 12, 20, 28]
+
+    def evaluate(csr):
+        selection = phase2a.select_models(train, pool, [80, 90, 100, 110], sparse_graph_layers=csr)
+        fit = phase2a._refit(train, 160, selection, final=True)
+        fit.decoder = fit.cov.std
+        rotation = phase2a._rank(fit, pool, budgets, layouts=(*phase2a.LAYOUTS, "P2_std"))
+        curves = {name: phase2a._curve(fit, val, mask, held, order, budgets)
+                  for name, order in rotation["orders"].items()}
+        forecast = controls._calibrate(train, np.linspace(110, 160, 8, dtype=int).tolist(),
+                                       selection, pool, held, budgets, phase2a.LAYOUTS, fit, rotation)
+        policies = [(p["chosen_layouts"], p["decisions"]) for p in forecast["policies"]]
+        # Independently check the final physical control at its selected width.
+        assert fit.basis.metrics["K_optw"] == (5 if component_signal else 37)
+        z = phase2a._later(fit, val, mask)
+        if component_signal:
+            angle = np.arange(10) * (2 * np.pi / 10)
+            zero = np.kron(np.eye(4), np.ones((10, 1)) / np.sqrt(10))
+            first = np.kron(np.eye(4), np.column_stack([np.sin(angle), np.cos(angle)]) / np.sqrt(5))
+            expected = rep._projected_energy(z, zero).sum() + rep._projected_energy(z, first).sum() / 8
+        else:
+            high = np.kron(np.eye(4), np.tile([1., -1.], 5)[:, None] / np.sqrt(10))
+            expected = 1 - .75 * rep._projected_energy(z, high).sum()
+        assert abs(rep.retention(fit.basis, z)["physical_only"] - expected) < 1e-12
+        return selection, rotation["orders"], curves, policies
+
+    with bench.threadpool_limits(1):
+        dense, orders, curves, policies = evaluate(False)
+        csr, other_orders, other_curves, other_policies = evaluate(True)
+    np.testing.assert_array_equal(dense["weights"], csr["weights"])
+    for key in ("best_single", "decoder_covariance", "placement_covariance"):
+        assert dense[key] == csr[key]
+    for name, order in orders.items():
+        np.testing.assert_array_equal(order, other_orders[name])
+    assert curves == other_curves
+    assert policies and policies == other_policies
+
+
 @pytest.fixture
 def four_cycles():
     m = 400
-    cycle = sparse.diags([1.] * 4, [1 - m, -1, 1, m - 1], shape=(m, m), format="csr")
-    graph = sparse.kron(sparse.eye(4), cycle)
+    graph = _cycles(m)
     train = np.outer([-1., 1.], np.repeat([1., -1., -1., 1.], m))
     val = np.outer([-1., 1.], np.ones(4 * m))
     return graph, train, val
