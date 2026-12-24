@@ -837,11 +837,12 @@ def test_audit_hpc_aliases_and_exposure_synthetic(tmp_path):
     assert report["harmonization_checks"]["tamu_naive_single_ladder"]["passed"] is True
     assert report["harmonization_checks"]["simbench_feederbw_guard"]["passed"] is True
     assert report["pems_raw_cutoff_invariance"]["status"] == "ok"
-    # The legacy audit retries the same ladder ID with only a Boolean change.
+    # Mixed TAMU quantities fail on a single ladder_id and pass only with distinct quantity ladder_ids.
     with (tamu_dir / "tamu_voltage_full2016_N2000.pkl").open("wb") as fh:
         pickle.dump({"Y": np.zeros((4, 2)), "station_ids": ["bus1", "bus3"], "unit": "pu"}, fh)
-    with pytest.raises(ValueError, match="TAMU"):
-        ah.audit_hpc(tmp_path)
+    mixed_report = ah.audit_hpc(tmp_path)
+    assert mixed_report["harmonization_checks"]["tamu_naive_single_ladder"]["passed"] is False
+    assert mixed_report["harmonization_checks"]["tamu_split_quantity_ladders"]["passed"] is True
 
 
 

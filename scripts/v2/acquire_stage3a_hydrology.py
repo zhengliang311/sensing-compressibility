@@ -535,11 +535,12 @@ def _deduplicate(args, sites, ids):
                             alias_component=row.get("alias", sid), panel=PANELS[source]))
     prior = list(_known_gauges(args.splits_root, PANELS[source]))
     all_rows = prior + current
-    candidates = exposure_ledger.AliasCrosswalk(all_rows).components
+    walk = exposure_ledger.AliasCrosswalk(all_rows)
+    candidates = walk.spatial_block_components
     # Without catchment area, proximity alone is insufficient evidence of identity.
     confirmed = exposure_ledger.AliasCrosswalk(
         [row if (row["drainage_area_km2"] or 0) > 0 else dict(row, lat=None, lon=None)
-         for row in all_rows], max_km=.1).components
+         for row in all_rows], max_km=.1).spatial_block_components
     lama = {candidates[r["station_id"]] for r in prior if r["panel"].startswith("lamah")}
     aliases, overlaps, retained = {}, [], []
     seen = {confirmed[r["station_id"]]: r["station_id"] for r in prior

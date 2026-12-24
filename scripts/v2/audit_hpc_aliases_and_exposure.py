@@ -520,7 +520,10 @@ def audit_hpc(work_root: Path, pems_raw_dir: Path | None = None,
                 "units": sorted({r["unit"] for r in tamu_rows}),
                 "guard_triggered": str(exc),
             }
-            split_rows = [dict(r, harmonized_quantity_split=True) for r in tamu_rows]
+            split_rows = [
+                dict(r, ladder_id=f"F5_tamu_{r['unit']}", harmonized_quantity_split=True)
+                for r in tamu_rows
+            ]
             el.validate_panel_harmonization(split_rows)
             harmonization_checks["tamu_split_quantity_ladders"] = {
                 "passed": True,
