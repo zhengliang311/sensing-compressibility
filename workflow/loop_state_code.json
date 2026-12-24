@@ -1,53 +1,53 @@
 {
   "schema_version": 4,
   "loop_id": "loop_4543711572",
-  "state_version": 26,
+  "state_version": 30,
   "project_name": "sensing-compressibility",
   "wsl_project_root": "D:\\FFFFFFFFFFFFFFF\\NaturePaper_SensorCompress\\sensing-compressibility",
   "roadmap_md": "D:\\FFFFFFFFFFFFFFF\\NaturePaper_SensorCompress\\sensing-compressibility\\workflow\\ROADMAP.md",
   "status": "active",
-  "current_round": 6,
-  "rounds_since_human_ack": 6,
+  "current_round": 7,
+  "rounds_since_human_ack": 7,
   "open_issues": [
     {
-      "id": "R6.1-P1-01",
+      "id": "R7-P1-01",
       "severity": "P1",
       "source": "audit",
-      "summary": "",
+      "summary": "USGS OGC full-page validation and fail-closed semantic violations before CONUS",
       "status": "open",
-      "opened_round": 6
+      "opened_round": 7
     },
     {
-      "id": "R6.1-P1-02",
+      "id": "R7-P1-02",
       "severity": "P1",
       "source": "audit",
-      "summary": "",
+      "summary": "Nested L2 target population crosswalk, novel sentinels, power ancestry and Stage 3C allowlist",
       "status": "open",
-      "opened_round": 6
+      "opened_round": 7
     },
     {
-      "id": "R6.1-P1-03",
+      "id": "R7-P1-03",
       "severity": "P1",
       "source": "audit",
-      "summary": "",
+      "summary": "Dual-service freeze adapter, unique composite target key, external digest and train/meta-only L2 descriptor exporter",
       "status": "open",
-      "opened_round": 6
+      "opened_round": 7
     },
     {
-      "id": "R6.1-P1-04",
+      "id": "R7-P1-04",
       "severity": "P1",
       "source": "audit",
-      "summary": "",
+      "summary": "Hazard structural-vs-size regularization attribution and common-prior sensitivity",
       "status": "open",
-      "opened_round": 6
+      "opened_round": 7
     },
     {
-      "id": "R6.1-P1-05",
+      "id": "R7-P1-05",
       "severity": "P1",
       "source": "audit",
-      "summary": "",
+      "summary": "Cross-environment eigsh/eigh short-return guard and bounded dense fallback",
       "status": "open",
-      "opened_round": 6
+      "opened_round": 7
     }
   ],
   "rounds": [
@@ -431,6 +431,135 @@
       "review_kind": "milestone",
       "p0_escalation_stage": "normal",
       "perf_detour_stage": "normal"
+    },
+    {
+      "round": 7,
+      "batch": "03_diagnosis/batch_009_r07_code",
+      "verdict": "targeted_fixes_recommended",
+      "p0_count": 0,
+      "p1_count": 5,
+      "ledger_p0_count": 0,
+      "ledger_p1_count": 5,
+      "unresolved_prev_count": 0,
+      "resolved_ids": [
+        "R6.1-P1-01",
+        "R6.1-P1-02",
+        "R6.1-P1-03",
+        "R6.1-P1-04",
+        "R6.1-P1-05"
+      ],
+      "added_issues": [
+        {
+          "id": "R7-P1-01",
+          "severity": "P1",
+          "source": "audit",
+          "summary": "USGS OGC full-page validation and fail-closed semantic violations before CONUS",
+          "status": "open",
+          "opened_round": 7
+        },
+        {
+          "id": "R7-P1-02",
+          "severity": "P1",
+          "source": "audit",
+          "summary": "Nested L2 target population crosswalk, novel sentinels, power ancestry and Stage 3C allowlist",
+          "status": "open",
+          "opened_round": 7
+        },
+        {
+          "id": "R7-P1-03",
+          "severity": "P1",
+          "source": "audit",
+          "summary": "Dual-service freeze adapter, unique composite target key, external digest and train/meta-only L2 descriptor exporter",
+          "status": "open",
+          "opened_round": 7
+        },
+        {
+          "id": "R7-P1-04",
+          "severity": "P1",
+          "source": "audit",
+          "summary": "Hazard structural-vs-size regularization attribution and common-prior sensitivity",
+          "status": "open",
+          "opened_round": 7
+        },
+        {
+          "id": "R7-P1-05",
+          "severity": "P1",
+          "source": "audit",
+          "summary": "Cross-environment eigsh/eigh short-return guard and bounded dense fallback",
+          "status": "open",
+          "opened_round": 7
+        }
+      ],
+      "new_issues_count": 5,
+      "new_direction_proposed": false,
+      "disagreement_status": "aligned",
+      "goal_achieved": null,
+      "roadmap_updated": true,
+      "strategic_fork": false,
+      "commit_sha": "043b407d",
+      "tests_verified": true,
+      "tier1_verdict": "PASS_NO_P0",
+      "tier2_verdict": "targeted_fixes_recommended",
+      "evidence_files": [
+        {
+          "path": "D:\\FFFFFFFFFFFFFFF\\NaturePaper_SensorCompress\\sensing-compressibility\\workflow\\03_diagnosis\\batch_007_phase2c_stage3a_and_r61_hardening\\14_codex_results_reaudit_report.md",
+          "name": "14_codex_results_reaudit_report.md",
+          "size_bytes": 13277,
+          "sha256": "08ff07931ac30645cd0a3b1fc1a8a43ab26ff5936b66eca280faf5c450d5fbc6",
+          "sha256_asserted": false,
+          "in_active_batch": false,
+          "cross_batch_violation": true,
+          "verified": true
+        },
+        {
+          "path": "D:\\FFFFFFFFFFFFFFF\\NaturePaper_SensorCompress\\sensing-compressibility\\workflow\\03_diagnosis\\batch_007_phase2c_stage3a_and_r61_hardening\\03_web_diagnosis.md",
+          "name": "03_web_diagnosis.md",
+          "size_bytes": 25137,
+          "sha256": "15353b1e7882b8810c07ebf8d0f4e6c08668322c9f839e07a80054660c732f4f",
+          "sha256_asserted": false,
+          "in_active_batch": false,
+          "cross_batch_violation": true,
+          "verified": true
+        },
+        {
+          "path": "D:\\FFFFFFFFFFFFFFF\\NaturePaper_SensorCompress\\sensing-compressibility\\workflow\\03_diagnosis\\batch_007_phase2c_stage3a_and_r61_hardening\\web_attachments\\Round7_TierW_Review.md",
+          "name": "Round7_TierW_Review.md",
+          "size_bytes": 28851,
+          "sha256": "027133cf4cd3b9ac514c786ebf9dc7a550de87079e2bc56f454bfe5b02df6e1c",
+          "sha256_asserted": false,
+          "in_active_batch": false,
+          "cross_batch_violation": true,
+          "verified": true
+        },
+        {
+          "path": "D:\\FFFFFFFFFFFFFFF\\NaturePaper_SensorCompress\\sensing-compressibility\\workflow\\03_diagnosis\\batch_007_phase2c_stage3a_and_r61_hardening\\web_attachments\\Round7_TierW_Probes.py",
+          "name": "Round7_TierW_Probes.py",
+          "size_bytes": 17757,
+          "sha256": "b52d94a8a42d8a13afe7029b02578ed56ce6f45f34971cda555cdb56d8c8d285",
+          "sha256_asserted": false,
+          "in_active_batch": false,
+          "cross_batch_violation": true,
+          "verified": true
+        },
+        {
+          "path": "D:\\FFFFFFFFFFFFFFF\\NaturePaper_SensorCompress\\sensing-compressibility\\workflow\\03_diagnosis\\batch_007_phase2c_stage3a_and_r61_hardening\\04_triage_decision.md",
+          "name": "04_triage_decision.md",
+          "size_bytes": 10776,
+          "sha256": "55e2095e3486c392af17b27e23b36de7179983d5fb342d60c43c9be75b7c155c",
+          "sha256_asserted": false,
+          "in_active_batch": false,
+          "cross_batch_violation": true,
+          "verified": true
+        }
+      ],
+      "summary": "Round 7 completed evidence accepted (P0=0, 37/37 SHA-256, 14 Stage 3A panels, 10 L0/L1 sparse rehearsals up to SimBench L1 N=5477, 252-fit CUDA D4 canary); bounded Stage 3B extraction and blind rehearsal GO; 5 targeted P1s (R7-P1-01..R7-P1-05) scheduled in Round 8 before definitive L2 freeze and Stage 3C.",
+      "recorded_at": "2026-12-24T17:09:55+0800",
+      "fixer": "codex_astra_ultra",
+      "local_test_seconds": 122.22,
+      "local_test_cmd": "pytest 12 test_v2_*.py -k not_real (462/462 passed, 0 skipped, PyArrow 23.0.1)",
+      "review_kind": "milestone",
+      "p0_escalation_stage": "normal",
+      "perf_detour_stage": "normal"
     }
   ],
   "loop_type": "code",
@@ -530,47 +659,48 @@
     "roadmap_anchor": "workflow/ROADMAP.md",
     "note": "Antigravity (Gemini) drives breakthroughs & owns final decisions; GPT (Codex Tier-1 + ChatGPT 6.3 Astra Pro Tier-2) guards rigor against cheating, leakage, and shortcuts. Concrete P0 bugs/leaks/ledger mismatches MUST be fixed; overly conservative scope cuts may be overruled with written rationale. Every round cross-checks workflow/ROADMAP.md and may explicitly propose a ROADMAP_UPDATE if an initial framing proved too vague or flawed."
   },
-  "updated_at": "2026-12-24T12:45:13+0800",
+  "updated_at": "2026-12-24T17:09:55+0800",
   "last_seen_skill_name": "research-relay-workflow",
   "last_seen_skill_sha256": "33edf3fe7690f7455904b23df1b8d4949bf9ae8646151f25e3476419e10e511c",
-  "active_batch": "03_diagnosis/batch_007_r06_code",
+  "active_batch": "03_diagnosis/batch_009_r07_code",
   "plan_fidelity_audit": {
-    "head_sha": "c10395203c1eb4b34c068628214788b0803f738f",
+    "head_sha": "043b407d9d115bf967e67860f73bf1e47b080a88",
     "dirty_code_lines_at_audit": 0,
     "plan_compared_ok": true,
     "no_cheating_ok": true,
     "mechanism_active_ok": true,
-    "mechanism_activations": 288,
+    "mechanism_activations": 252,
     "baseline_beat_ok": true,
-    "primary_metric": "lamah_ce_L0_q_aspub_d4_rmse_m3s",
+    "primary_metric": "lamah_ce_L0_q_aspub_d4_b175_rmse_m3s",
     "method_score": 4.5734,
     "best_baseline_score": 4.9433,
     "lower_is_better": true,
     "primary_metric_gain": 0.3699,
     "baseline_arms": [
       "D4_spatial_only_no_history",
+      "D4_graph_free",
+      "D4_shuffled_graph",
       "D4_full",
       "D1_graph_reg_lmmse",
       "D4_temporal_only",
       "D3_causal_st_graph_ridge",
-      "D4_topology_constrained",
-      "D4_matched_random_mask"
+      "D4_topology_constrained"
     ],
     "baseline_waiver_reason": null,
     "omissions_count": 1,
     "compromises_count": 3,
-    "dossier_file": "workflow\\03_diagnosis\\batch_006_phase2c_prescale_hardening\\05_plan_fidelity_and_integrity_audit.md",
-    "dossier_abs_path": "D:\\FFFFFFFFFFFFFFF\\NaturePaper_SensorCompress\\sensing-compressibility\\workflow\\03_diagnosis\\batch_006_phase2c_prescale_hardening\\05_plan_fidelity_and_integrity_audit.md",
-    "dossier_sha256": "a003ee85da0efd91ee19bd8fcc185172c0e2cae2503a9de9480414c4deeda369",
-    "dossier_bytes": 12182,
+    "dossier_file": "workflow\\03_diagnosis\\batch_007_phase2c_stage3a_and_r61_hardening\\05_plan_fidelity_and_integrity_audit.md",
+    "dossier_abs_path": "D:\\FFFFFFFFFFFFFFF\\NaturePaper_SensorCompress\\sensing-compressibility\\workflow\\03_diagnosis\\batch_007_phase2c_stage3a_and_r61_hardening\\05_plan_fidelity_and_integrity_audit.md",
+    "dossier_sha256": "78ffbd5927c5128694f481c42254e49ec21de0aac908b143e2046cbb364ba2ff",
+    "dossier_bytes": 14298,
     "trace_file": null,
     "trace_abs_path": null,
     "trace_sha256": null,
     "trace_bytes": null,
     "web_reviewed": true,
     "all_passed": true,
-    "notes": "Round 6 Tier-W Astra Pro max accepted Stage 2 evidence (P0=0), approved Stage 3A & bounded 3B canaries, prescribed narrow Round 6.1 P1-01..P1-05 fixes before definitive 3B scaling fit & 3C L2.",
-    "recorded_at": "2026-12-24T12:44:28+0800"
+    "notes": "Round 7 Tier-W Astra Pro max accepted completed evidence (P0=0, ZERO repeat), granted bounded Stage 3B extraction & blind rehearsal GO, prescribed 5 targeted P1s (R7-P1-01..R7-P1-05) before definitive L2 freeze & Stage 3C.",
+    "recorded_at": "2026-12-24T17:00:54+0800"
   },
   "codex_reviews": [
     {
@@ -600,6 +730,11 @@
     },
     {
       "round": 6,
+      "reason": "major-build",
+      "status": "due"
+    },
+    {
+      "round": 7,
       "reason": "major-build",
       "status": "due"
     }
@@ -636,9 +771,9 @@
     "bloat_ratio_threshold": 3.0,
     "max_detour_attempts": 2,
     "baseline_local_test_seconds": 197.06,
-    "latest_local_test_seconds": 46.07,
-    "latest_local_test_cmd": "pytest offline synthetic v2 suite (164/164 passed, 0 skipped, 17 real-data deselected)",
-    "bloat_ratio": 0.23,
+    "latest_local_test_seconds": 122.22,
+    "latest_local_test_cmd": "pytest 12 test_v2_*.py -k not_real (462/462 passed, 0 skipped, PyArrow 23.0.1)",
+    "bloat_ratio": 0.62,
     "detour_attempts_used": 0,
     "triggers": [],
     "reasons": [],
