@@ -11,6 +11,9 @@ from scipy.special import softmax, xlogy
 from .data_loading import _column_blocks, window_stats
 
 
+DENSE_FALLBACK_MAX_N = 2048
+
+
 def standardize_window(filled, mu=None, sd=None, *, out=None):
     """Use the fit window's scale before centering, including on later windows."""
     if mu is None:
@@ -419,6 +422,35 @@ def _fixed_basis(evals, basis, k):
     return scaled
 
 
+def _valid_eigenpairs(lap, vals, vecs, count, norm_inf=None):
+    if (vals.shape != (count,) or vecs.shape != (lap.shape[0], count)
+            or not np.isfinite(vals).all() or not np.isfinite(vecs).all()):
+        return False
+    if norm_inf is None:
+        norm_inf = np.linalg.norm(lap, ord=np.inf)
+    residual = np.linalg.norm(lap @ vecs - vecs * vals, axis=0).max()
+    return residual <= 1e-8 * max(1., norm_inf)
+
+
+def _dense_fallback(lap, lo, hi):
+    n = lap.shape[0]
+    if n > DENSE_FALLBACK_MAX_N:
+        raise RuntimeError("Subset eigensolver returned incomplete/invalid eigenpairs above dense fallback bound")
+    if sparse.issparse(lap):
+        lap = lap.toarray(order="F")
+    vals, vecs = _eigh(lap)
+    if not _valid_eigenpairs(lap, vals, vecs, n):
+        raise RuntimeError("Dense fallback returned incomplete/invalid eigenpairs")
+    return vals[lo:hi + 1], vecs[:, lo:hi + 1]
+
+
+def _checked_eigh_subset(lap, lo, hi):
+    vals, vecs = linalg.eigh(lap, subset_by_index=(lo, hi), check_finite=False)
+    if not _valid_eigenpairs(lap, vals, vecs, hi - lo + 1):
+        return _dense_fallback(lap, lo, hi)
+    return vals, vecs
+
+
 def _fixed_spectrum(lap, k, *, graph=None, highest=False):
     """Look beyond the requested rank until its entire tied block is available."""
     n = lap.shape[0]
@@ -433,7 +465,7 @@ def _fixed_spectrum(lap, k, *, graph=None, highest=False):
                 values, u = _eigh(lap)
             else:
                 subset = (n - count, n - 1) if highest else (0, count - 1)
-                values, u = linalg.eigh(lap, subset_by_index=subset, check_finite=False)
+                values, u = _checked_eigh_subset(lap, *subset)
             if highest:
                 values, u = values[::-1], u[:, ::-1]
         if len(values) == n or not _tied(values, k)[-1]:
@@ -455,7 +487,8 @@ def _k95(p, evals=None):
 def _k95_with_ties(energy, evals, tie_tol=1e-8, *, target_energy=.95, diagnostics=None):
     """Close the passband at the end of the first-hit eigenvalue's entire block."""
     evals = np.asarray(evals)
-    raw = min(int(np.searchsorted(np.cumsum(energy), target_energy)) + 1, len(evals))
+    # An explicit cap can leave a lookahead eigenvalue outside the energy budget.
+    raw = min(int(np.searchsorted(np.cumsum(energy), target_energy)) + 1, len(energy))
     boundary = evals[raw - 1]
     tied = np.flatnonzero(_tied(evals, raw, tie_tol))
     resolved = int(tied[-1]) + 1
@@ -534,12 +567,15 @@ def _positive_modes(lap, k, zero):
     rng = np.random.default_rng(20261222)
     # The maximum absolute row sum bounds the spectrum of both D-W and
     # normalized layers, including their weighted combinations.
-    shift = 1. + np.max(np.asarray(abs(lap).sum(axis=1)))
+    norm_inf = np.max(np.asarray(abs(lap).sum(axis=1)))
+    shift = 1. + norm_inf
     operator = lap
     if zero is not None:
         operator = sparse.linalg.LinearOperator(
             lap.shape, matvec=lambda x: lap @ x + shift * zero * (zero @ x), dtype=float)
     values, u = sparse.linalg.eigsh(operator, k=k, which="SA", v0=rng.normal(size=n))
+    if not _valid_eigenpairs(lap, values, u, k, norm_inf):
+        return _dense_fallback(lap, skip, skip + k - 1)
     if values.min() <= np.finfo(float).eps:
         raise ValueError("Unresolved zero mode after component deflation")
 
@@ -561,6 +597,8 @@ def _positive_modes(lap, k, zero):
     while found.shape[1] < n:
         extra, vector = sparse.linalg.eigsh(
             complement, k=1, which="SA", v0=rng.normal(size=n), tol=0.)
+        if not _valid_eigenpairs(lap, extra, vector, 1, norm_inf):
+            return _dense_fallback(lap, skip, skip + k - 1)
         if extra[0] > cutoff:
             break
         vector -= found @ (found.T @ vector)
@@ -646,28 +684,30 @@ def _adaptive_spectrum(L_csr, Z_fit, k_init, target_energy=.95, k_step=256, k_ma
     while True:
         if k < limit and not _prefer_partial(n, k):
             k = limit  # A full solve need only run once.
+        if k == limit < n:
+            k += 1  # Inspect the next frequency even if the cap misses the target.
         requests.append(k)
         u, used_sparse, evals = _low_modes(L_csr, k, graph=graph)
         k = len(evals)  # The analytic kernel can exceed the initial request.
-        energy = _projected_energy(Z_fit, u)
+        energy = _projected_energy(Z_fit, u[:, :limit])
         cumulative = energy.cumsum()
-        if k == n:
+        if k == n == limit:
             cumulative[-1] = 1.  # Complete orthonormal basis, up to roundoff.
         below = bool(cumulative[-1] < target_energy)
         info = dict(k_requested=k, requests=requests, used_sparse=used_sparse,
                     truncated_below_target=below)
         resolved = _k95_with_ties(energy, evals, target_energy=target_energy, diagnostics=info)
         # The first mode *outside* the block establishes that the block is complete.
-        if resolved > limit:
+        if resolved > limit or (k > limit and _tied(evals, limit, 1e-8)[limit]):
             raise ValueError("k_max cuts the boundary eigenspace; increase k_max")
         fixed_complete = not min_width or (k > min_width and not _tied(evals, min_width)[-1])
-        if k == n or (fixed_complete and (resolved < k or (below and k == limit))):
+        if k == n or k > limit or (k < limit and fixed_complete and resolved < k):
             info["energy_captured"] = float(cumulative[resolved - 1])
             info["boundary_residual"] = _boundary_residual(L_csr, u, evals, resolved)
-            return u[:, :limit], energy[:limit], info, evals[:limit]
+            return u[:, :limit], energy, info, evals[:limit]
         del u
         # Avoid successive near-identical ARPACK solves for high bandwidths.
-        k = k + 1 if k == limit else min(k + max(k_step, k // 2), limit)
+        k = min(k + max(k_step, k // 2), limit)
 
 
 def _boundary_residual(lap, basis, evals, k):

@@ -148,6 +148,82 @@ def test_sparse_rewire_preserves_degrees_and_weights(panel, monkeypatch):
     np.testing.assert_array_equal(np.sort(rewired.data), np.sort(graph.data))
 
 
+def _invalid_pairs(values, vectors, fault):
+    if fault == "short":
+        return values[:1], vectors[:, :1]
+    if fault == "shape":
+        return values, vectors[:, :-1]
+    if fault == "nonfinite":
+        vectors = vectors.copy()
+        vectors[0, 0] = np.nan
+        return values, vectors
+    return values + .25, vectors  # Finite pairs with a large residual.
+
+
+@pytest.mark.parametrize("fault", ["short", "shape", "nonfinite", "residual"])
+def test_complete_graph_invalid_subset_uses_evd_before_expanding_ties(monkeypatch, fault):
+    lap = rep._laplacian(np.ones((24, 24)) - np.eye(24))
+    eigh = rep.linalg.eigh
+    values, vectors = eigh(lap, driver="evd")
+    calls = []
+
+    def broken_subset(a, **kwargs):
+        subset = kwargs.get("subset_by_index")
+        calls.append(subset or kwargs.get("driver"))
+        if subset == (21, 23):
+            return _invalid_pairs(values[21:], vectors[:, 21:], fault)
+        return eigh(a, **kwargs)
+
+    monkeypatch.setattr(rep.linalg, "eigh", broken_subset)
+    actual, basis = rep._fixed_spectrum(lap, 2, highest=True)
+    assert calls[:2] == [(21, 23), "evd"]
+    np.testing.assert_allclose(actual, values[::-1], atol=1e-12)
+    np.testing.assert_allclose(basis.T @ basis, np.eye(24), atol=1e-12)
+
+    monkeypatch.setattr(rep, "DENSE_FALLBACK_MAX_N", 16)
+    with pytest.raises(RuntimeError, match="above dense fallback bound"):
+        rep._fixed_spectrum(lap, 2, highest=True)
+
+
+@pytest.mark.parametrize("fault", ["nonfinite", "residual"])
+def test_subset_rejects_invalid_dense_fallback(monkeypatch, fault):
+    lap = np.diag(np.arange(24.))
+    values, vectors = np.linalg.eigh(lap)
+
+    def broken_eigh(a, **kwargs):
+        if "subset_by_index" in kwargs:
+            return values[:1], vectors[:, :1]
+        return _invalid_pairs(values, vectors, fault)
+
+    monkeypatch.setattr(rep.linalg, "eigh", broken_eigh)
+    with pytest.raises(RuntimeError):
+        rep._checked_eigh_subset(lap, 0, 2)
+
+
+@pytest.mark.parametrize("fault", ["short", "nonfinite", "residual", "short_complement"])
+def test_positive_modes_recover_invalid_eigsh_only_within_bound(monkeypatch, fault):
+    graph = sparse.diags([1., 1.], [-1, 1], shape=(24, 24), format="csr")
+    lap = rep.sparse_laplacian(graph)
+    values, vectors = np.linalg.eigh(lap.toarray())
+    zero = vectors[:, 0]
+
+    def broken_eigsh(operator, k, **kwargs):
+        if k == 1:  # Orthogonal-complement search.
+            assert fault == "short_complement", "Invalid initial pairs reached deflation"
+            return values[:0], vectors[:, :0]
+        if fault == "short_complement":
+            return values[1:4], vectors[:, 1:4]
+        return _invalid_pairs(values[1:4], vectors[:, 1:4], fault)
+
+    monkeypatch.setattr(sparse.linalg, "eigsh", broken_eigsh)
+    actual, basis = rep._positive_modes(lap, 3, zero)
+    np.testing.assert_allclose(actual, values[1:4], atol=1e-12)
+    np.testing.assert_allclose(lap @ basis, basis * actual, atol=1e-12)
+    monkeypatch.setattr(rep, "DENSE_FALLBACK_MAX_N", 16)
+    with pytest.raises(RuntimeError):
+        rep._positive_modes(lap, 3, zero)
+
+
 def test_adaptive_bandwidth_grows_and_reports_a_binding_cap():
     graph = sparse.diags([1., 1.], [-1, 1], shape=(120, 120), format="csr")
     lap = rep.sparse_laplacian(graph)
@@ -207,6 +283,17 @@ def tributaries():
     graph = routing + routing.T
     profile = np.sin(np.arange(1, 11) * np.pi / 20)
     return routing, graph, profile
+
+
+def test_tributary_cap_below_energy_target_must_preserve_positive_block(tributaries):
+    _, graph, _ = tributaries
+    lap = rep.sparse_laplacian(graph)
+    train = np.eye(61)  # Equal energy in every mode, so both caps bind.
+    with pytest.raises(ValueError, match="k_max cuts the boundary eigenspace; increase k_max"):
+        rep.sparse_basis_and_bandwidth(lap, train, k_max=5, graph=graph)
+    basis, energy, info = rep.sparse_basis_and_bandwidth(lap, train, k_max=6, graph=graph)
+    assert basis.shape[1] == len(energy) == info["k_resolved"] == 6
+    assert info["truncated_below_target"] and info["energy_captured"] == pytest.approx(6 / 61)
 
 
 @pytest.mark.parametrize("omit_one", [False, True], ids=["eigsh", "missing_mode"])

@@ -1,5 +1,6 @@
 """Offline Stage 3A regressions using synthetic producer files and paginated replies."""
 import builtins
+from functools import partial
 import gzip
 from hashlib import sha256
 import io
@@ -9,6 +10,7 @@ import pickle
 import socket
 import sys
 from types import SimpleNamespace
+from urllib.error import HTTPError, URLError
 from urllib.parse import parse_qs, urlencode, urlsplit
 from urllib.request import HTTPSHandler
 from urllib.response import addinfourl
@@ -1256,34 +1258,160 @@ def test_ogc_csv_redirect_stops_acquisition_without_json_retry(ogc_args, monkeyp
         return response
 
     monkeypatch.setattr(hydro.nwis, "urlopen", redirect)
-    with pytest.raises(ValueError, match="Refusing OGC redirect"):
-        hydro._usgs_ogc_acquire(ogc_args, hydro.Downloads(ogc_args))
+    downloads = hydro.Downloads(ogc_args)
+    with pytest.raises(hydro.nwis._ObservationContractError, match="Refusing OGC redirect"):
+        hydro._usgs_ogc_acquire(ogc_args, downloads)
     assert len(calls) == 1 and "f=csv" in calls[0]
+    assert downloads.audit["pages"] == 1
 
 
-@pytest.mark.parametrize("fallback", [False, True])
-def test_ogc_fresh_and_resumed_pages(ogc_args, monkeypatch, fallback):
+def _single_row_csv(monkeypatch):
+    batch = hydro.nwis._daily_batch_csv
+    monkeypatch.setattr(hydro.nwis, "_daily_batch_csv", partial(batch, limit=1))
+
+
+@pytest.mark.parametrize("source", ["csv", "json", "cache"])
+@pytest.mark.parametrize("field,invalid", [
+    ("time", "2023-01-01"), ("time", "2017-12-31"), ("time", "2018-02-30"),
+    ("monitoring_location_id", "USGS-B"), ("parameter_code", "00065"), ("statistic_id", "00001"),
+    ("unit_of_measure", None), ("unit_of_measure", ""), ("unit_of_measure", "m^3/s"),
+])
+def test_ogc_rejects_invalid_observations(ogc_args, monkeypatch, source, field, invalid):
+    downloads = hydro.Downloads(ogc_args)
+    valid = dict(monitoring_location_id="USGS-A", time="2018-02-03", value="7",
+                 unit_of_measure="ft^3/s", **hydro.nwis.DISCHARGE)
+    bad = dict(valid, value="987654321")
+    if invalid is None:
+        del bad[field]
+    else:
+        bad[field] = invalid
+    cache = downloads.root / "daily_by_site/USGS-A.json.gz"
+    if source == "cache":
+        request = dict(f="json", limit=2000, time="2018-01-01/2022-12-31",
+                       monitoring_location_id=bad["monitoring_location_id"],
+                       parameter_code=bad["parameter_code"], statistic_id=bad["statistic_id"])
+        records = [["2018-01-01", "1", "cfs", None, []],
+                   [bad["time"], bad["value"], bad.get("unit_of_measure"), None, []]]
+        hydro.nwis._write_json(cache, dict(request=request, data=records))
+    elif source == "json":
+        _single_row_csv(monkeypatch)
     calls = []
+
+    def fetch(url, context, **kwargs):
+        fmt = parse_qs(urlsplit(url).query)["f"][0]
+        calls.append(fmt)
+        row = bad if fmt == source else valid
+        if fmt == "csv":
+            return (",".join(row) + "\n" + ",".join(row.values()) + "\n").encode()
+        return json.dumps({"features": [{"properties": row}]}).encode()
+
+    monkeypatch.setattr(hydro.nwis, "_get_bytes", fetch)
+    with pytest.raises(hydro.nwis._ObservationContractError) as exc:
+        hydro._usgs_ogc_acquire(ogc_args, downloads)
+    assert calls == {"csv": ["csv"], "json": ["csv", "json"], "cache": []}[source]
+    assert downloads.audit["pages"] == len(calls)
+    assert bad["value"] not in str(exc.value) and bad["value"] not in str(downloads.audit)
+    assert cache.exists() == (source == "cache")
+
+
+@pytest.mark.parametrize("body", [
+    b"monitoring_location_id,time,value,unit_of_measure\nUSGS-A,2023-01-01,987654321,cfs\n",
+    b"monitoring_location_id,time,value,unit_of_measure\nUSGS-A,2018-02-03,7,cfs\nUSGS-B,2018-02-03,987654321,cfs\n",
+    b"monitoring_location_id,time,unit_of_measure\n",
+])
+def test_ogc_validates_csv_before_page_limit(monkeypatch, body):
+    monkeypatch.setattr(hydro.nwis, "_get_bytes", lambda *a, **kw: body)
+    audit = {}
+    with pytest.raises(hydro.nwis._ObservationContractError) as exc:
+        hydro.nwis._daily_batch_csv(["USGS-A"], hydro.US[0], hydro.US[2], None, limit=1, audit=audit)
+    assert audit["pages"] == audit["responses"] == 1
+    assert "987654321" not in str(exc.value) and "987654321" not in str(audit)
+
+
+@pytest.mark.parametrize("body", [
+    b'{"features":[{}]}', b'{"features":', b'{}',
+    b'{"features":[],"links":[{"rel":"next"}]}',
+    b'{"features":[],"links":[{"rel":"next","href":"?statistic_id=00001"}]}',
+])
+def test_ogc_counts_json_before_schema_validation(monkeypatch, body):
+    query = dict(f="json", monitoring_location_id="USGS-A", time="2018-01-01/2022-12-31",
+                 **hydro.nwis.DISCHARGE)
+    monkeypatch.setattr(hydro.nwis, "_get_bytes", lambda *a, **kw: body)
+    audit = {}
+    with pytest.raises(hydro.nwis._ObservationContractError):
+        hydro.nwis._daily(query, None, audit=audit)
+    assert audit["pages"] == audit["responses"] == 1
+
+
+def test_ogc_counts_retried_responses_separately_from_connection_attempts(monkeypatch):
+    class InterruptedBody(io.BytesIO):
+        def read(self):
+            raise TimeoutError("body read timed out")
+
+    replies = iter([URLError("no connection"), InterruptedBody(),
+                    HTTPError("", 429, "busy", {}, None),
+                    io.BytesIO(b"monitoring_location_id,time,value,unit_of_measure\n")])
+
+    def transport(*args, **kwargs):
+        reply = next(replies)
+        if isinstance(reply, Exception):
+            raise reply
+        return reply
+
+    monkeypatch.setattr(hydro.nwis, "urlopen", transport)
+    monkeypatch.setattr(hydro.nwis, "time", SimpleNamespace(sleep=lambda _: None))
+    audit = {}
+    result = hydro.nwis._daily_batch_csv(["USGS-A"], hydro.US[0], hydro.US[2], None, audit=audit)
+    assert result == {"USGS-A": []}
+    assert audit == {"attempts": 4, "pages": 3, "responses": 3}
+
+
+@pytest.mark.parametrize("failure", [HTTPError("", 404, "missing", {}, None), ValueError("parse failed")])
+def test_ogc_unapproved_csv_failure_propagates(ogc_args, monkeypatch, failure):
+    def fetch(url, context, **kwargs):
+        assert "f=csv" in url
+        raise failure
+
+    monkeypatch.setattr(hydro.nwis, "_get_bytes", fetch)
+    with pytest.raises(type(failure)):
+        hydro._usgs_ogc_acquire(ogc_args, hydro.Downloads(ogc_args))
+
+
+@pytest.mark.parametrize("fallback,pages", [
+    (None, 1), ("full", 2), ("paginated", 3), ("http500", 2), ("offline", 1),
+])
+def test_ogc_fresh_and_resumed_pages(ogc_args, monkeypatch, fallback, pages):
+    calls = []
+    day = "2018-02-03" if fallback == "full" else "2022-12-31"
 
     def fetch(url, context, **kwargs):
         query = parse_qs(urlsplit(url).query)
         fmt = query["f"][0]
         calls.append(fmt)
         if fmt == "csv":
-            return b"monitoring_location_id,time,value\nUSGS-A,2022-12-31,7\n"
-        if "offset" not in query:
+            if fallback == "http500":
+                raise HTTPError(url, 500, "unavailable", {}, None)
+            if fallback == "offline":
+                raise URLError("connection failed")
+            return f"monitoring_location_id,time,value,unit_of_measure\nUSGS-A,{day},7, CFS \n".encode()
+        if fallback == "paginated" and "offset" not in query:
             return b'{"features":[],"links":[{"rel":"next","href":"?offset=1"}]}'
-        return b'{"features":[{"properties":{"time":"2022-12-31","value":7}}]}'
+        row = dict(monitoring_location_id="USGS-A", time=day, value=7,
+                   unit_of_measure="ft^3/s", **hydro.nwis.DISCHARGE)
+        return json.dumps({"features": [{"properties": row}]}).encode()
 
     monkeypatch.setattr(hydro.nwis, "_get_bytes", fetch)
-    if fallback:
-        batch = hydro.nwis._daily_batch_csv
-        monkeypatch.setattr(hydro.nwis, "_daily_batch_csv", lambda *args: batch(*args, limit=1))
+    monkeypatch.setattr(hydro.nwis, "time", SimpleNamespace(sleep=lambda _: None))
+    if fallback in ("full", "paginated"):
+        _single_row_csv(monkeypatch)
     fresh = hydro.Downloads(ogc_args)
     _, rows = hydro._usgs_ogc_acquire(ogc_args, fresh)
-    assert rows == [["A", "2022-12-31", "7", []]]
-    assert calls == (["csv", "json", "json"] if fallback else ["csv"])
-    assert fresh.audit == dict(batches=1, resumed_batches=0, pages=len(calls))
+    assert rows == [["A", day, "7", []]]
+    if fallback == "offline":
+        assert calls[0] == "csv" and calls[-1] == "json"
+    else:
+        assert calls == ["csv"] + ["json"] * (pages - 1)
+    assert fresh.audit == dict(batches=1, resumed_batches=0, pages=pages)
     calls.clear()
     resumed = hydro.Downloads(ogc_args)
     assert hydro._usgs_ogc_acquire(ogc_args, resumed)[1] == rows
