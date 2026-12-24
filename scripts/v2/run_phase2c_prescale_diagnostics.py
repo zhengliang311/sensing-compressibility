@@ -55,19 +55,45 @@ def _weather(panel, root, train):
         return _weather_graphs(receipts.load(root / "origin_weather_graphs.json"), panel, train)
 
 
-def _panel_context(panel, root, train, **authorization):
+def _split_manifest(panel, root, manifest_path):
+    """Use the controls runner's manifest precedence, including per-panel hydrology splits."""
+    if manifest_path is not None:
+        path = Path(manifest_path)
+        if not path.is_file():
+            raise ValueError(f"Missing split manifest {path}")
+        return receipts.load(path)
+    if root is None:
+        return None
+    paths = [*root.glob("manifest_phase2c_*.json"), root / STAGE3A_MANIFEST, root / panel / "manifest.json"]
+    matches = [p for p in paths if p.is_file()]
+    if not matches:
+        matches = [p for p in (dl.phase2b_manifest(root), dl.phase2a_manifest(root)) if p.is_file()]
+    if len(matches) > 1:
+        raise ValueError(f"Ambiguous split manifest in {root}. Specify --manifest-path")
+    return receipts.load(matches[0]) if matches else None
+
+
+def _panel_context(panel, root, train, *, manifest=None, **authorization):
     """Use static metadata and the same window convention as the blind exporter."""
-    info, partition = {}, None
-    manifests = () if root is None else (root / panel / "manifest.json", root / STAGE3A_MANIFEST,
-                                         root / "manifest.json")
-    for path in manifests:
-        if path.is_file():
-            data = receipts.load(path)
-            if f"{panel}/train.npz" in data.get("sha256", {}):
-                info = _manifest_metadata(data, panel)
-                partition = data["sha256"].get(f"{panel}/val.npz")
-                break
+    # Stage 3A also writes a digest-only manifest.json. It cannot authorize a
+    # withdrawn L2 split, even if the older copy still lists all three files.
+    data = manifest or {}
+    if manifest is None and root is not None and (root / "manifest.json").is_file():
+        data = receipts.load(root / "manifest.json")
+    hashes = data.get("sha256", {})
+    info = _manifest_metadata(data, panel)
     roster, predictions = _authorize_stage3c(panel, train.metadata, info, **authorization)
+    if roster is not None:
+        if manifest is None:
+            raise ValueError(f"Missing split manifest in {root}. Specify --manifest-path")
+        for name in ("train.npz", "meta.npz", "val.npz"):
+            if not hashes.get(f"{panel}/{name}"):
+                raise ValueError(f"Missing {panel}/{name} in active split manifest")
+        partition = hashes[f"{panel}/val.npz"]
+        if any(p.get("partition_commitment_sha256") != partition for p in predictions):
+            raise ValueError(f"{panel}: validation partition differs from frozen commitment")
+        for name in ("train.npz", "meta.npz"):
+            receipts.verify(root / panel / name, hashes[f"{panel}/{name}"])
     meta = dict(train.metadata, **info)
     levels = _panel_levels(panel, meta)
     # Lower cutoff panels need the same date and variable normalization as their
@@ -78,24 +104,30 @@ def _panel_context(panel, root, train, **authorization):
         meta = panel_metadata(panel, train, info, roster=roster)
     elif len(levels) == 1:
         meta["level"] = levels.pop()
-    if partition and any(p.get("partition_commitment_sha256") != partition for p in predictions):
-        raise ValueError(f"{panel}: validation partition differs from frozen commitment")
     return meta, roster, predictions
+
+
+def _verify_design_and_validation(panel, root, manifest, predictions, grids):
+    # Even hashing validation must wait until the training design is authorized.
+    _check_frozen_design(panel, predictions, grids)
+    receipts.verify(root / panel / "val.npz", manifest["sha256"][f"{panel}/val.npz"])
 
 
 def mechanistic(panel, root, *, sparse_graph_layers: bool = False, allow_l2=False,
                 roster_json=None, stage3c_allowlist_json=None, frozen_predictions_json=None,
-                expected_freeze_sha256=None):
+                expected_freeze_sha256=None, manifest_path=None):
     train = _training(panel, root)
+    manifest = _split_manifest(panel, root, manifest_path)
     meta, roster, predictions = _panel_context(
-        panel, root, train, allow_l2=allow_l2, roster_json=roster_json,
+        panel, root, train, manifest=manifest, allow_l2=allow_l2, roster_json=roster_json,
         stage3c_allowlist_json=stage3c_allowlist_json, frozen_predictions_json=frozen_predictions_json,
         expected_freeze_sha256=expected_freeze_sha256)
     trial = controls.fit_prescale_mechanisms(train, _weather(panel, root, train), panel=panel,
                                             roster=roster, meta=meta, scaling_grid=canonical_budget_grid,
                                             sparse_graph_layers=sparse_graph_layers)
     if roster is not None:
-        _check_frozen_design(panel, predictions, [draw["scaling_grid"] for draw in trial.rotations])
+        grids = [draw["scaling_grid"] for draw in trial.rotations]
+        _verify_design_and_validation(panel, root, manifest, predictions, grids)
     val = _validation(panel, root)
     scores = controls.score_prescale_mechanisms(trial, val)
     q3 = scores["q3"]
@@ -232,22 +264,22 @@ def _cpu_parity(primary, cpu):
 
 
 def _d4_group(panels, roots, args, rotation=0, *, roster_json=None, stage3c_allowlist_json=None,
-              frozen_predictions_json=None, expected_freeze_sha256=None):
+              frozen_predictions_json=None, expected_freeze_sha256=None, manifest_path=None):
     """Resolve the full training design once for all requested D4 rotations."""
     trains = {p: _training(p, roots[p]) for p in panels}
     committed = {}
     for panel, train in trains.items():
+        manifest = _split_manifest(panel, roots[panel], manifest_path)
         meta, roster, predictions = _panel_context(
-            panel, roots[panel], train, allow_l2=args.allow_l2, roster_json=roster_json,
+            panel, roots[panel], train, manifest=manifest, allow_l2=args.allow_l2, roster_json=roster_json,
             stage3c_allowlist_json=stage3c_allowlist_json, frozen_predictions_json=frozen_predictions_json,
             expected_freeze_sha256=expected_freeze_sha256)
         train.mask = train.mask & np.isfinite(train.y)
         if roster is not None:
             from scripts.v2.export_stage3b_descriptors import export_panel
-            partition = roster["prior_use_crosswalk"][panel]["partition_commitment_sha256"]
-            grids = export_panel(train, meta, {f"{panel}/val.npz": partition}, roster=roster,
+            grids = export_panel(train, meta, manifest["sha256"], roster=roster,
                                  sparse_layers=args.sparse_layers)["rotations"]
-            _check_frozen_design(panel, predictions, grids)
+            _verify_design_and_validation(panel, roots[panel], manifest, predictions, grids)
             committed[panel] = grids
 
     def evaluate(i):
@@ -317,8 +349,14 @@ def _d4_rotation(panels, roots, args, rotation, trains, committed):
     cov = placement.fit_covariance(reference.z, prior, params).std
     if committed:
         order = draw["installation_order"]["P2_phys"]
-        if len(order) < budgets[-1] or first.site_ids[candidates].tolist() != draw["candidate_site_ids"]:
-            raise ValueError("D4 budget or candidate set outside the committed P2_phys design")
+        # The matrix pool is in column order. Ordinary draws use sorted IDs.
+        actual = set(first.site_ids[candidates])
+        for other in committed.values():
+            expected = other["candidate_site_ids"]
+            if not (len(candidates) == len(expected) == len(actual) and actual == set(expected)):
+                raise ValueError("D4 candidate_site_ids differ from the committed design")
+        if len(order) < budgets[-1]:
+            raise ValueError("D4 budget outside the committed P2_phys design")
         sites = np.array([index[sid] for sid in order[:budgets[-1]]])
     else:
         sites = placement.a_optimal(cov, candidates, max_budget=budgets[-1], target_weights=reference.target_var)
@@ -405,6 +443,7 @@ def main(argv=None):
     parser.add_argument("--mode", choices=("mechanistic", "d4-diagnostics", "grouped-d4-canary", "option-a-d4"),
                         required=True)
     parser.add_argument("--splits-root", type=Path, action="append", help="Repeat for separate roots")
+    parser.add_argument("--manifest-path", type=Path, help="Override automatic split manifest discovery")
     parser.add_argument("--panels", help="Comma-separated panel names under the supplied split roots")
     _add_stage3c_arguments(parser)
     parser.add_argument("--out-dir", type=Path, default=ROOT / "output/phase2c_prescale")
@@ -450,7 +489,7 @@ def main(argv=None):
         if args.mode == "mechanistic":
             for panel in panels:
                 result = mechanistic(panel, roots[panel], sparse_graph_layers=args.sparse_layers,
-                                     allow_l2=args.allow_l2, **authorization)
+                                     manifest_path=args.manifest_path, allow_l2=args.allow_l2, **authorization)
                 receipts.write(args.out_dir / f"mechanistic_{panel}.json", result)
                 print(f"Scored {panel}", flush=True)
         else:
@@ -460,7 +499,8 @@ def main(argv=None):
             rotations = args.rotations if option_a else (0,)
             prefix = "grouped_d4_canary" if args.mode == "grouped-d4-canary" else "d4"
             for name, group in groups:
-                for rotation, result in _d4_group(group, roots, args, rotations, **authorization):
+                for rotation, result in _d4_group(group, roots, args, rotations,
+                                                  manifest_path=args.manifest_path, **authorization):
                     label = f"option_a_d4_{name}_r{rotation}" if option_a else f"{prefix}_{name}"
                     receipts.write(args.out_dir / f"{label}.json", result)
                     print(f"Scored {label if option_a else name} ({result['n_fits']} fits)", flush=True)

@@ -1034,28 +1034,30 @@ def _service_target():
 
 
 def test_service_projection_selects_matching_curve_and_training_scale():
-    row = dict(_service_target(), physical_errors=[2., .4, .3, .2],
-               standardized_errors=[1., .8, .7, .6])
+    dual = dict(_service_target(), physical_errors=[2., .4, .3, .2],
+                standardized_errors=[1., .8, .7, .6])
     for metric, curve, scale, hit in [
         ("physical", "physical_errors", 2., 0),
         ("standardized", "standardized_errors", 1., None),
         ("equal_site_standardized", "standardized_errors", 1., None),
     ]:
+        row = dict(dual, metric=metric)
         projected = sp.project_service_curve(row, metric)
         assert projected["errors"] == row[curve] and projected["baseline_scale"] == scale
-        assert sp._observation(dict(row, metric=metric), "first_hit")["hit_index"] == hit
+        assert sp._observation(row, "first_hit")["hit_index"] == hit
         close = np.array(row[curve]) + 1e-13
         assert sp.project_service_curve(dict(row, errors=close), metric)["errors"] == row[curve]
         with pytest.raises(ValueError, match=curve):
             sp.project_service_curve(dict(row, errors=close + .01), metric)
         with pytest.raises(ValueError, match=curve):
             sp.project_service_curve({k: v for k, v in row.items() if k != curve}, metric)
-    assert row["baseline_scale"] == 2. and "errors" not in row
+        assert row["baseline_scale"] == 2. and "errors" not in row
+    row = dual
     with pytest.raises(ValueError, match="standardized_baseline_scale"):
         sp.project_service_curve({k: v for k, v in row.items() if k != "standardized_baseline_scale"})
     for invalid in (0., -1., np.inf, np.nan, None):
         with pytest.raises(ValueError, match="baseline_scale"):
-            sp.project_service_curve(dict(row, baseline_scale=invalid), "physical")
+            sp.project_service_curve(dict(row, metric="physical", baseline_scale=invalid), "physical")
         with pytest.raises(ValueError, match="baseline_scale"):
             sp.project_service_curve(dict(row, standardized_baseline_scale=invalid))
     with pytest.raises(ValueError, match="metric"):
@@ -1067,16 +1069,109 @@ def test_split_dual_service_curves_preserves_physical_alias_and_scales():
                standardized_errors=[1., .8, .7, .6])
     del row["metric"]
     row["errors"] = row["physical_errors"]
-    first, second = sp.split_canonical_service_curves([row])
-    assert (first["metric"], first["errors"], first["eps_abs"]) == (
-        "physical", row["physical_errors"], 1.)
-    assert (second["metric"], second["errors"], second["eps_abs"]) == (
-        "equal_site_standardized", row["standardized_errors"], .5)
+    curves = [dict(row, rotation=i, placement=p)
+              for i in range(3) for p in ("P2_phys", "P2_std", "MI", "random", "P2_std__true_std_cv")]
+    services = sp.split_canonical_service_curves(curves)
+    for raw, first, second in zip(curves, services[::2], services[1::2], strict=True):
+        assert (first["metric"], first["errors"], first["eps_abs"]) == (
+            "physical", raw["physical_errors"], 1.)
+        assert (second["metric"], second["errors"], second["eps_abs"]) == (
+            "equal_site_standardized", raw["standardized_errors"], .5)
+        assert sp.project_service_curve(first, "physical") == first
+        assert sp.project_service_curve(second, "standardized") == second
     with pytest.raises(ValueError, match="Conflicting errors and physical_errors"):
         sp.project_service_curve(dict(row, errors=row["standardized_errors"]), "standardized")
     with pytest.raises(ValueError, match="Dual curves require standardized_baseline_scale"):
         sp.project_service_curve({k: v for k, v in row.items() if k != "standardized_baseline_scale"},
                                  "equal_site_standardized")
+
+
+def test_single_service_record_cannot_be_relabelled():
+    dual = dict(physical_errors=[1., .25, .18], standardized_errors=[1., .8, .6],
+                baseline_scale=1., standardized_baseline_scale=1.)
+    physical = sp.project_service_curve(dual, "physical")
+    standard = sp.project_service_curve(dual, "standardized")
+    for metric in ("standardized", "equal_site_standardized"):
+        with pytest.raises(ValueError, match="Cannot reproject labelled physical record as "
+                                             "equal_site_standardized"):
+            sp.project_service_curve(physical, metric)
+        with pytest.raises(ValueError, match="Cannot project unlabelled physical-only record"):
+            sp.project_service_curve(dict(errors=physical["errors"], baseline_scale=1.), metric)
+        assert sp.project_service_curve(dict(standard, metric="standardized"), metric) == standard
+    with pytest.raises(ValueError, match="Cannot reproject labelled equal_site_standardized record as physical"):
+        sp.project_service_curve(dict(dual, metric="standardized"), "physical")
+
+
+def test_unavailable_curve_still_requires_frozen_identity_threshold_and_grid():
+    train = [dict(_transfer_pair()[0], metric="standardized")]
+    target = _service_target()
+    frozen = sp.export_frozen_predictions(train, [target])
+    errors = [1., None, np.nan, np.inf]
+    row = dict(target, errors=errors, standardized_errors=list(errors))
+    result = sp.score_frozen_predictions(frozen, [row])
+    assert result["unestimable_indices"] == [0]
+    assert result["n_estimable"] == result["n_scored"] == result["n_zero_hits"] == 0
+    flagged = dict(target, errors=[.4] * 4, unestimable_service=True,
+                   unestimable_reason="no_observed_validation_targets")
+    assert sp.score_frozen_predictions(frozen, [flagged])["unestimable_indices"] == [0]
+    with pytest.raises(ValueError, match="expected_freeze_sha256"):
+        sp.score_frozen_predictions(frozen, [row], expected_freeze_sha256="0" * 64)
+    for key, value in dict(rotation=1, descriptor_sha256="b" * 64, eps_abs=.25,
+                           standardized_baseline_scale=2., budgets=[0, 1, 3, 5],
+                           effective_budgets=[1, 3, 5]).items():
+        with pytest.raises(ValueError, match=key.removeprefix("standardized_")):
+            sp.score_frozen_predictions(frozen, [dict(row, **{key: value})])
+    with pytest.raises(ValueError, match="metric"):
+        sp.score_frozen_predictions(frozen, [dict(target, metric="physical", errors=errors)])
+    with pytest.raises(ValueError, match="budget"):
+        sp.score_frozen_predictions(frozen, [dict(target, errors=errors[:-1])])
+    for alias in (errors[:-1], [1., .9, np.nan, np.inf], [1., np.nan, np.nan, np.inf]):
+        with pytest.raises(ValueError, match="Conflicting errors and standardized_errors"):
+            sp.project_service_curve(dict(row, errors=alias))
+
+
+def test_unavailable_service_is_specific_to_the_projected_metric():
+    row = dict(physical_errors=[2., 1.], standardized_errors=[1., .5],
+               baseline_scale=2., standardized_baseline_scale=1., eps_ratio=.5)
+    for cells, sites in [(0, 1), (1, 0)]:
+        physical, standard = sp.split_canonical_service_curves(
+            [dict(row, physical_cells=cells, standardized_sites=sites)])
+        for record, count in [(physical, cells), (standard, sites)]:
+            assert record.get("unestimable_service", False) == (count == 0)
+            if not count:
+                assert record["unestimable_reason"] == "no_observed_validation_targets"
+
+
+def test_suite_retains_estimable_outcomes_with_an_unavailable_slice():
+    train = [dict(_transfer_pair()[0], metric=m, eps_ratio=.5, placement="P2_phys")
+             for m in ("physical", "standardized")]
+    targets = [dict(_service_target(), target_id=f"T{i}", rotation=i) for i in range(3)]
+    for target in targets:
+        del target["metric"]
+    frozen = sp.export_frozen_predictions_suite(train, sp.split_canonical_service_curves(targets))
+    physical = [[2., 1.8, 1.7, 1.6], [2., None, .5, .3], [.5, .4, .3, .2]]
+    curves = [dict(t, physical_errors=p, errors=list(p), physical_cells=8,
+                   standardized_errors=[None] * 4, standardized_sites=0)
+              for t, p in zip(targets, physical, strict=True)]
+    outcomes = sp.build_outcome_records({"canonical_curves": curves}, {}, eps_ratios=(.5,))
+    incomplete = outcomes[2]
+    assert incomplete["unestimable_service"] and not incomplete.get("no_hit")
+    assert incomplete["unestimable_reason"] == "incomplete_validation_curve"
+    assert incomplete["errors"] == physical[1] and incomplete["physical_cells"] == 8
+    report = sp.score_frozen_predictions_suite(frozen, outcomes)
+    assert (report["n_targets"], report["n_estimable"], report["n_unestimable"],
+            report["n_zero_hits"], report["n_scored"]) == (6, 2, 4, 1, 1)
+    assert report["unestimable_indices"] == [1, 3, 4, 5]
+    measured, unavailable = report["slices"]
+    assert measured["folds"][0]["test_indices"] == [0]
+    assert measured["unestimable_indices"] == [1]
+    assert measured["climatology_hit_indices"] == [2]
+    model = frozen["slices"][0]["predictions"][0]["models"]["path_a"]
+    assert measured["metrics"]["path_a"]["proper_log_score"] == pytest.approx(
+        -model["log_probabilities"][-1])
+    assert unavailable["n_unestimable"] == 3 and unavailable["n_scored"] == 0
+    assert unavailable["metrics"]["path_a"]["n_observations"] == 0
+    assert unavailable["metrics"]["path_a"]["proper_log_score"] is None
 
 
 def test_labelled_dual_outcome_can_repeat_the_frozen_standardized_scale():

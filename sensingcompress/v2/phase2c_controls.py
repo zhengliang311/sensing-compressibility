@@ -1507,7 +1507,9 @@ def score_prescale_mechanisms(trial, val):
                 result["q3"] = {key: trial.forecast[key] for key in ("status", "reason", "budget_alignment")
                                 if key in trial.forecast}
             elif actual["P2_phys"][0] is None:
-                raise ValueError("No observed validation targets for Q3")
+                result["q3"] = dict(status="unestimable_no_validation_targets",
+                                    reason="No observed validation targets for Q3",
+                                    budget_alignment=trial.forecast["budget_alignment"])
             else:
                 scores = score_q3_three_endpoints(trial.forecast, actual)
                 result["q3"] = dict(capacity=rotation["capacity"], primary_predictor=pf.MASKED,

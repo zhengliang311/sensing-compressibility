@@ -435,6 +435,158 @@ def test_stage3b_blind_freeze_to_authorized_stage3c_scoring(tmp_path, monkeypatc
                                               expected_freeze_sha256=digest)
 
 
+def _authorized_tamu(tmp_path, *, missing_rotation=None):
+    """Freeze one physical service on three ordinary, lexicographically drawn rotations."""
+    lower, panel = "tamu_voltage_N2000", "tamu_voltage_N10000"
+    low, hashes, _ = _split(tmp_path, lower, 16, power=True, validation=True)
+    info, files, _ = _split(tmp_path, panel, 28, power=True, validation=True)
+    archive = tmp_path / panel / "val.npz"
+    with np.load(archive) as data:
+        val = dict(data)
+    val["dates_val_ns"] += np.datetime64("2022-01-01", "ns").astype(np.int64)
+    if missing_rotation is not None:
+        _, pairs = controls.selection_cohort(runner._training(panel, tmp_path), None)
+        held = pairs[missing_rotation][1]
+        val["Y_val_raw"][:, held] = np.nan
+        val["mask_val"][:, held] = False
+    np.savez(archive, **val)
+    files[f"{panel}/val.npz"] = receipts.digest(archive)
+    manifest = tmp_path / l0.STAGE3A_MANIFEST
+    receipts.write(manifest, dict(panels={lower: low, panel: info}, sha256=hashes | files))
+    manifests = builder.load_manifests([manifest])
+    roster = builder.build_roster([lower], [panel], [tmp_path], manifests)
+    exported = exporter.export_panel(*builder.load_panel(panel, [tmp_path], manifests), roster=roster)
+    service = dict(metrics=("physical",), placements=("P2_phys",), eps_ratios=(.25,))
+    training = sc.build_outcome_records(runner.mechanistic(lower, tmp_path), low, **service)
+    suite = sc.export_frozen_predictions_suite(training, sc.expand_descriptor_targets(exported, **service))
+    allow = [dict(WINDOW, panel_id=panel, role="descriptive_nested")]
+    inputs = dict(roster_json=tmp_path / "roster.json", stage3c_allowlist_json=tmp_path / "allow.json",
+                  frozen_predictions_json=tmp_path / "freeze.json")
+    for path, obj in zip(inputs.values(), (roster, allow, suite), strict=True):
+        receipts.write(path, obj)
+    inputs["expected_freeze_sha256"] = suite["freeze_sha256"]
+    return panel, info, roster, exported, suite, inputs
+
+
+def _prescale_args(root, panel, inputs):
+    auth = [flag for key, value in inputs.items() for flag in ("--" + key.replace("_", "-"), str(value))]
+    return ["--splits-root", str(root), "--out-dir", str(root / "out"), "--panels", panel, "--allow-l2",
+            "--device", "cpu", "--epochs", "1", "--seeds", "1", *auth]
+
+
+@pytest.mark.parametrize("missing", [1, 0])
+def test_unobserved_rotation_preserves_other_frozen_scores(tmp_path, missing):
+    panel, info, roster, _, suite, inputs = _authorized_tamu(tmp_path, missing_rotation=missing)
+    evaluated = runner.mechanistic(panel, tmp_path, allow_l2=True, **inputs)
+    if missing == 0:
+        assert evaluated["q3"]["status"] == "unestimable_no_validation_targets"
+    outcomes = sc.build_outcome_records(evaluated, info, roster=roster, metrics=("physical",),
+                                        placements=("P2_phys",), eps_ratios=(.25,))
+    unavailable = outcomes[missing]
+    assert unavailable["rotation"] == missing and unavailable["physical_cells"] == 0
+    assert unavailable["errors"] == [None] * len(unavailable["budgets"])
+    assert unavailable["unestimable_service"] and not unavailable.get("no_hit")
+    assert unavailable["unestimable_reason"] == "no_observed_validation_targets"
+    report = sc.score_frozen_predictions_suite(suite, outcomes, expected_freeze_sha256=suite["freeze_sha256"])
+    part, = report["slices"]
+    for summary in (report, part):
+        assert (summary["n_targets"], summary["n_unestimable"], summary["n_estimable"]) == (3, 1, 2)
+        assert summary["unestimable_indices"] == [missing]
+        assert summary["n_zero_hits"] == 0 and summary["n_scored"] == 2
+    assert part["folds"][0]["test_indices"] == [i for i in range(3) if i != missing]
+    assert all(m["n_observations"] == 2 and np.isfinite(m["proper_log_score"])
+               for m in part["metrics"].values())
+
+
+def test_prescale_rejects_replaced_or_withdrawn_validation_before_loading(tmp_path, monkeypatch):
+    panel, _, _, _, _, inputs = _authorized_tamu(tmp_path)
+    args = _prescale_args(tmp_path, panel, inputs)
+    manifest = tmp_path / l0.STAGE3A_MANIFEST
+    active = receipts.load(manifest)
+    archive = tmp_path / panel / "val.npz"
+    original = archive.read_bytes()
+    with np.load(archive) as data:
+        npz = dict(data)
+    npz["Y_val_raw"] *= 7
+    npz["dates_val_ns"] += 365 * 86400 * 10**9
+    np.savez(archive, **npz)
+    monkeypatch.setattr(runner, "_validation", lambda *_: pytest.fail("Validation loaded before verification"))
+    modes = ("mechanistic", "option-a-d4", "grouped-d4-canary", "d4-diagnostics")
+    for mode in modes:
+        with pytest.raises(ValueError, match="val.npz"):
+            runner.main(["--mode", mode, *args])
+    # A replacement can match its updated manifest and still differ from the frozen forecast.
+    updated = {**active["sha256"], f"{panel}/val.npz": receipts.digest(archive)}
+    receipts.write(manifest, dict(active, sha256=updated))
+    with pytest.raises(ValueError):
+        runner.main(["--mode", "mechanistic", *args])
+    archive.write_bytes(original)
+    # The materializer also emits a digest-only copy, which may lag a withdrawal.
+    receipts.write(tmp_path / "manifest.json", dict(sha256=active["sha256"]))
+    withdrawn = receipts.load(manifest)
+    del withdrawn["panels"][panel]
+    for name in ("train", "meta", "val"):
+        del withdrawn["sha256"][f"{panel}/{name}.npz"]
+    receipts.write(manifest, withdrawn)
+    for mode in modes:
+        with pytest.raises(ValueError):
+            runner.main(["--mode", mode, *args])
+
+    for name in ("train", "meta", "val"):
+        key = f"{panel}/{name}.npz"
+        for hashes in ({k: v for k, v in active["sha256"].items() if k != key},
+                       {**active["sha256"], key: "0" * 64}):
+            receipts.write(manifest, dict(active, sha256=hashes))
+            with pytest.raises(ValueError):
+                runner.main(["--mode", "mechanistic", *args])
+    manifest.unlink()
+    with pytest.raises(ValueError):
+        runner.main(["--mode", "mechanistic", *args])
+
+
+def test_authorized_d4_preserves_ordinary_draw_and_placement_prefix(tmp_path, monkeypatch):
+    panel, _, roster, exported, suite, inputs = _authorized_tamu(tmp_path)
+    args = _prescale_args(tmp_path, panel, inputs)
+    ids = roster["prior_use_crosswalk"][panel]["site_ids"]
+    for draw in exported["rotations"]:
+        candidates = draw["candidate_site_ids"]
+        assert candidates == sorted(candidates) and candidates != [sid for sid in ids if sid in candidates]
+    runner.main(["--mode", "option-a-d4", *args])
+    runner.main(["--mode", "grouped-d4-canary", *args])
+    manifest = tmp_path / l0.STAGE3A_MANIFEST
+    receipts.write(tmp_path / "manifest_phase2c_other.json", receipts.load(manifest))
+    with pytest.raises(ValueError, match="[Aa]mbiguous"):
+        runner.main(["--mode", "d4-diagnostics", *args])
+    runner.main(["--mode", "d4-diagnostics", "--manifest-path", str(manifest), *args])
+    outputs = [(f"option_a_d4_{panel}_r{i}", i) for i in range(3)]
+    outputs.extend([(f"grouped_d4_canary_{panel}", 0), (f"d4_{panel}", 0)])
+    for label, rotation in outputs:
+        draw = exported["rotations"][rotation]
+        result = receipts.load(tmp_path / "out" / f"{label}.json")
+        assert result["sentinel_ids"] == draw["held_site_ids"]
+        retained = [ids[i] for i in result["retained"]]
+        assert retained == draw["installation_order"]["P2_phys"][:len(retained)]
+
+    single = suite["slices"][0]
+    row = single["predictions"][0]
+    candidates, held, order = (row[key] for key in ("candidate_site_ids", "held_site_ids", "installation_order"))
+    with monkeypatch.context() as guard:
+        _never_open(guard)
+        for field, changed in (("candidate_site_ids", [held[0], *candidates[1:]]),
+                               ("candidate_site_ids", [candidates[1], *candidates[1:]]),
+                               ("held_site_ids", [candidates[0], *held[1:]]),
+                               ("installation_order", [order[1], order[0], *order[2:]])):
+            altered = dict(single, predictions=[dict(row, **{field: changed}), *single["predictions"][1:]])
+            del altered["freeze_sha256"]
+            altered["freeze_sha256"] = sc.canonical_sha256(altered)
+            receipts.write(inputs["frozen_predictions_json"], altered)
+            inputs["expected_freeze_sha256"] = altered["freeze_sha256"]
+            altered_args = _prescale_args(tmp_path, panel, inputs)
+            for mode in ("mechanistic", "option-a-d4", "grouped-d4-canary", "d4-diagnostics"):
+                with pytest.raises(ValueError, match=field):
+                    runner.main(["--mode", mode, "--manifest-path", str(manifest), *altered_args])
+
+
 def test_q3_service_denominators_and_preissue_shift(monkeypatch):
     monkeypatch.setattr(phase2a, "THRESHOLDS", (.05, .2, .4, .6))
     sizes, baseline = [1, 3], np.array([.16, .08])

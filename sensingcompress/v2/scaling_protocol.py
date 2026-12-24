@@ -34,6 +34,7 @@ _OUTCOME_FIELDS = frozenset({
     "hit_index", "first_hit_budget", "sustained_hit_budget",
     "positive_hit_index", "climatology_passed", "climatology_hit", "no_hit", "floor_hit",
     "nonmonotone_after_hit", "evaluation_labels", "observation_endpoint",
+    "unestimable_service", "unestimable_reason",
     "Y_val_raw", "mask_val", "dates_val_ns", "returned_mask", "quality_flags",
     "approved_clean_mask", "calendar_audit", "pagination_audit",
 })
@@ -116,15 +117,30 @@ def _canonical_metric(metric):
     return metric
 
 
+def _same_errors(left, right):
+    """Match missing entries in place without treating None as a numeric error."""
+    a, b = np.asarray(left, dtype=object), np.asarray(right, dtype=object)
+    return a.shape == b.shape and all(
+        x is y if x is None or y is None else np.isclose(x, y, rtol=1e-12, atol=1e-12, equal_nan=True)
+        for x, y in zip(a.flat, b.flat, strict=True))
+
+
 def project_service_curve(row, metric=None):
     """Select one service's errors and training scale without modifying the input.
 
     Unlabelled canonical curves use the producer's physical service. A generic
     errors column on a labelled curve must already represent the selected service.
     """
-    result = dict(row)
+    existing_metric = _canonical_metric(row.get("metric", "physical"))
     labelled = metric is not None or "metric" in row
-    metric = _canonical_metric(row.get("metric", "physical") if metric is None else metric)
+    metric = existing_metric if metric is None else _canonical_metric(metric)
+    if "metric" in row and metric != existing_metric:
+        raise ValueError(f"Cannot reproject labelled {existing_metric} record as {metric}")
+    if ("metric" not in row and metric == "equal_site_standardized" and "errors" in row
+            and "standardized_errors" not in row and "standardized_baseline_scale" not in row):
+        raise ValueError("Cannot project unlabelled physical-only record as equal_site_standardized "
+                         "without standardized_errors and standardized_baseline_scale")
+    result = dict(row)
     if labelled:
         result["metric"] = metric
 
@@ -134,8 +150,7 @@ def project_service_curve(row, metric=None):
         # independently of which service is requested.
         alias = ("physical_errors" if "metric" not in row and "physical_errors" in row
                  and "standardized_errors" in row else key)
-        if "errors" in row and (np.shape(row["errors"]) != np.shape(row[alias])
-                                or not np.allclose(row["errors"], row[alias], rtol=1e-12, atol=1e-12)):
+        if "errors" in row and not _same_errors(row["errors"], row[alias]):
             raise ValueError(f"Conflicting errors and {alias}")
         result["errors"] = row[key]
     elif "physical_errors" in row or "standardized_errors" in row:
@@ -151,6 +166,13 @@ def project_service_curve(row, metric=None):
     if "baseline_scale" in result or ("errors" in result and (labelled or key in row)):
         if scale is None or not np.isfinite(scale) or scale <= 0:
             raise ValueError("Expected a finite positive baseline_scale")
+    count = "physical_cells" if metric == "physical" else "standardized_sites"
+    if row.get(count) == 0:
+        result.update(unestimable_service=True, unestimable_reason="no_observed_validation_targets")
+    elif "errors" in result and not np.isfinite(np.asarray(result["errors"], dtype=float)).all():
+        result.update(unestimable_service=True, unestimable_reason="incomplete_validation_curve")
+    if result.get("unestimable_service"):
+        result.pop("no_hit", None)
     return result
 
 
@@ -624,6 +646,14 @@ def _fit_models(train, *, features=None, group_effects=(), l2_reg=0.1):
                 **fit_null_comparators(train, l2_reg=l2_reg))
 
 
+def _curve_budgets(row):
+    budgets = row.get("budgets", _row_grid(row))
+    if (row.get("zero_anchor") == 0 and len(budgets) and budgets[0] != 0
+            and ("metric" in row or len(row["errors"]) == len(budgets) + 1)):
+        return [0, *budgets]
+    return budgets
+
+
 def _observation(row, endpoint, *, frozen_eps_abs=None):
     """Select the same operational endpoint for every model in a comparison."""
     if endpoint not in ("first_hit", "sustained_hit"):
@@ -632,10 +662,7 @@ def _observation(row, endpoint, *, frozen_eps_abs=None):
     g = _row_grid(row)
     outcome = row
     if "errors" in row:
-        budgets = row.get("budgets", g)
-        if (row.get("zero_anchor") == 0 and len(budgets) and budgets[0] != 0
-                and ("metric" in row or len(row["errors"]) == len(budgets) + 1)):
-            budgets = [0, *budgets]
+        budgets = _curve_budgets(row)
         if frozen_eps_abs is None and ("eps_ratio" not in row or "baseline_scale" not in row):
             raise ValueError("Scoring errors requires eps_ratio and baseline_scale")
         threshold = (float(row["eps_ratio"] * row["baseline_scale"])
@@ -1138,8 +1165,8 @@ def score_frozen_predictions(frozen_payload, observed_target_outcomes, *, expect
     outcomes = list(observed_target_outcomes)
     if len(outcomes) != len(predictions):
         raise ValueError("Expected one outcome per frozen target")
-    observations = []
-    for pred, outcome in zip(predictions, outcomes, strict=True):
+    observations, scored, zero_hits, unestimable = [], [], [], []
+    for i, (pred, outcome) in enumerate(zip(predictions, outcomes, strict=True)):
         metadata = {k: v for k, v in pred.items() if k != "models"}
         outcome = _normalize_evaluation(outcome)
         # A labelled outcome may repeat the already projected service scale.
@@ -1167,23 +1194,37 @@ def score_frozen_predictions(frozen_payload, observed_target_outcomes, *, expect
             expected = metadata["budgets" if key == "budgets" else "effective_budgets"]
             if key in outcome and not np.array_equal(expected, outcome[key]):
                 raise ValueError(f"Outcome disagrees with frozen {key}")
-        observations.append(_observation({**outcome, **metadata}, frozen["endpoint"],
-                                         frozen_eps_abs=metadata.get("eps_abs")))
+        row = {**outcome, **metadata}
+        if row.get("unestimable_service"):
+            if "errors" in row and np.shape(row["errors"]) != np.shape(_curve_budgets(row)):
+                raise ValueError("Expected one error per frozen budget")
+            unestimable.append(i)
+        else:
+            row = _observation(row, frozen["endpoint"], frozen_eps_abs=metadata.get("eps_abs"))
+            if row["climatology_hit"]:
+                zero_hits.append(i)
+            else:
+                scored.append(i)
+        observations.append(row)
 
-    zero_hits = [i for i, r in enumerate(observations) if r["climatology_hit"]]
-    scored = [i for i, r in enumerate(observations) if not r["climatology_hit"]]
     losses = {name: np.full((len(predictions), 4), np.nan) for name in frozen["models"]}
+    # Only observed positive-grid outcomes have a hit or a censoring event.
     grids = _grids(observations, None)
-    events = _events(observations, None, grids)
-    for i in scored:
+    events = _events([observations[i] for i in scored], None, [grids[i] for i in scored])
+    for i, event in zip(scored, events, strict=True):
         for name, p in predictions[i]["models"].items():
-            losses[name][i] = _loss(grids[i], events[i], p["log_probabilities"],
+            losses[name][i] = _loss(grids[i], event, p["log_probabilities"],
                                     p["achievability"], p["expected_log_budget"])
     fold = dict(frozen["fold"], test_indices=scored,
                 unseen_hazard_steps=[frozen["fold"]["unseen_hazard_steps"][i] for i in scored])
     report = _report(observations, frozen["split"], frozen["mode"], frozen["endpoint"],
                      [fold], losses, scored, zero_hits)
-    return dict(report, freeze_sha256=digest)
+    if unestimable and not scored:
+        report["metrics"] = {name: dict(dict.fromkeys(_METRICS), n_observations=0, n_hits=0, n_parents=0)
+                             for name in losses}
+    return dict(report, freeze_sha256=digest, n_targets=len(predictions),
+                n_estimable=len(scored) + len(zero_hits), n_unestimable=len(unestimable),
+                unestimable_indices=unestimable, n_zero_hits=len(zero_hits), n_scored=len(scored))
 
 
 def _group_slices(rows, keys):
@@ -1217,18 +1258,23 @@ def export_frozen_predictions_suite(train_rows, target_descriptor_rows, *, slice
 
 def score_frozen_predictions_suite(frozen_suite, observed_target_outcomes, *,
                                    expected_freeze_sha256=None):
-    """Score all requested slices in their frozen order, without refitting any models."""
+    """Score without refitting. Suite indices count targets in flattened frozen slice order."""
     digest = _verify_freeze_digest(frozen_suite, expected_freeze_sha256)
     keys = frozen_suite["slice_keys"]
     outcomes = _group_slices(observed_target_outcomes, keys)
-    reports = []
+    reports, unestimable = [], []
+    totals = dict(n_targets=0, n_estimable=0, n_unestimable=0, n_zero_hits=0, n_scored=0)
     for part in frozen_suite["slices"]:
         key = tuple(part["predictions"][0][name] for name in keys)
         if key not in outcomes:
             raise ValueError(f"Missing outcomes for frozen slice {key}")
         report = score_frozen_predictions(part, outcomes.pop(key),
                                           expected_freeze_sha256=part["freeze_sha256"])
+        unestimable.extend(totals["n_targets"] + i for i in report["unestimable_indices"])
+        for field in totals:
+            totals[field] += report[field]
         reports.append(dict(report, slice=dict(zip(keys, key, strict=True))))
     if outcomes:
         raise ValueError(f"Unexpected outcome slices {list(outcomes)}")
-    return dict(slice_keys=keys, slices=reports, freeze_sha256=digest)
+    return dict(slice_keys=keys, slices=reports, freeze_sha256=digest,
+                unestimable_indices=unestimable, **totals)
