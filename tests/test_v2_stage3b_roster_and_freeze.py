@@ -703,3 +703,11 @@ def test_option_a_all_rotations_and_identical_sentinel_scores(tmp_path):
                     assert row["constrained_only_sse"] + row["fallback_only_sse"] == pytest.approx(
                         overall["sse"])
     assert nonempty == {"constrained", "fallback"}
+
+
+def test_feederbw_4ch_canonical_level_resolves_to_l0():
+    from scripts.v2 import run_phase2c_l0_controls as controls_cli
+
+    for panel in ("feederbw_4ch_p_mean", "feederbw_4ch_s_mean",
+                  "feederbw_4ch_abs_p_mean", "feederbw_4ch_mean_abs_p"):
+        assert controls_cli._canonical_level(panel, {}) == "L0"

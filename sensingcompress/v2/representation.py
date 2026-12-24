@@ -558,13 +558,31 @@ def _component_nullspace(lap, graph=None):
     return groups, root, valid
 
 
+def _deflated_dense_fallback(lap, k, zero):
+    n = lap.shape[0]
+    if n > DENSE_FALLBACK_MAX_N:
+        raise RuntimeError("Subset eigensolver returned incomplete/invalid eigenpairs above dense fallback bound")
+    dense = lap.toarray(order="F") if sparse.issparse(lap) else np.array(lap, dtype=float, copy=True, order="F")
+    norm_inf = float(np.linalg.norm(dense, ord=np.inf))
+    target = dense
+    if zero is not None:
+        shift = 1. + norm_inf
+        target = dense + shift * np.outer(zero, zero)
+    vals, vecs = _eigh(target)
+    vals_k, vecs_k = vals[:k], vecs[:, :k]
+    if not _valid_eigenpairs(dense, vals_k, vecs_k, k, norm_inf):
+        raise RuntimeError("Dense fallback returned incomplete/invalid eigenpairs")
+    if zero is not None and k > 0 and np.max(np.abs(zero @ vecs_k)) > 1e-10:
+        raise RuntimeError("Deflated dense fallback lost orthogonality to component nullspace")
+    return vals_k, vecs_k
+
+
 def _positive_modes(lap, k, zero):
     """Complete the low spectrum of one component, including repeated frequencies."""
     n = lap.shape[0]
     skip = int(zero is not None)
     if not _prefer_partial(n, k):
-        values, u = _eigh(lap.toarray(order="F"))
-        return values[skip:skip + k], u[:, skip:skip + k]
+        return _deflated_dense_fallback(lap, k, zero)
     rng = np.random.default_rng(20261222)
     # The maximum absolute row sum bounds the spectrum of both D-W and
     # normalized layers, including their weighted combinations.
@@ -574,11 +592,14 @@ def _positive_modes(lap, k, zero):
     if zero is not None:
         operator = sparse.linalg.LinearOperator(
             lap.shape, matvec=lambda x: lap @ x + shift * zero * (zero @ x), dtype=float)
-    values, u = sparse.linalg.eigsh(operator, k=k, which="SA", v0=rng.normal(size=n))
+    try:
+        values, u = sparse.linalg.eigsh(operator, k=k, which="SA", v0=rng.normal(size=n))
+    except sparse.linalg.ArpackError:
+        return _deflated_dense_fallback(lap, k, zero)
     if not _valid_eigenpairs(lap, values, u, k, norm_inf):
-        return _dense_fallback(lap, skip, skip + k - 1)
+        return _deflated_dense_fallback(lap, k, zero)
     if values.min() <= np.finfo(float).eps:
-        raise ValueError("Unresolved zero mode after component deflation")
+        return _deflated_dense_fallback(lap, k, zero)
 
     # A gap among Lanczos Ritz values can hide a missing vector even below
     # the gap. Check the minimum on the orthogonal complement of *all* modes
@@ -596,10 +617,13 @@ def _positive_modes(lap, k, zero):
 
     complement = sparse.linalg.LinearOperator(lap.shape, matvec=deflated, dtype=float)
     while found.shape[1] < n:
-        extra, vector = sparse.linalg.eigsh(
-            complement, k=1, which="SA", v0=rng.normal(size=n), tol=0.)
+        try:
+            extra, vector = sparse.linalg.eigsh(
+                complement, k=1, which="SA", v0=rng.normal(size=n), tol=0.)
+        except sparse.linalg.ArpackError:
+            return _deflated_dense_fallback(lap, k, zero)
         if not _valid_eigenpairs(lap, extra, vector, 1, norm_inf):
-            return _dense_fallback(lap, skip, skip + k - 1)
+            return _deflated_dense_fallback(lap, k, zero)
         if extra[0] > cutoff:
             break
         vector -= found @ (found.T @ vector)
@@ -640,9 +664,14 @@ def _low_modes(lap, k, *, graph=None):
                 values[j] = value
                 u[sites, j] = vector
         return u, True, values
-    values, u = linalg.eigh(lap.toarray(order="F"), overwrite_a=True, check_finite=False,
-                            driver="evd" if n <= 2048 else "evr")
-    return u if k == n else u[:, :k].copy(), False, values[:k]
+    dense = lap.toarray(order="F") if sparse.issparse(lap) else np.array(lap, dtype=float, copy=False, order="F")
+    if k == n or n <= DENSE_FALLBACK_MAX_N:
+        values, u = _eigh(dense)
+        if not _valid_eigenpairs(dense, values, u, n):
+            raise RuntimeError("Dense eigensolver returned incomplete/invalid eigenpairs")
+        return u if k == n else u[:, :k].copy(), False, values[:k]
+    values, u = _checked_eigh_subset(dense, 0, k - 1)
+    return u, False, values
 
 
 def _projected_energy(z, u, *, center=None):

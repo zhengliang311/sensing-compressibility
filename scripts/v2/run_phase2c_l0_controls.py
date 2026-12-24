@@ -22,8 +22,15 @@ from sensingcompress.v2 import exposure_ledger, placement, receipts as rc, scali
 
 RESULTS = "phase2c_results.json"
 STAGE3A_MANIFEST = "stage3a_hpc_manifest.json"
-# The Stage 3A TAMU materializer names its panels by bus count, without an L0/L1/L2 suffix.
+# The Stage 3A TAMU and Phase 2C FeederBW 4-channel materializers name panels without an L0/L1/L2 suffix.
 TAMU_LEVELS = {"tamu_load_N1125": "L0", "tamu_voltage_N2000": "L1", "tamu_voltage_N10000": "L2"}
+KNOWN_PANEL_LEVELS = {
+    **TAMU_LEVELS,
+    "feederbw_4ch_p_mean": "L0",
+    "feederbw_4ch_s_mean": "L0",
+    "feederbw_4ch_abs_p_mean": "L0",
+    "feederbw_4ch_mean_abs_p": "L0",
+}
 
 
 def _manifest(splits, manifest_path):
@@ -44,7 +51,7 @@ def _panel_levels(panel, metadata):
     names = (panel, metadata.get("panel_id"), metadata.get("panel"), metadata.get("level"))
     levels = {part for name in names if name for part in str(name).upper().split("_")
               if part in ("L0", "L1", "L2")}
-    levels.update(TAMU_LEVELS[name] for name in names if name in TAMU_LEVELS)
+    levels.update(KNOWN_PANEL_LEVELS[name] for name in names if name in KNOWN_PANEL_LEVELS)
     return levels
 
 

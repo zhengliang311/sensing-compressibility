@@ -724,3 +724,40 @@ def test_chunked_training_statistics_and_standardization_match_full_window(monke
     expected = (filled - center) / std
     assert rep.standardize_window(filled, out=filled) is filled
     assert np.max(np.abs(filled - expected)) < 1e-14
+
+
+def test_subnormal_bridge_and_arpack_failure_preserve_orthonormal_sparse_dense_parity(monkeypatch):
+    # Reproduce WebTRIS L1 subnormal Gaussian bridge (4.94e-324) joining two 25-node cycles.
+    cycle = sparse.diags([1., 1., 1., 1.], [-1, 1, -24, 24], shape=(25, 25), format="csr")
+    w = sparse.block_diag([cycle, cycle], format="lil")
+    w[0, 25] = w[25, 0] = np.nextafter(0.0, 1.0)
+    w = w.tocsr()
+    lap = rep.sparse_laplacian(w)
+    u, partial, vals = rep._low_modes(lap, 6, graph=w)
+    assert partial
+    np.testing.assert_allclose(u.T @ u, np.eye(6), atol=1e-12, rtol=0)
+    assert np.linalg.norm(lap @ u - u * vals, axis=0).max() < 1e-12
+    assert np.count_nonzero(vals <= 1e-12) == 2
+
+    rng = np.random.default_rng(20261224)
+    train = rng.normal(size=(120, 50))
+    val = rng.normal(size=(40, 50))
+    weights = np.array([.25, .25, .2, .15, .15])
+    dense = rep.fit_representation(train, w, weights, 0, sparse_graph_layers=False)
+    sparse_fit = rep.fit_representation(train, w, weights, 0, sparse_graph_layers=True)
+    for key in ("K_raw", "K_std", "K_optw", "d95"):
+        assert sparse_fit.metrics[key] == dense.metrics[key]
+    assert sparse_fit.metrics["d_eff"] == pytest.approx(dense.metrics["d_eff"], abs=1e-12)
+    z_val = rep.standardize_window(val, train.mean(0), train.std(0))
+    assert rep.retention(sparse_fit, z_val) == pytest.approx(rep.retention(dense, z_val), abs=1e-12)
+
+    def fail_arpack(*args, **kwargs):
+        raise sparse.linalg.ArpackNoConvergence("mock", np.array([]), np.empty((50, 0)))
+
+    monkeypatch.setattr(sparse.linalg, "eigsh", fail_arpack)
+    u2, _, vals2 = rep._low_modes(lap, 6, graph=w)
+    np.testing.assert_allclose(u2.T @ u2, np.eye(6), atol=1e-12, rtol=0)
+    np.testing.assert_allclose(vals2, vals, atol=1e-12, rtol=0)
+    monkeypatch.setattr(rep, "DENSE_FALLBACK_MAX_N", 20)
+    with pytest.raises(RuntimeError, match="dense fallback bound"):
+        rep._low_modes(lap, 6, graph=w)
