@@ -37,7 +37,8 @@ def test_panel_quantities_and_parent_regimes():
     tamu = [dict(dataset="TAMU", unit=u, ladder_id="power") for u in ("MW", "pu")]
     with pytest.raises(ValueError, match="TAMU"):
         el.validate_panel_harmonization(tamu)
-    el.validate_panel_harmonization([dict(r, harmonized_quantity_split=True) for r in tamu])
+    with pytest.raises(ValueError, match="TAMU"):
+        el.validate_panel_harmonization([dict(r, harmonized_quantity_split=True) for r in tamu])
     el.validate_panel_harmonization([tamu[0], dict(tamu[1], ladder_id="voltage")])
     power = [dict(dataset=d, parent_group="power") for d in ("SimBench", "FeederBW")]
     with pytest.raises(ValueError, match="SimBench"):
@@ -59,12 +60,12 @@ def _gauge(station, lat, **fields):
 def test_transitive_embargo_and_transfer_across_providers():
     # Only the intermediate records connect the held-out endpoints.
     rows = [
-        _gauge("a", 40., embargo_status="DEV_EXPOSED"),
-        _gauge("a", 41., provider="second", reach_id="R"),
-        _gauge("b", 42., reach_id="R", embargo_status="CONDITIONAL_SEALED"),
-        _gauge("c", 42.003, provider="third", drainage_area_km2=103.),
-        _gauge("d", 42.003, drainage_area_km2=200.),
-        _gauge("e", 42.02),
+        _gauge("a", 40., alias_component="upstream", embargo_status="DEV_EXPOSED"),
+        _gauge("a", 41., provider="second", reach_id="R", alias_component="upstream"),
+        _gauge("b", 42., reach_id="R", embargo_status="CONDITIONAL_SEALED", alias_component="B"),
+        _gauge("c", 42.003, provider="third", physical_alias_component="B"),
+        _gauge("d", 42.003, drainage_area_km2=200., parent_group="other"),
+        _gauge("e", 42.02, parent_group="other"),
     ]
     walk = el.AliasCrosswalk(rows, max_km=0.5, max_area_rel_diff=0.05)
     assert len({r["alias_component"] for r in walk.records}) == 3
@@ -79,10 +80,33 @@ def test_transitive_embargo_and_transfer_across_providers():
     walk.check_transfer_split_leakage(rows[:1], rows[4:])
 
 
+def test_spatial_blocks_never_merge_gauge_identities_or_spread_embargo():
+    rows = [_gauge("a", 40., embargo_status="DEV_EXPOSED"),
+            _gauge("a", 40.003, provider="second", parent_group="other"),
+            _gauge("b", 40.006), _gauge("c", 40.006, drainage_area_km2=200.)]
+    walk = el.AliasCrosswalk(rows, max_km=.5)
+    assert len(set(walk.physical_components.values())) == 4
+    assert len(set(walk.spatial_block_components.values())) == 2
+    assert walk.records[0]["spatial_block_component"] == walk.records[2]["spatial_block_component"]
+    assert walk.records[1]["embargo_status"] == "STRICT_BLIND_SEALED"
+    assert all(r["physical_alias_component"] == r["alias_component"] for r in walk.records)
+    el.check_transfer_split_leakage(rows[:1], rows[1:2])
+    # Dense registries retain every distinct canonical station.
+    sites = [_gauge(i, 40 + i * .001, provider="webtris") for i in range(735)]
+    dense = el.AliasCrosswalk(sites)
+    assert len(set(dense.physical_components.values())) == 735
+    assert len(set(dense.spatial_block_components.values())) == 1
+
+
 def test_nested_overlap_needs_same_parent_and_disjoint_labels():
     train = _gauge("a", 40.)
-    later = _gauge("b", 40., window_start="2019-01-01", window_end="2019-12-31")
+    later = _gauge("a", 40., window_start="2019-01-01", window_end="2019-12-31")
     check = el.check_transfer_split_leakage
+    summary = dict(parent_group="basin", physical_alias_component="source:a",
+                   window_start=train["window_start"], window_end=train["window_end"],
+                   variable=train["variable"])
+    with pytest.raises(ValueError, match="evaluation labels"):
+        check([train], [summary], mode="within_parent_extrapolation")
     with pytest.raises(ValueError, match="alias"):
         check([train], [later])
     check([train], [later], allow_nested_within_parent=True)
@@ -94,6 +118,67 @@ def test_nested_overlap_needs_same_parent_and_disjoint_labels():
     with pytest.raises(ValueError, match="labels"):
         check([dict(train, evaluation_labels=["x"])],
               [dict(later, lat=50., evaluation_labels=["x"])])
+
+
+def test_nested_network_summary_alias_variable_and_window_separation():
+    train = dict(parent_group="river", level="L0", physical_station_ids=["ID-1", "ID-3"],
+                 window_start="2018-01-01", window_end="2018-12-31", variable="q")
+    test = dict(train, level="L2", physical_station_ids=["ID-1"])
+    nested = "within_parent_extrapolation"
+    check = el.check_transfer_split_leakage
+    for variation in (dict(physical_station_ids=["ID-2"]), dict(variable="temperature"),
+                      dict(window_start="2022-01-01", window_end="2022-12-31")):
+        check([train], [dict(test, **variation)], mode=nested)
+    with pytest.raises(ValueError, match="evaluation labels"):
+        check([train], [dict(train, level="L2")], allow_nested_within_parent=True)
+    with pytest.raises(ValueError, match="evaluation labels"):
+        check([dict(train, evaluation_labels=["a"])], [dict(test, evaluation_labels=["b"])],
+              mode=nested)
+    with pytest.raises(ValueError, match="evaluation labels"):
+        check([dict(train, evaluation_labels=["a"])],
+              [dict(test, physical_station_ids=["ID-2"], evaluation_labels=["a"])], mode=nested)
+    with pytest.raises(ValueError, match="evaluation labels"):
+        check([train], [dict(test, window_start="2018-12-31", window_end="2019-12-31")],
+              mode=nested)
+    with pytest.raises(ValueError, match="evaluation labels"):
+        check([train], [dict(test, station_id="ID-1", physical_station_ids=[])], mode=nested)
+    with pytest.raises(ValueError, match="evaluation labels"):
+        check([dict(train, provider="source", physical_station_ids=["source:ID-1"])],
+              [dict(test, provider="source", station_id="ID-1", physical_station_ids=[])],
+              mode=nested)
+    with pytest.raises(ValueError, match="parent_group"):
+        check([train], [dict(test, physical_station_ids=["ID-2"])], mode="independent_transfer")
+
+
+@pytest.mark.parametrize("split, key", [("loprovider", "provider"), ("lodomain", "domain")])
+def test_independent_partitions_also_require_disjoint_split_key(split, key):
+    train = dict(parent_group="A", provider="P", domain="D")
+    test = dict(train, parent_group="B")
+    with pytest.raises(ValueError, match=key):
+        el.check_transfer_split_leakage([train], [test], split=split)
+    with pytest.raises(ValueError, match="alias_component"):
+        el.check_transfer_split_leakage([dict(train, physical_alias_component="a")],
+                                        [dict(test, alias_component="a")])
+
+
+def test_strict_confirmation_requires_positive_window_authorization():
+    check = el.check_transfer_split_leakage
+    train = dict(sp.canonical_budget_grid(100), parent_group="A", window_id="epa_f3_2023_2024_locked")
+    check([train], [dict(sp.canonical_budget_grid(200), parent_group="B",
+                         window_id="usgs_huc05_2023_2024_locked")], strict_confirmation=True)
+    test = dict(parent_group="B", status="SEALED_ELIGIBLE")
+    for row in (test, dict(test, window_id="UNREGISTERED")):
+        with pytest.raises(ValueError, match="UNREGISTERED"):
+            check([train], [row], strict_confirmation=True)
+    conditional = "lamah_ce_2016_2017_locked"
+    row = dict(test, window_id=conditional)
+    with pytest.raises(ValueError, match="CONDITIONAL_SEALED"):
+        check([train], [row], strict_confirmation=True)
+    check([train], [row], strict_confirmation=True, allow_conditional_windows=frozenset({conditional}))
+    check([train], [dict(test, window_id="noaa_ghcnh_e1")], strict_confirmation=True)
+    with pytest.raises(ValueError, match="DEV_ONLY"):
+        check([train], [dict(row, embargo_status="DEV_ONLY")], strict_confirmation=True,
+              allow_conditional_windows=frozenset({conditional}))
 
 
 def test_future_perturbation_preserves_cutoff_artifacts_and_catches_leaks():
@@ -137,14 +222,21 @@ def test_future_coverage_denominator_and_timestamp_leakage():
 def test_positive_grid_uses_candidate_count_and_separate_climatology():
     grid = sp.canonical_budget_grid(100, n_supported=110, n_nominal=120)
     assert (grid["n_nominal"], grid["n_supported"], grid["n_candidates"]) == (120, 110, 100)
-    assert grid["effective_budgets"] == [5, 10, 20, 30, 40, 50, 70]
+    assert grid["effective_budgets"] == [1, 2, 5, 10, 20, 30, 40, 50, 70]
     assert grid["zero_anchor"] == 0 and grid["collapsed_duplicate_caps"] == 3
     small = sp.canonical_budget_grid(9, include_zero=False)
     assert small["effective_budgets"] == [1, 2, 4, 5, 6]
     assert small["zero_anchor"] is None
     assert sp.canonical_budget_grid(93)["max_budget_cap"] == 65
-    assert sp.canonical_budget_grid(93, rounding="ceil")["max_budget_cap"] == 66
+    rounded = sp.canonical_budget_grid(93, rounding="ceil")
+    assert 47 in rounded["effective_budgets"] and rounded["max_budget_cap"] <= 65
     assert sp.canonical_budget_grid(90)["max_budget_cap"] == 63
+    capped = sp.canonical_budget_grid(n_candidates=50)
+    assert capped["op_cap"] == 35
+    assert capped["effective_budgets"] == [1, 2, 5, 10, 15, 20, 25, 35]
+    assert sp.canonical_budget_grid(n_supported_candidates=50, fractions=())[
+        "effective_budgets"] == [1, 2, 5, 10, 20, 40]
+    assert sp.canonical_budget_grid(1)["effective_budgets"] == []
     for n in (0, -1):
         result = sp.canonical_budget_grid(n)
         assert result["status"] == "unestimable_zero_candidates"
@@ -163,21 +255,24 @@ def test_discrete_first_hit_on_nonmonotone_service(errors, first, sustained, reb
     assert out["eps_abs"] == .5 and out["hit_index"] == first
     assert out["first_hit_budget"] == (None if first is None else grid[first])
     assert out["no_hit"] is (first is None)
-    assert out["floor_hit"] is (first == 0)
+    assert out["floor_hit"] is (first == 1)
     assert out["nonmonotone_after_hit"] is rebound
     assert out["sustained_hit_budget"] == sustained
 
 
 def test_zero_inclusive_first_hit_composes_with_canonical_grid():
+    first = sp.extract_first_hit_outcome([0, 5, 10], [1., .2, .3], .25, 1.)
+    assert first["climatology_passed"] is False and first["positive_hit_index"] == 0
+    assert first["first_hit_budget"] == 5 and first["floor_hit"] is True
     grid = sp.canonical_budget_grid(100)
     x = grid["effective_budgets"]
     o = sp.extract_first_hit_outcome([0] + x, [1.] + [.4] * len(x), .5, 1)
     assert o["positive_budgets"] == x and o["climatology_passed"] is False
     assert o["hit_index_grid"] == "input" and o["hit_index"] == 1
-    assert o["first_hit_budget"] == o["positive_budgets"][o["positive_hit_index"]] == 5
+    assert o["first_hit_budget"] == o["positive_budgets"][o["positive_hit_index"]] == 1
     row = sp._observation(dict(grid, **o), "first_hit")
     assert row["hit_index_grid"] == "positive" and row["hit_index"] == o["positive_hit_index"] == 0
-    assert sp._row_grid(row)[row["hit_index"]] == 5
+    assert sp._row_grid(row)[row["hit_index"]] == 1
     for change in ({"positive_hit_index": 1}, {"hit_index": 2}, {"first_hit_budget": 10}):
         with pytest.raises(ValueError, match="Inconsistent"):
             sp._observation({**grid, **o, **change}, "first_hit")
@@ -234,11 +329,11 @@ def test_climatology_success_is_neither_a_positive_hit_nor_right_censoring():
     assert {(m["n_observations"], m["n_hits"]) for m in result["metrics"].values()} == {(2, 1)}
     for path, model_type in zip(("path_a", "path_b"), MODELS, strict=True):
         fitted = model_type().fit(rows[:4])
-        reference = model_type().fit(rows[1:4], [0, 2, None])
+        reference = model_type().fit(rows[1:4], [2, 4, None])
         np.testing.assert_allclose(fitted.mean_, [np.log(100)])
         np.testing.assert_allclose(fitted.predict_distribution(rows[5:]),
                                    reference.predict_distribution(rows[5:]))
-        score = reference.score(rows[5:], [0, None])
+        score = reference.score(rows[5:], [2, None])
         assert fitted.score(rows[4:]) == pytest.approx(score)
         assert result["metrics"][path]["proper_log_score"] == pytest.approx(score)
         with pytest.raises(ValueError, match="positive budgets"):
@@ -246,8 +341,8 @@ def test_climatology_success_is_neither_a_positive_hit_nor_right_censoring():
 
 
 @pytest.mark.parametrize("model_type, expected_loss", [
-    (sp.DiscreteFirstHitHazardModel, .178350),
-    (sp.CensoredAFTScalingModel, .026810),
+    (sp.DiscreteFirstHitHazardModel, .058425),
+    (sp.CensoredAFTScalingModel, .028805),
 ])
 def test_explicit_positive_indices_preserve_climatology_exclusion(model_type, expected_loss):
     grid = sp.canonical_budget_grid(100)
@@ -255,8 +350,8 @@ def test_explicit_positive_indices_preserve_climatology_exclusion(model_type, ex
     rows = [dict(grid, **sp.extract_first_hit_outcome(
         budgets, [.4 if b == first else 1. for b in budgets], .5, 1.
     )) for first in (5, 0)]
-    indices = [0, None]
-    assert [r["hit_index"] for r in rows] == [1, 0]
+    indices = [2, None]
+    assert [r["hit_index"] for r in rows] == [3, 0]
     assert [r["positive_hit_index"] for r in rows] == indices
     reference = model_type().fit(rows)
     loss = reference.score(rows)
@@ -264,7 +359,7 @@ def test_explicit_positive_indices_preserve_climatology_exclusion(model_type, ex
     assert reference.score(rows, indices) == loss
     mixed = model_type().fit(rows, indices)
     assert mixed.score(rows) == mixed.score(rows, indices) == loss
-    for wrong in ([1, None], [None, None], [0, 0]):
+    for wrong in ([3, None], [None, None], [2, 0]):
         with pytest.raises(ValueError, match="Inconsistent"):
             model_type().fit(rows, wrong)
         with pytest.raises(ValueError, match="Inconsistent"):
@@ -295,17 +390,53 @@ def test_explicit_indices_check_partial_outcomes_and_preserve_feature_only_recor
             model.score(rows[:1], [index], grid)
 
 
-def test_unseen_hazard_steps_reuse_last_fitted_intercept():
+def test_hazard_continues_by_numerical_count_outside_training_support():
     grid = sp.canonical_budget_grid(100)
     larger = sp.canonical_budget_grid(221)
     model = sp.DiscreteFirstHitHazardModel().fit([dict(grid, hit_index=None)] * 4)
     prediction = model.predict([grid, larger])
-    np.testing.assert_array_equal(prediction["unseen_hazard_steps"], [0, 3])
+    np.testing.assert_array_equal(prediction["unseen_hazard_steps"], [0, 2])
     p, q = prediction["achievability"]
-    assert q == pytest.approx(1 - (1 - p) * (1 - expit(model.alpha_[-1])) ** 3)
-    assert q < .55
+    assert 0 < p < q < .55
+    # Inserting intermediate steps preserves cumulative probability at shared counts.
+    refined = dict(grid, effective_budgets=[1, 2, 3, 5, 7, 10, 50, 70])
+    assert model.predict([refined])["achievability"][0] == pytest.approx(p)
     assert model.predict_distribution([larger])[0, -1] == pytest.approx(1 - q)
     assert model.score([dict(larger, hit_index=None)]) == pytest.approx(-np.log1p(-q))
+
+
+def test_zero_at_risk_steps_do_not_receive_half_hazards():
+    rows = [dict(sp.canonical_budget_grid(n), hit_index=3) for n in (1000, 2000, 3000, 4000)]
+    model = sp.DiscreteFirstHitHazardModel().fit(rows)
+    np.testing.assert_array_equal(model.at_risk_counts_[:4], [4] * 4)
+    assert model.supported_count_range_ == (1, 10)
+    assert np.all(model.at_risk_counts_[4:] == 0)
+    assert np.all(expit(model.alpha_[4:]) > .5)
+    assert model.predict(rows)["unseen_hazard_steps"][0] == len(rows[0]["effective_budgets"]) - 4
+
+
+@pytest.mark.parametrize("law, expected", [
+    (lambda n: 20, 20), (lambda n: .25 * n, 2700),
+    (lambda n: n // 5, 1800), (lambda n: 7 * n // 10, 6300),
+    (lambda n: 2 * np.sqrt(n), 450),
+])
+def test_mixed_grid_first_hit_extrapolation(law, expected):
+    train = []
+    for n in (60, 100, 120, 172, 250, 320, 555, 786):
+        row = sp.canonical_budget_grid(n, n_supported=round(n / .9))
+        j = next(i for i, b in enumerate(row["effective_budgets"]) if b >= law(n))
+        train.append(dict(row, hit_index=j))
+    target = sp.canonical_budget_grid(9000, n_supported=10000)
+    model = sp.DiscreteFirstHitHazardModel().fit(train)
+    p = model.predict_distribution([target])[0]
+    assert p.sum() == pytest.approx(1.)
+    assert p[0] < .001 and p[target["effective_budgets"].index(expected)] > .99
+    if expected == 20:
+        assert len({r["hit_index"] for r in train}) > 1
+        assert all(r["effective_budgets"][r["hit_index"]] == 20 for r in train)
+    null = sp.fit_null_comparators(train)["null_size_only_hazard"]
+    assert isinstance(null, sp.DiscreteFirstHitHazardModel)
+    np.testing.assert_allclose(null.predict_distribution([target])[0], p)
 
 
 @pytest.mark.parametrize("model_type", MODELS)
@@ -328,7 +459,9 @@ def test_category_likelihood_and_conditional_log_budget(model_type):
     y = [0, 1, 2, None]
     model = model_type().fit(x, y, g)
     if model_type is sp.DiscreteFirstHitHazardModel:
-        h = expit(model.alpha_)
+        z = (np.log(g) - model.intercept_) / model.sigma_
+        h = expit(z) * (1 - (np.r_[0., g[:-1]] / g) ** (1 / model.sigma_))
+        np.testing.assert_allclose(expit(model.alpha_), h)
         expected = np.r_[h, 1.] * np.r_[1., np.cumprod(1 - h)]
     else:
         z = (np.log(g) - model.intercept_) / model.sigma_
@@ -368,7 +501,8 @@ def test_sublinear_scaling_beats_both_fixed_slopes_out_of_sample():
     metrics = result["metrics"]
     assert result["folds"][0]["train_indices"] == list(range(16))
     nulls = sp.fit_null_comparators(train)
-    assert set(nulls) == {"null_const_frac", "null_const_count", "null_size_only"}
+    assert set(nulls) == {"null_const_frac", "null_const_count", "null_size_only",
+                          "null_size_only_hazard"}
     for name, model in nulls.items():
         assert metrics[name]["proper_log_score"] == pytest.approx(model.score(test))
     for path in ("path_a", "path_b"):
@@ -384,6 +518,21 @@ def test_sublinear_scaling_beats_both_fixed_slopes_out_of_sample():
     frac = nulls["null_const_frac"].predict_distribution(x, [g, 2 * g])
     np.testing.assert_allclose(count[0], count[1])
     np.testing.assert_allclose(frac[0], frac[1])
+
+
+def test_primary_features_are_frozen_in_training_and_size_only_is_flagged():
+    rows = _sublinear(np.geomspace(256, 500000, 16))
+    for cls in MODELS:
+        model = cls().fit(rows)
+        assert model.features == ("log_n", "log_d_eff", "c_sigma", "missing_rate")
+        assert not model.matches_size_only_null_
+        assert cls(features=("log_n",)).fit(rows).matches_size_only_null_
+        logged = [dict(r, log_deff=np.log(r["d_eff"])) for r in rows]
+        for r in logged:
+            del r["d_eff"]
+        np.testing.assert_allclose(model.predict_distribution(rows), model.predict_distribution(logged))
+    fold = sp.evaluate_scaling_protocol(_transfer_pair())["folds"][0]
+    assert fold["features"] == ("log_n",) and fold["matches_size_only_null"]
 
 
 @pytest.mark.parametrize("model_type", MODELS)
@@ -463,6 +612,7 @@ def test_l2_thinning_rejected_before_any_fit_and_sustained_endpoint_stays_common
         sp.evaluate_scaling_protocol([dict(level="L1", is_l2_derived_thinning=True)])
     rows = _sublinear(np.geomspace(256, 500000, 10))
     rows.append(dict(level="L2", n_supported=1000, parent_group="held", budgets=[5, 10, 20],
+                     d_eff=32., c_sigma=.2, missing_rate=0.,
                      errors=[.7, .5, .6], eps_ratio=.5, baseline_scale=1.,
                      is_l2_derived_thinning=True))
     first = sp.evaluate_scaling_protocol(rows)
@@ -495,26 +645,28 @@ def test_all_transfer_schemes_enforce_each_isolation_rule(split):
     for metadata, reason in [
         (dict(alias_component="same"), "alias_component"),
         (dict(evaluation_labels=["shared-label"]), "evaluation labels"),
-        (dict(station_id=12), "alias component"),
+        (dict(source="registry", station_id=12), "alias component"),
         (dict(physical_station_ids=[12]), "station IDs"),
     ]:
         with pytest.raises(ValueError, match=reason):
             sp.evaluate_scaling_protocol([dict(r, **metadata) for r in rows], split)
     gauges = [dict(r, station_id=i, lat=40. + i * .001, lon=10., drainage_area_km2=100.)
               for i, r in enumerate(rows)]
-    with pytest.raises(ValueError, match="alias component"):
-        sp.evaluate_scaling_protocol(gauges, split)
+    result = sp.evaluate_scaling_protocol(gauges, split)
+    assert result["mode"] == ("within_parent_extrapolation" if split == "l0l1_to_l2"
+                              else "independent_transfer")
     if split != "lopo":
         with pytest.raises(ValueError, match="parent_group"):
             sp.evaluate_scaling_protocol([dict(r, parent_group="same") for r in rows], split)
     with pytest.raises(ValueError, match="L2-derived thinning"):
         sp.evaluate_scaling_protocol([dict(rows[0], is_l2_derived_thinning=True), rows[1]], split)
+    rows = [dict(r, window_id="epa_f3_2023_2024_locked") for r in rows]
     for status, window in [("DEV_EXPOSED", "epa_f3_l2_2022_val"),
                            ("DEV_ONLY", "feederbw_2024_11_to_2025_03")]:
         for metadata in (dict(embargo_status=status), el.DEFAULT_EXPOSURE_LEDGER[window],
                          dict(window_id=window, embargo_status="SEALED_ELIGIBLE")):
             with pytest.raises(ValueError, match=status):
-                sp.evaluate_scaling_protocol([rows[0], dict(rows[1], **metadata)], split,
+                sp.evaluate_scaling_protocol([rows[0], {**rows[1], **metadata}], split,
                                              strict_confirmation=True)
 
 
@@ -529,7 +681,123 @@ def test_required_thinning_provenance_and_explicit_synthetic_opt_out():
         with pytest.raises(ValueError, match="boolean is_l2_derived_thinning"):
             sp.evaluate_scaling_protocol([rows[0], dict(rows[1], is_l2_derived_thinning=invalid)])
     result = sp.evaluate_scaling_protocol(rows, require_thinning_provenance=False)
-    assert result["folds"][0]["unseen_hazard_steps"] == [3]
+    assert result["folds"][0]["unseen_hazard_steps"] == [len(rows[1]["effective_budgets"]) - 1]
+
+
+def test_shared_parent_extrapolation_and_confirmation_in_both_entry_points():
+    train = dict(level="L0", parent_group="river", n_supported=100, is_l2_derived_thinning=False,
+                 physical_station_ids=["ID-1"], window_start="2018-01-01", window_end="2018-12-31",
+                 variable="q", effective_budgets=[5, 10, 20], hit_index=1)
+    later = dict(train, level="L2", n_supported=500, physical_station_ids=["ID-2"],
+                 window_start="2022-01-01", window_end="2022-12-31")
+    assert sp.evaluate_scaling_protocol([train, later])["mode"] == "within_parent_extrapolation"
+    with pytest.raises(ValueError, match="parent_group"):
+        sp.evaluate_scaling_protocol([train, later], mode="independent_transfer")
+    with pytest.raises(ValueError, match="evaluation labels"):
+        sp.evaluate_scaling_protocol([train, dict(train, level="L2")])
+    descriptor = {key: v for key, v in later.items() if key != "hit_index"}
+    same = dict(descriptor, physical_station_ids=["ID-1"])
+    assert len(sp.export_frozen_predictions([train], [same])["predictions"]) == 1
+    with pytest.raises(ValueError, match="evaluation labels"):
+        sp.export_frozen_predictions([train], [dict(same, window_start="2018-12-31")])
+    with pytest.raises(ValueError, match="L2-derived thinning"):
+        sp.export_frozen_predictions([dict(train, is_l2_derived_thinning=True)], [same])
+    with pytest.raises(ValueError, match="L0/L1"):
+        sp.export_frozen_predictions([later], [same])
+    with pytest.raises(ValueError, match="boolean"):
+        sp.export_frozen_predictions([train], [dict(same, is_l2_derived_thinning=None)])
+    train["window_id"] = "usgs_huc05_2023_2024_locked"
+    conditional = "lamah_ce_2016_2017_locked"
+    for window, reason in (("UNREGISTERED", "UNREGISTERED"), (conditional, "CONDITIONAL_SEALED")):
+        with pytest.raises(ValueError, match=reason):
+            sp.evaluate_scaling_protocol([train, dict(later, window_id=window)],
+                                         strict_confirmation=True)
+        with pytest.raises(ValueError, match=reason):
+            sp.export_frozen_predictions([train], [dict(descriptor, window_id=window)],
+                                         strict_confirmation=True)
+    opts = dict(strict_confirmation=True, allow_conditional_windows=frozenset({conditional}))
+    sp.evaluate_scaling_protocol([train, dict(later, window_id=conditional)], **opts)
+    sp.export_frozen_predictions([train], [dict(descriptor, window_id=conditional)], **opts)
+
+
+def test_freeze_rejects_target_labels_before_fit(monkeypatch):
+    train, descriptor = _transfer_pair()
+    del descriptor["hit_index"]
+    monkeypatch.setattr(sp, "_fit_models", lambda *a, **k: pytest.fail("premature fit"))
+    for key in ("hit_index", "first_hit_budget", "positive_hit_index", "errors",
+                "climatology_passed", "no_hit", "sustained_hit_budget", "floor_hit"):
+        with pytest.raises(ValueError, match=key):
+            sp.export_frozen_predictions([train], [{**descriptor, key: None}])
+
+
+def test_prospective_freeze_blind_bytes_and_scoring_without_refit(monkeypatch):
+    train = _sublinear(np.geomspace(256, 500000, 16))
+    targets = _sublinear([400, 1600, 3200, 560000], held_out=True)
+    for i, row in enumerate(targets):
+        row.update(target_id=f"panel-{i}", zero_anchor=0, eps_ratio=.5, baseline_scale=1.)
+        del row["hit_index"]
+    targets[1]["budgets"] = [1, 2, 5, 10, 20, 40]
+    spec = dict(group_effects=("parent_group",), l2_reg=.15)
+
+    def panel_with_labels(hits):
+        return [dict(row, errors=[.25 if b == hit else 1. for b in [0, *row["budgets"]]])
+                for row, hit in zip(targets, hits, strict=True)]
+
+    def freeze(panel):
+        descriptors = [{k: v for k, v in row.items() if k != "errors"} for row in panel]
+        return sp.export_frozen_predictions(train, descriptors, model_spec=spec)
+
+    observed = panel_with_labels([0, 10, 20, None])
+    perturbed = panel_with_labels([40, None, 0, 5])
+    frozen, second = freeze(observed), freeze(perturbed)
+    assert json.dumps(frozen, allow_nan=False).encode() == json.dumps(second, allow_nan=False).encode()
+    assert frozen["freeze_sha256"] == second["freeze_sha256"]
+    body = {k: v for k, v in frozen.items() if k != "freeze_sha256"}
+    canonical = json.dumps(body, sort_keys=True, separators=(",", ":"), allow_nan=False)
+    assert sha256(canonical.encode()).hexdigest() == frozen["freeze_sha256"]
+    assert len(frozen["predictions"]) == 4
+    assert set(frozen["models"]) == {"path_a", "path_b", "null_const_frac", "null_const_count",
+                                    "null_size_only", "null_size_only_hazard"}
+    for pred, row in zip(frozen["predictions"], targets, strict=True):
+        assert pred["effective_budgets"] == row["budgets"]
+        assert pred["models"].keys() == frozen["models"].keys()
+        for p in pred["models"].values():
+            assert len(p["probabilities"]) == len(row["budgets"])
+            assert sum(p["probabilities"]) + p["no_hit_probability"] == pytest.approx(1.)
+            assert np.isfinite(p["expected_log_budget"])
+    reference = sp.evaluate_scaling_protocol(train + observed, **spec)
+    monkeypatch.setattr(sp._ScalingModel, "fit", lambda *a, **k: pytest.fail("refitted"))
+    monkeypatch.setattr(sp._IntervalModel, "_log_probabilities",
+                        lambda *a, **k: pytest.fail("recomputed predictions"))
+    restored = json.loads(json.dumps(frozen))
+    scores = sp.score_frozen_predictions(restored, observed)
+    assert scores["climatology_hit_indices"] == [0]
+    assert scores["folds"][0]["test_indices"] == [1, 2, 3]
+    assert scores["metrics"] == reference["metrics"]
+    assert scores["deltas"] == reference["deltas"]
+    for m in scores["metrics"].values():
+        assert (m["n_observations"], m["n_hits"]) == (3, 2)
+        assert m["mean_log_likelihood"] == -m["proper_log_score"]
+        assert abs(m["calibration_gap"]) <= 1 and 0 <= m["achievability_brier"] <= 1
+        assert m["log_budget_rmse"] >= m["log_budget_mae"] >= 0.
+    assert sp.score_frozen_predictions(frozen, perturbed)["metrics"] != scores["metrics"]
+    assert sp.score_frozen_predictions(frozen, panel_with_labels([0] * 4))["metrics"] == {}
+    assert restored == frozen
+    with pytest.raises(ValueError, match="target_id"):
+        sp.score_frozen_predictions(frozen, observed[::-1])
+    with pytest.raises(ValueError, match="eps_ratio"):
+        sp.score_frozen_predictions(frozen, [dict(observed[0], eps_ratio=.9), *observed[1:]])
+    with pytest.raises(ValueError, match="n_supported"):
+        sp.score_frozen_predictions(frozen, [dict(observed[0], n_supported=3), *observed[1:]])
+    wrong = sp.extract_first_hit_outcome(targets[0]["budgets"], [1.] * 6, .25, 1.)
+    with pytest.raises(ValueError, match="eps_abs"):
+        sp.score_frozen_predictions(frozen, [dict(wrong, target_id="panel-0"), *observed[1:]])
+    with pytest.raises(ValueError, match="one outcome"):
+        sp.score_frozen_predictions(frozen, observed[1:])
+    restored["predictions"][0]["models"]["path_a"]["probabilities"][0] += .1
+    for tampered in (restored, dict(frozen, endpoint="sustained_hit"), body):
+        with pytest.raises(ValueError, match="freeze_sha256"):
+            sp.score_frozen_predictions(tampered, None)
 
 
 def test_audit_hpc_aliases_and_exposure_synthetic(tmp_path):
@@ -553,8 +821,6 @@ def test_audit_hpc_aliases_and_exposure_synthetic(tmp_path):
         pickle.dump({"Y": np.zeros((4, 2)), "station_ids": ["06-001-0001", "36-001-0001"], "dates": dates[:2]}, fh)
     with (tamu_dir / "tamu_full2016_N1125.pkl").open("wb") as fh:
         pickle.dump({"Y": np.zeros((4, 2)), "station_ids": ["bus1", "bus2"], "unit": "MW"}, fh)
-    with (tamu_dir / "tamu_voltage_full2016_N2000.pkl").open("wb") as fh:
-        pickle.dump({"Y": np.zeros((4, 2)), "station_ids": ["bus1", "bus3"], "unit": "pu"}, fh)
 
     with gzip.open(pems_raw / "d04_text_station_5min_2026_04_13.txt.gz", "wt", encoding="utf-8") as fh:
         fh.write("04/13/2026 00:00:00,400001,4,101,N,ML,0,0,0,120.0\n")
@@ -568,10 +834,14 @@ def test_audit_hpc_aliases_and_exposure_synthetic(tmp_path):
     assert report["post_cutoff_values_read"] is False
     assert report["alias_crosswalk_summary"]["F3"]["pairwise_overlap"]["F3_epa_L0__vs__F3_epa_L2"]["shared_alias_components"] == 2
     assert report["alias_crosswalk_summary"]["F3"]["propagated_embargo_counts"]["F3_epa_L0"]["DEV_EXPOSED"] == 2
-    assert report["harmonization_checks"]["tamu_naive_single_ladder"]["passed"] is False
-    assert report["harmonization_checks"]["tamu_split_quantity_ladders"]["passed"] is True
+    assert report["harmonization_checks"]["tamu_naive_single_ladder"]["passed"] is True
     assert report["harmonization_checks"]["simbench_feederbw_guard"]["passed"] is True
     assert report["pems_raw_cutoff_invariance"]["status"] == "ok"
+    # The legacy audit retries the same ladder ID with only a Boolean change.
+    with (tamu_dir / "tamu_voltage_full2016_N2000.pkl").open("wb") as fh:
+        pickle.dump({"Y": np.zeros((4, 2)), "station_ids": ["bus1", "bus3"], "unit": "pu"}, fh)
+    with pytest.raises(ValueError, match="TAMU"):
+        ah.audit_hpc(tmp_path)
 
 
 
