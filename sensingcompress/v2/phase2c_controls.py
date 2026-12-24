@@ -7,10 +7,11 @@ import numpy as np
 from scipy import linalg, sparse, stats
 from scipy.special import xlogy
 
-from . import data_loading as dl, phase2a as a, phase2b as b, placement as pl
+from . import data_loading as dl, exposure_ledger, phase2a as a, phase2b as b, placement as pl
 from . import prior_forecast as pf, representation as spectral
 from .decoders import conditional_predict
-from .scaling_protocol import CANONICAL_BUDGET_CONVENTION, LEGACY_BUDGET_CONVENTION
+from .scaling_protocol import (CANONICAL_BUDGET_CONVENTION, LEGACY_BUDGET_CONVENTION,
+                               canonical_budget_grid, canonical_sha256)
 
 
 ALPHAS = (0., .25, .5, .75, 1.)
@@ -18,21 +19,27 @@ PREDICTORS = (pf.GRAPH, pf.LW, pf.MISMATCH, pf.MASKED, pf.REPLAY)
 NO_ROUTING = "unavailable_no_routing"
 
 
-def variance_concentration(scale, supported_mask):
-    """Dimensionless training descriptors. The upper decile includes ceil(n/10) sites."""
-    sd = np.sort(np.asarray(scale, float)[np.asarray(supported_mask, bool)])
+def variance_concentration(scale, supported_mask=None):
+    """Return concentration for supported scales, or all diagnostics given a support mask."""
+    sd = np.asarray(scale, float)
+    sd = np.sort(sd if supported_mask is None else sd[np.asarray(supported_mask, bool)])
     n = len(sd)
     if not n or sd[-1] == 0:
+        if supported_mask is None:
+            return None
         return dict(n_supported=n, h_sigma_entropy=None, c_sigma=None, gini_var=None,
                     top10_var_share=None, sd_log10_iqr=None, sd_p95_p05_ratio=None)
     sd = sd / sd[-1]
     p = sd**2 / (sd @ sd)
     entropy = -xlogy(p, p).sum() / np.log(n) if n > 1 else 0.
-    gini = (2 * np.arange(1, n + 1) - n - 1) @ p / n
-    lo, hi = np.percentile(sd, [5, 95])
     # Suppress unit-conversion roundoff in the reported dimensionless statistics.
     h = round(float(np.clip(entropy, 0., 1.)), 14)
-    return dict(n_supported=n, h_sigma_entropy=h, c_sigma=round(1 - h, 14),
+    concentration = round(1 - h, 14)
+    if supported_mask is None:
+        return concentration
+    gini = (2 * np.arange(1, n + 1) - n - 1) @ p / n
+    lo, hi = np.percentile(sd, [5, 95])
+    return dict(n_supported=n, h_sigma_entropy=h, c_sigma=concentration,
                 gini_var=round(float(max(0., gini)), 14),
                 top10_var_share=round(float(p[-((n + 9) // 10):].sum()), 14),
                 sd_log10_iqr=round(float(stats.iqr(np.log10(sd[sd > 0]))), 14),
@@ -380,7 +387,7 @@ def _fit_policies(origins, raw, budgets, rms_train, activity, shrinkage_tau, alp
 
 
 def _forecast_policies(origins, raw, budgets, rms_train, activity, shrinkage_tau=2., alpha_upper=.10,
-                       *, capacity=None):
+                       *, capacity=None, dates=None, horizon_steps=None):
     """Freeze pre-issue shift diagnostics with the decisions, before validation is read."""
     args = raw, budgets, rms_train, activity, shrinkage_tau, alpha_upper, capacity
     forecast = _fit_policies(origins, *args)
@@ -396,7 +403,23 @@ def _forecast_policies(origins, raw, budgets, rms_train, activity, shrinkage_tau
                                      for i, x in enumerate(levels)],
         issue_activity_percentile=float(stats.percentileofscore(levels, activity, kind="mean")),
         calibration_block_count=len(blocks),
-        block_length_steps=[o["hold_end"] - o["fit_end"] if "hold_end" in o else None for o in blocks])
+        block_length_steps=[o["hold_end"] - o["fit_end"] if "hold_end" in o else None for o in blocks],
+        origin_months=None, origin_seasons=None, issue_month=None, issue_season=None,
+        horizon_step_ratio=None, horizon_matched=None)
+    if dates is not None and all("fit_end" in o and "hold_end" in o for o in blocks):
+        # Exclusive stops make the last observed instant the issue time at each origin.
+        def season(month):
+            return ("DJF", "MAM", "JJA", "SON")[month % 12 // 3]
+
+        months = [dates[o["fit_end"] - 1].month for o in blocks]
+        issue = dates[-1].month
+        lengths = shift["block_length_steps"]
+        if horizon_steps is None:
+            horizon_steps = lengths[0]
+        shift.update(origin_months=months, origin_seasons=[season(m) for m in months],
+                     issue_month=issue, issue_season=season(issue),
+                     horizon_step_ratio=[length / horizon_steps for length in lengths],
+                     horizon_matched=all(length == horizon_steps for length in lengths))
 
     def actions(fit):
         return {(p["predictor"], p["method"]): [c["effective_b"] for c in p["decisions"]]
@@ -531,9 +554,11 @@ def _calibrate(train, stops, selection, pool, held, requested, layouts, final, r
     raw, draws = a._predict(final, train.mask, held, rotation, history, layouts=layouts)
     raw = {name: {p: raw[name][p] for p in PREDICTORS} for name in layouts}
     rms = np.sqrt(np.average(final.target_var[held], weights=train.mask[:, held].sum(0)))
-    activity = _activity(train, len(train.y), stops[1] - stops[0])
+    width = stops[1] - stops[0]
+    activity = _activity(train, len(train.y), width)
     forecast = _forecast_policies(origins, raw, a._budgets(rotation), rms, activity,
-                                  shrinkage_tau, alpha_upper, capacity=rotation["capacity"])
+                                  shrinkage_tau, alpha_upper, capacity=rotation["capacity"],
+                                  dates=getattr(train, "dates", None), horizon_steps=width)
     forecast.update(warmup=warmup, requested_budgets=requested, mask_draws=draws,
                     shrinkage_tau=shrinkage_tau, alpha_upper=alpha_upper)
     return forecast
@@ -560,8 +585,7 @@ def _sufficiency(calls, budgets, truth):
             if curve[budgets.index(chosen)] > eps:
                 ff += 1
                 infeasible += needed is None
-                # The exhaustive attainable-error category also includes reversals
-                # where a smaller budget succeeds and every larger budget fails.
+                # A reversal with no later success cannot be fixed by adding sensors.
                 if needed is not None and needed < chosen:
                     earlier_only += not any(b > chosen and error <= eps
                                             for b, error in zip(budgets, curve, strict=True))
@@ -570,7 +594,7 @@ def _sufficiency(calls, budgets, truth):
                 excess.append(chosen - needed)
     return dict(queries=len(calls), declarations=declarations, achievable=achievable,
                 successes=declarations - ff, declarations_all_rate=declarations / len(calls) if calls else None,
-                infeasible_errors=infeasible, underbudget_errors=ff - infeasible,
+                infeasible_errors=infeasible, underbudget_errors=ff - infeasible - earlier_only,
                 earlier_only_errors=earlier_only,
                 false_feasible=ff, ff_rate_given_declared=ff / declarations if declarations else None,
                 false_abstain=fa, fa_rate_given_achievable=fa / achievable if achievable else None,
@@ -1187,11 +1211,95 @@ def _training_plan(train, held, origin_weather_graphs):
     return calendar_plan(len(train.y), min(origin_weather_graphs) if origin_weather_graphs else None)
 
 
-def selection_cohort(train, origin_weather_graphs):
+def scaling_metadata(train, panel, meta=None, roster=None):
+    """Normalize native cutoff metadata before replacing grid-specific counts and status."""
+    info = {**train.metadata, **(meta or {})}
+    info.setdefault("panel_id", panel or info.get("panel"))
+    panel = panel or info["panel_id"]
+    target = roster.get("prior_use_crosswalk", {}).get(panel, {}) if roster is not None else {}
+    raw = info.get("raw_roster_count", info.get("n_candidates"))
+    if raw is None:
+        # Hydrology keeps inventory counts in the manifest rather than meta.npz.
+        raw = info.get("calendar_audit", {}).get("candidate_sites")
+    if raw is None:
+        raw = info.get("raw_sites", info.get("inventory_ml", target.get("raw_roster_count", len(train.site_ids))))
+    start, end = info.get("val_date_range", (info.get("window_start", info.get("val_start")),
+                                              info.get("window_end", info.get("val_end"))))
+    info.update(domain=train.domain, unit=train.unit, raw_roster_count=raw,
+                window_start=start, window_end=end)
+    info.setdefault("provider", next(exposure_ledger._providers(info), info.get("dataset", info.get("source"))))
+    info.setdefault("parent_group", info["provider"])
+    thinning = info.get("is_l2_derived_thinning", target.get("is_l2_derived_thinning", False))
+    if not isinstance(thinning, (bool, np.bool_)):
+        raise ValueError(f"{panel}: expected boolean is_l2_derived_thinning")
+    info["is_l2_derived_thinning"] = bool(thinning)
+    if info.get("status") not in (None, "ok"):
+        info.setdefault("exposure_status", info["status"])
+    if target:
+        info.update(roster_sha256=roster["roster_sha256"], role=target["role"])
+        for field in ("level", "partition_commitment_sha256", "window_id", "exposure_status",
+                      "embargo_status", "original_embargo_status"):
+            if field in target:
+                info.setdefault(field, target[field])
+    return info
+
+
+def resolve_committed_rotations(train, panel, roster, *, meta=None):
+    """Validate the full station partition before support filtering the installation pool."""
+    info = scaling_metadata(train, panel, meta, roster)
+    ids = np.asarray(train.site_ids, str)
+    target = roster.get("prior_use_crosswalk", {}).get(panel)
+    if (not target or target.get("panel_id") != panel or target.get("eligible_site_count") != len(ids)
+            or target.get("site_ids") != ids.tolist()
+            or [site["station_id"] for site in target["sites"]] != ids.tolist()
+            or any(target.get(k) != info.get(k) for k in (
+                "panel_id", "variable", "window_start", "window_end", "raw_roster_count",
+                "level", "is_l2_derived_thinning"))):
+        raise ValueError(f"{panel}: roster does not match the target panel and window")
+    novel = target["role"] == "incremental_novel_target"
+    key = "novel_sentinel_rotations" if novel else "sentinel_rotations"
+    draws = roster.get(key, {}).get(panel)
+    if not draws or [draw.get("rotation") for draw in draws] != [0, 1, 2]:
+        raise ValueError(f"{panel}: expected three committed rotations")
+    unused = set(target["novel_target_site_ids"] if novel else ids)
+    groups = info.get("voltage_group_ids", info.get("group_ids"))
+    committed_groups = [site.get("group_id") for site in target["sites"]]
+    if groups is not None and not np.array_equal(groups, committed_groups):
+        raise ValueError(f"{panel}: group membership differs from roster")
+    if any(g is not None for g in committed_groups):
+        groups = committed_groups
+    pairs = []
+    for draw in draws:
+        held = np.asarray(draw.get("held_indices", []))
+        pool = np.asarray(draw.get("pool_indices", []))
+        if (held.ndim != 1 or pool.ndim != 1 or not held.size or not pool.size
+                or held.dtype.kind not in "iu" or pool.dtype.kind not in "iu"
+                or not np.array_equal(np.sort(np.r_[pool, held]), np.arange(len(ids)))
+                or ids[held].tolist() != draw.get("held_site_ids")
+                or ids[pool].tolist() != draw.get("candidate_site_ids")
+                or not unused.issuperset(ids[held])):
+            raise ValueError(f"{panel}: invalid or reused committed sentinel assignment")
+        if groups is not None and np.intersect1d(np.asarray(groups)[held], np.asarray(groups)[pool]).size:
+            raise ValueError(f"{panel}: committed sentinel assignment splits a group")
+        unused.difference_update(ids[held])
+        pairs.append((pool, held))
+    return pairs
+
+
+def check_roster_support(fit, panel, roster):
+    if roster is not None:
+        target = roster["prior_use_crosswalk"][panel]
+        if not np.array_equal(fit.support, [site["supported"] for site in target["sites"]]):
+            raise ValueError(f"{panel}: training support changed since roster commitment")
+
+
+def selection_cohort(train, origin_weather_graphs, *, panel=None, roster=None, meta=None):
     """Use the same early graph and grouped sentinel draws for selection and diagnostics."""
     selection_train = copy(train)
     if origin_weather_graphs:
         selection_train.W_phys = origin_weather_graphs[min(origin_weather_graphs)]
+    if roster is not None:
+        return selection_train, resolve_committed_rotations(train, panel, roster, meta=meta)
     groups = train.metadata.get("voltage_group_ids", train.metadata.get("group_ids"))
     pairs = pl.sentinel_rotations(train.site_ids, selection_train.W_phys, train.coords,
                                   stratify_all=True, group_ids=groups)
@@ -1232,8 +1340,52 @@ def is_feederbw(train, panel=None):
     return "voltage_grouping_cutoff_utc" in meta or meta.get("source") == "Netze BW, Zenodo 17831177"
 
 
+def scaling_descriptors(train, fit, pairs, rotations, meta):
+    """Build the same train-only descriptors for blind export and prospective evaluation."""
+    ids = np.asarray(train.site_ids, str)
+    scales = fit.sd[fit.support]
+    denominator = len(train.y) * len(scales)
+    missing = denominator - int(train.mask.sum(axis=0)[fit.support].sum())
+    shared = {k: meta[k] for k in (
+        "panel_id", "variable", "window_start", "window_end", "domain", "level", "dataset",
+        "provider", "family", "parent_group", "ladder_id", "window_id", "raw_roster_count",
+        "is_l2_derived_thinning", "partition_commitment_sha256") if k in meta}
+    for k in ("role", "roster_sha256", "exposure_status", "embargo_status", "original_embargo_status"):
+        shared[k] = meta.get(k)
+    if shared.get("level") in ("L0", "L1"):
+        shared["site_ids"] = ids.tolist()
+    shared.update(unit=train.unit, t_train=len(train.y), supported_site_ids=ids[fit.support].tolist(),
+                  d_eff=fit.basis.metrics["d_eff"], c_sigma=float(variance_concentration(scales)),
+                  scale_cv=float(scales.std() / scales.mean()), missing_cells=missing,
+                  missing_denominator=denominator, missing_rate=missing / denominator,
+                  mask_rule_id=meta.get("mask_rule_id", "observed_finite_sentinels_supported_standardized"),
+                  budget_convention=CANONICAL_BUDGET_CONVENTION)
+    rows = []
+    for i, ((pool, held), rotation) in enumerate(zip(pairs, rotations, strict=True)):
+        candidates = pl.eligible_candidates(pool, fit.support)
+        grid = rotation.get("scaling_grid")
+        if grid is None:
+            grid = canonical_budget_grid(len(candidates))
+        cap = grid["max_budget_cap"]
+        baseline = a._service(fit, train.y, train.mask, held, np.empty(0, dtype=int))
+        row = dict(shared, **grid)
+        row.update(rotation=i, n_nominal=len(ids), n_supported=len(scales), n_candidates=len(candidates),
+                   installation_capacity=len(candidates), budgets=[0, *grid["effective_budgets"]],
+                   baseline_scale=baseline["rmse"],
+                   standardized_baseline_scale=baseline["equal_site_standardized_rmse"],
+                   standardized_baseline_sites=baseline["standardized_sites"],
+                   unsupported_targets=int((~fit.support[held]).sum()),
+                   held_site_ids=ids[held].tolist(), candidate_site_ids=ids[candidates].tolist(),
+                   installation_order={name: ids[rotation["orders"][name][:cap]].tolist()
+                                       for name in ("P2_phys", "P2_std", "MI")})
+        if row.get("partition_commitment_sha256"):
+            row["descriptor_sha256"] = canonical_sha256(row)
+        rows.append(row)
+    return rows
+
+
 def fit_prescale_mechanisms(train, origin_weather_graphs=None, *, panel=None, scaling_grid=None,
-                            sparse_graph_layers: bool = False):
+                            sparse_graph_layers: bool = False, roster=None, meta=None):
     """Build the new designs and all calibration forecasts before reading validation."""
     train = copy(train)
     train.mask = train.mask & np.isfinite(train.y)
@@ -1241,7 +1393,9 @@ def fit_prescale_mechanisms(train, origin_weather_graphs=None, *, panel=None, sc
     if is_feederbw(train, panel) and not origin_weather_graphs:
         raise ValueError("FeederBW requires origin-specific weather graphs")
     t, n = train.y.shape
-    early, pairs = selection_cohort(train, origin_weather_graphs)
+    meta = scaling_metadata(train, panel, meta, roster)
+    panel = panel or meta["panel_id"]
+    early, pairs = selection_cohort(train, origin_weather_graphs, panel=panel, roster=roster, meta=meta)
     pool, held = pairs[0]
     cv_stops, stops = _training_plan(train, held, origin_weather_graphs)
     if issue := _variation_issue(train, [t, *cv_stops[:-1], *stops[:-1]]):
@@ -1251,6 +1405,7 @@ def fit_prescale_mechanisms(train, origin_weather_graphs=None, *, panel=None, sc
     if standard is None:
         raise ValueError("No observed supported common targets for standardized CV")
     fit = _final_fit(train, selection)
+    check_roster_support(fit, panel, roster)
     joint_params = selection["placement_covariance"]
     joint = pl.fit_covariance(fit.z, fit.basis.L, joint_params).std
     tuned = joint if standard == joint_params else pl.fit_covariance(fit.z, fit.basis.L, standard).std
@@ -1264,28 +1419,26 @@ def fit_prescale_mechanisms(train, origin_weather_graphs=None, *, panel=None, sc
         if scaling_grid is not None:
             grid = scaling_grid(len(eligible))
             rotation["order_limit"] = max([rotation["order_limit"], *grid["effective_budgets"]])
-            baseline = a._service(fit, train.y, train.mask, targets, np.empty(0, dtype=int))
-            rotation["scaling_grid"] = dict(
-                grid, n_nominal=n, n_supported=int(fit.support.sum()), n_candidates=len(eligible),
-                baseline_scale=baseline["rmse"],
-                standardized_baseline_scale=baseline["equal_site_standardized_rmse"],
-                standardized_baseline_sites=baseline["standardized_sites"],
-                unsupported_targets=int((~fit.support[targets]).sum()))
+            rotation["scaling_grid"] = grid
         rotations.append(rotation)
     permutations = _variance_designs(fit, rotations, joint)
-    for rotation, (candidates, _), draws in zip(rotations, pairs, permutations.orders, strict=True):
+    for i, (rotation, (candidates, _), draws) in enumerate(zip(rotations, pairs, permutations.orders,
+                                                              strict=True)):
         eligible = pl.eligible_candidates(candidates, fit.support)
         limit = rotation["order_limit"]
         # The first draw is the unpermuted design. Share its endpoints across all controls.
         orders = dict(P2_phys=draws[0][1.], P2_std=draws[0][0.])
         orders["P2_std__true_std_cv"] = (orders["P2_std"] if tuned is joint else
             pl.a_optimal(tuned, eligible, max_budget=limit, target_weights=fit.support.astype(float)))
+        if i == 0 or scaling_grid is not None:
+            orders.update(MI=pl.mi_greedy(joint, eligible, limit),
+                          random=np.random.default_rng(20261223 + i).permutation(eligible)[:limit])
         rotation["orders"] = orders
+    if scaling_grid is not None:
+        rows = scaling_descriptors(train, fit, pairs, rotations, meta)
+        for rotation, row in zip(rotations, rows, strict=True):
+            rotation["scaling_grid"] = row
     first = rotations[0]
-    eligible = pl.eligible_candidates(pool, fit.support)
-    limit = first["order_limit"]
-    first["orders"].update(MI=pl.mi_greedy(joint, eligible, limit),
-                           random=np.random.default_rng(20261223).permutation(eligible)[:limit])
     forecast = _calibrate(train, stops, selection, pool, held, requested, a.LAYOUTS, fit, first)
     directed = (_directed_designs(train, fit, rotations)
                 if fit.directed_controls_status == "available" else None)
@@ -1295,7 +1448,8 @@ def fit_prescale_mechanisms(train, origin_weather_graphs=None, *, panel=None, sc
                   weights=selection["weights"], best_single=selection["best_single"],
                   standardized_cv_scores=cv_scores, selection_stops=cv_stops, calibration_stops=stops)
     return SimpleNamespace(fit=fit, rotations=rotations, params=params, forecast=forecast,
-                           permutations=permutations, directed=directed, W_phys=train.W_phys)
+                           permutations=permutations, directed=directed, W_phys=train.W_phys,
+                           site_ids=np.asarray(train.site_ids, str))
 
 
 def score_prescale_mechanisms(trial, val):
@@ -1337,6 +1491,7 @@ def score_prescale_mechanisms(trial, val):
                 physical = [row["rmse"] for row in rows]
                 result["canonical_curves"].append(dict(
                     grid, budget_convention=CANONICAL_BUDGET_CONVENTION, rotation=i, placement=name,
+                    installation_order=trial.site_ids[order[:grid["max_budget_cap"]]].tolist(),
                     budgets=[0, *positive], errors=physical, physical_errors=physical,
                     standardized_errors=[row["equal_site_standardized_rmse"] for row in rows],
                     standardized_sites=climatology["standardized_sites"],
@@ -1362,7 +1517,7 @@ def score_prescale_mechanisms(trial, val):
 
 
 def fit_panel(train, *, n_random_seeds=10, origin_weather_graphs=None, panel=None,
-              allow_fixed_power_weather=False, sparse_graph_layers: bool = False):
+              allow_fixed_power_weather=False, sparse_graph_layers: bool = False, roster=None, meta=None):
     """Fit once on training and seal every rotation, model and deployment decision."""
     train = copy(train)
     train.mask = train.mask & np.isfinite(train.y)
@@ -1386,7 +1541,11 @@ def fit_panel(train, *, n_random_seeds=10, origin_weather_graphs=None, panel=Non
     issue = _variation_issue(train, [t])
     if issue:
         return unestimable(issue)
-    selection_train, pairs = selection_cohort(train, origin_weather_graphs)
+    if roster is not None:
+        meta = scaling_metadata(train, panel, meta, roster)
+        panel = panel or meta["panel_id"]
+    selection_train, pairs = selection_cohort(train, origin_weather_graphs, panel=panel,
+                                               roster=roster, meta=meta)
     pool, held = pairs[0]
     cv_stops, stops = _training_plan(train, held, origin_weather_graphs)
     issue = _variation_issue(train, [*cv_stops[:-1], *stops[:-1]])
@@ -1398,7 +1557,12 @@ def fit_panel(train, *, n_random_seeds=10, origin_weather_graphs=None, panel=Non
     choices.update({key: mi[key] for key in ("MI_indep_phys_cv", "MI_indep_std_cv")})
     requested = [(q * n + 99) // 100 for q in a.PERCENT]
     fit = _final_fit(train, selection)
+    check_roster_support(fit, panel, roster)
     rotations = _fit_rotations(train, fit, pairs, requested, choices, n_random_seeds)
+    if roster is not None:
+        rows = scaling_descriptors(train, fit, pairs, rotations, meta)
+        for rotation, row in zip(rotations, rows, strict=True):
+            rotation["scaling_grid"] = row
     fit.directed = {}
     params.update(_topology_status(fit))
     fit.q95 = None

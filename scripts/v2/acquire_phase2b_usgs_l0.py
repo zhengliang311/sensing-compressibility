@@ -446,16 +446,17 @@ def extract_immediate_downstream_edges(cohort_ids, nldi_records):
                 is_dag=len(order) == n, n_cycles_broken=broken)
 
 
-def _site_counts(records, train_end):
+def _site_counts(records, train_start, train_end, val_end):
     counts = [Counter(), Counter()]
     seen = [set(), set()]
     valid = [set(), set()]
     for day, value, unit, approval, qualifiers in records:
+        day = _observation_day(day, unit, train_start, val_end)
         i = int(day > train_end)
         c = counts[i]
         seen[i].add(day)
         c["rows"] += 1
-        c["ft^3/s"] += unit == "ft^3/s"
+        c["ft^3/s"] += 1
         c["Approved"] += approval == "Approved"
         c["Provisional"] += approval == "Provisional"
         flags = {str(q).upper() for q in qualifiers}
@@ -565,7 +566,8 @@ def main(argv=None):
         download = not (args.audit_only or args.skip_daily)
         data = _cached(root / "daily_by_site" / f"{site}.json.gz", query,
                        (lambda: _daily(query, context)) if download else None)
-        return _site_counts(data, args.train_end) if data is not None else None
+        if data is not None:
+            return _site_counts(data, args.train_start, args.train_end, args.val_end)
 
     if args.batch_size > 1 and not (args.audit_only or args.skip_daily):
         missing = [s for s in cohort if _cached(root / "daily_by_site" / f"{s}.json.gz", _daily_query(s), None) is None]

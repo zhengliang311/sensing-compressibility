@@ -35,6 +35,7 @@ def test_variance_descriptors_and_alpha_endpoints_in_both_units():
     cov = pl.ledoit_wolf(fit.z)[1]
     candidates = np.arange(18)
     descriptor = c.variance_concentration(sd, keep)
+    assert descriptor["c_sigma"] == c.variance_concentration(sd[keep])
     assert descriptor == pytest.approx(c.variance_concentration(sd * 1000, keep), rel=1e-12)
     assert 0 < descriptor["h_sigma_entropy"] < 1
     assert descriptor["c_sigma"] == pytest.approx(1 - descriptor["h_sigma_entropy"])
@@ -201,6 +202,9 @@ def test_layout_miscalibration_vs_legacy_and_rolling_envelope():
     origins = [dict(budgets=sizes, raw=raw, actual=actual, log_ratio=ratios, activity=i, cells=200)
                for i in range(6)]
     forecast = c._forecast_policies(origins, raw, sizes, 1., 4.)
+    shift = forecast["policies"][0]["shift_stratification"]
+    assert all(shift[k] is None for k in ("origin_months", "origin_seasons", "issue_month",
+                                          "issue_season", "horizon_step_ratio", "horizon_matched"))
     scores = c.score_q3_three_endpoints(forecast, actual)
     legacy = _row(scores["budget_sufficiency"], "pooled_legacy")
     option = _row(scores["budget_sufficiency"], "option_a_partial_pool")
@@ -271,6 +275,7 @@ def test_three_endpoint_decision_denominators_and_widths():
 
 def test_fit_panel_future_mask_cannot_change_selection_or_earlier_forecasts():
     train = _network()
+    train.dates = pd.date_range("2024-01-01", periods=len(train.y), freq="D")
     train.mask[[10, 90, 110, 117]] = False
     weather = {stop: train.W_phys for stop in (30, 60, 67, 80, 100)}
     initial, design, first, _ = c.fit_panel(train, origin_weather_graphs=weather)
@@ -282,6 +287,12 @@ def test_fit_panel_future_mask_cannot_change_selection_or_earlier_forecasts():
         np.testing.assert_equal(initial[key], restored[key])
     np.testing.assert_array_equal(design["rotations"][0]["held"], other["rotations"][0]["held"])
     assert len(first["origins"]) == 6
+    shift = first["policies"][0]["shift_stratification"]
+    assert shift["origin_months"] == [3, 3, 3, 4, 4, 4]
+    assert shift["origin_seasons"] == ["MAM"] * 6
+    assert (shift["issue_month"], shift["issue_season"]) == (4, "MAM")
+    assert shift["horizon_step_ratio"] == [9 / 8, 8 / 8, 9 / 8, 8 / 8, 9 / 8, 9 / 8]
+    assert shift["horizon_matched"] is False
     for left, right in zip(first["origins"], second["origins"], strict=True):
         assert left["fit_end"] == right["fit_end"] < 117
         assert left["weather_stop"] == right["weather_stop"] <= left["fit_end"]
@@ -289,6 +300,56 @@ def test_fit_panel_future_mask_cannot_change_selection_or_earlier_forecasts():
             for predictor in c.PREDICTORS:
                 assert left["raw"][layout][predictor].tobytes() == right["raw"][layout][predictor].tobytes()
     assert second["origins"][-1]["cells"] > first["origins"][-1]["cells"]
+
+
+def test_equal_width_calibration_uses_training_issue_dates():
+    train = _network()
+    train.dates = pd.date_range("2024-02-02", periods=len(train.y), freq="D")
+    pool, held = np.arange(18), np.array([18, 19])
+    selection = a.select_models(train, pool, [30, 40, 50, 60])
+    forecast = c.calibrate_q3_decision_aware(train, [60, 80, 100, 120], selection, pool, held, [1, 4])
+    shift = forecast["policies"][0]["shift_stratification"]
+    assert shift["origin_months"] == [4, 5] and shift["origin_seasons"] == ["MAM"] * 2
+    assert (shift["issue_month"], shift["issue_season"]) == (5, "MAM")
+    assert shift["horizon_step_ratio"] == [1., 1.] and shift["horizon_matched"] is True
+
+
+def test_committed_rotations_require_full_disjoint_novel_groups():
+    train = _network()
+    ids = np.asarray(train.site_ids, str)
+    groups = np.arange(len(ids)) // 2
+    panel = "test_L2"
+    train.metadata = dict(panel_id=panel, variable="y", n_candidates=len(ids), window_start="2025-01-01",
+                          window_end="2025-01-31", level="L2", group_ids=groups.tolist())
+    target = dict(train.metadata, raw_roster_count=len(ids), eligible_site_count=len(ids),
+                  role="incremental_novel_target", site_ids=ids.tolist(), is_l2_derived_thinning=False,
+                  novel_target_site_ids=ids[10:].tolist(),
+                  sites=[dict(station_id=sid, group_id=g, supported=True)
+                         for sid, g in zip(ids, groups, strict=True)])
+
+    def draw(i, held):
+        pool = np.setdiff1d(np.arange(len(ids)), held)
+        return dict(rotation=i, held_indices=held, pool_indices=pool.tolist(),
+                    held_site_ids=ids[held].tolist(), candidate_site_ids=ids[pool].tolist())
+
+    def resolve(draws, **changed):
+        roster = dict(prior_use_crosswalk={panel: dict(target, **changed)},
+                      novel_sentinel_rotations={panel: draws}, roster_sha256="test")
+        return c.resolve_committed_rotations(train, panel, roster)
+
+    draws = [draw(i, [10 + 2 * i, 11 + 2 * i]) for i in range(3)]
+    assert [held.tolist() for pool, held in resolve(draws)] == [d["held_indices"] for d in draws]
+    for change in (dict(panel_id="x"), dict(site_ids=ids[::-1].tolist()), dict(eligible_site_count=19),
+                   dict(variable="z"), dict(raw_roster_count=21), dict(window_start="2024-01-01"),
+                   dict(window_end="2025-02-01")):
+        with pytest.raises(ValueError, match="panel and window"):
+            resolve(draws, **change)
+    with pytest.raises(ValueError, match="three committed"):
+        resolve(draws[:2])
+    for bad in (draw(2, [2, 3]), draw(2, [10, 11]), draw(2, [14, 16]),
+                dict(draws[2], pool_indices=draws[2]["pool_indices"][:-1])):
+        with pytest.raises(ValueError, match="sentinel assignment"):
+            resolve([*draws[:2], bad])
 
 
 def test_empty_calendar_block_keeps_forecasts_and_contributes_no_residuals():
@@ -433,6 +494,30 @@ def _materialize(splits, panels, weather):
     manifest = splits / "manifest_phase2c.json"
     rc.write(manifest, dict(panels=panels, sha256=hashes))
     return manifest, flow
+
+
+def test_grouped_power_draws_replayed_with_all_mi_and_random_prefixes(tmp_path, monkeypatch):
+    from scripts.v2 import build_stage3b_roster_and_crosswalk as builder
+    from scripts.v2 import export_stage3b_descriptors as exporter
+
+    panel = "simbench_L2"
+    manifest, _ = _materialize(tmp_path, ("river_L0", panel), tmp_path / "weather.json")
+    manifests = builder.load_manifests([manifest])
+    manifests[panel][0].update(variable="voltage", is_l2_derived_thinning=True)
+    roster = builder.build_roster([], [panel], [tmp_path], manifests)
+    assert roster["prior_use_crosswalk"][panel]["role"] == "descriptive_nested"
+    monkeypatch.setattr(pl, "sentinel_rotations", lambda *a, **kw: pytest.fail("Regenerated sentinels"))
+    train, meta, hashes = builder.load_panel(panel, [tmp_path], manifests)
+    rows = exporter.export_panel(train, meta, hashes, roster=roster)["rotations"]
+    trial = c.fit_prescale_mechanisms(train, panel=panel, meta=meta, roster=roster,
+                                      scaling_grid=c.canonical_budget_grid)
+    for i, (row, rotation) in enumerate(zip(rows, trial.rotations, strict=True)):
+        assert row == rotation["scaling_grid"]
+        assert row["level"] == "L2" and row["is_l2_derived_thinning"] is True
+        assert len(row["installation_order"]["MI"]) == row["max_budget_cap"]
+        expected = np.random.default_rng(20261223 + i).permutation(row["candidate_site_ids"])
+        random = rotation["orders"]["random"]
+        np.testing.assert_array_equal(trial.site_ids[random], expected[:len(random)])
 
 
 def test_manifest_discovery_requires_an_unambiguous_choice(tmp_path):

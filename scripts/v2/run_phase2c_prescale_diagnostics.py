@@ -20,7 +20,11 @@ if __name__ == "__main__":
     sys.dont_write_bytecode = True
     sys.path.insert(0, str(ROOT))
 
-from scripts.v2.run_phase2c_l0_controls import _check_l2, _training, _validation, _weather_graphs
+from scripts.v2.run_phase2c_l0_controls import (
+    STAGE3A_MANIFEST, _add_stage3c_arguments, _authorize_stage3c, _check_frozen_design,
+    _manifest_metadata, _panel_levels, _require_stage3c_inputs, _stage3c_arguments, _training,
+    _validation, _weather_graphs,
+)
 from sensingcompress.v2 import data_loading as dl, phase2a, phase2c_controls as controls
 from sensingcompress.v2 import decoders, placement, receipts
 from sensingcompress.v2.scaling_protocol import LEGACY_BUDGET_CONVENTION, canonical_budget_grid
@@ -51,12 +55,47 @@ def _weather(panel, root, train):
         return _weather_graphs(receipts.load(root / "origin_weather_graphs.json"), panel, train)
 
 
-def mechanistic(panel, root, *, sparse_graph_layers: bool = False, allow_l2=False):
+def _panel_context(panel, root, train, **authorization):
+    """Use static metadata and the same window convention as the blind exporter."""
+    info, partition = {}, None
+    manifests = () if root is None else (root / panel / "manifest.json", root / STAGE3A_MANIFEST,
+                                         root / "manifest.json")
+    for path in manifests:
+        if path.is_file():
+            data = receipts.load(path)
+            if f"{panel}/train.npz" in data.get("sha256", {}):
+                info = _manifest_metadata(data, panel)
+                partition = data["sha256"].get(f"{panel}/val.npz")
+                break
+    roster, predictions = _authorize_stage3c(panel, train.metadata, info, **authorization)
+    meta = dict(train.metadata, **info)
+    levels = _panel_levels(panel, meta)
+    # Lower cutoff panels need the same date and variable normalization as their
+    # prior-use records. Older diagnostics can lack an evaluation window or level.
+    window = meta.get("val_date_range") or meta.get("window_end") or meta.get("val_end")
+    if roster is not None or (levels and meta.get("variable") and (window or panel in dl.PHASE2A)):
+        from scripts.v2.build_stage3b_roster_and_crosswalk import panel_metadata
+        meta = panel_metadata(panel, train, info, roster=roster)
+    elif len(levels) == 1:
+        meta["level"] = levels.pop()
+    if partition and any(p.get("partition_commitment_sha256") != partition for p in predictions):
+        raise ValueError(f"{panel}: validation partition differs from frozen commitment")
+    return meta, roster, predictions
+
+
+def mechanistic(panel, root, *, sparse_graph_layers: bool = False, allow_l2=False,
+                roster_json=None, stage3c_allowlist_json=None, frozen_predictions_json=None,
+                expected_freeze_sha256=None):
     train = _training(panel, root)
-    _check_l2(panel, train.metadata, allow_l2)
+    meta, roster, predictions = _panel_context(
+        panel, root, train, allow_l2=allow_l2, roster_json=roster_json,
+        stage3c_allowlist_json=stage3c_allowlist_json, frozen_predictions_json=frozen_predictions_json,
+        expected_freeze_sha256=expected_freeze_sha256)
     trial = controls.fit_prescale_mechanisms(train, _weather(panel, root, train), panel=panel,
-                                            scaling_grid=canonical_budget_grid,
+                                            roster=roster, meta=meta, scaling_grid=canonical_budget_grid,
                                             sparse_graph_layers=sparse_graph_layers)
+    if roster is not None:
+        _check_frozen_design(panel, predictions, [draw["scaling_grid"] for draw in trial.rotations])
     val = _validation(panel, root)
     scores = controls.score_prescale_mechanisms(trial, val)
     q3 = scores["q3"]
@@ -192,7 +231,35 @@ def _cpu_parity(primary, cpu):
     return comparisons
 
 
-def _d4_group(panels, roots, args, rotation=0):
+def _d4_group(panels, roots, args, rotation=0, *, roster_json=None, stage3c_allowlist_json=None,
+              frozen_predictions_json=None, expected_freeze_sha256=None):
+    """Resolve the full training design once for all requested D4 rotations."""
+    trains = {p: _training(p, roots[p]) for p in panels}
+    committed = {}
+    for panel, train in trains.items():
+        meta, roster, predictions = _panel_context(
+            panel, roots[panel], train, allow_l2=args.allow_l2, roster_json=roster_json,
+            stage3c_allowlist_json=stage3c_allowlist_json, frozen_predictions_json=frozen_predictions_json,
+            expected_freeze_sha256=expected_freeze_sha256)
+        train.mask = train.mask & np.isfinite(train.y)
+        if roster is not None:
+            from scripts.v2.export_stage3b_descriptors import export_panel
+            partition = roster["prior_use_crosswalk"][panel]["partition_commitment_sha256"]
+            grids = export_panel(train, meta, {f"{panel}/val.npz": partition}, roster=roster,
+                                 sparse_layers=args.sparse_layers)["rotations"]
+            _check_frozen_design(panel, predictions, grids)
+            committed[panel] = grids
+
+    def evaluate(i):
+        draws = {panel: grids[i] for panel, grids in committed.items()}
+        return _d4_rotation(panels, roots, args, i, trains, draws)
+
+    if isinstance(rotation, int):
+        return evaluate(rotation)
+    return ((i, evaluate(i)) for i in rotation)
+
+
+def _d4_rotation(panels, roots, args, rotation, trains, committed):
     """Hold the signed-power placement fixed across both FeederBW channels and heads."""
     from sensingcompress.v2 import transformer_d4 as d4
 
@@ -207,14 +274,20 @@ def _d4_group(panels, roots, args, rotation=0):
     compare_masks = d4.TOPOLOGY_CONSTRAINED in variants
     seeds = tuple(SEEDS[0] + i for i in range(args.seeds))
     devices = (args.device, "cpu") if args.compare_cpu else (args.device,)
-    trains = {p: _training(p, roots[p]) for p in panels}
-    for panel, train in trains.items():
-        _check_l2(panel, train.metadata, args.allow_l2)
-        train.mask = train.mask & np.isfinite(train.y)
     first = trains[panels[0]]
-    weather = _weather(panels[0], roots[panels[0]], first)
-    _, pairs = controls.selection_cohort(first, weather)
-    pool, held = pairs[rotation]
+    if committed:
+        draw = next(iter(committed.values()))
+        if any(other["held_site_ids"] != draw["held_site_ids"] or
+               other["installation_order"]["P2_phys"] != draw["installation_order"]["P2_phys"]
+               for other in committed.values()):
+            raise ValueError("D4 panels have different committed designs")
+        index = {sid: i for i, sid in enumerate(first.site_ids)}
+        held = np.array([index[sid] for sid in draw["held_site_ids"]])
+        pool = np.setdiff1d(np.arange(len(index)), held)
+    else:
+        weather = _weather(panels[0], roots[panels[0]], first)
+        _, pairs = controls.selection_cohort(first, weather)
+        pool, held = pairs[rotation]
     if feeder or (option_a and controls.is_feederbw(first, panels[0])):
         groups = first.metadata.get("voltage_group_ids", first.metadata.get("group_ids"))
         if groups is None or (not option_a and len(held) != 28):
@@ -242,7 +315,13 @@ def _d4_group(panels, roots, args, rotation=0):
     reference = prefixes[panels[0]]
     params = dict(fusion="precision_raw", weight=.15, beta=.01)
     cov = placement.fit_covariance(reference.z, prior, params).std
-    sites = placement.a_optimal(cov, candidates, max_budget=budgets[-1], target_weights=reference.target_var)
+    if committed:
+        order = draw["installation_order"]["P2_phys"]
+        if len(order) < budgets[-1] or first.site_ids[candidates].tolist() != draw["candidate_site_ids"]:
+            raise ValueError("D4 budget or candidate set outside the committed P2_phys design")
+        sites = np.array([index[sid] for sid in order[:budgets[-1]]])
+    else:
+        sites = placement.a_optimal(cov, candidates, max_budget=budgets[-1], target_weights=reference.target_var)
     fits, baselines, panel_seconds = {}, {}, {}
     for panel, train in trains.items():
         tick = perf_counter()
@@ -327,7 +406,7 @@ def main(argv=None):
                         required=True)
     parser.add_argument("--splits-root", type=Path, action="append", help="Repeat for separate roots")
     parser.add_argument("--panels", help="Comma-separated panel names under the supplied split roots")
-    parser.add_argument("--allow-l2", action="store_true", help="Permit explicitly selected L2 panels")
+    _add_stage3c_arguments(parser)
     parser.add_argument("--out-dir", type=Path, default=ROOT / "output/phase2c_prescale")
     parser.add_argument("--threads", type=int, default=1)
     parser.add_argument("--sparse-layers", action="store_true", help="Use CSR graph layers")
@@ -342,6 +421,7 @@ def main(argv=None):
     parser.add_argument("--epochs", type=int, default=80)
     parser.add_argument("--batch-size", type=int, default=64)
     args = parser.parse_args(argv)
+    authorization = _stage3c_arguments(args)
     option_a = args.mode == "option-a-d4"
     if args.budget_fracs is None:
         args.budget_fracs = _budget_fractions("0.10,0.20,0.50" if option_a else "0.20,0.50")
@@ -349,10 +429,6 @@ def main(argv=None):
         parser.error("Threads, epochs, batch size and seed count must be positive")
     if args.compare_cpu and (args.mode != "grouped-d4-canary" or not args.device.startswith("cuda")):
         parser.error("--compare-cpu requires grouped-d4-canary with a CUDA device")
-    if args.mode != "mechanistic" and args.device.startswith("cuda"):
-        import torch
-        if not torch.cuda.is_available():
-            parser.error("CUDA unavailable, use --device cpu for a CPU-only run")
     panels = (MECHANISTIC if args.mode == "mechanistic" else
               OPTION_A_ANCHORS if option_a else (*FEEDER, LAMAH))
     if args.panels is not None:
@@ -360,16 +436,21 @@ def main(argv=None):
         if not all(panels) or len(set(panels)) != len(panels):
             parser.error("--panels requires distinct, nonempty names")
         for panel in panels:
-            _check_l2(panel, {}, args.allow_l2)
+            if "L2" in _panel_levels(panel, {}):
+                _require_stage3c_inputs(panel, args.allow_l2, **authorization)
         if args.mode in ("grouped-d4-canary", "d4-diagnostics") and len(set(panels).intersection(FEEDER)) == 1:
             parser.error("The paired FeederBW D4 comparison requires both " + ", ".join(FEEDER))
+    if args.mode != "mechanistic" and args.device.startswith("cuda"):
+        import torch
+        if not torch.cuda.is_available():
+            parser.error("CUDA unavailable, use --device cpu for a CPU-only run")
     roots = {p: _split_root(p, args.splits_root or [dl.DATA]) for p in panels}
     args.out_dir.mkdir(parents=True, exist_ok=True)
     with threadpool_limits(limits=args.threads):
         if args.mode == "mechanistic":
             for panel in panels:
                 result = mechanistic(panel, roots[panel], sparse_graph_layers=args.sparse_layers,
-                                     allow_l2=args.allow_l2)
+                                     allow_l2=args.allow_l2, **authorization)
                 receipts.write(args.out_dir / f"mechanistic_{panel}.json", result)
                 print(f"Scored {panel}", flush=True)
         else:
@@ -379,8 +460,7 @@ def main(argv=None):
             rotations = args.rotations if option_a else (0,)
             prefix = "grouped_d4_canary" if args.mode == "grouped-d4-canary" else "d4"
             for name, group in groups:
-                for rotation in rotations:
-                    result = _d4_group(group, roots, args, rotation)
+                for rotation, result in _d4_group(group, roots, args, rotations, **authorization):
                     label = f"option_a_d4_{name}_r{rotation}" if option_a else f"{prefix}_{name}"
                     receipts.write(args.out_dir / f"{label}.json", result)
                     print(f"Scored {label if option_a else name} ({result['n_fits']} fits)", flush=True)

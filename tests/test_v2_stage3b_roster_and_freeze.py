@@ -13,10 +13,11 @@ from scipy import sparse
 
 from scripts.v2 import build_stage3b_roster_and_crosswalk as builder
 from scripts.v2 import export_stage3b_descriptors as exporter
+from scripts.v2 import run_phase2c_l0_controls as l0
 from scripts.v2 import run_phase2c_prescale_diagnostics as runner
 from scripts.v2.materialize_dev_splits import write_meta
 from sensingcompress.v2 import decoders, exposure_ledger as ledger, phase2a
-from sensingcompress.v2 import phase2c_controls as controls, receipts, transformer_d4 as d4
+from sensingcompress.v2 import phase2c_controls as controls, receipts, scaling_protocol as sc, transformer_d4 as d4
 from sensingcompress.v2.scaling_protocol import canonical_budget_grid
 
 
@@ -129,15 +130,21 @@ def test_positive_development_allowlist_and_seal_precedence():
             check([row, dict(row, **change)], allowlist)
     retrospective = dict(row, role="retrospective_dev_exposed", exposure_status="DEV_EXPOSED")
     assert check([retrospective], [retrospective])
+    for key in ("status", "exposure_status", "embargo_status", "original_embargo_status"):
+        approved = dict(row, **{key: "DEV_ONLY"})
+        sealed = dict(row, **{key: "STRICT_BLIND_SEALED"})
+        for target, train in ((approved, sealed), (sealed, approved)):
+            with pytest.raises(ValueError, match="STRICT_BLIND_SEALED"):
+                check([ledger.stage3c_record("eea_L2", target, train)], allowlist)
 
 
-def _split(root, panel, n, *, power=False, validation=False):
+def _split(root, panel, n, *, power=False, validation=False, status="DEV_ONLY"):
     folder = root / panel
     folder.mkdir(parents=True)
     ids = [f"{panel}::bus_{i}" if power else f"eea::{i}" for i in range(n)]
     graph = sparse.diags([1., 1.], [-1, 1], shape=(n, n), format="csr")
     info = dict(panel_id=panel, n_candidates=n + 10, n_sites=n, val_date_range=list(WINDOW.values()),
-                variable="voltage_pu" if power else EEA["variable"], exposure_status="DEV_ONLY",
+                variable="voltage_pu" if power else EEA["variable"], exposure_status=status,
                 dataset="tamu" if power else "eea", parent_group="grid" if power else "eea")
     write_meta(folder / "meta.npz", graph, ids, domain="power" if power else "air",
                unit="pu" if power else "ug/m3", nonnegative=False, n_test_locked=0, metadata=info)
@@ -150,11 +157,13 @@ def _split(root, panel, n, *, power=False, validation=False):
     dates = np.arange(92, dtype=np.int64) * 3600_000_000_000
     np.savez(folder / "train.npz", Y_train_raw=y, mask_train=np.isfinite(y), dates_train_ns=dates[:80])
     if validation:
-        val = rng.normal(size=(12, n))
+        # Preserve the training scale so the zero-sensor baseline does not
+        # automatically clear the thresholds for the higher-variance L2 sites.
+        val = rng.normal(size=(12, n)) * np.geomspace(.1, 10., n)
         val[::3, ::2] = np.nan
         np.savez(folder / "val.npz", Y_val_raw=val, mask_val=np.isfinite(val), dates_val_ns=dates[80:])
     hashes = {f"{panel}/{name}.npz": receipts.digest(folder / f"{name}.npz") for name in ("meta", "train")}
-    hashes[f"{panel}/val.npz"] = "e" * 64
+    hashes[f"{panel}/val.npz"] = receipts.digest(folder / "val.npz") if validation else "e" * 64
     return info, hashes, y
 
 
@@ -173,6 +182,24 @@ def _verify_commitment(record, key):
     payload = {k: v for k, v in record.items() if k != key}
     encoded = json.dumps(payload, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
     assert sha256(encoded).hexdigest() == record[key]
+
+
+def test_training_metadata_controls_access_and_cutoff_identity(tmp_path, monkeypatch):
+    _split(tmp_path, "voltage", 12)
+    train = runner._training("voltage", tmp_path)
+    train.metadata.update(level="L2")
+    monkeypatch.setattr(runner, "_training", lambda *_: train)
+    _never_open(monkeypatch)
+    with pytest.raises(ValueError, match="Stage 3C authorization"):
+        runner.mechanistic("voltage", tmp_path, allow_l2=True)
+    with pytest.raises(ValueError, match="ambiguous panel level"):
+        builder.panel_metadata("voltage", train, dict(level="L0"))
+    train.metadata = dict(variable="qobs", source="LamaH-CE", val_end="2015-12-31")
+    with pytest.raises(ValueError, match="missing or ambiguous"):
+        builder.panel_metadata("unknown", train)
+    meta, _, _ = runner._panel_context("lamah_ce_L0_q", tmp_path, train, allow_l2=False)
+    assert meta["variable"] == "daily_mean_discharge"
+    assert meta["window_start"] == "1970-01-04T08:00:00"
 
 
 def test_blind_roster_and_descriptor_commands(tmp_path, monkeypatch):
@@ -211,6 +238,8 @@ def test_blind_roster_and_descriptor_commands(tmp_path, monkeypatch):
     panel = data["panels"][q]
     assert panel["raw_roster_count"] == 34 and panel["n_supported"] == 23
     assert len(panel["rotations"]) == 3
+    fit = phase2a._prefix(runner._training(q, high), len(y))
+    concentration = controls.variance_concentration(fit.sd[fit.support])
     for row, split in zip(panel["rotations"], r["novel_sentinel_rotations"][q], strict=True):
         _verify_commitment(row, "descriptor_sha256")
         assert row["held_site_ids"] == split["held_site_ids"]
@@ -222,7 +251,8 @@ def test_blind_roster_and_descriptor_commands(tmp_path, monkeypatch):
         assert row["missing_rate"] == pytest.approx(20 / (23 * 80))
         assert 1 < row["d_eff"] <= 23
         scales = np.nanstd(y[:, 1:], axis=0)
-        assert row["c_sigma"] == pytest.approx(scales.std() / scales.mean())
+        assert abs(row["c_sigma"] - concentration) < 1e-12
+        assert row["scale_cv"] == pytest.approx(scales.std() / scales.mean())
         target = y[:, split["held_indices"]]
         assert row["baseline_scale"] == pytest.approx(np.sqrt(np.mean(target.var(0))))
         assert row["standardized_baseline_scale"] == pytest.approx(1.)
@@ -250,6 +280,161 @@ def test_blind_roster_and_descriptor_commands(tmp_path, monkeypatch):
             exporter.main(committed)
 
 
+def test_stage3b_blind_freeze_to_authorized_stage3c_scoring(tmp_path, monkeypatch):
+    lower = ["eea_L0", "eea_L1"]
+    panel, sealed = "eea_L2", "eea_sealed_L2"
+    infos, hashes = {}, {}
+    for name, n in zip([*lower, panel, sealed], (12, 16, 28, 28), strict=True):
+        status = "STRICT_BLIND_SEALED" if name == sealed else "DEV_ONLY"
+        infos[name], files, _ = _split(tmp_path, name, n, validation=True, status=status)
+        hashes.update(files)
+    manifest = tmp_path / l0.STAGE3A_MANIFEST
+    receipts.write(manifest, dict(panels=infos, sha256=hashes))
+    train_rows = []
+    for name in lower:
+        result = runner.mechanistic(name, tmp_path)
+        rows = sc.split_canonical_service_curves(result["canonical_curves"])
+        assert all(r["level"] == name[-2:] and r["is_l2_derived_thinning"] is False for r in rows)
+        assert all(len(r["site_ids"]) == infos[name]["n_sites"] for r in rows)
+        train_rows.extend(rows)
+
+    def blind_freeze():
+        manifests = builder.load_manifests([manifest])
+        roster = builder.build_roster(lower, [panel, sealed], [tmp_path], manifests)
+        exported = exporter.export_panel(*builder.load_panel(panel, [tmp_path], manifests), roster=roster)
+        assert roster["val_files_opened"] == exported["val_files_opened"] == 0
+        targets = sc.expand_descriptor_targets(exported)
+        assert targets == sc.expand_descriptor_targets(exported["rotations"])
+        assert len(targets) == 36
+        suite = sc.export_frozen_predictions_suite(train_rows, targets)
+        return roster, exported, targets, suite
+
+    hidden = tmp_path / panel / "val.npz"
+    original = hidden.read_bytes()
+    with monkeypatch.context() as guard:
+        _never_open(guard)
+        roster, exported, targets, suite = blind_freeze()
+    np.savez(hidden, Y_val_raw=np.full((12, 28), 999.))
+    with monkeypatch.context() as guard:
+        _never_open(guard)
+        assert sc._canonical_json(blind_freeze()[-1]) == sc._canonical_json(suite)
+    hidden.write_bytes(original)
+    assert len(suite["slices"]) == 12
+    assert all(len(part["models"]) == 10 for part in suite["slices"])
+    assert {tuple(part["predictions"][0][k] for k in suite["slice_keys"]) for part in suite["slices"]} == set(
+        product(("physical", "equal_site_standardized"), ("P2_phys", "P2_std", "MI"), (.25, .5)))
+    physical = [r for r in train_rows if (r["metric"], r["placement"], r["eps_ratio"]) ==
+                ("physical", "P2_phys", .25)]
+    standardized = next(r for r in targets if r["metric"] == "equal_site_standardized")
+    with pytest.raises(ValueError, match="metric"):
+        sc.export_frozen_predictions(physical, [standardized])
+    with pytest.raises(ValueError, match="Overlapping evaluation labels"):
+        sc.export_frozen_predictions(physical, [dict(targets[0], held_site_ids=["eea::1"])])
+
+    allow = [dict(WINDOW, panel_id=name, role="incremental_novel_target") for name in (panel, sealed)]
+    paths = [tmp_path / name for name in ("roster.json", "allow.json", "freeze.json")]
+    for path, obj in zip(paths, (roster, allow, suite), strict=True):
+        receipts.write(path, obj)
+    digest = suite["freeze_sha256"]
+    inputs = dict(roster_json=paths[0], stage3c_allowlist_json=paths[1], frozen_predictions_json=paths[2],
+                  expected_freeze_sha256=digest)
+    cli = [flag for key, value in inputs.items() for flag in ("--" + key.replace("_", "-"), str(value))]
+    common = ["--splits-root", str(tmp_path), "--out-dir", str(tmp_path / "out"), "--allow-l2"]
+    d4_args = ["--device", "cpu", "--epochs", "1", "--seeds", "1", "--rotations", "0"]
+    control_args = [*common, "--panels", panel, "--n-random-seeds", "1", "--n-rewire-seeds", "1"]
+    with monkeypatch.context() as guard:
+        _never_open(guard)
+        for mode in ("mechanistic", "option-a-d4", "grouped-d4-canary", "d4-diagnostics"):
+            run = ["--mode", mode, *common, *d4_args, "--panels"]
+            with pytest.raises(ValueError, match="Stage 3C authorization"):
+                runner.main([*run, panel])
+            with pytest.raises(ValueError, match="STRICT_BLIND_SEALED"):
+                runner.main([*run, sealed, *cli])
+        with pytest.raises(ValueError, match="STRICT_BLIND_SEALED"):
+            l0.main([*common, "--panels", sealed, *cli])
+        with pytest.raises(ValueError, match="Stage 3C authorization"):
+            l0.main(control_args)
+        for key in inputs:
+            incomplete = {k: v for k, v in inputs.items() if k != key}
+            with pytest.raises(ValueError, match="Stage 3C authorization"):
+                runner.mechanistic(panel, tmp_path, allow_l2=True, **incomplete)
+        with pytest.raises(ValueError, match="--allow-l2"):
+            runner.mechanistic(panel, tmp_path, **inputs)
+        with pytest.raises(ValueError, match="expected_freeze_sha256"):
+            runner.mechanistic(panel, tmp_path, allow_l2=True, **dict(inputs, expected_freeze_sha256="0" * 64))
+        with pytest.raises(ValueError, match="Roster commitment"):
+            runner.mechanistic(panel, tmp_path, allow_l2=True,
+                               **dict(inputs, roster_json=dict(roster, val_files_opened=1)))
+        with pytest.raises(ValueError, match="Unregistered"):
+            runner.mechanistic(panel, tmp_path, allow_l2=True, **dict(inputs, stage3c_allowlist_json=[]))
+        single = suite["slices"][0]
+        for key, change in (("role", "descriptive_nested"), ("window_end", "2023-01-01"),
+                            ("panel_id", "other_L2"), ("roster_sha256", "0" * 64)):
+            changed = dict(single, predictions=[dict(p, **{key: change}) for p in single["predictions"]])
+            del changed["freeze_sha256"]
+            changed["freeze_sha256"] = sc.canonical_sha256(changed)
+            with pytest.raises(ValueError, match="mismatched frozen panel"):
+                runner.mechanistic(panel, tmp_path, allow_l2=True, **dict(
+                    inputs, frozen_predictions_json=changed, expected_freeze_sha256=changed["freeze_sha256"]))
+        for field in ("supported_site_ids", "held_site_ids", "candidate_site_ids", "installation_order"):
+            changed = json.loads(json.dumps(single))
+            changed["predictions"][0][field].reverse()
+            del changed["freeze_sha256"]
+            changed["freeze_sha256"] = sc.canonical_sha256(changed)
+            with pytest.raises(ValueError, match=field):
+                runner.mechanistic(panel, tmp_path, allow_l2=True, **dict(
+                    inputs, frozen_predictions_json=changed, expected_freeze_sha256=changed["freeze_sha256"]))
+
+    evaluated = runner.mechanistic(panel, tmp_path, allow_l2=True, **inputs)
+    outcomes = sc.build_outcome_records(evaluated, infos[panel], roster=roster,
+                                        partition_commitment_sha256=hashes[f"{panel}/val.npz"])
+    assert len(outcomes) == len(targets)
+    prior = {site for lower_panel in roster["lower_panel_rosters"].values() for site in lower_panel["site_ids"]}
+    for part in suite["slices"]:
+        for prediction in part["predictions"]:
+            i = prediction["rotation"]
+            descriptor = exported["rotations"][i]
+            assert prior.isdisjoint(prediction["held_site_ids"])
+            row = next(r for r in outcomes if r["rotation"] == i and
+                       all(r[k] == prediction[k] for k in suite["slice_keys"]))
+            for key in ("held_site_ids", "candidate_site_ids", "supported_site_ids", "c_sigma", "d_eff",
+                        "descriptor_sha256", "role", "roster_sha256"):
+                assert descriptor[key] == prediction[key] == row[key]
+            order = descriptor["installation_order"][row["placement"]]
+            assert order == prediction["installation_order"] == row["installation_order"]
+
+    runner.main(["--mode", "option-a-d4", *common, "--panels", panel, *d4_args, *cli])
+    option = receipts.load(tmp_path / "out" / f"option_a_d4_{panel}_r0.json")
+    draw = exported["rotations"][0]
+    assert option["sentinel_ids"] == draw["held_site_ids"]
+    assert option["layouts"][-1]["retained_ids"] == draw["installation_order"]["P2_phys"][:14]
+    single_path = tmp_path / "single.json"
+    receipts.write(single_path, single)
+    single_cli = [*cli[:4], "--frozen-predictions-json", str(single_path),
+                  "--expected-freeze-sha256", single["freeze_sha256"]]
+    for mode, prefix in (("grouped-d4-canary", "grouped_d4_canary"), ("d4-diagnostics", "d4")):
+        runner.main(["--mode", mode, *common, "--panels", panel, *d4_args, *single_cli])
+        result = receipts.load(tmp_path / "out" / f"{prefix}_{panel}.json")
+        assert result["sentinel_ids"] == draw["held_site_ids"]
+    result = l0.main([*control_args, *cli])
+    assert result[panel]["rotations"]
+    assert receipts.load(tmp_path / "out/restart/restart_check.json")["changed_scientific_fields"] == 0
+    with monkeypatch.context() as guard:
+        _never_open(guard)
+        for stage in ("score", "restart-check"):
+            with pytest.raises(ValueError, match="Stage 3C authorization"):
+                l0.main([*common, "--panels", panel, "--stage", stage])
+    report = sc.score_frozen_predictions_suite(suite, outcomes, expected_freeze_sha256=digest)
+    assert len(report["slices"]) == 12
+    assert all(len(s["metrics"]) == 10 for s in report["slices"])
+    for field, altered in (("role", "descriptive_nested"), ("candidate_site_ids", []),
+                           ("original_embargo_status", "UNREGISTERED"), ("roster_sha256", "0" * 64),
+                           ("is_l2_derived_thinning", True)):
+        with pytest.raises(ValueError, match=field):
+            sc.score_frozen_predictions_suite(suite, [dict(outcomes[0], **{field: altered}), *outcomes[1:]],
+                                              expected_freeze_sha256=digest)
+
+
 def test_q3_service_denominators_and_preissue_shift(monkeypatch):
     monkeypatch.setattr(phase2a, "THRESHOLDS", (.05, .2, .4, .6))
     sizes, baseline = [1, 3], np.array([.16, .08])
@@ -268,14 +453,16 @@ def test_q3_service_denominators_and_preissue_shift(monkeypatch):
         assert row["declarations_all_rate"] == row["declarations"] / row["queries"] == .75
         shift = row["shift_stratification"]
         assert shift == other["shift_stratification"]
+        assert all(shift[k] is None for k in ("origin_months", "origin_seasons", "issue_month", "issue_season",
+                                               "horizon_step_ratio", "horizon_matched"))
         assert shift["calibration_block_count"] == 4 and shift["block_length_steps"] == [10] * 4
         assert shift["origin_activity_percentiles"] == pytest.approx([50, 75, 100 * 5 / 6, 87.5])
         assert shift["delete_one_decision_stable"] is True
         assert row["earlier_only_errors"] == 0
     reversal = controls._sufficiency([dict(placement="MI", epsilon=.4, effective_b=3)],
                                      sizes, {"MI": [.3, .45]})
-    assert reversal["earlier_only_errors"] == reversal["underbudget_errors"] == 1
-    assert reversal["infeasible_errors"] == 0
+    assert reversal["earlier_only_errors"] == reversal["false_feasible"] == 1
+    assert reversal["infeasible_errors"] == reversal["underbudget_errors"] == 0
 
 
 def test_option_a_all_rotations_and_identical_sentinel_scores(tmp_path):

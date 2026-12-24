@@ -212,7 +212,8 @@ class AliasCrosswalk:
         for reach in _member_ids(row, "reach_ids"):
             yield "reach_id", reach
         # Compare summary IDs directly and resolve their individual gauge aliases.
-        for sid in row.get("physical_station_ids", ()):
+        stations = row.get("physical_station_ids", row.get("site_ids", row.get("held_site_ids", ())))
+        for sid in stations:
             sid = _physical_station_key(row, sid)
             yield "station IDs", sid
             key = sid if sid in self.physical_components else _station_key(row, sid)
@@ -304,12 +305,36 @@ _DEV_ROLES = {"incremental_novel_target", "descriptive_nested", "retrospective_d
 _PRIOR_ROLES = ("historical_target", "validation_input", "calibration_use", "whole_field_diagnostic")
 
 
+def stage3c_record(panel, target, *metadata):
+    """Keep all reported restrictions, even when the same field differs across sources."""
+    if not target or target.get("panel_id") != panel:
+        raise ValueError(f"{panel}: missing or mismatched Stage 3B roster entry")
+    for source in metadata:
+        for field, key in (("panel", "panel_id"), ("panel_id", "panel_id"), ("role", "role"),
+                           ("window_start", "window_start"), ("window_end", "window_end"),
+                           ("val_start", "window_start"), ("val_end", "window_end")):
+            if field in source and source[field] != target.get(key):
+                raise ValueError(f"{panel}: roster disagrees with {field}")
+        if "val_date_range" in source and list(source["val_date_range"]) != [
+                target.get("window_start"), target.get("window_end")]:
+            raise ValueError(f"{panel}: roster disagrees with validation window")
+    return dict(target, exposure_sources=metadata)
+
+
 def check_stage3c_dev_eligibility(records, allowlist):
     """Require an exact development panel, window and role match, independent of confirmation."""
     if isinstance(allowlist, dict):
-        allowlist = [dict(spec, panel_id=panel) for panel, spec in allowlist.items()]
+        if "panel_id" in allowlist:
+            allowlist = [allowlist]
+        else:
+            if any(not isinstance(spec, dict) or spec.get("panel_id", panel) != panel
+                   for panel, spec in allowlist.items()):
+                raise ValueError("Invalid Stage 3C allowlist panel")
+            allowlist = [dict(spec, panel_id=panel) for panel, spec in allowlist.items()]
     permitted = set()
     for spec in allowlist:
+        if not isinstance(spec, dict) or not all(spec.get(k) for k in ("panel_id", "window_start", "window_end")):
+            raise ValueError("Invalid Stage 3C allowlist entry")
         roles = spec.get("roles", [spec.get("role")])
         for role in roles:
             if role not in _DEV_ROLES:
@@ -318,10 +343,11 @@ def check_stage3c_dev_eligibility(records, allowlist):
     for row in records:
         key = tuple(row.get(k) for k in ("panel_id", "window_start", "window_end", "role"))
         panel, start, end, role = key
-        statuses = set(_reported_statuses(row))
-        statuses.add(row.get("original_embargo_status"))
-        for name in (panel, row.get("window_id")):
-            statuses.add(DEFAULT_EXPOSURE_LEDGER.get(name, {}).get("status"))
+        statuses = {DEFAULT_EXPOSURE_LEDGER.get(panel, {}).get("status")}
+        for source in (row, *row.get("exposure_sources", ())):
+            statuses.update(_reported_statuses(source))
+            statuses.add(source.get("original_embargo_status"))
+            statuses.add(DEFAULT_EXPOSURE_LEDGER.get(source.get("window_id"), {}).get("status"))
         denied = statuses - {None, "DEV_ONLY", "DEV_EXPOSED"}
         if denied:
             raise ValueError(f"Excluded Stage 3C status {denied} on {panel}")

@@ -677,16 +677,18 @@ def _usgs_ogc_acquire(args, downloads):
                     time=f"{US[0]}/{US[2]}", **nwis.DISCHARGE)
 
     page_lock = Lock()
+    downloads.audit["attempts"] = 0
 
     @contextmanager
     def observation_pages():
-        # Keep responses from failed batches and rejected pages in the total.
-        audit = {"pages": 0}
+        # A failed connection counts as an attempt but has no response page.
+        audit = {"pages": 0, "attempts": 0}
         try:
             yield audit
         finally:
             with page_lock:
                 downloads.audit["pages"] += audit["pages"]
+                downloads.audit["attempts"] += audit["attempts"]
 
     daily_root = root / "daily_by_site"
     missing = [site["ogc_id"] for site in sites.values()

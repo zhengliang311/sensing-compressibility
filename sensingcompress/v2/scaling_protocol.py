@@ -102,6 +102,20 @@ def _budgets(values, *, allow_zero=False):
     return b
 
 
+_SERVICES = ("physical", "equal_site_standardized")
+_PLACEMENTS = ("P2_phys", "P2_std", "MI")
+_EPS_RATIOS = (0.25, 0.50)
+_SLICE_KEYS = ("metric", "placement", "eps_ratio")
+
+
+def _canonical_metric(metric):
+    if metric == "standardized":
+        return "equal_site_standardized"
+    if metric not in _SERVICES:
+        raise ValueError(f"Unknown service metric {metric}")
+    return metric
+
+
 def project_service_curve(row, metric=None):
     """Select one service's errors and training scale without modifying the input.
 
@@ -110,20 +124,19 @@ def project_service_curve(row, metric=None):
     """
     result = dict(row)
     labelled = metric is not None or "metric" in row
-    if metric is None:
-        metric = row.get("metric", "physical")
-    if metric == "standardized":
-        metric = "equal_site_standardized"
-    if metric not in ("physical", "equal_site_standardized"):
-        raise ValueError(f"Unknown service metric {metric}")
+    metric = _canonical_metric(row.get("metric", "physical") if metric is None else metric)
     if labelled:
         result["metric"] = metric
 
     key = "physical_errors" if metric == "physical" else "standardized_errors"
     if key in row:
-        if "errors" in row and (np.shape(row["errors"]) != np.shape(row[key])
-                                or not np.allclose(row["errors"], row[key], rtol=1e-12, atol=1e-12)):
-            raise ValueError(f"Conflicting errors and {key}")
+        # Only the unlabelled producer's dual curve uses a physical alias
+        # independently of which service is requested.
+        alias = ("physical_errors" if "metric" not in row and "physical_errors" in row
+                 and "standardized_errors" in row else key)
+        if "errors" in row and (np.shape(row["errors"]) != np.shape(row[alias])
+                                or not np.allclose(row["errors"], row[alias], rtol=1e-12, atol=1e-12)):
+            raise ValueError(f"Conflicting errors and {alias}")
         result["errors"] = row[key]
     elif "physical_errors" in row or "standardized_errors" in row:
         raise ValueError(f"Missing {key} for metric {metric}")
@@ -533,7 +546,7 @@ class CensoredAFTScalingModel(_IntervalModel):
 
 
 def fit_null_comparators(X, hit_indices=None, grid=None, *, l2_reg=0.1):
-    """Fit three log-normal comparators and both size-only hazard priors."""
+    """Fit three log-normal comparators and three size-only hazard priors."""
     slopes = {"null_const_frac": 1., "null_const_count": 0., "null_size_only": None}
     models = {
         name: CensoredAFTScalingModel(("log_n",), l2_reg=l2_reg, fixed_size_slope=slope).fit(
@@ -546,6 +559,9 @@ def fit_null_comparators(X, hit_indices=None, grid=None, *, l2_reg=0.1):
     ).fit(X, hit_indices, grid)
     models["null_size_only_hazard_matched_reg"] = DiscreteFirstHitHazardModel(
         ("log_n",), l2_reg=l2_reg, prior_mode="generic_ridge"
+    ).fit(X, hit_indices, grid)
+    models["null_size_only_common_size_prior"] = DiscreteFirstHitHazardModel(
+        ("log_n",), l2_reg=l2_reg, prior_mode="common_size_prior"
     ).fit(X, hit_indices, grid)
     return models
 
@@ -809,6 +825,10 @@ def _canonical_json(value):
                       default=native).encode("utf-8")
 
 
+def canonical_sha256(value):
+    return sha256(_canonical_json(value)).hexdigest()
+
+
 def _model_record(model):
     record = dict(features=model.features, group_effects=model.group_effects,
                   size_field=model.size_field_, prior_mode=model.prior_mode,
@@ -833,6 +853,8 @@ _IDENTITY_FIELDS = (
     "exposure_status", "embargo_status", "status", "zero_anchor", "source", "station_id",
     "reach_id", "alias", "alias_component", "physical_alias_component",
     "physical_station_ids", "alias_components", "provider_ids", "reach_ids",
+    "role", "candidate_site_ids", "original_embargo_status", "roster_sha256",
+    "is_l2_derived_thinning", "d_eff", "c_sigma", "missing_rate",
 )
 
 
@@ -857,6 +879,10 @@ def _check_target_identities(rows, split, endpoint):
 def _normalize_evaluation(row):
     """Resolve producer names before split checks, response filtering and scoring."""
     result = dict(row)
+    if "metric" in row:
+        result["metric"] = _canonical_metric(row["metric"])
+    if "is_l2_derived_thinning" in row and not isinstance(row["is_l2_derived_thinning"], (bool, np.bool_)):
+        raise ValueError("Expected explicit boolean is_l2_derived_thinning")
 
     def bind(key, value):
         if key in result and not np.array_equal(result[key], value):
@@ -883,12 +909,88 @@ def _normalize_evaluation(row):
         result["physical_station_ids"] = stations(row["physical_station_ids"])
     if "site_ids" in row:
         bind("physical_station_ids", stations(row["site_ids"]))
+    elif "physical_station_ids" not in row and "held_site_ids" in row:
+        result["physical_station_ids"] = stations(row["held_site_ids"])
     # A provider alias can identify a different registry. Keep its set separate
     # from resolved crosswalk components and from the river reach identifiers.
     for key in ("alias_components", "provider_ids", "reach_ids"):
         if key in row:
             result[key] = sorted(set(exposure_ledger._member_ids(row, key)))
     return result
+
+
+def _service_thresholds(row, metrics, eps_ratios):
+    """Use the same training scale for a projected curve and its blind forecast."""
+    if eps_ratios is None:
+        eps_ratios = (row["eps_ratio"],) if "eps_ratio" in row else _EPS_RATIOS
+    for metric in metrics:
+        service = project_service_curve(row, metric)
+        for ratio in eps_ratios:
+            yield dict(service, eps_ratio=ratio, eps_abs=float(ratio * service["baseline_scale"]))
+
+
+def split_canonical_service_curves(curves, *, metrics=_SERVICES, eps_ratios=None, panel_meta=None):
+    """Expand mechanistic curves by service and threshold, retaining placement and draw.
+
+    A curve's own ratio is used when available, otherwise both registered ratios
+    are emitted. Metadata can describe one panel or be keyed by panel ID.
+    """
+    panel_meta = panel_meta or {}
+    rows = []
+    for curve in curves:
+        panel = curve.get("panel_id", curve.get("panel"))
+        meta = panel_meta.get(panel, panel_meta)
+        row = dict(curve)
+        for key in ("panel_id", "level", "parent_group", "family", "dataset", "provider", "domain",
+                    "unit", "variable", "window_start", "window_end", "window_id", "ladder_id",
+                    "is_l2_derived_thinning", "exposure_status", "embargo_status",
+                    "original_embargo_status", "raw_roster_count", "mask_rule_id"):
+            if key in meta:
+                row.setdefault(key, meta[key])
+        if row.get("level") in ("L0", "L1") and "site_ids" in meta:
+            row.setdefault("site_ids", meta["site_ids"])
+        rows.extend(_service_thresholds(row, metrics, eps_ratios))
+    return rows
+
+
+def expand_descriptor_targets(exported, *, metrics=_SERVICES, placements=_PLACEMENTS,
+                              eps_ratios=_EPS_RATIOS):
+    """Expand a Stage 3B CLI export, panel export or rotation list in scoring order."""
+    if isinstance(exported, Mapping):
+        panels = exported["panels"].values() if "panels" in exported else [exported]
+        exported = (rotation for panel in panels for rotation in panel["rotations"])
+    metrics = tuple(map(_canonical_metric, metrics))
+    rows = []
+    for rotation in exported:
+        row = {key: value for key, value in rotation.items() if not _is_outcome(key)}
+        orders = row.pop("installation_order")
+        if "equal_site_standardized" in metrics and "standardized_baseline_scale" not in row:
+            raise ValueError("Dual curves require standardized_baseline_scale")
+        for placement in placements:
+            target = dict(row, placement=placement, installation_order=list(orders[placement]),
+                          zero_anchor=0)
+            rows.extend(_service_thresholds(target, metrics, eps_ratios))
+    return rows
+
+
+def build_outcome_records(mechanistic_result, panel_meta, *, metrics=_SERVICES,
+                          placements=_PLACEMENTS, eps_ratios=_EPS_RATIOS, roster=None,
+                          partition_commitment_sha256=None):
+    """Select scored designs and prepare single-service outcomes for frozen scoring."""
+    curves = [row for row in mechanistic_result["canonical_curves"] if row["placement"] in placements]
+    rows = split_canonical_service_curves(curves, panel_meta=panel_meta,
+                                         metrics=metrics, eps_ratios=eps_ratios)
+    for row in rows:
+        expected = {}
+        if roster is not None:
+            target = roster["prior_use_crosswalk"][row["panel_id"]]
+            expected.update(role=target["role"], roster_sha256=roster["roster_sha256"])
+        if partition_commitment_sha256 is not None:
+            expected["partition_commitment_sha256"] = partition_commitment_sha256
+        for key, value in expected.items():
+            if row.setdefault(key, value) != value:
+                raise ValueError(f"Mechanistic curve disagrees with committed {key}")
+    return rows
 
 
 def _check_threshold(row, frozen):
@@ -922,6 +1024,16 @@ def export_frozen_predictions(train_rows, target_descriptor_rows, *, split="l0l1
     """
     train = [_normalize_evaluation(r) for r in train_rows]
     descriptors = [_normalize_evaluation(r) for r in target_descriptor_rows]
+    for key in _SLICE_KEYS:
+        targets = {r.get(key) for r in descriptors}
+        training = {r.get(key) for r in train}
+        if key != "metric":
+            training.discard(None)
+            if targets == {None}:
+                targets.clear()
+        if len(training | targets) > 1:
+            raise ValueError(f"Training and targets must share one {key}. "
+                             "Use export_frozen_predictions_suite for multiple slices")
     mode = _check_split(train, descriptors, split, mode, require_thinning_provenance,
                         strict_confirmation, allow_conditional_windows)
     # Project only the training scales. Hidden curves must never be compared or
@@ -984,6 +1096,33 @@ def export_frozen_predictions(train_rows, target_descriptor_rows, *, split="l0l1
     return dict(json.loads(encoded), freeze_sha256=sha256(encoded).hexdigest())
 
 
+def _verify_freeze_digest(payload, expected_freeze_sha256):
+    if not isinstance(payload, Mapping):
+        raise ValueError("Expected frozen prediction payload")
+    frozen = dict(payload)
+    digest = frozen.pop("freeze_sha256", None)
+    if expected_freeze_sha256 is not None and digest != expected_freeze_sha256:
+        raise ValueError("freeze_sha256 does not match expected_freeze_sha256")
+    if digest != canonical_sha256(frozen):
+        raise ValueError("Invalid freeze_sha256")
+    return digest
+
+
+def verify_frozen_predictions(payload, *, expected_freeze_sha256=None):
+    """Return the committed target records for validation access, without fitting or scoring."""
+    _verify_freeze_digest(payload, expected_freeze_sha256)
+    predictions = []
+    for part in payload.get("slices", [payload]):
+        if part is not payload:
+            _verify_freeze_digest(part, None)
+        if not part.get("predictions"):
+            raise ValueError("Expected frozen predictions for each slice")
+        predictions.extend(part["predictions"])
+    if not predictions:
+        raise ValueError("Empty frozen prediction suite")
+    return predictions
+
+
 def score_frozen_predictions(frozen_payload, observed_target_outcomes, *, expected_freeze_sha256=None):
     """Verify identity and grids before scoring, without refitting.
 
@@ -992,12 +1131,8 @@ def score_frozen_predictions(frozen_payload, observed_target_outcomes, *, expect
     raw errors including the zero-sensor observation. The frozen absolute
     threshold governs even when the ratio and scale reproduce it only to tolerance.
     """
-    frozen = dict(frozen_payload)
-    digest = frozen.pop("freeze_sha256", None)
-    if expected_freeze_sha256 is not None and digest != expected_freeze_sha256:
-        raise ValueError("freeze_sha256 does not match expected_freeze_sha256")
-    if digest != sha256(_canonical_json(frozen)).hexdigest():
-        raise ValueError("Invalid freeze_sha256")
+    frozen = frozen_payload
+    digest = _verify_freeze_digest(frozen, expected_freeze_sha256)
     predictions = frozen["predictions"]
     _check_target_identities(predictions, frozen["split"], frozen["endpoint"])
     outcomes = list(observed_target_outcomes)
@@ -1006,7 +1141,14 @@ def score_frozen_predictions(frozen_payload, observed_target_outcomes, *, expect
     observations = []
     for pred, outcome in zip(predictions, outcomes, strict=True):
         metadata = {k: v for k, v in pred.items() if k != "models"}
-        outcome = project_service_curve(_normalize_evaluation(outcome))
+        outcome = _normalize_evaluation(outcome)
+        # A labelled outcome may repeat the already projected service scale.
+        # Only the frozen scale can resolve this alias when both curves are supplied.
+        if (outcome.get("metric") == metadata.get("metric") == "equal_site_standardized"
+                and "errors" in outcome and "standardized_errors" in outcome and "physical_errors" in outcome
+                and "baseline_scale" in metadata and outcome.get("baseline_scale") == metadata["baseline_scale"]):
+            outcome.setdefault("standardized_baseline_scale", metadata["baseline_scale"])
+        outcome = project_service_curve(outcome)
         if outcome.get("metric") != metadata.get("metric"):
             raise ValueError("Outcome disagrees with frozen metric")
         _check_threshold(outcome, metadata)
@@ -1042,3 +1184,51 @@ def score_frozen_predictions(frozen_payload, observed_target_outcomes, *, expect
     report = _report(observations, frozen["split"], frozen["mode"], frozen["endpoint"],
                      [fold], losses, scored, zero_hits)
     return dict(report, freeze_sha256=digest)
+
+
+def _group_slices(rows, keys):
+    groups = {}
+    for item in rows:
+        row = dict(item)
+        for key in keys:
+            if row.get(key) is None:
+                raise ValueError(f"Missing {key} for frozen prediction slice")
+        row["metric"] = _canonical_metric(row["metric"])
+        groups.setdefault(tuple(row[key] for key in keys), []).append(row)
+    return groups
+
+
+def export_frozen_predictions_suite(train_rows, target_descriptor_rows, *, slice_keys=_SLICE_KEYS,
+                                    **options):
+    """Fit each requested service, placement and threshold separately and bind their forecasts."""
+    keys = tuple(slice_keys)
+    if not set(_SLICE_KEYS).issubset(keys):
+        raise ValueError("slice_keys must include metric, placement and eps_ratio")
+    train = _group_slices(train_rows, keys)
+    targets = _group_slices(target_descriptor_rows, keys)
+    if not targets:
+        raise ValueError("Empty target descriptor suite")
+    if missing := targets.keys() - train.keys():
+        raise ValueError(f"No matching training rows for target slices {missing}")
+    slices = [export_frozen_predictions(train[key], rows, **options) for key, rows in targets.items()]
+    suite = dict(slice_keys=list(keys), slices=slices)
+    return dict(suite, freeze_sha256=canonical_sha256(suite))
+
+
+def score_frozen_predictions_suite(frozen_suite, observed_target_outcomes, *,
+                                   expected_freeze_sha256=None):
+    """Score all requested slices in their frozen order, without refitting any models."""
+    digest = _verify_freeze_digest(frozen_suite, expected_freeze_sha256)
+    keys = frozen_suite["slice_keys"]
+    outcomes = _group_slices(observed_target_outcomes, keys)
+    reports = []
+    for part in frozen_suite["slices"]:
+        key = tuple(part["predictions"][0][name] for name in keys)
+        if key not in outcomes:
+            raise ValueError(f"Missing outcomes for frozen slice {key}")
+        report = score_frozen_predictions(part, outcomes.pop(key),
+                                          expected_freeze_sha256=part["freeze_sha256"])
+        reports.append(dict(report, slice=dict(zip(keys, key, strict=True))))
+    if outcomes:
+        raise ValueError(f"Unexpected outcome slices {list(outcomes)}")
+    return dict(slice_keys=keys, slices=reports, freeze_sha256=digest)

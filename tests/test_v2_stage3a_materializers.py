@@ -1239,12 +1239,38 @@ def test_ogc_observation_redirect_never_sent(monkeypatch, fmt, changed_time, cod
 
 @pytest.fixture
 def ogc_args(tmp_path, monkeypatch):
-    location = dict(id="USGS-A", site_type_code="ST")
+    location = dict(id="USGS-A", site_type_code="ST", drainage_area=20.)
     series = dict(monitoring_location_id="USGS-A", begin="2018-01-01", end="2022-12-31",
                   **hydro.nwis.DISCHARGE)
     monkeypatch.setattr(hydro.nwis, "_ssl_context", object)
     monkeypatch.setattr(hydro.nwis, "_metadata", lambda *_: ([location], [series]))
     return SimpleNamespace(source="usgs-l1", data_root=tmp_path, max_sites=1, workers=1, resume=True)
+
+
+@pytest.mark.parametrize("day,unit,reason", [
+    ("2019-12-31", "ft^3/s", "time window"), ("2020-01-04", "ft^3/s", "time window"),
+    ("2020-01-01", None, "unit"), ("2020-01-02", "", "unit"), ("2020-01-03", "m^3/s", "unit"),
+    ("2020-01-02", "ft^3/s", None),
+])
+def test_phase2b_l0_audit_validates_cached_observations(ogc_args, day, unit, reason):
+    root = ogc_args.data_root
+    request = dict(f="json", limit=2500, monitoring_location_id="USGS-A",
+                   time="2020-01-01/2020-01-03", **hydro.nwis.DISCHARGE)
+    records = [["2020-01-01", "1", "ft^3/s", None, []], [day, "2", unit, None, []],
+               ["2020-01-03", "3", "ft^3/s", None, []]]
+    hydro.nwis._write_json(root / "daily_by_site/USGS-A.json.gz", dict(request=request, data=records))
+    args = ["--out-dir", str(root), "--audit-only", "--train-start", "2020-01-01",
+            "--train-end", "2020-01-02", "--val-end", "2020-01-03"]
+    if reason:
+        with pytest.raises(RuntimeError, match="Incomplete acquisition"):
+            hydro.nwis.main(args)
+        audit = json.loads((root / "raw_provenance_audit.json").read_text())
+        assert reason in audit["daily_errors"]["USGS-A"]
+        assert audit["train"]["n_valid_site_days"] == audit["dev_val"]["n_valid_site_days"] == 0
+    else:
+        audit = hydro.nwis.main(args)
+        assert audit["train"]["n_valid_site_days"] == 2
+        assert audit["dev_val"]["n_valid_site_days"] == 1
 
 
 def test_ogc_csv_redirect_stops_acquisition_without_json_retry(ogc_args, monkeypatch):
@@ -1411,12 +1437,32 @@ def test_ogc_fresh_and_resumed_pages(ogc_args, monkeypatch, fallback, pages):
         assert calls[0] == "csv" and calls[-1] == "json"
     else:
         assert calls == ["csv"] + ["json"] * (pages - 1)
-    assert fresh.audit == dict(batches=1, resumed_batches=0, pages=pages)
+    assert fresh.audit == dict(batches=1, resumed_batches=0, pages=pages, attempts=len(calls))
     calls.clear()
     resumed = hydro.Downloads(ogc_args)
     assert hydro._usgs_ogc_acquire(ogc_args, resumed)[1] == rows
-    assert resumed.audit == dict(batches=1, resumed_batches=1, pages=0)
+    assert resumed.audit == dict(batches=1, resumed_batches=1, pages=0, attempts=0)
     assert not calls
+
+
+def test_ogc_receipt_retains_attempts_after_transport_retry(ogc_args, monkeypatch):
+    days = pd.date_range(hydro.US[0], "2021-12-31").strftime("%Y-%m-%d")
+    body = "monitoring_location_id,time,value,unit_of_measure\n" + "".join(
+        f"USGS-A,{day},{i % 11 + 3},ft^3/s\n" for i, day in enumerate(days))
+    replies = iter([URLError("no connection"), body.encode()])
+
+    def fetch(url, context):
+        reply = next(replies)
+        if isinstance(reply, Exception):
+            raise reply
+        return reply
+
+    monkeypatch.setattr(hydro.nwis, "_get_bytes", fetch)
+    monkeypatch.setattr(hydro.nwis, "time", SimpleNamespace(sleep=lambda _: None))
+    monkeypatch.setattr(hydro.nwis, "_navigation", lambda *a, **kw: dict(status="ok", downstream=[]))
+    _, meta = _acquire(ogc_args.data_root, ogc_args.source, "--usgs-backend", "ogc", "--max-sites", "1")
+    assert meta["pagination_audit"]["attempts"] == 2
+    assert meta["pagination_audit"]["pages"] == 1
 
 
 def test_zenodo_preserves_year_partitions_and_only_requests_development_ranges(tmp_path, monkeypatch):

@@ -18,7 +18,7 @@ if __name__ == "__main__":
 
 from scripts.v2.run_phase2a_canaries import _changes, _verify, threadpool_limits
 from sensingcompress.v2 import data_loading as dl, phase2a, phase2c_controls as controls
-from sensingcompress.v2 import placement, receipts as rc
+from sensingcompress.v2 import exposure_ledger, placement, receipts as rc, scaling_protocol
 
 RESULTS = "phase2c_results.json"
 STAGE3A_MANIFEST = "stage3a_hpc_manifest.json"
@@ -48,11 +48,100 @@ def _panel_levels(panel, metadata):
     return levels
 
 
+def _canonical_level(panel, *sources):
+    levels = set().union(*(_panel_levels(panel, source) for source in sources))
+    if len(levels) != 1:
+        raise ValueError(f"{panel}: missing or ambiguous panel level {sorted(levels)}")
+    return levels.pop()
+
+
 def _check_l2(panel, metadata, allow_l2):
     is_l2 = "L2" in _panel_levels(panel, metadata)
     if is_l2 and not allow_l2:
         raise ValueError(f"L2 panel {panel} requires explicit --allow-l2")
     return is_l2
+
+
+def _add_stage3c_arguments(parser):
+    parser.add_argument("--allow-l2", action="store_true", help="Opt in to authorized L2 development")
+    parser.add_argument("--roster-json", type=Path, help="Committed Stage 3B roster")
+    parser.add_argument("--stage3c-allowlist-json", type=Path, help="Approved development windows and roles")
+    parser.add_argument("--frozen-predictions-json", type=Path, help="Stage 3B predictions or prediction suite")
+    parser.add_argument("--expected-freeze-sha256", help="Independently retained prediction digest")
+
+
+def _stage3c_arguments(args):
+    return {key: getattr(args, key, None) for key in (
+        "roster_json", "stage3c_allowlist_json", "frozen_predictions_json", "expected_freeze_sha256")}
+
+
+def _manifest_metadata(data, panel):
+    panels = data.get("panels")
+    return panels.get(panel, {}) if isinstance(panels, dict) else data
+
+
+def _require_stage3c_inputs(panel, allow_l2, roster_json, stage3c_allowlist_json,
+                            frozen_predictions_json, expected_freeze_sha256):
+    if not allow_l2:
+        raise ValueError(f"L2 panel {panel} requires explicit --allow-l2")
+    if (roster_json is None or stage3c_allowlist_json is None or frozen_predictions_json is None
+            or not expected_freeze_sha256):
+        raise ValueError(f"{panel}: --allow-l2 requires Stage 3C authorization with --roster-json, "
+                         "--stage3c-allowlist-json, --frozen-predictions-json and --expected-freeze-sha256")
+
+
+def _authorize_stage3c(panel, metadata, info, *, allow_l2, roster_json=None,
+                      stage3c_allowlist_json=None, frozen_predictions_json=None,
+                      expected_freeze_sha256=None):
+    """Authorize a panel and its outcome window before any validation read, including hashing."""
+    levels = _panel_levels(panel, metadata) | _panel_levels(panel, info)
+    if "L2" not in levels:
+        return None, []
+    _require_stage3c_inputs(panel, allow_l2, roster_json, stage3c_allowlist_json,
+                           frozen_predictions_json, expected_freeze_sha256)
+    if levels != {"L2"}:
+        raise ValueError(f"{panel}: ambiguous panel level")
+    from scripts.v2.build_stage3b_roster_and_crosswalk import verify_roster
+
+    def load(value):
+        if isinstance(value, (list, dict)):
+            return value
+        try:
+            return rc.load(value)
+        except OSError as exc:
+            raise ValueError(f"Missing Stage 3C authorization input {value}") from exc
+
+    roster = verify_roster(load(roster_json))
+    target = roster.get("prior_use_crosswalk", {}).get(panel)
+    record = exposure_ledger.stage3c_record(panel, target, metadata, info)
+    exposure_ledger.check_stage3c_dev_eligibility([record], load(stage3c_allowlist_json))
+    predictions = scaling_protocol.verify_frozen_predictions(
+        load(frozen_predictions_json), expected_freeze_sha256=expected_freeze_sha256)
+    rows = [p for p in predictions if p.get("panel_id") == panel]
+    identity = dict(level="L2", roster_sha256=roster["roster_sha256"], role=target["role"],
+                    window_start=target["window_start"], window_end=target["window_end"])
+    if not rows or any(p.get(k) != v for p in rows for k, v in identity.items()):
+        raise ValueError(f"{panel}: missing or mismatched frozen panel, window, role or roster")
+    return roster, rows
+
+
+def _check_frozen_design(panel, predictions, grids):
+    """Match every frozen placement to the actual training-only design on its rotation."""
+    if len(grids) != 3 or {row.get("rotation") for row in predictions} != {0, 1, 2}:
+        raise ValueError(f"{panel}: expected frozen predictions on all three rotations")
+    for row in predictions:
+        grid = grids[row["rotation"]]
+        for key in ("supported_site_ids", "held_site_ids", "candidate_site_ids", "effective_budgets",
+                    "partition_commitment_sha256", "descriptor_sha256", "d_eff", "c_sigma", "missing_rate"):
+            if key not in grid or not np.array_equal(grid[key], row.get(key)):
+                raise ValueError(f"{panel}: frozen {key} differs from training design")
+        order = grid["installation_order"].get(row.get("placement"))
+        if order is None or not np.array_equal(order, row.get("installation_order")):
+            raise ValueError(f"{panel}: frozen installation_order differs from training design")
+        scale = ("standardized_baseline_scale" if row.get("metric") == "equal_site_standardized"
+                 else "baseline_scale")
+        if row.get("baseline_scale") != grid[scale]:
+            raise ValueError(f"{panel}: frozen {scale} differs from training design")
 
 
 def _select_panels(manifest, panels, *, allow_l2=False, default=None):
@@ -164,12 +253,14 @@ def _weather_graphs(source, panel, train):
 def fit_and_seal(out, splits, cache, panels=None, *, manifest_path=None, threads=1,
                  n_rewire_seeds=25, n_random_seeds=10, origin_weather_graphs=None,
                  allow_fixed_power_weather=False, sparse_graph_layers: bool = False,
-                 allow_l2=False):
+                 allow_l2=False, roster_json=None, stage3c_allowlist_json=None,
+                 frozen_predictions_json=None, expected_freeze_sha256=None, stage="fit"):
     """Open only static metadata, training windows and optional origin graphs."""
     manifest = _manifest(splits, manifest_path)
     panels = _select_panels(manifest, panels, allow_l2=allow_l2)
     rc.verify_splits(splits, panels, ("meta", "train"), manifest)
-    expected = rc.load(manifest)["sha256"].get("origin_weather_graphs.json")
+    data = rc.load(manifest)
+    expected = data["sha256"].get("origin_weather_graphs.json")
     if origin_weather_graphs is None and expected and any(p.startswith("feederbw_") for p in panels):
         path = splits / "origin_weather_graphs.json"
         if path.is_file() or not allow_fixed_power_weather:
@@ -192,15 +283,29 @@ def fit_and_seal(out, splits, cache, panels=None, *, manifest_path=None, threads
         operations = resources[panel] = []
         with phase2a.measured(operations, "fit_controls"):
             train = _training(panel, splits)
-            # A hash-only manifest may omit a level recorded solely in meta.npz.
-            # Keep that classification for cold scoring without reopening training inputs.
-            if _check_l2(panel, train.metadata, allow_l2):
+            info = _manifest_metadata(data, panel)
+            roster, meta = None, None
+            if _check_l2(panel, train.metadata, allow_l2) or _check_l2(panel, info, allow_l2):
                 config.setdefault("l2_panels", []).append(panel)
+                # An isolated training-only fit can still be made without a freeze.
+                # Only a design fitted against the committed roster can be scored.
+                if stage == "all" or any(arg is not None for arg in (
+                        roster_json, stage3c_allowlist_json, frozen_predictions_json, expected_freeze_sha256)):
+                    from scripts.v2.build_stage3b_roster_and_crosswalk import panel_metadata
+                    roster, predictions = _authorize_stage3c(
+                        panel, train.metadata, info, allow_l2=allow_l2, roster_json=roster_json,
+                        stage3c_allowlist_json=stage3c_allowlist_json,
+                        frozen_predictions_json=frozen_predictions_json,
+                        expected_freeze_sha256=expected_freeze_sha256)
+                    meta = panel_metadata(panel, train, info, roster=roster)
             params, designs[panel], forecasts[panel], state = controls.fit_panel(
-                train, panel=panel, n_random_seeds=n_random_seeds,
+                train, panel=panel, n_random_seeds=n_random_seeds, roster=roster, meta=meta,
                 sparse_graph_layers=sparse_graph_layers,
                 allow_fixed_power_weather=allow_fixed_power_weather,
                 origin_weather_graphs=_weather_graphs(weather, panel, train))
+            if roster is not None:
+                grids = [r["scaling_grid"] for r in designs[panel]["rotations"]]
+                _check_frozen_design(panel, predictions, grids)
         name = panel + ".pkl"
         with (cache / name).open("wb") as stream:
             pickle.dump(state, stream, protocol=5)
@@ -220,7 +325,8 @@ def fit_and_seal(out, splits, cache, panels=None, *, manifest_path=None, threads
 
 
 def score_validation(out, splits, cache, *, manifest_path=None, panels=None, target=None,
-                     allow_l2=False):
+                     allow_l2=False, roster_json=None, stage3c_allowlist_json=None,
+                     frozen_predictions_json=None, expected_freeze_sha256=None):
     """Score validation using only the fitted checkpoint and sealed design and forecasts."""
     target = target or out
     manifest = _manifest(splits, manifest_path)
@@ -229,11 +335,26 @@ def score_validation(out, splits, cache, *, manifest_path=None, panels=None, tar
     config = rc.load(out / rc.CONFIG)
     if config.get("l2_panels") and not allow_l2:
         raise ValueError(f"Scoring L2 panels {config['l2_panels']} requires explicit --allow-l2")
-    rc.verify_splits(splits, panels, ("val",), manifest)
-    hashes = rc.load(manifest)["sha256"]
+    data = rc.load(manifest)
+    hashes = data["sha256"]
     parameters = rc.load(out / "chosen_parameters.json")
     designs = rc.load(out / "placement_orders.json")
     forecasts = rc.load(out / "forecast_arrays.json")
+    for panel in panels:
+        info = _manifest_metadata(data, panel)
+        if panel in config.get("l2_panels", ()) or "L2" in _panel_levels(panel, info):
+            rc.verify_splits(splits, [panel], ("meta",), manifest)
+            with np.load(splits / panel / "meta.npz") as static:
+                metadata = json.loads(static["metadata_json"].item())
+            _, predictions = _authorize_stage3c(
+                panel, metadata, info, allow_l2=allow_l2, roster_json=roster_json,
+                stage3c_allowlist_json=stage3c_allowlist_json, frozen_predictions_json=frozen_predictions_json,
+                expected_freeze_sha256=expected_freeze_sha256)
+            grids = [r.get("scaling_grid", {}) for r in designs[panel]["rotations"]]
+            _check_frozen_design(panel, predictions, grids)
+            if any(grid["partition_commitment_sha256"] != hashes[f"{panel}/val.npz"] for grid in grids):
+                raise ValueError(f"{panel}: validation partition differs from frozen commitment")
+    rc.verify_splits(splits, panels, ("val",), manifest)
     scores, resources = {}, {}
     for panel in panels:
         operations = resources[panel] = []
@@ -286,13 +407,18 @@ def aggregate_and_summarize(out, splits, cache, *, manifest_path=None, panels=No
     return result
 
 
-def restart_check(out, splits, cache, *, manifest_path=None, panels=None, allow_l2=False):
+def restart_check(out, splits, cache, *, manifest_path=None, panels=None, allow_l2=False,
+                  roster_json=None, stage3c_allowlist_json=None, frozen_predictions_json=None,
+                  expected_freeze_sha256=None):
     """Replay scoring and aggregation in a separate directory from sealed fit files."""
     rc.verify_validation(out, out)
     original = rc.load(out / RESULTS)
     replay = out / "restart"
     args = dict(manifest_path=manifest_path, panels=panels, target=replay, allow_l2=allow_l2)
-    score_validation(out, splits, cache, **args)
+    score_validation(out, splits, cache, **args, roster_json=roster_json,
+                     stage3c_allowlist_json=stage3c_allowlist_json,
+                     frozen_predictions_json=frozen_predictions_json,
+                     expected_freeze_sha256=expected_freeze_sha256)
     aggregate_and_summarize(out, splits, cache, **args)
     changes = _changes(original, rc.load(replay / RESULTS))
     rc.write(replay / "restart_check.json", dict(changed_scientific_fields=changes))
@@ -309,7 +435,7 @@ def main(argv=None):
     parser.add_argument("--checkpoint-root", type=Path, help="Default <out-dir>/checkpoints")
     parser.add_argument("--out-dir", type=Path, default=ROOT / "output/phase2c")
     parser.add_argument("--panels", help="Comma-separated names, required for Stage 3A or mixed levels")
-    parser.add_argument("--allow-l2", action="store_true", help="Permit explicitly selected L2 panels")
+    _add_stage3c_arguments(parser)
     parser.add_argument("--stage", choices=("all", "fit", "score", "aggregate", "restart-check"),
                         default="all")
     parser.add_argument("--threads", type=int, help="BLAS and OpenMP threads (default 1)")
@@ -325,6 +451,7 @@ def main(argv=None):
     paths = (out, args.splits_root, args.checkpoint_root or out / "checkpoints")
     panels = [p.strip() for p in args.panels.split(",")] if args.panels is not None else None
     shared = dict(manifest_path=args.manifest_path, panels=panels, allow_l2=args.allow_l2)
+    authorization = _stage3c_arguments(args)
     fitting = stage in ("fit", "all")
     settings = dict(threads=1, n_rewire_seeds=25, n_random_seeds=10)
     if not fitting:
@@ -345,18 +472,19 @@ def main(argv=None):
         os.environ[key] = str(settings["threads"])
     with threadpool_limits(limits=settings["threads"]):
         if fitting:
-            fit_and_seal(*paths, **shared, **settings, origin_weather_graphs=args.origin_weather_graphs,
+            fit_and_seal(*paths, **shared, **settings, **authorization, stage=stage,
+                         origin_weather_graphs=args.origin_weather_graphs,
                          sparse_graph_layers=args.sparse_layers,
                          allow_fixed_power_weather=args.allow_fixed_power_weather)
         if stage in ("score", "all"):
-            score_validation(*paths, **shared)
+            score_validation(*paths, **shared, **authorization)
         if stage in ("aggregate", "all"):
             result = aggregate_and_summarize(*paths, **shared)
             if stage == "all":
-                restart_check(*paths, **shared)
+                restart_check(*paths, **shared, **authorization)
             return result
         if stage == "restart-check":
-            return restart_check(*paths, **shared)
+            return restart_check(*paths, **shared, **authorization)
 
 
 if __name__ == "__main__":
