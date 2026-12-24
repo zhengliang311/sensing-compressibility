@@ -1,0 +1,24 @@
+{
+ "fit": {
+  "simbench_L0": [
+   {
+    "operation": "fit_controls",
+    "seconds": 312.4944278639741,
+    "peak_rss_mb": 1790.15234375
+   }
+  ]
+ },
+ "score": {
+  "simbench_L0": [
+   {
+    "operation": "score_controls",
+    "seconds": 114.54036270198412,
+    "peak_rss_mb": 1790.15234375
+   }
+  ]
+ },
+ "aggregate": {
+  "seconds": 0.060866686049848795,
+  "peak_rss_mb": 1790.15234375
+ }
+}

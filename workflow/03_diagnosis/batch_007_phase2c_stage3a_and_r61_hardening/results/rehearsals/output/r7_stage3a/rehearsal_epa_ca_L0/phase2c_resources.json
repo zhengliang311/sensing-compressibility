@@ -1,0 +1,24 @@
+{
+ "fit": {
+  "epa_ca_L0": [
+   {
+    "operation": "fit_controls",
+    "seconds": 9.3994044639403,
+    "peak_rss_mb": 239.703125
+   }
+  ]
+ },
+ "score": {
+  "epa_ca_L0": [
+   {
+    "operation": "score_controls",
+    "seconds": 7.036047257017344,
+    "peak_rss_mb": 239.703125
+   }
+  ]
+ },
+ "aggregate": {
+  "seconds": 0.037055863067507744,
+  "peak_rss_mb": 239.703125
+ }
+}

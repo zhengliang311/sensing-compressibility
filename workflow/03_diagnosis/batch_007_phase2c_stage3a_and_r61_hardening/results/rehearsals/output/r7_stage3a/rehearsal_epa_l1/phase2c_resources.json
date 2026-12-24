@@ -1,0 +1,24 @@
+{
+ "fit": {
+  "epa_west_us_L1": [
+   {
+    "operation": "fit_controls",
+    "seconds": 17.479423852986656,
+    "peak_rss_mb": 329.36328125
+   }
+  ]
+ },
+ "score": {
+  "epa_west_us_L1": [
+   {
+    "operation": "score_controls",
+    "seconds": 10.326951139024459,
+    "peak_rss_mb": 329.36328125
+   }
+  ]
+ },
+ "aggregate": {
+  "seconds": 0.036361449980176985,
+  "peak_rss_mb": 329.36328125
+ }
+}

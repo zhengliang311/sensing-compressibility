@@ -1,0 +1,24 @@
+{
+ "fit": {
+  "pems_d4_fwy101_L0": [
+   {
+    "operation": "fit_controls",
+    "seconds": 29.101557857939042,
+    "peak_rss_mb": 309.08203125
+   }
+  ]
+ },
+ "score": {
+  "pems_d4_fwy101_L0": [
+   {
+    "operation": "score_controls",
+    "seconds": 30.863168849027716,
+    "peak_rss_mb": 309.08203125
+   }
+  ]
+ },
+ "aggregate": {
+  "seconds": 0.05073647201061249,
+  "peak_rss_mb": 309.08203125
+ }
+}

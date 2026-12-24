@@ -1,0 +1,24 @@
+{
+ "fit": {
+  "pems_d4_all_mainline_L1": [
+   {
+    "operation": "fit_controls",
+    "seconds": 493.72989777696785,
+    "peak_rss_mb": 964.34375
+   }
+  ]
+ },
+ "score": {
+  "pems_d4_all_mainline_L1": [
+   {
+    "operation": "score_controls",
+    "seconds": 182.0085333569441,
+    "peak_rss_mb": 964.34375
+   }
+  ]
+ },
+ "aggregate": {
+  "seconds": 0.1530878220219165,
+  "peak_rss_mb": 964.34375
+ }
+}

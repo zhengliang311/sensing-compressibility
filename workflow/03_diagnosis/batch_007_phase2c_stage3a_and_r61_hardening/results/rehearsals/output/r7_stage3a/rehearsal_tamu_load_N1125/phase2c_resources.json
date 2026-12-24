@@ -1,0 +1,24 @@
+{
+ "fit": {
+  "tamu_load_N1125": [
+   {
+    "operation": "fit_controls",
+    "seconds": 75.61006044200622,
+    "peak_rss_mb": 427.046875
+   }
+  ]
+ },
+ "score": {
+  "tamu_load_N1125": [
+   {
+    "operation": "score_controls",
+    "seconds": 47.982111061923206,
+    "peak_rss_mb": 427.046875
+   }
+  ]
+ },
+ "aggregate": {
+  "seconds": 0.06504047696944326,
+  "peak_rss_mb": 427.046875
+ }
+}

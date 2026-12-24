@@ -1,0 +1,24 @@
+{
+ "fit": {
+  "eea_west_central_eu_L1": [
+   {
+    "operation": "fit_controls",
+    "seconds": 66.12740763800684,
+    "peak_rss_mb": 915.8828125
+   }
+  ]
+ },
+ "score": {
+  "eea_west_central_eu_L1": [
+   {
+    "operation": "score_controls",
+    "seconds": 52.078197648981586,
+    "peak_rss_mb": 915.8828125
+   }
+  ]
+ },
+ "aggregate": {
+  "seconds": 0.07248878304380924,
+  "peak_rss_mb": 915.8828125
+ }
+}
