@@ -1,0 +1,66 @@
+{
+  "files": {
+    "d4/d4_feederbw.json": {
+      "bytes": 12986,
+      "sha256": "39b75b6151a9b9d7065fcc48d5a85b66a72eba52569a8e6156fd895b1a6b14e1"
+    },
+    "d4/d4_lamah.json": {
+      "bytes": 17528,
+      "sha256": "cf57498748fe1e9f2c1130e34c27c62fc870aa35ec3c6a261bd19df5986093c3"
+    },
+    "d4_cuda_canary/d4_cuda_feederbw_p.json": {
+      "bytes": 16228,
+      "sha256": "6a65ea4de451008781d4a58501bcd84cc717d72c670530591eb0c2af7a9cdce6"
+    },
+    "d4_cuda_canary/d4_cuda_lamah.json": {
+      "bytes": 17854,
+      "sha256": "9acd6721bcae9964729029b75b2d696233e3ea40c709d3d515baf5706405cb6e"
+    },
+    "hpc_alias_exposure_audit.json": {
+      "bytes": 33873,
+      "sha256": "18f7cdc8c2b0b9d625b85156fb8dca3607ef3c1fd3f2d1970a4d6b2a09126bdd"
+    },
+    "hpc_alias_exposure_audit.receipt.json": {
+      "bytes": 232,
+      "sha256": "a5e7bf13e78e973007ec409c7298d17bfdd5736bce6648667a7c32d6c03b8217"
+    },
+    "mechanistic/mechanistic_feederbw_4ch_p_mean.json": {
+      "bytes": 213583,
+      "sha256": "bb7649b101610a74457642cacc7f3ea467001241af27bebcef221124539a05d5"
+    },
+    "mechanistic/mechanistic_feederbw_4ch_s_mean.json": {
+      "bytes": 212700,
+      "sha256": "f392f113ebb29ef42f6382701665c7c73840ab2abb84a8f2cb9d77fec883d43b"
+    },
+    "mechanistic/mechanistic_lamah_ce_L0_q_aspub.json": {
+      "bytes": 360701,
+      "sha256": "1ddd7379f7c604e548b4020654c083018d5c61760bff46202893b31e4b5a9200"
+    },
+    "mechanistic/mechanistic_lamah_ce_L0_q_qc_strict.json": {
+      "bytes": 361162,
+      "sha256": "27288cf792d2df8292acb3a21447f51414e440626ed7c84cf4852e4bdc75b48a"
+    },
+    "mechanistic/mechanistic_usgs_huc05_L0_q.json": {
+      "bytes": 359302,
+      "sha256": "115ddccc2dc2be993a00a8255e52ad0a0eab6503541f48693fcba5c47d883ff5"
+    },
+    "production_l2/production_l2_benchmark.json": {
+      "bytes": 2966,
+      "sha256": "b6c2506828360997c21245d9a601da6ed4e40e638c2623cba4e286cbb7774777"
+    },
+    "production_l2/stage_progress.json": {
+      "bytes": 2660,
+      "sha256": "120b2e0539103c31846799b672d5549193ea3d0faa51f2f50effb878183f28aa"
+    },
+    "sparse_parity/sparse_parity_benchmark.json": {
+      "bytes": 36038,
+      "sha256": "50f21de6408540bf3aaea29ae682b13eaf403186b6a71613d1514111e791de5c"
+    },
+    "sparse_parity/stage_progress.json": {
+      "bytes": 10826,
+      "sha256": "da4a5f9ddf66f954730c2bfcefa16b83fb2553d13e1eddebe3664400c1102e0b"
+    }
+  },
+  "file_count": 15,
+  "total_bytes": 1658639
+}

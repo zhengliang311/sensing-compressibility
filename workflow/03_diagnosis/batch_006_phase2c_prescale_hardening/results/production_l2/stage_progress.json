@@ -1,0 +1,113 @@
+{
+ "n": 10458,
+ "train_rows": 35136,
+ "max_budget_frac": 0.7,
+ "budget_convention": "round5_legacy_ceil_total",
+ "sparse_layers": true,
+ "workspace_bytes": 14698091520,
+ "stages": {
+  "training": {
+   "wall_seconds": 32.21087956300471,
+   "stage_rss_mb": 2993.8359375,
+   "cumulative_peak_rss_mb": 6849.98046875
+  },
+  "layers": {
+   "wall_seconds": 403.1726869449485,
+   "stage_rss_mb": 5885.68359375,
+   "cumulative_peak_rss_mb": 9048.70703125
+  },
+  "combine": {
+   "wall_seconds": 0.01554790697991848,
+   "stage_rss_mb": 5885.6875,
+   "cumulative_peak_rss_mb": 9048.70703125
+  },
+  "spectral": {
+   "wall_seconds": 433.3764680590248,
+   "stage_rss_mb": 6728.796875,
+   "cumulative_peak_rss_mb": 9048.70703125
+  },
+  "representation": {
+   "wall_seconds": 1284.2433313510846,
+   "stage_rss_mb": 3128.76953125,
+   "cumulative_peak_rss_mb": 9048.70703125
+  },
+  "ledoit_wolf": {
+   "wall_seconds": 30.55756951798685,
+   "stage_rss_mb": 4797.62109375,
+   "cumulative_peak_rss_mb": 9048.70703125
+  },
+  "fusion": {
+   "wall_seconds": 24.397667058045045,
+   "stage_rss_mb": 6483.15234375,
+   "cumulative_peak_rss_mb": 9048.70703125
+  },
+  "schur_placement": {
+   "wall_seconds": 664.0335439069895,
+   "stage_rss_mb": 1101.73828125,
+   "cumulative_peak_rss_mb": 9048.70703125
+  },
+  "validation": {
+   "wall_seconds": 8.39381876704283,
+   "stage_rss_mb": 1101.94140625,
+   "cumulative_peak_rss_mb": 9048.70703125
+  },
+  "save_state": {
+   "wall_seconds": 0.2364654450211674,
+   "stage_rss_mb": 1101.94140625,
+   "cumulative_peak_rss_mb": 9048.70703125
+  },
+  "cold_restart": {
+   "wall_seconds": 10.835684001911432,
+   "stage_rss_mb": 1027.5078125,
+   "cumulative_peak_rss_mb": 9048.70703125
+  }
+ },
+ "mode": "production-l2",
+ "status": "ok",
+ "active_stage": null,
+ "exit_code": 0,
+ "pid": 3091718,
+ "stage_rss_mb": 1027.5078125,
+ "peak_rss_mb": 9048.70703125,
+ "requested_b": 7321,
+ "effective_b": 7321,
+ "capacity_capped": false,
+ "n_supported": 10458,
+ "fusion": {
+  "fusion": "precision_raw",
+  "weight": 0.15,
+  "beta": 0.01
+ },
+ "layer_nnz": [
+  31372,
+  176496,
+  173014,
+  175068,
+  824548
+ ],
+ "spectral": {
+  "k_requested": 10458,
+  "k_resolved": 10457,
+  "requests": [
+   512,
+   768,
+   10458
+  ],
+  "energy_captured": 0.9755429567765265,
+  "used_sparse": false,
+  "truncated_below_target": false
+ },
+ "schur_steps": 7321,
+ "validation": {
+  "sse": 1390.7983411704136,
+  "cells": 32476,
+  "rmse": 0.20694303573327297,
+  "equal_site_standardized_rmse": 0.1761168513390585,
+  "standardized_sites": 1046,
+  "unique_missing_patterns": 32
+ },
+ "state_bytes": 878843318,
+ "wall_seconds": 2055.1253368549515,
+ "signal": null,
+ "restart_exact_match": true
+}

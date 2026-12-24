@@ -1,0 +1,1359 @@
+{
+ "schema_version": "phase2c_hpc_alias_exposure_audit_v1",
+ "work_root": "/home/zhengliang01/scheduleurm_work",
+ "post_cutoff_values_read": false,
+ "sealed_payload_untouched": true,
+ "epa_prospective": {
+  "panel_id": "epa_us_cutoff2021_prospective",
+  "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-v2/data/v2_splits/epa_us_cutoff2021_prospective/meta.npz",
+  "status": "ok",
+  "n_station_ids": 1160,
+  "station_intersections": {
+   "epa_us_cutoff2021_prospective__vs__F3_epa_L0": 23,
+   "epa_us_cutoff2021_prospective__vs__F3_epa_L1": 108,
+   "epa_us_cutoff2021_prospective__vs__F3_epa_L2": 402,
+   "F3_epa_L0__vs__F3_epa_L1": 67,
+   "F3_epa_L0__vs__F3_epa_L2": 67,
+   "F3_epa_L1__vs__F3_epa_L2": 152
+  }
+ },
+ "default_exposure_ledger": {
+  "feederbw_2024_11_to_2025_03": {
+   "status": "DEV_ONLY"
+  },
+  "epa_f3_l2_2022_val": {
+   "status": "DEV_EXPOSED",
+   "prior_exposure": "Round 2 batch_002 epa_us_cutoff2021_prospective",
+   "n_nominal": 1160,
+   "overlap": "2022 validation"
+  },
+  "epa_f3_2023_2024_locked": {
+   "status": "SEALED_ELIGIBLE"
+  },
+  "usgs_huc05_2023_2024_locked": {
+   "status": "SEALED_ELIGIBLE"
+  },
+  "lamah_ce_2016_2017_locked": {
+   "status": "CONDITIONAL_SEALED",
+   "degimpact_prospective_allowed": false
+  },
+  "noaa_ghcnh_e1": {
+   "status": "STRICT_BLIND_SEALED"
+  }
+ },
+ "panels": [
+  {
+   "panel_id": "F1_pems_L0",
+   "family": "F1",
+   "provider": "pems",
+   "level": "L0",
+   "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/data/path_b_cache_fullscale/pems_d4_fwy101_L0_20260413_20260510_N673.pkl",
+   "exists": true,
+   "station_ids_resolved": false,
+   "post_cutoff_values_read": false,
+   "sealed_payload_untouched": true,
+   "payload_buffers_skipped": true,
+   "size_bytes": 93146775,
+   "metadata_source": "selective_pickle",
+   "status": "unreadable_pandas_compat",
+   "error": "StringDtype.__init__() takes from 1 to 2 positional arguments but 3 were given",
+   "reader_note": "Use the selective reader with scomp-py310 / pandas-3.0.2."
+  },
+  {
+   "panel_id": "F1_pems_L1",
+   "family": "F1",
+   "provider": "pems",
+   "level": "L1",
+   "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/data/path_b_cache_fullscale/pems_d4_all_mainline_L1_20260413_20260510_N2291.pkl",
+   "exists": true,
+   "station_ids_resolved": true,
+   "post_cutoff_values_read": false,
+   "sealed_payload_untouched": true,
+   "payload_buffers_skipped": true,
+   "size_bytes": 361404045,
+   "metadata_source": "selective_pickle",
+   "status": "ok",
+   "shape": [
+    8064,
+    2291
+   ],
+   "n_sites": 2291,
+   "n_station_ids": 2291,
+   "sample_station_ids": [
+    "400000",
+    "400001",
+    "400002",
+    "400006",
+    "400007"
+   ],
+   "date_start": "2026-04-13 00:00:00",
+   "date_end": "2026-05-10 23:55:00",
+   "unit": "veh/interval",
+   "meta_summary": {
+    "T": 8064,
+    "N": 2291,
+    "start": "2026-04-13 00:00:00",
+    "end": "2026-05-10 23:55:00"
+   },
+   "spans_sealed_2023_2024": false,
+   "requires_cutoff_rematerialization": true
+  },
+  {
+   "panel_id": "F1_pems_L2",
+   "family": "F1",
+   "provider": "pems",
+   "level": "L2",
+   "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/data/path_b_cache_fullscale/pems_04050607_mainline_20260413_20260510_N5295.pkl",
+   "exists": true,
+   "station_ids_resolved": false,
+   "post_cutoff_values_read": false,
+   "sealed_payload_untouched": true,
+   "payload_buffers_skipped": true,
+   "size_bytes": 1024051313,
+   "metadata_source": "selective_pickle",
+   "status": "unreadable_pandas_compat",
+   "error": "StringDtype.__init__() takes from 1 to 2 positional arguments but 3 were given",
+   "reader_note": "Use the selective reader with scomp-py310 / pandas-3.0.2."
+  },
+  {
+   "panel_id": "F2_webtris_L0",
+   "family": "F2",
+   "provider": "webtris",
+   "level": "L0",
+   "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-webtris/data/path_b_cache_external/webtris_m25_L0_20240101_20240324.pkl",
+   "exists": true,
+   "station_ids_resolved": true,
+   "post_cutoff_values_read": false,
+   "sealed_payload_untouched": true,
+   "payload_buffers_skipped": true,
+   "size_bytes": 98223709,
+   "metadata_source": "selective_pickle",
+   "status": "ok",
+   "shape": [
+    8064,
+    735
+   ],
+   "n_sites": 735,
+   "n_station_ids": 735,
+   "sample_station_ids": [
+    "10258",
+    "10260",
+    "10271",
+    "10273",
+    "10275"
+   ],
+   "date_start": "2024-01-01 00:00:00",
+   "date_end": "2024-03-24 23:45:00",
+   "unit": "veh/interval",
+   "meta_summary": {
+    "signal": "log1p(total_volume)",
+    "T": 8064,
+    "N": 735,
+    "temporal_scope": "2024-01-01..2024-03-24"
+   },
+   "spans_sealed_2023_2024": false,
+   "requires_cutoff_rematerialization": true
+  },
+  {
+   "panel_id": "F2_webtris_L1",
+   "family": "F2",
+   "provider": "webtris",
+   "level": "L1",
+   "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-webtris/data/path_b_cache_external/webtris_major_motorways_L1_20240101_20240324.pkl",
+   "exists": true,
+   "station_ids_resolved": true,
+   "post_cutoff_values_read": false,
+   "sealed_payload_untouched": true,
+   "payload_buffers_skipped": true,
+   "size_bytes": 431506798,
+   "metadata_source": "selective_pickle",
+   "status": "ok",
+   "shape": [
+    8064,
+    3229
+   ],
+   "n_sites": 3229,
+   "n_station_ids": 3229,
+   "sample_station_ids": [
+    "1000",
+    "10003",
+    "10024",
+    "10032",
+    "10056"
+   ],
+   "date_start": "2024-01-01 00:00:00",
+   "date_end": "2024-03-24 23:45:00",
+   "unit": "veh/interval",
+   "meta_summary": {
+    "signal": "log1p(total_volume)",
+    "T": 8064,
+    "N": 3229,
+    "temporal_scope": "2024-01-01..2024-03-24"
+   },
+   "spans_sealed_2023_2024": false,
+   "requires_cutoff_rematerialization": true
+  },
+  {
+   "panel_id": "F2_webtris_L2",
+   "family": "F2",
+   "provider": "webtris",
+   "level": "L2",
+   "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-webtris/data/path_b_cache_external/webtris_all_active_L2_20240101_20240324.pkl",
+   "exists": true,
+   "station_ids_resolved": true,
+   "post_cutoff_values_read": false,
+   "sealed_payload_untouched": true,
+   "payload_buffers_skipped": true,
+   "size_bytes": 872413793,
+   "metadata_source": "selective_pickle",
+   "status": "ok",
+   "shape": [
+    8064,
+    6521
+   ],
+   "n_sites": 6521,
+   "n_station_ids": 6521,
+   "sample_station_ids": [
+    "100",
+    "1000",
+    "10003",
+    "10004",
+    "10011"
+   ],
+   "date_start": "2024-01-01 00:00:00",
+   "date_end": "2024-03-24 23:45:00",
+   "unit": "veh/interval",
+   "meta_summary": {
+    "signal": "log1p(total_volume)",
+    "T": 8064,
+    "N": 6521,
+    "temporal_scope": "2024-01-01..2024-03-24"
+   },
+   "spans_sealed_2023_2024": false,
+   "requires_cutoff_rematerialization": true
+  },
+  {
+   "panel_id": "F3_epa_L0",
+   "family": "F3",
+   "provider": "epa",
+   "level": "L0",
+   "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/data/path_b_cache_external/epa_hourly_pm25_california_L0_site_mean_c050_gap720_gmt_20180101_20241231.pkl",
+   "exists": true,
+   "station_ids_resolved": true,
+   "post_cutoff_values_read": false,
+   "sealed_payload_untouched": true,
+   "payload_buffers_skipped": true,
+   "size_bytes": 50728718,
+   "sidecar_meta_keys": [
+    "N",
+    "T",
+    "airdata_base",
+    "cache_path",
+    "candidate_physical_sites",
+    "checkpoint_dir",
+    "dependence_rows_used",
+    "granger_candidates",
+    "granger_mode",
+    "interpolation",
+    "log1p",
+    "max_gap_hours",
+    "metric",
+    "mi_candidates",
+    "mi_mode",
+    "min_completeness",
+    "parameters",
+    "pollutant",
+    "preprocessing_tag",
+    "raw_zip_files",
+    "sampling",
+    "scale_id",
+    "scope",
+    "selected_physical_sites",
+    "series_arrays",
+    "signal",
+    "source",
+    "state_codes",
+    "station_aggregation",
+    "station_filter_sensitivity",
+    "system",
+    "temporal_scope",
+    "time_basis",
+    "unit"
+   ],
+   "metadata_source": "selective_pickle",
+   "status": "ok",
+   "shape": [
+    61368,
+    67
+   ],
+   "n_sites": 67,
+   "n_station_ids": 67,
+   "sample_station_ids": [
+    "06-001-0009",
+    "06-001-0011",
+    "06-001-0012",
+    "06-007-0008",
+    "06-007-4001"
+   ],
+   "date_start": "2018-01-01 00:00:00",
+   "date_end": "2024-12-31 23:00:00",
+   "unit": "ug/m3",
+   "meta_summary": {
+    "unit": "ug/m3",
+    "signal": "pm25_concentration",
+    "T": 61368,
+    "N": 67,
+    "temporal_scope": "2018-01-01 00:00:00..2024-12-31 23:00:00"
+   },
+   "spans_sealed_2023_2024": true,
+   "requires_cutoff_rematerialization": true
+  },
+  {
+   "panel_id": "F3_epa_L1",
+   "family": "F3",
+   "provider": "epa",
+   "level": "L1",
+   "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/data/path_b_cache_external/epa_hourly_pm25_west_us_L1_site_mean_c050_gap720_gmt_20180101_20241231.pkl",
+   "exists": true,
+   "station_ids_resolved": true,
+   "post_cutoff_values_read": false,
+   "sealed_payload_untouched": true,
+   "payload_buffers_skipped": true,
+   "size_bytes": 114457751,
+   "sidecar_meta_keys": [
+    "N",
+    "T",
+    "airdata_base",
+    "cache_path",
+    "candidate_physical_sites",
+    "checkpoint_dir",
+    "dependence_rows_used",
+    "granger_candidates",
+    "granger_mode",
+    "interpolation",
+    "log1p",
+    "max_gap_hours",
+    "metric",
+    "mi_candidates",
+    "mi_mode",
+    "min_completeness",
+    "parameters",
+    "pollutant",
+    "preprocessing_tag",
+    "raw_zip_files",
+    "sampling",
+    "scale_id",
+    "scope",
+    "selected_physical_sites",
+    "series_arrays",
+    "signal",
+    "source",
+    "state_codes",
+    "station_aggregation",
+    "station_filter_sensitivity",
+    "system",
+    "temporal_scope",
+    "time_basis",
+    "unit"
+   ],
+   "metadata_source": "selective_pickle",
+   "status": "ok",
+   "shape": [
+    61368,
+    152
+   ],
+   "n_sites": 152,
+   "n_station_ids": 152,
+   "sample_station_ids": [
+    "04-012-8000",
+    "04-013-0019",
+    "04-013-1003",
+    "04-013-2001",
+    "04-013-4003"
+   ],
+   "date_start": "2018-01-01 00:00:00",
+   "date_end": "2024-12-31 23:00:00",
+   "unit": "ug/m3",
+   "meta_summary": {
+    "unit": "ug/m3",
+    "signal": "pm25_concentration",
+    "T": 61368,
+    "N": 152,
+    "temporal_scope": "2018-01-01 00:00:00..2024-12-31 23:00:00"
+   },
+   "spans_sealed_2023_2024": true,
+   "requires_cutoff_rematerialization": true
+  },
+  {
+   "panel_id": "F3_epa_L2",
+   "family": "F3",
+   "provider": "epa",
+   "level": "L2",
+   "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/data/path_b_cache_external/epa_hourly_pm25_us_L2_site_mean_c050_gap720_gmt_20180101_20241231.pkl",
+   "exists": true,
+   "station_ids_resolved": true,
+   "post_cutoff_values_read": false,
+   "sealed_payload_untouched": true,
+   "payload_buffers_skipped": true,
+   "size_bytes": 345431743,
+   "sidecar_meta_keys": [
+    "N",
+    "T",
+    "airdata_base",
+    "cache_path",
+    "candidate_physical_sites",
+    "checkpoint_dir",
+    "dependence_rows_used",
+    "granger_candidates",
+    "granger_mode",
+    "interpolation",
+    "log1p",
+    "max_gap_hours",
+    "metric",
+    "mi_candidates",
+    "mi_mode",
+    "min_completeness",
+    "parameters",
+    "pollutant",
+    "preprocessing_tag",
+    "raw_zip_files",
+    "sampling",
+    "scale_id",
+    "scope",
+    "selected_physical_sites",
+    "series_arrays",
+    "signal",
+    "source",
+    "state_codes",
+    "station_aggregation",
+    "station_filter_sensitivity",
+    "system",
+    "temporal_scope",
+    "time_basis",
+    "unit"
+   ],
+   "metadata_source": "selective_pickle",
+   "status": "ok",
+   "shape": [
+    61368,
+    460
+   ],
+   "n_sites": 460,
+   "n_station_ids": 460,
+   "sample_station_ids": [
+    "01-073-2003",
+    "01-119-0003",
+    "02-020-0018",
+    "02-110-0004",
+    "04-012-8000"
+   ],
+   "date_start": "2018-01-01 00:00:00",
+   "date_end": "2024-12-31 23:00:00",
+   "unit": "ug/m3",
+   "meta_summary": {
+    "unit": "ug/m3",
+    "signal": "pm25_concentration",
+    "T": 61368,
+    "N": 460,
+    "temporal_scope": "2018-01-01 00:00:00..2024-12-31 23:00:00"
+   },
+   "spans_sealed_2023_2024": true,
+   "requires_cutoff_rematerialization": true
+  },
+  {
+   "panel_id": "F3_epa_hist_multiyear_N689",
+   "family": "F3",
+   "provider": "epa_hist",
+   "level": "HIST",
+   "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/data/path_b_cache/epa_us_multiyear_N689.pkl",
+   "exists": true,
+   "station_ids_resolved": false,
+   "post_cutoff_values_read": false,
+   "sealed_payload_untouched": true,
+   "payload_buffers_skipped": true,
+   "size_bytes": 26059610,
+   "metadata_source": "selective_pickle",
+   "status": "unresolved_requires_static_metadata",
+   "error": "(string[python], array(['latitude', 'longitude'], dtype=object))"
+  },
+  {
+   "panel_id": "F3_epa_hist_2024_N807",
+   "family": "F3",
+   "provider": "epa_hist",
+   "level": "HIST",
+   "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/data/path_b_cache/epa_us_2024_N807.pkl",
+   "exists": true,
+   "station_ids_resolved": false,
+   "post_cutoff_values_read": false,
+   "sealed_payload_untouched": true,
+   "payload_buffers_skipped": true,
+   "size_bytes": 7064103,
+   "metadata_source": "selective_pickle",
+   "status": "unreadable_pandas_compat",
+   "error": "StringDtype.__init__() takes from 1 to 2 positional arguments but 3 were given",
+   "reader_note": "Use the selective reader with scomp-py310 / pandas-3.0.2."
+  },
+  {
+   "panel_id": "F3_epa_hist_ca_2024_N103",
+   "family": "F3",
+   "provider": "epa_hist",
+   "level": "HIST",
+   "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/data/path_b_cache/epa_ca_2024_N103.pkl",
+   "exists": true,
+   "station_ids_resolved": false,
+   "post_cutoff_values_read": false,
+   "sealed_payload_untouched": true,
+   "payload_buffers_skipped": true,
+   "size_bytes": 611811,
+   "metadata_source": "selective_pickle",
+   "status": "unreadable_pandas_compat",
+   "error": "StringDtype.__init__() takes from 1 to 2 positional arguments but 3 were given",
+   "reader_note": "Use the selective reader with scomp-py310 / pandas-3.0.2."
+  },
+  {
+   "panel_id": "F4_eea_L0",
+   "family": "F4",
+   "provider": "eea",
+   "level": "L0",
+   "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-webtris/data/path_b_cache_external/eea_hourly_pm25_germany_L0_station_mean_c050_gap720_20180101_20241231.pkl",
+   "exists": true,
+   "station_ids_resolved": true,
+   "post_cutoff_values_read": false,
+   "sealed_payload_untouched": true,
+   "payload_buffers_skipped": true,
+   "size_bytes": 166786265,
+   "metadata_source": "selective_pickle",
+   "status": "ok",
+   "shape": [
+    61368,
+    167
+   ],
+   "n_sites": 167,
+   "n_station_ids": 167,
+   "sample_station_ids": [
+    "DEBB021",
+    "DEBB029",
+    "DEBB032",
+    "DEBB044",
+    "DEBB045"
+   ],
+   "date_start": "2018-01-01 00:00:00",
+   "date_end": "2024-12-31 23:00:00",
+   "unit": "ug/m3",
+   "meta_summary": {
+    "unit": "ug/m3",
+    "signal": "pm25_concentration",
+    "T": 61368,
+    "N": 167,
+    "temporal_scope": "2018-01-01 00:00:00..2024-12-31 23:00:00"
+   },
+   "spans_sealed_2023_2024": true,
+   "requires_cutoff_rematerialization": true
+  },
+  {
+   "panel_id": "F4_eea_L1",
+   "family": "F4",
+   "provider": "eea",
+   "level": "L1",
+   "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-webtris/data/path_b_cache_external/eea_hourly_pm25_west_central_europe_L1_station_mean_c050_gap720_20180101_20241231.pkl",
+   "exists": true,
+   "station_ids_resolved": true,
+   "post_cutoff_values_read": false,
+   "sealed_payload_untouched": true,
+   "payload_buffers_skipped": true,
+   "size_bytes": 358115164,
+   "metadata_source": "selective_pickle",
+   "status": "ok",
+   "shape": [
+    61368,
+    359
+   ],
+   "n_sites": 359,
+   "n_station_ids": 359,
+   "sample_station_ids": [
+    "BELAL02",
+    "BELAL03",
+    "BELAL05",
+    "BELHB23",
+    "BELMN01"
+   ],
+   "date_start": "2018-01-01 00:00:00",
+   "date_end": "2024-12-31 23:00:00",
+   "unit": "ug/m3",
+   "meta_summary": {
+    "unit": "ug/m3",
+    "signal": "pm25_concentration",
+    "T": 61368,
+    "N": 359,
+    "temporal_scope": "2018-01-01 00:00:00..2024-12-31 23:00:00"
+   },
+   "spans_sealed_2023_2024": true,
+   "requires_cutoff_rematerialization": true
+  },
+  {
+   "panel_id": "F4_eea_L2",
+   "family": "F4",
+   "provider": "eea",
+   "level": "L2",
+   "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-webtris/data/path_b_cache_external/eea_hourly_pm25_europe_L2_station_mean_c050_gap720_20180101_20241231.pkl",
+   "exists": true,
+   "station_ids_resolved": true,
+   "post_cutoff_values_read": false,
+   "sealed_payload_untouched": true,
+   "payload_buffers_skipped": true,
+   "size_bytes": 667050539,
+   "metadata_source": "selective_pickle",
+   "status": "ok",
+   "shape": [
+    61368,
+    669
+   ],
+   "n_sites": 669,
+   "n_station_ids": 669,
+   "sample_station_ids": [
+    "AL0203A",
+    "AL0205A",
+    "AL0206A",
+    "AT0ENK1",
+    "AT0ILL1"
+   ],
+   "date_start": "2018-01-01 00:00:00",
+   "date_end": "2024-12-31 23:00:00",
+   "unit": "ug/m3",
+   "meta_summary": {
+    "unit": "ug/m3",
+    "signal": "pm25_concentration",
+    "T": 61368,
+    "N": 669,
+    "temporal_scope": "2018-01-01 00:00:00..2024-12-31 23:00:00"
+   },
+   "spans_sealed_2023_2024": true,
+   "requires_cutoff_rematerialization": true
+  },
+  {
+   "panel_id": "F5_tamu_L0",
+   "family": "F5",
+   "provider": "tamu",
+   "level": "L0",
+   "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/data/path_b_cache_fullscale/tamu_full2016_N1125.pkl",
+   "exists": true,
+   "station_ids_resolved": false,
+   "post_cutoff_values_read": false,
+   "sealed_payload_untouched": true,
+   "payload_buffers_skipped": true,
+   "size_bytes": 174655419,
+   "metadata_source": "selective_pickle",
+   "status": "unreadable_pandas_compat",
+   "error": "StringDtype.__init__() takes from 1 to 2 positional arguments but 3 were given",
+   "reader_note": "Use the selective reader with scomp-py310 / pandas-3.0.2."
+  },
+  {
+   "panel_id": "F5_tamu_L1",
+   "family": "F5",
+   "provider": "tamu",
+   "level": "L1",
+   "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/data/path_b_cache_fullscale/tamu_voltage_full2016_N2000.pkl",
+   "exists": true,
+   "station_ids_resolved": false,
+   "post_cutoff_values_read": false,
+   "sealed_payload_untouched": true,
+   "payload_buffers_skipped": true,
+   "size_bytes": 316739361,
+   "metadata_source": "selective_pickle",
+   "status": "unreadable_pandas_compat",
+   "error": "StringDtype.__init__() takes from 1 to 2 positional arguments but 3 were given",
+   "reader_note": "Use the selective reader with scomp-py310 / pandas-3.0.2."
+  },
+  {
+   "panel_id": "F5_tamu_L2",
+   "family": "F5",
+   "provider": "tamu",
+   "level": "L2",
+   "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-node007/data/path_b_cache_fullscale/tamu_voltage_full2016_N10000.pkl",
+   "exists": true,
+   "station_ids_resolved": true,
+   "post_cutoff_values_read": false,
+   "sealed_payload_untouched": true,
+   "payload_buffers_skipped": true,
+   "size_bytes": 2231800531,
+   "metadata_source": "selective_pickle",
+   "status": "ok",
+   "shape": [
+    8784,
+    10000
+   ],
+   "n_sites": 10000,
+   "n_station_ids": 10000,
+   "sample_station_ids": [
+    "10001",
+    "10002",
+    "10003",
+    "10004",
+    "10005"
+   ],
+   "date_start": "2016-01-01 00:00:00",
+   "date_end": "2016-12-31 23:00:00",
+   "unit": "pu",
+   "meta_summary": {
+    "signal": "voltage_pu",
+    "T": 8784,
+    "N": 10000
+   },
+   "spans_sealed_2023_2024": false,
+   "requires_cutoff_rematerialization": false
+  },
+  {
+   "panel_id": "F6_simbench_L0",
+   "family": "F6",
+   "provider": "simbench",
+   "level": "L0",
+   "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-webtris/data/path_b_cache_external/simbench_power_L0_15min_vm_pu_N1942_T35136.pkl",
+   "exists": true,
+   "station_ids_resolved": true,
+   "post_cutoff_values_read": false,
+   "sealed_payload_untouched": true,
+   "payload_buffers_skipped": true,
+   "size_bytes": 1096907109,
+   "metadata_source": "selective_pickle",
+   "status": "ok",
+   "shape": [
+    35136,
+    1942
+   ],
+   "n_sites": 1942,
+   "n_station_ids": 1942,
+   "sample_station_ids": [
+    "0",
+    "1",
+    "2",
+    "3",
+    "4"
+   ],
+   "date_start": "2016-01-01 00:00:00",
+   "date_end": "2016-12-31 23:45:00",
+   "unit": "pu",
+   "meta_summary": {
+    "signal": "voltage_vm_pu",
+    "T": 35136,
+    "N": 1942
+   },
+   "spans_sealed_2023_2024": false,
+   "requires_cutoff_rematerialization": false
+  },
+  {
+   "panel_id": "F6_simbench_L1",
+   "family": "F6",
+   "provider": "simbench",
+   "level": "L1",
+   "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-webtris/data/path_b_cache_external/simbench_power_L1_15min_vm_pu_N5479_T35136.pkl",
+   "exists": true,
+   "station_ids_resolved": true,
+   "post_cutoff_values_read": false,
+   "sealed_payload_untouched": true,
+   "payload_buffers_skipped": true,
+   "size_bytes": 3093630560,
+   "metadata_source": "selective_pickle",
+   "status": "ok",
+   "shape": [
+    35136,
+    5479
+   ],
+   "n_sites": 5479,
+   "n_station_ids": 5479,
+   "sample_station_ids": [
+    "0",
+    "1",
+    "2",
+    "3",
+    "4"
+   ],
+   "date_start": "2016-01-01 00:00:00",
+   "date_end": "2016-12-31 23:45:00",
+   "unit": "pu",
+   "meta_summary": {
+    "signal": "voltage_vm_pu",
+    "T": 35136,
+    "N": 5479
+   },
+   "spans_sealed_2023_2024": false,
+   "requires_cutoff_rematerialization": false
+  },
+  {
+   "panel_id": "F6_simbench_L2",
+   "family": "F6",
+   "provider": "simbench",
+   "level": "L2",
+   "path": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-webtris/data/path_b_cache_external/simbench_power_L2_15min_vm_pu_N10458_T35136.pkl",
+   "exists": true,
+   "station_ids_resolved": true,
+   "post_cutoff_values_read": false,
+   "sealed_payload_untouched": true,
+   "payload_buffers_skipped": true,
+   "size_bytes": 5905799835,
+   "metadata_source": "selective_pickle",
+   "status": "ok",
+   "shape": [
+    35136,
+    10458
+   ],
+   "n_sites": 10458,
+   "n_station_ids": 10458,
+   "sample_station_ids": [
+    "0",
+    "1",
+    "2",
+    "3",
+    "4"
+   ],
+   "date_start": "2016-01-01 00:00:00",
+   "date_end": "2016-12-31 23:45:00",
+   "unit": "pu",
+   "meta_summary": {
+    "signal": "voltage_vm_pu",
+    "T": 35136,
+    "N": 10458
+   },
+   "spans_sealed_2023_2024": false,
+   "requires_cutoff_rematerialization": false
+  }
+ ],
+ "alias_crosswalk_summary": {
+  "F1": {
+   "total_unique_alias_components": 228,
+   "panel_component_counts": {
+    "F1_pems_L1": 228
+   },
+   "pairwise_overlap": {
+    "F1_pems_L0__vs__F1_pems_L1": {
+     "status": "unknown_missing_station_ids"
+    },
+    "F1_pems_L0__vs__F1_pems_L2": {
+     "status": "unknown_missing_station_ids"
+    },
+    "F1_pems_L1__vs__F1_pems_L2": {
+     "status": "unknown_missing_station_ids"
+    }
+   }
+  },
+  "F2": {
+   "total_unique_alias_components": 839,
+   "panel_component_counts": {
+    "F2_webtris_L0": 18,
+    "F2_webtris_L1": 106,
+    "F2_webtris_L2": 839
+   },
+   "pairwise_overlap": {
+    "F2_webtris_L0__vs__F2_webtris_L1": {
+     "status": "ok",
+     "n_a": 18,
+     "n_b": 106,
+     "shared_station_ids": 733,
+     "shared_alias_components": 18,
+     "frac_of_a_in_b": 1.0,
+     "frac_of_b_in_a": 0.169811,
+     "jaccard": 0.169811
+    },
+    "F2_webtris_L0__vs__F2_webtris_L2": {
+     "status": "ok",
+     "n_a": 18,
+     "n_b": 839,
+     "shared_station_ids": 735,
+     "shared_alias_components": 18,
+     "frac_of_a_in_b": 1.0,
+     "frac_of_b_in_a": 0.021454,
+     "jaccard": 0.021454
+    },
+    "F2_webtris_L1__vs__F2_webtris_L2": {
+     "status": "ok",
+     "n_a": 106,
+     "n_b": 839,
+     "shared_station_ids": 3229,
+     "shared_alias_components": 106,
+     "frac_of_a_in_b": 1.0,
+     "frac_of_b_in_a": 0.126341,
+     "jaccard": 0.126341
+    }
+   }
+  },
+  "F3": {
+   "total_unique_alias_components": 457,
+   "panel_component_counts": {
+    "F3_epa_L0": 67,
+    "F3_epa_L1": 152,
+    "F3_epa_L2": 457
+   },
+   "pairwise_overlap": {
+    "F3_epa_L0__vs__F3_epa_L1": {
+     "status": "ok",
+     "n_a": 67,
+     "n_b": 152,
+     "shared_station_ids": 67,
+     "shared_alias_components": 67,
+     "frac_of_a_in_b": 1.0,
+     "frac_of_b_in_a": 0.440789,
+     "jaccard": 0.440789
+    },
+    "F3_epa_L0__vs__F3_epa_L2": {
+     "status": "ok",
+     "n_a": 67,
+     "n_b": 457,
+     "shared_station_ids": 67,
+     "shared_alias_components": 67,
+     "frac_of_a_in_b": 1.0,
+     "frac_of_b_in_a": 0.146608,
+     "jaccard": 0.146608
+    },
+    "F3_epa_L0__vs__F3_epa_hist_2024_N807": {
+     "status": "unknown_missing_station_ids"
+    },
+    "F3_epa_L0__vs__F3_epa_hist_ca_2024_N103": {
+     "status": "unknown_missing_station_ids"
+    },
+    "F3_epa_L0__vs__F3_epa_hist_multiyear_N689": {
+     "status": "unknown_missing_station_ids"
+    },
+    "F3_epa_L1__vs__F3_epa_L2": {
+     "status": "ok",
+     "n_a": 152,
+     "n_b": 457,
+     "shared_station_ids": 152,
+     "shared_alias_components": 152,
+     "frac_of_a_in_b": 1.0,
+     "frac_of_b_in_a": 0.332604,
+     "jaccard": 0.332604
+    },
+    "F3_epa_L1__vs__F3_epa_hist_2024_N807": {
+     "status": "unknown_missing_station_ids"
+    },
+    "F3_epa_L1__vs__F3_epa_hist_ca_2024_N103": {
+     "status": "unknown_missing_station_ids"
+    },
+    "F3_epa_L1__vs__F3_epa_hist_multiyear_N689": {
+     "status": "unknown_missing_station_ids"
+    },
+    "F3_epa_L2__vs__F3_epa_hist_2024_N807": {
+     "status": "unknown_missing_station_ids"
+    },
+    "F3_epa_L2__vs__F3_epa_hist_ca_2024_N103": {
+     "status": "unknown_missing_station_ids"
+    },
+    "F3_epa_L2__vs__F3_epa_hist_multiyear_N689": {
+     "status": "unknown_missing_station_ids"
+    },
+    "F3_epa_hist_2024_N807__vs__F3_epa_hist_ca_2024_N103": {
+     "status": "unknown_missing_station_ids"
+    },
+    "F3_epa_hist_2024_N807__vs__F3_epa_hist_multiyear_N689": {
+     "status": "unknown_missing_station_ids"
+    },
+    "F3_epa_hist_ca_2024_N103__vs__F3_epa_hist_multiyear_N689": {
+     "status": "unknown_missing_station_ids"
+    }
+   },
+   "exposure_by_window": {
+    "F3_epa_L0": {
+     "2022": {
+      "DEV_EXPOSED": 23,
+      "NONE": 44
+     },
+     "2023-2024": {
+      "status": "SEALED_ELIGIBLE",
+      "n_stations": 67
+     }
+    },
+    "F3_epa_L1": {
+     "2022": {
+      "DEV_EXPOSED": 108,
+      "NONE": 44
+     },
+     "2023-2024": {
+      "status": "SEALED_ELIGIBLE",
+      "n_stations": 152
+     }
+    },
+    "F3_epa_L2": {
+     "2022": {
+      "DEV_EXPOSED": 402,
+      "NONE": 58
+     },
+     "2023-2024": {
+      "status": "SEALED_ELIGIBLE",
+      "n_stations": 460
+     }
+    },
+    "F3_epa_hist_multiyear_N689": {
+     "status": "unknown_missing_dates"
+    },
+    "F3_epa_hist_2024_N807": {
+     "status": "unknown_missing_dates"
+    },
+    "F3_epa_hist_ca_2024_N103": {
+     "status": "unknown_missing_dates"
+    }
+   },
+   "embargo_window": "2022",
+   "propagated_embargo_counts": {
+    "F3_epa_L0": {
+     "DEV_EXPOSED": 23,
+     "NONE": 44
+    },
+    "F3_epa_L1": {
+     "DEV_EXPOSED": 108,
+     "NONE": 44
+    },
+    "F3_epa_L2": {
+     "DEV_EXPOSED": 402,
+     "NONE": 58
+    }
+   }
+  },
+  "F4": {
+   "total_unique_alias_components": 650,
+   "panel_component_counts": {
+    "F4_eea_L0": 164,
+    "F4_eea_L1": 349,
+    "F4_eea_L2": 650
+   },
+   "pairwise_overlap": {
+    "F4_eea_L0__vs__F4_eea_L1": {
+     "status": "ok",
+     "n_a": 164,
+     "n_b": 349,
+     "shared_station_ids": 167,
+     "shared_alias_components": 164,
+     "frac_of_a_in_b": 1.0,
+     "frac_of_b_in_a": 0.469914,
+     "jaccard": 0.469914
+    },
+    "F4_eea_L0__vs__F4_eea_L2": {
+     "status": "ok",
+     "n_a": 164,
+     "n_b": 650,
+     "shared_station_ids": 167,
+     "shared_alias_components": 164,
+     "frac_of_a_in_b": 1.0,
+     "frac_of_b_in_a": 0.252308,
+     "jaccard": 0.252308
+    },
+    "F4_eea_L1__vs__F4_eea_L2": {
+     "status": "ok",
+     "n_a": 349,
+     "n_b": 650,
+     "shared_station_ids": 359,
+     "shared_alias_components": 349,
+     "frac_of_a_in_b": 1.0,
+     "frac_of_b_in_a": 0.536923,
+     "jaccard": 0.536923
+    }
+   }
+  },
+  "F5": {
+   "total_unique_alias_components": 10000,
+   "panel_component_counts": {
+    "F5_tamu_L2": 10000
+   },
+   "pairwise_overlap": {
+    "F5_tamu_L0__vs__F5_tamu_L1": {
+     "status": "unknown_missing_station_ids"
+    },
+    "F5_tamu_L0__vs__F5_tamu_L2": {
+     "status": "unknown_missing_station_ids"
+    },
+    "F5_tamu_L1__vs__F5_tamu_L2": {
+     "status": "unknown_missing_station_ids"
+    }
+   }
+  },
+  "F6": {
+   "total_unique_alias_components": 2,
+   "panel_component_counts": {
+    "F6_simbench_L0": 2,
+    "F6_simbench_L1": 1,
+    "F6_simbench_L2": 1
+   },
+   "pairwise_overlap": {
+    "F6_simbench_L0__vs__F6_simbench_L1": {
+     "status": "ok",
+     "n_a": 2,
+     "n_b": 1,
+     "shared_station_ids": 786,
+     "shared_alias_components": 1,
+     "frac_of_a_in_b": 0.5,
+     "frac_of_b_in_a": 1.0,
+     "jaccard": 0.5
+    },
+    "F6_simbench_L0__vs__F6_simbench_L2": {
+     "status": "ok",
+     "n_a": 2,
+     "n_b": 1,
+     "shared_station_ids": 517,
+     "shared_alias_components": 1,
+     "frac_of_a_in_b": 0.5,
+     "frac_of_b_in_a": 1.0,
+     "jaccard": 0.5
+    },
+    "F6_simbench_L1__vs__F6_simbench_L2": {
+     "status": "ok",
+     "n_a": 1,
+     "n_b": 1,
+     "shared_station_ids": 1951,
+     "shared_alias_components": 1,
+     "frac_of_a_in_b": 1.0,
+     "frac_of_b_in_a": 1.0,
+     "jaccard": 1.0
+    }
+   }
+  }
+ },
+ "harmonization_checks": {
+  "tamu_naive_single_ladder": {
+   "passed": true,
+   "units": [
+    "pu"
+   ],
+   "message": "single unit ladder"
+  },
+  "simbench_feederbw_guard": {
+   "passed": true,
+   "guard_triggered": "SimBench and FeederBW require separate parent families"
+  }
+ },
+ "pems_raw_cutoff_invariance": {
+  "files_sampled": [
+   "d04_text_station_5min_2026_04_13.txt.gz",
+   "d04_text_station_5min_2026_04_14.txt.gz",
+   "d04_text_station_5min_2026_04_15.txt.gz",
+   "d04_text_station_5min_2026_04_16.txt.gz",
+   "d04_text_station_5min_2026_04_17.txt.gz",
+   "d04_text_station_5min_2026_04_18.txt.gz",
+   "d04_text_station_5min_2026_04_19.txt.gz",
+   "d04_text_station_5min_2026_04_20.txt.gz",
+   "d04_text_station_5min_2026_04_21.txt.gz",
+   "d04_text_station_5min_2026_04_22.txt.gz",
+   "d04_text_station_5min_2026_04_23.txt.gz",
+   "d04_text_station_5min_2026_04_24.txt.gz",
+   "d04_text_station_5min_2026_04_25.txt.gz",
+   "d04_text_station_5min_2026_04_26.txt.gz",
+   "d04_text_station_5min_2026_04_27.txt.gz",
+   "d04_text_station_5min_2026_04_28.txt.gz",
+   "d04_text_station_5min_2026_04_29.txt.gz",
+   "d04_text_station_5min_2026_04_30.txt.gz",
+   "d04_text_station_5min_2026_05_01.txt.gz",
+   "d04_text_station_5min_2026_05_02.txt.gz",
+   "d04_text_station_5min_2026_05_03.txt.gz"
+  ],
+  "n_rows_sampled": 807800,
+  "cutoff_ts": "2026-04-26 23:55:00",
+  "status": "ok",
+  "n_train_rows": 806400,
+  "n_validation_rows": 1400,
+  "training_slots": 4032,
+  "eligible_stations": [
+   "400000",
+   "400001",
+   "400002",
+   "400006",
+   "400007",
+   "400009",
+   "400010",
+   "400011",
+   "400014",
+   "400017",
+   "400025",
+   "400026",
+   "400027",
+   "400028",
+   "400030",
+   "400031",
+   "400037",
+   "400038",
+   "400039",
+   "400040",
+   "400041",
+   "400044",
+   "400045",
+   "400048",
+   "400049",
+   "400050",
+   "400052",
+   "400053",
+   "400057",
+   "400059",
+   "400060",
+   "400065",
+   "400067",
+   "400069",
+   "400071",
+   "400073",
+   "400074",
+   "400075",
+   "400078",
+   "400079",
+   "400082",
+   "400083",
+   "400084",
+   "400085",
+   "400088",
+   "400090",
+   "400091",
+   "400093",
+   "400094",
+   "400096",
+   "400097",
+   "400098",
+   "400100",
+   "400101",
+   "400103",
+   "400104",
+   "400105",
+   "400106",
+   "400107",
+   "400108",
+   "400109",
+   "400110",
+   "400111",
+   "400112",
+   "400113",
+   "400115",
+   "400116",
+   "400118",
+   "400119",
+   "400122",
+   "400124",
+   "400125",
+   "400126",
+   "400128",
+   "400132",
+   "400134",
+   "400137",
+   "400138",
+   "400141",
+   "400143",
+   "400145",
+   "400146",
+   "400147",
+   "400148",
+   "400149",
+   "400150",
+   "400152",
+   "400153",
+   "400154",
+   "400156",
+   "400158",
+   "400160",
+   "400162",
+   "400168",
+   "400169",
+   "400171",
+   "400172",
+   "400174",
+   "400176",
+   "400178",
+   "400180",
+   "400181",
+   "400182",
+   "400183",
+   "400184",
+   "400185",
+   "400186",
+   "400189",
+   "400190",
+   "400192",
+   "400193",
+   "400195",
+   "400197",
+   "400201",
+   "400202",
+   "400203",
+   "400206",
+   "400207",
+   "400208",
+   "400209",
+   "400211",
+   "400212",
+   "400213",
+   "400214",
+   "400216",
+   "400221",
+   "400222",
+   "400223",
+   "400224",
+   "400225",
+   "400227",
+   "400228",
+   "400231",
+   "400232",
+   "400235",
+   "400236",
+   "400237",
+   "400238",
+   "400240",
+   "400242",
+   "400246",
+   "400248",
+   "400249",
+   "400251",
+   "400252",
+   "400253",
+   "400255",
+   "400257",
+   "400258",
+   "400260",
+   "400261",
+   "400263",
+   "400264",
+   "400265",
+   "400268",
+   "400270",
+   "400272",
+   "400274",
+   "400275",
+   "400276",
+   "400278",
+   "400280",
+   "400283",
+   "400284",
+   "400287",
+   "400289",
+   "400291",
+   "400292",
+   "400295",
+   "400296",
+   "400298",
+   "400300",
+   "400301",
+   "400302",
+   "400303",
+   "400304",
+   "400307",
+   "400308",
+   "400309",
+   "400312",
+   "400313",
+   "400314",
+   "400316",
+   "400318",
+   "400319",
+   "400321",
+   "400322",
+   "400323",
+   "400324",
+   "400325",
+   "400329",
+   "400330",
+   "400331",
+   "400333",
+   "400334",
+   "400336",
+   "400337",
+   "400338",
+   "400339",
+   "400340"
+  ],
+  "artifact_digests": {
+   "eligible_stations": "8094bd3c4010cca612ee9cdeaecf3af1795a0527f9badc5f1e62d57bff1fd602",
+   "train_means": "a094cc55f3cfe37b14ce5a31a4c58625aeaf6b3c1d0524c00ab870a931320b2b",
+   "n_train_rows": "857707430fb145a2544805a13097599aad2d617656acce7b75292872778488ae"
+  }
+ }
+}

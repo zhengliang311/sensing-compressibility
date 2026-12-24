@@ -1,0 +1,7 @@
+{
+ "artifact": "output/phase2c_prescale_r6/hpc_alias_exposure_audit.json",
+ "sha256": "18f7cdc8c2b0b9d625b85156fb8dca3607ef3c1fd3f2d1970a4d6b2a09126bdd",
+ "panels_found": 21,
+ "panels_total": 21,
+ "post_cutoff_values_read": false
+}
