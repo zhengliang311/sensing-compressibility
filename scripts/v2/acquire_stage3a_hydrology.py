@@ -16,6 +16,7 @@ import json
 from pathlib import Path, PureWindowsPath
 import re
 import sys
+import time
 from urllib.parse import parse_qs, urljoin, urlsplit
 import zipfile
 
@@ -69,7 +70,20 @@ def _read(url, params):
         with _zenodo_get(url) as response:
             response.raise_for_status()
             return response.json()
-    response = requests.get(url, params=params, timeout=120, allow_redirects=False)
+    for attempt in range(5):
+        try:
+            response = requests.get(url, params=params, timeout=120, allow_redirects=False)
+        except (requests.exceptions.Timeout, requests.exceptions.ConnectionError):
+            if attempt == 4:
+                raise
+            time.sleep(min(30, 2 ** (attempt + 1)))
+            continue
+        if response.status_code in (429, 500, 502, 503, 504) and attempt < 4:
+            retry_after = response.headers.get("Retry-After") if hasattr(response, "headers") else None
+            delay = min(60, int(retry_after)) if retry_after and str(retry_after).isdigit() else min(32, 2 ** (attempt + 1))
+            time.sleep(delay)
+            continue
+        break
     if response.status_code == 404 and url.startswith(nwis.NLDI):
         return {"features": [], "status": "not_found"}
     response.raise_for_status()

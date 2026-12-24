@@ -15,7 +15,10 @@ import zipfile
 
 import numpy as np
 import pandas as pd
-import requests
+try:
+    import requests
+except ImportError:
+    requests = None
 from scipy.sparse import csr_matrix
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -494,6 +497,8 @@ def _webtris_window(files, ids, dates):
 
 def _fetch_webtris_report(site, path):
     """Reuse the bounded query for each page. Publish only after all pages validate."""
+    if requests is None:
+        raise RuntimeError("requests is required when --fetch-webtris-dev is enabled")
     url = "https://webtris.nationalhighways.co.uk/api/v1.0/reports/daily"
     params = dict(sites=site, start_date="01012024", end_date="03032024", page_size=10000)
     rows = []
@@ -636,22 +641,29 @@ def _epa(root):
             "Sample Measurement", "Latitude", "Longitude"]
     for year in range(2018, 2023):
         path = root / "hourly_pm25_2018_2024" / "raw" / f"hourly_88101_{year}.zip"
-        with pd.read_csv(path, usecols=cols, chunksize=250000, dtype={c: str for c in cols[:3]}) as chunks:
-            for rows in chunks:
-                dt = pd.to_datetime(rows["Date GMT"] + " " + rows["Time GMT"], errors="coerce")
-                pos = dates.get_indexer(dt)
-                value = pd.to_numeric(rows["Sample Measurement"], errors="coerce")
-                valid = (pos >= 0) & (rows["Parameter Code"] == 88101) & np.isfinite(value)
-                rows = rows.loc[valid].copy()
-                rows["slot"], rows["value"] = pos[valid], value[valid]
-                station = (rows["State Code"].str.zfill(2) + "-" + rows["County Code"].str.zfill(3)
-                           + "-" + rows["Site Num"].str.zfill(4))
-                for key, group in rows.groupby(station, sort=False):
-                    _add_hourly(series, key, len(dates), group.slot.to_numpy(), group.value.to_numpy())
-                    if key not in sites:
-                        train = group.loc[group.slot < cut, ["Latitude", "Longitude"]].dropna()
-                        if not train.empty:
-                            sites[key] = (key[:2], *train.iloc[0].to_numpy(float))
+        with zipfile.ZipFile(path) as archive:
+            csv_members = [m for m in archive.namelist()
+                           if not m.endswith("/") and m.lower().endswith(".csv")]
+            if len(csv_members) != 1:
+                raise ValueError(f"{path}: expected 1 CSV member, found {csv_members}")
+            with archive.open(csv_members[0]) as raw_csv, pd.read_csv(
+                raw_csv, usecols=cols, chunksize=250000, dtype={c: str for c in cols[:3]}
+            ) as chunks:
+                for rows in chunks:
+                    dt = pd.to_datetime(rows["Date GMT"] + " " + rows["Time GMT"], errors="coerce")
+                    pos = dates.get_indexer(dt)
+                    value = pd.to_numeric(rows["Sample Measurement"], errors="coerce")
+                    valid = (pos >= 0) & (rows["Parameter Code"] == 88101) & np.isfinite(value)
+                    rows = rows.loc[valid].copy()
+                    rows["slot"], rows["value"] = pos[valid], value[valid]
+                    station = (rows["State Code"].str.zfill(2) + "-" + rows["County Code"].str.zfill(3)
+                               + "-" + rows["Site Num"].str.zfill(4))
+                    for key, group in rows.groupby(station, sort=False):
+                        _add_hourly(series, key, len(dates), group.slot.to_numpy(), group.value.to_numpy())
+                        if key not in sites:
+                            train = group.loc[group.slot < cut, ["Latitude", "Longitude"]].dropna()
+                            if not train.empty:
+                                sites[key] = (key[:2], *train.iloc[0].to_numpy(float))
     return sites, series
 
 

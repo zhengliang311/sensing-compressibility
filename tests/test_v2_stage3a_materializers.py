@@ -722,7 +722,11 @@ def test_epa_88101_site_mean_coverage_gap_and_exposure(tmp_path, monkeypatch):
                 if year != 2018 or i >= gap:
                     rows.append(f"06,001,{site},{tick},88101,{4+i%7},37,{-119+site},1\n")
         with zipfile.ZipFile(raw / f"hourly_88101_{year}.zip", "w", zipfile.ZIP_DEFLATED) as archive:
-            archive.writestr(f"hourly_88101_{year}.csv", "".join(rows))
+            if year == 2020:
+                archive.writestr(f"hourly_88101_{year}/", "")
+                archive.writestr(f"hourly_88101_{year}/hourly_88101_{year}.csv", "".join(rows))
+            else:
+                archive.writestr(f"hourly_88101_{year}.csv", "".join(rows))
     _never_open(monkeypatch, forbidden)
     panels = _run_hpc(tmp_path, "epa")
     for panel in ("epa_ca_L0", "epa_west_us_L1", "epa_us_L2"):
