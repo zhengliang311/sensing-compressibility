@@ -1526,3 +1526,249 @@ def test_zenodo_rejects_non_relative_members(tmp_path, monkeypatch, member):
     with pytest.raises(ValueError, match="Unsafe Zenodo member path"):
         hydro._stage_zenodo(downloads)
     assert not (tmp_path / "zenodo_members.json").exists()
+
+
+def _webtris_dev_args(root, *, levels="L1,L2", workers=1, max_requests=20, max_wall_seconds=600):
+    inventory = root / "webtris_sites.csv"
+    pd.DataFrame(dict(site_id=[11, 22, 33, 44, 55, 66], route=["M25", "M6", "A1", "A2", "A3", "M1"],
+                      status=["Active"] * 5 + ["Inactive"], direction="N", chain_pos=range(6),
+                      latitude=51., longitude=np.arange(6) / 100)).to_csv(inventory, index=False)
+    return ["--sites-csv", str(inventory), "--cache-dir", str(root / "cache"),
+            "--out-root", str(root / "out"), "--levels", levels, "--workers", str(workers),
+            "--max-requests", str(max_requests), "--max-wall-seconds", str(max_wall_seconds)]
+
+
+def _webtris_reply(rows=None, *, status=200, links=()):
+    response = hpc.requests.Response()
+    response.status_code = status
+    response._content = b"" if rows is None else json.dumps(
+        {"Header": {"links": links}, "Rows": rows}).encode()
+    return response
+
+
+def _webtris_training_rows(site):
+    dates, cut = hpc._calendar("webtris")
+    return [{"Site ID": int(site), "Report Date": day, "Time Interval": i % 96,
+             "Total Volume": i % 23 + int(site)}
+            for i, day in enumerate(dates[:cut].strftime("%Y-%m-%d"))]
+
+
+def test_webtris_dev_shared_partition_resume_and_stage3b(tmp_path, monkeypatch):
+    from scripts.v2 import acquire_stage3a_webtris_dev as crawler
+    from scripts.v2 import build_stage3b_roster_and_crosswalk as builder
+
+    args = _webtris_dev_args(tmp_path, workers=2)
+    cache, out = tmp_path / "cache" / hpc.WEBTRIS_DEV, tmp_path / "out"
+    partition = cache / "partition_manifest.json"
+    calls, published = [], []
+    replace = Path.replace
+
+    def trace_replace(source, target):
+        if Path(target).parent == cache:
+            assert source.parent == cache and source != target
+            published.append(Path(target))
+        return replace(source, target)
+
+    def get(url, *, params, allow_redirects, timeout):
+        assert url == "https://webtris.nationalhighways.co.uk/api/v1.0/reports/daily"
+        assert allow_redirects is False and timeout > 0
+        site, page = params["sites"], params["page"]
+        assert params == dict(sites=site, start_date="01012024", end_date="03032024",
+                              page=page, page_size=10000)
+        calls.append((site, page))
+        if site == "22":
+            return _webtris_reply(status=204)
+        if site in ("44", "55"):
+            return _webtris_reply(None if site == "44" else [])
+        if page == 1:
+            link = {"rel": "nextPage", "href": "?" + urlencode(dict(params, page=2))}
+            return _webtris_reply([{"Site ID": site, "Report Date": "2024-03-03",
+                                    "Time Interval": 95, "Total Volume": 91}], links=[link])
+        return _webtris_reply(_webtris_training_rows(site))
+
+    monkeypatch.setattr(Path, "replace", trace_replace)
+    monkeypatch.setattr(crawler.requests, "get", get)
+    monkeypatch.setattr(hpc, "read_cache", lambda *a, **kw: pytest.fail("Mixed cache access"))
+    _never_open(monkeypatch, [tmp_path / "cache/20240101_20240324/site_11_20240101_20240324.csv.gz"])
+    assert crawler.main(args) == 0
+    assert sorted(calls[:3]) == [("11", 1), ("11", 2), ("22", 1)]
+    assert sorted(calls[3:]) == [("33", 1), ("33", 2), ("44", 1), ("55", 1)]
+    entries = hpc.receipts.load(partition)["files"]
+    assert partition in published and len(entries) == 5
+    for site in ("11", "22", "33", "44", "55"):
+        path = cache / f"site_{site}_{hpc.WEBTRIS_DEV}.csv.gz"
+        assert published.count(path) == 1
+        entry = entries[path.name]
+        assert entry["sha256"] == sha256(path.read_bytes()).hexdigest()
+        if site in ("22", "44", "55"):
+            assert entry["empty_site"] is True
+            with gzip.open(path, "rt") as stream:
+                assert stream.readlines() == [
+                    "Site ID,Report Date,Time Period Ending,Time Interval,Avg Speed,Total Volume,site_id\n"]
+
+    receipt = hpc.receipts.load(out / "webtris_crawl_receipt.json")
+    assert receipt["completed_levels"] == ["L1", "L2"] and receipt["deferred_levels"] == []
+    assert receipt["ceiling_reached_reason"] is None and receipt["requests_made"] == 7
+    assert (receipt["certified_sites"], receipt["empty_sites"], receipt["failed_sites"]) == (5, 3, 0)
+    assert (receipt["date_start"], receipt["date_end"]) == ("2024-01-01", "2024-03-03")
+    assert (receipt["max_requests"], receipt["max_wall_seconds"], receipt["workers"]) == (20, 600, 2)
+    for panel, ids in [("webtris_major_motorways_L1", ["webtris::11"]),
+                       ("webtris_all_active_L2", ["webtris::33", "webtris::11"])]:
+        folder = out / panel
+        for path in (out / "stage3a_hpc_manifest.json", out / "manifest.json", folder / "manifest.json"):
+            manifests = builder.load_manifests([path])
+            train, meta, hashes = builder.load_panel(panel, [out], manifests)
+            assert train.site_ids.tolist() == ids and train.y.shape == (4032, len(ids))
+            assert meta["level"] == panel[-2:] and meta["is_l2_derived_thinning"] is False
+            assert meta["exposure_status"] == "DEV_ONLY" and meta["restored_from_log1p"] is False
+            for name in ("meta.npz", "train.npz", "val.npz"):
+                assert hashes[f"{panel}/{name}"] == sha256((folder / name).read_bytes()).hexdigest()
+        assert hpc.receipts.load(folder / "manifest.json")["crawl_audit"]
+        assert (_window(folder, "val", "2024-02-12", "2024-03-04", "15min")[-1] == 91).all()
+
+    monkeypatch.setattr(crawler.requests, "get", lambda *a, **kw: pytest.fail("Repeated request"))
+    assert crawler.main(args + ["--resume", "--cache-dir", str(cache)]) == 0
+    replay = hpc.receipts.load(out / "webtris_crawl_receipt.json")
+    assert replay["requests_made"] == 0 and replay["completed_levels"] == ["L1", "L2"]
+    assert replay["certified_sites"] == 5 and replay["empty_sites"] == 3
+
+
+@pytest.mark.parametrize("fault", ["redirect", "date", "site", "sites", "start_date", "end_date", "page"])
+def test_webtris_dev_contract_violation_never_certified(tmp_path, monkeypatch, fault):
+    from scripts.v2 import acquire_stage3a_webtris_dev as crawler
+
+    def get(url, *, params, allow_redirects, timeout):
+        assert not allow_redirects and params["page"] == 1
+        if fault == "redirect":
+            return _webtris_reply(status=302)  # No Location header, so is_redirect is false.
+        row = {"Site ID": "99" if fault == "site" else "11", "Time Interval": 0,
+               "Report Date": "2024-03-04" if fault == "date" else "2024-03-03", "Total Volume": 1}
+        changed = {"sites": "99", "start_date": "31122023", "end_date": "04032024", "page": 3}
+        query = dict(params, page=2)
+        if fault in changed:
+            query[fault] = changed[fault]
+        return _webtris_reply([row], links=[{"rel": "nextPage", "href": "?" + urlencode(query)}])
+
+    monkeypatch.setattr(crawler.requests, "get", get)
+    assert crawler.main(_webtris_dev_args(tmp_path, levels="L0") + ["--allow-ceiling-stop"]) != 0
+    receipt = hpc.receipts.load(tmp_path / "out/webtris_crawl_receipt.json")
+    assert receipt["requests_made"] == receipt["failed_sites"] == 1
+    assert receipt["completed_levels"] == [] and receipt["certified_sites"] == 0
+    cache = tmp_path / "cache" / hpc.WEBTRIS_DEV
+    assert not hpc._webtris_manifest(cache) and not list(cache.glob("*.csv.gz"))
+    assert not (tmp_path / "out/webtris_m25_L0").exists()
+
+
+@pytest.mark.parametrize("reason", ["max_requests", "max_wall_seconds"])
+def test_webtris_dev_ceiling_keeps_only_complete_levels(tmp_path, monkeypatch, reason):
+    from scripts.v2 import acquire_stage3a_webtris_dev as crawler
+
+    now, calls = [0.], []
+
+    def get(url, *, params, allow_redirects, timeout):
+        site = params["sites"]
+        calls.append(site)
+        if site == "33" and reason == "max_wall_seconds":
+            now[0] = 10.
+        return _webtris_reply(_webtris_training_rows(site))
+
+    monkeypatch.setattr(crawler, "time", SimpleNamespace(monotonic=lambda: now[0]))
+    monkeypatch.setattr(crawler.requests, "get", get)
+    args = _webtris_dev_args(tmp_path, max_requests=3 if reason == "max_requests" else 20,
+                             max_wall_seconds=10)
+    assert crawler.main(args) == 0
+    assert calls == ["11", "22", "33"]
+    out = tmp_path / "out"
+    receipt = hpc.receipts.load(out / "webtris_crawl_receipt.json")
+    assert receipt["completed_levels"] == ["L1"] and receipt["deferred_levels"] == ["L2"]
+    assert receipt["ceiling_reached_reason"] == reason and receipt["requests_made"] == 3
+    assert receipt["failed_sites"] == 0 and receipt["elapsed_wall_seconds"] == now[0]
+    manifest = hpc.receipts.load(out / "stage3a_hpc_manifest.json")
+    assert list(manifest["panels"]) == ["webtris_major_motorways_L1"]
+    assert not (out / "webtris_all_active_L2").exists()
+
+
+@pytest.mark.parametrize("last_status", [200, 504])
+def test_webtris_dev_retries_count_against_shared_budget(tmp_path, monkeypatch, last_status):
+    from scripts.v2 import acquire_stage3a_webtris_dev as crawler
+
+    delays, calls = [], []
+    replies = iter([429, crawler.requests.ConnectionError(), crawler.requests.Timeout(),
+                    503, last_status])
+
+    def get(url, *, params, timeout, allow_redirects):
+        assert not allow_redirects
+        calls.append(params.copy())
+        reply = next(replies)
+        if isinstance(reply, Exception):
+            raise reply
+        return _webtris_reply(_webtris_training_rows("11") if reply == 200 else None, status=reply)
+
+    monkeypatch.setattr(crawler, "time", SimpleNamespace(monotonic=lambda: 0., sleep=delays.append))
+    monkeypatch.setattr(crawler.requests, "get", get)
+    args = _webtris_dev_args(tmp_path, levels="L0", max_requests=5)
+    assert crawler.main(args + ["--allow-ceiling-stop"]) == (0 if last_status == 200 else 1)
+    receipt = hpc.receipts.load(tmp_path / "out/webtris_crawl_receipt.json")
+    assert receipt["requests_made"] == len(calls) == 5 and calls == [calls[0]] * 5
+    assert delays == [1, 2, 4, 8] and receipt["ceiling_reached_reason"] is None
+    assert receipt["failed_sites"] == int(last_status != 200)
+    assert receipt["completed_levels"] == (["L0"] if last_status == 200 else [])
+
+
+@pytest.mark.parametrize("reason", ["max_requests", "max_wall_seconds"])
+def test_webtris_dev_ceiling_before_page_retry_discards_partial_site(tmp_path, monkeypatch, reason):
+    from scripts.v2 import acquire_stage3a_webtris_dev as crawler
+
+    now, pages = [0.], []
+
+    def sleep(delay):
+        now[0] += delay
+
+    def get(url, *, params, timeout, allow_redirects):
+        pages.append(params["page"])
+        if params["page"] == 1:
+            row = {"Site ID": 11, "Report Date": "2024-01-01", "Time Interval": 0, "Total Volume": 1}
+            return _webtris_reply([row], links=[{"rel": "nextPage", "href": "?page=2"}])
+        return _webtris_reply(status=502)
+
+    monkeypatch.setattr(crawler, "time", SimpleNamespace(monotonic=lambda: now[0], sleep=sleep))
+    monkeypatch.setattr(crawler.requests, "get", get)
+    args = _webtris_dev_args(tmp_path, levels="L0", max_requests=2 if reason == "max_requests" else 5,
+                             max_wall_seconds=1)
+    if reason == "max_wall_seconds":
+        args.append("--allow-ceiling-stop")
+    assert crawler.main(args) == (0 if reason == "max_wall_seconds" else 1)
+    receipt = hpc.receipts.load(tmp_path / "out/webtris_crawl_receipt.json")
+    assert pages == [1, 2] and receipt["requests_made"] == 2
+    assert receipt["ceiling_reached_reason"] == reason and receipt["deferred_levels"] == ["L0"]
+    assert receipt["certified_sites"] == receipt["failed_sites"] == 0
+    cache = tmp_path / "cache" / hpc.WEBTRIS_DEV
+    assert not hpc._webtris_manifest(cache) and not list(cache.glob("site_*"))
+
+
+def test_webtris_dev_workers_checkpoint_and_stop_at_shared_limit(tmp_path, monkeypatch):
+    from scripts.v2 import acquire_stage3a_webtris_dev as crawler
+
+    args = _webtris_dev_args(tmp_path, levels="L0", workers=4, max_requests=101)
+    pd.DataFrame(dict(site_id=range(103), route="M25", status="Active", direction="N",
+                      chain_pos=range(103), latitude=51., longitude=0.)).to_csv(
+        tmp_path / "webtris_sites.csv", index=False)
+    checkpoints, calls = [], []
+    replace = Path.replace
+
+    def publish(source, target):
+        if target.name == "partition_manifest.json":
+            checkpoints.append(len(hpc.receipts.load(source)["files"]))
+        return replace(source, target)
+
+    def get(url, *, params, timeout, allow_redirects):
+        calls.append(params["sites"])
+        return _webtris_reply(status=204)
+
+    monkeypatch.setattr(Path, "replace", publish)
+    monkeypatch.setattr(crawler.requests, "get", get)
+    assert crawler.main(args + ["--allow-ceiling-stop"]) == 0
+    assert len(calls) == len(set(calls)) == 101 and checkpoints == [100, 101]
+    receipt = hpc.receipts.load(tmp_path / "out/webtris_crawl_receipt.json")
+    assert receipt["requests_made"] == receipt["certified_sites"] == receipt["empty_sites"] == 101
+    assert receipt["completed_levels"] == [] and receipt["ceiling_reached_reason"] == "max_requests"
