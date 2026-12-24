@@ -679,39 +679,44 @@ def _usgs_ogc_acquire(args, downloads):
                    root / "daily_by_site" / f"{sites[s]['ogc_id']}.json.gz",
                    daily_query(sites[s]["ogc_id"]), None) is None]
     batches = [missing[i:i + 5] for i in range(0, len(missing), 5)]
+    freshly_prefetched = set()
     if batches:
         def fetch_batch(chunk):
             try:
                 grouped = nwis._daily_batch_csv(chunk, US[0], US[2], context)
+            except nwis._ObservationRedirect:
+                raise
             except Exception:
-                return 0
+                return (), 0
             if grouped is None:
-                return 0
+                return (), 1  # The CSV page reached its limit. Fetch each site as JSON.
             for ogc_id, rows in grouped.items():
                 nwis._write_json(root / "daily_by_site" / f"{ogc_id}.json.gz",
                                  {"request": daily_query(ogc_id), "data": rows})
-            return len(grouped)
+            return tuple(grouped), 1
 
         from concurrent.futures import ThreadPoolExecutor, as_completed
         with ThreadPoolExecutor(max_workers=args.workers) as pool:
             futs = [pool.submit(fetch_batch, chunk) for chunk in batches]
-            done = 0
             for idx, fut in enumerate(as_completed(futs), 1):
-                done += fut.result()
+                written, page_count = fut.result()
+                freshly_prefetched.update(written)
+                downloads.audit["pages"] += page_count
                 if idx % 25 == 0 or idx == len(batches):
-                    print(f"[{args.source}] OGC CSV batches {idx}/{len(batches)} cached={done}/{len(missing)}",
-                          flush=True)
+                    print(f"[{args.source}] OGC CSV batches {idx}/{len(batches)} "
+                          f"cached={len(freshly_prefetched)}/{len(missing)}", flush=True)
 
     def fetch_site(site_no):
         ogc_id = sites[site_no]["ogc_id"]
         q = daily_query(ogc_id)
         path = root / "daily_by_site" / f"{ogc_id}.json.gz"
-        data = nwis._cached(path, q, None) if args.resume else None
+        fresh = ogc_id in freshly_prefetched
+        data = nwis._cached(path, q, None) if args.resume or fresh else None
+        resumed = data is not None and not fresh
+        audit = {"pages": 0}
         if data is None:
-            data = nwis._cached(path, q, lambda: nwis._daily(q, context))
-        else:
-            downloads.audit["resumed_batches"] += 1
-        downloads.audit["batches"] += 1
+            data = nwis._daily(q, context, audit=audit)
+            nwis._write_json(path, {"request": q, "data": data})
         out = []
         for day, val, uom, approval, quals in data:
             day = _day(day, US)
@@ -723,12 +728,15 @@ def _usgs_ogc_acquire(args, downloads):
             elif str(approval or "").upper().startswith("P"):
                 flags.append("P")
             out.append([site_no, day, val, flags])
-        return out
+        return out, resumed, audit["pages"]
 
     all_rows = []
     from concurrent.futures import ThreadPoolExecutor
     with ThreadPoolExecutor(max_workers=args.workers) as pool:
-        for site_rows in pool.map(fetch_site, list(sites)):
+        for site_rows, resumed, page_count in pool.map(fetch_site, list(sites)):
+            downloads.audit["batches"] += 1
+            downloads.audit["resumed_batches"] += resumed
+            downloads.audit["pages"] += page_count
             all_rows.extend(site_rows)
     return sites, all_rows
 

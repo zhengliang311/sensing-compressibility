@@ -14,6 +14,7 @@ import math
 import os
 import ssl
 import time
+import urllib.request
 import zlib
 from collections import Counter, deque
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -22,7 +23,8 @@ from http.client import IncompleteRead
 from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.parse import parse_qs, urlencode, urljoin, urlsplit
-from urllib.request import Request, urlopen
+from urllib.request import Request
+from urllib.response import addinfourl
 
 import numpy as np
 from scipy.sparse import csr_matrix
@@ -33,6 +35,7 @@ NLDI = "https://api.water.usgs.gov/nldi/linked-data/nwissite"
 DISCHARGE = {"parameter_code": "00060", "statistic_id": "00003"}
 DEV_END = "2022-12-31"
 CA_BUNDLE = "/etc/ssl/certs/ca-certificates.crt"
+urlopen = None  # Optional single-response transport used by the offline acquisition tests.
 
 
 def _ssl_context():
@@ -42,16 +45,45 @@ def _ssl_context():
     return ssl.create_default_context(cafile=ca)
 
 
+class _ObservationRedirect(ValueError):
+    """An observation request must never be retried via a different URL."""
+
+
+class _GuardedRedirectHandler(urllib.request.HTTPRedirectHandler):
+    def http_error_302(self, req, fp, code, msg, headers):
+        url = urlsplit(req.full_url)
+        if "/collections/daily/" in url.path or "time" in parse_qs(url.query, keep_blank_values=True):
+            fp.close()
+            raise _ObservationRedirect("Refusing OGC redirect that alters host or requested observation filters")
+        return super().http_error_302(req, fp, code, msg, headers)
+
+    http_error_301 = http_error_303 = http_error_307 = http_error_308 = http_error_302
+
+
 def _get_bytes(url, context, *, fallback_on_500=False):
     headers = {"User-Agent": "sensing-compressibility/2.0", "Accept-Encoding": "gzip"}
     api_key = os.environ.get("API_USGS_PAT")
     if api_key:
         headers["X-Api-Key"] = api_key
     request = Request(url, headers=headers)
+    https = urllib.request.HTTPSHandler(context=context)
+    if urlopen is not None:
+        # Keep injected streams below urllib's status and redirect processing.
+        def open_once(req):
+            stream = urlopen(req, timeout=req.timeout, context=context)
+            if hasattr(stream, "code"):
+                return stream
+            response = addinfourl(stream, getattr(stream, "headers", {}), req.full_url,
+                                  getattr(stream, "status", 200))
+            response.msg = ""
+            return response
+
+        https.https_open = open_once
+    opener = urllib.request.build_opener(https, _GuardedRedirectHandler())
     for attempt in range(7):
         delay = 2 ** attempt
         try:
-            with urlopen(request, timeout=60, context=context) as response:
+            with opener.open(request, timeout=60) as response:
                 raw = response.read()
                 enc = (getattr(response, "headers", None) or {}).get("Content-Encoding", "")
                 if enc == "gzip" or raw[:2] == b"\x1f\x8b":
@@ -86,7 +118,7 @@ def _get_json(url, context, *, fallback_on_500=False):
             time.sleep(2 ** attempt)
 
 
-def _features(collection, query, context):
+def _features(collection, query, context, *, audit=None):
     url = f"{OGC}/{collection}/items?" + urlencode(query, safe="/")
     seen = set()
     while url:
@@ -94,6 +126,8 @@ def _features(collection, query, context):
             raise ValueError(f"Repeated {collection} pagination link")
         seen.add(url)
         page = _get_json(url, context)
+        if audit is not None:
+            audit["pages"] += 1
         yield from page["features"]
         link = next((item["href"] for item in page.get("links", [])
                      if item["rel"] == "next"), None)
@@ -216,11 +250,11 @@ def _daily_batch_csv(sites, start, end, context, limit=10000):
     return grouped
 
 
-def _daily(query, context):
+def _daily(query, context, *, audit=None):
     start, end = query["time"].split("/")
     site = query["monitoring_location_id"]
     records = []
-    for feature in _features("daily", query, context):
+    for feature in _features("daily", query, context, audit=audit):
         p = feature["properties"]
         day = p["time"][:10]
         if (not start <= day <= end or p.get("monitoring_location_id", site) != site
@@ -463,6 +497,8 @@ def main(argv=None):
             def _fetch_batch(chunk):
                 try:
                     grouped = _daily_batch_csv(chunk, args.train_start, args.val_end, context)
+                except _ObservationRedirect:
+                    raise
                 except (OSError, IncompleteRead, ValueError, KeyError) as exc:
                     print(f"daily batch {chunk[0]}..{chunk[-1]} fallback: {exc}", flush=True)
                     return 0

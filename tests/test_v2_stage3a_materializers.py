@@ -9,6 +9,9 @@ import pickle
 import socket
 import sys
 from types import SimpleNamespace
+from urllib.parse import parse_qs, urlencode, urlsplit
+from urllib.request import HTTPSHandler
+from urllib.response import addinfourl
 import zipfile
 import zlib
 
@@ -696,6 +699,11 @@ def test_tamu_load_never_accepted_as_voltage(tmp_path, monkeypatch):
     assert not (tmp_path / panel).exists()
 
 
+def _epa_certificate(path, year):
+    return dict(date_gmt_start=f"{year}-01-01", date_gmt_end=f"{year}-12-31",
+                sealed_windows_excluded=True, sha256=hpc.receipts.digest(path))
+
+
 def test_epa_88101_site_mean_coverage_gap_and_exposure(tmp_path, monkeypatch):
     raw = tmp_path / "sensing-compressibility-node007/data/epa/hourly_pm25_2018_2024/raw"
     raw.mkdir(parents=True)
@@ -703,6 +711,7 @@ def test_epa_88101_site_mean_coverage_gap_and_exposure(tmp_path, monkeypatch):
     forbidden.append(raw / "hourly_88502_2018.zip")
     for path in forbidden:
         path.touch()
+    files = {}
     for year in range(2018, 2023):
         dates = pd.date_range(f"{year}-01-01", f"{year+1}-01-01", freq="h", inclusive="left")
         # Site 1 is exactly 50% observed despite empty validation. Site 2 misses one
@@ -721,7 +730,8 @@ def test_epa_88101_site_mean_coverage_gap_and_exposure(tmp_path, monkeypatch):
             for site, gap in [(3, 720), (4, 721)]:
                 if year != 2018 or i >= gap:
                     rows.append(f"06,001,{site},{tick},88101,{4+i%7},37,{-119+site},1\n")
-        with zipfile.ZipFile(raw / f"hourly_88101_{year}.zip", "w", zipfile.ZIP_DEFLATED) as archive:
+        path = raw / f"hourly_88101_{year}.zip"
+        with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as archive:
             if year == 2020:
                 snake_rows = [
                     "state_code,county_code,site_num,date_gmt,time_gmt,parameter_code,"
@@ -732,6 +742,8 @@ def test_epa_88101_site_mean_coverage_gap_and_exposure(tmp_path, monkeypatch):
                 archive.writestr(f"hourly_88101_{year}/hourly_88101_{year}.csv", "".join(snake_rows))
             else:
                 archive.writestr(f"hourly_88101_{year}.csv", "".join(rows))
+        files[path.name] = _epa_certificate(path, year)
+    hpc.receipts.write(raw / "epa_dev_manifest.json", {"files": files})
     _never_open(monkeypatch, forbidden)
     panels = _run_hpc(tmp_path, "epa")
     for panel in ("epa_ca_L0", "epa_west_us_L1", "epa_us_L2"):
@@ -744,6 +756,69 @@ def test_epa_88101_site_mean_coverage_gap_and_exposure(tmp_path, monkeypatch):
     assert train[0, 0] == 5 and np.isnan(val[:, 0]).all()
     assert np.isfinite(train[:, 0]).mean() == .5
     assert np.isnan(train[:720, 1]).all() and np.isfinite(train[720, 1])
+
+
+@pytest.fixture
+def epa_csv(tmp_path):
+    raw = tmp_path / "hourly_pm25_2018_2024/raw"
+    raw.mkdir(parents=True)
+    header = (b"State Code,County Code,Site Num,Label,date_gmt,time_gmt,Parameter Code,"
+              b"sample_measurement,Latitude,Longitude\n")
+    for year in range(2018, 2023):
+        path = raw / f"hourly_88101_{year}.csv"
+        path.write_bytes(header + f'06,001,1,"A,B","{year}-12-31","23:00",88101,7,37,-121\n'.encode())
+    return path
+
+
+@pytest.mark.parametrize("defect", ["no_manifest", "sha256", "missing_exclusion", "early", "late", "hidden_tail"])
+def test_epa_zip_certification_before_inflation(tmp_path, monkeypatch, epa_csv, defect):
+    path = epa_csv.with_suffix(".zip")
+    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr(epa_csv.name, epa_csv.read_bytes() +
+                         b"06,001,1,A,2023-01-01,00:00,88101,9999,37,-121\n")
+    epa_csv.unlink()
+    entry = _epa_certificate(path, 2022)
+    if defect == "sha256":
+        entry["sha256"] = "0" * 64
+    elif defect == "missing_exclusion":
+        del entry["sealed_windows_excluded"]
+    elif defect == "early":
+        entry["date_gmt_start"] = "2017-12-31"
+    elif defect == "late":
+        entry["date_gmt_end"] = "2023-01-01"
+    if defect != "no_manifest":
+        hpc.receipts.write(path.parent / "epa_dev_manifest.json", {"files": {path.name: entry}})
+
+    if defect == "hidden_tail":
+        with pytest.raises(ValueError, match="outside development GMT calendar"):
+            hpc._epa(tmp_path)
+        return
+
+    def forbidden(*args, **kwargs):
+        pytest.fail("Opened or inflated an uncertified EPA archive")
+
+    monkeypatch.setattr(zipfile.ZipFile, "__init__", forbidden)
+    monkeypatch.setattr(zipfile.ZipFile, "open", forbidden)
+    monkeypatch.setattr(zlib, "decompressobj", forbidden)
+    with pytest.raises(ValueError, match="SHA-256 mismatch" if defect == "sha256" else "Uncertified EPA"):
+        hpc._epa(tmp_path)
+
+
+def test_epa_plain_csv_includes_last_permitted_hour(tmp_path, epa_csv):
+    sites, series = hpc._epa(tmp_path)
+    assert sites["06-001-0001"] == ("06", 37., -121.)
+    sums, counts = series["06-001-0001"]
+    assert counts.sum() == 5 and counts[-1] == 1 and sums[-1] == 7
+
+
+@pytest.mark.parametrize("day", [b"2017-12-31", b"2023-01-01"])
+def test_epa_plain_csv_stops_at_excluded_gmt_date(tmp_path, monkeypatch, epa_csv, day):
+    boundary = epa_csv.read_bytes() + b"06,001,1,A," + day
+    epa_csv.write_bytes(boundary + b",00:00,88101,9999,37,-121\n06,001,1,A,2022-12-31,22:00,88101,8,37,-121\n")
+    trace = _trace_raw_reads(monkeypatch, epa_csv)
+    with pytest.raises(ValueError, match="outside development GMT calendar"):
+        hpc._epa(tmp_path)
+    assert trace.bytes_read == trace.end == len(boundary)
 
 
 def test_eea_development_prefix_and_station_mean(tmp_path, monkeypatch):
@@ -1123,6 +1198,97 @@ def test_observation_redirects_and_zenodo_http_downgrade_refused(monkeypatch, ur
     monkeypatch.setattr(hydro.requests, "get", redirect)
     with pytest.raises(ValueError, match="redirect|HTTPS"):
         hydro._read(url, params)
+
+
+@pytest.mark.parametrize("fmt", ["json", "csv"])
+@pytest.mark.parametrize("changed_time", [None, "2018-01-01/2023-12-31"])
+@pytest.mark.parametrize("code", [301, 302, 303, 307, 308])
+def test_ogc_observation_redirect_never_sent(monkeypatch, fmt, changed_time, code):
+    requests, received = [], bytearray()
+    interval = "2018-01-01/2022-12-31"
+
+    def transport(handler, request):
+        requests.append(request.full_url)
+        url = urlsplit(request.full_url)
+        if len(requests) == 1:
+            query = parse_qs(url.query)
+            assert query.pop("time") == [interval] and query["f"] == [fmt]
+            if changed_time:
+                query["time"] = [changed_time]
+            target = url._replace(query=urlencode(query, doseq=True, safe="/")).geturl()
+            response = addinfourl(io.BytesIO(), {"location": target}, request.full_url, code)
+            response.msg = "Redirect"
+        else:
+            received.extend(b"2023-01-01,9999\n")
+            response = addinfourl(io.BytesIO(received), {}, request.full_url, 200)
+            response.msg = "OK"
+        return response
+
+    # Replace only the transport. urllib still dispatches the HTTP status to the real handler.
+    monkeypatch.setattr(HTTPSHandler, "https_open", transport)
+    with pytest.raises(ValueError, match="Refusing OGC redirect that alters host or requested observation filters"):
+        if fmt == "json":
+            query = dict(f=fmt, monitoring_location_id="USGS-A", time=interval, **hydro.nwis.DISCHARGE)
+            hydro.nwis._daily(query, None)
+        else:
+            hydro.nwis._daily_batch_csv(["USGS-A"], hydro.US[0], hydro.US[2], None)
+    assert len(requests) == 1 and len(received) == 0
+
+
+@pytest.fixture
+def ogc_args(tmp_path, monkeypatch):
+    location = dict(id="USGS-A", site_type_code="ST")
+    series = dict(monitoring_location_id="USGS-A", begin="2018-01-01", end="2022-12-31",
+                  **hydro.nwis.DISCHARGE)
+    monkeypatch.setattr(hydro.nwis, "_ssl_context", object)
+    monkeypatch.setattr(hydro.nwis, "_metadata", lambda *_: ([location], [series]))
+    return SimpleNamespace(source="usgs-l1", data_root=tmp_path, max_sites=1, workers=1, resume=True)
+
+
+def test_ogc_csv_redirect_stops_acquisition_without_json_retry(ogc_args, monkeypatch):
+    calls = []
+
+    def redirect(request, timeout, context):
+        calls.append(request.full_url)
+        response = io.BytesIO()
+        response.status = 302
+        response.headers = {"location": "https://example.invalid/no-filters"}
+        return response
+
+    monkeypatch.setattr(hydro.nwis, "urlopen", redirect)
+    with pytest.raises(ValueError, match="Refusing OGC redirect"):
+        hydro._usgs_ogc_acquire(ogc_args, hydro.Downloads(ogc_args))
+    assert len(calls) == 1 and "f=csv" in calls[0]
+
+
+@pytest.mark.parametrize("fallback", [False, True])
+def test_ogc_fresh_and_resumed_pages(ogc_args, monkeypatch, fallback):
+    calls = []
+
+    def fetch(url, context, **kwargs):
+        query = parse_qs(urlsplit(url).query)
+        fmt = query["f"][0]
+        calls.append(fmt)
+        if fmt == "csv":
+            return b"monitoring_location_id,time,value\nUSGS-A,2022-12-31,7\n"
+        if "offset" not in query:
+            return b'{"features":[],"links":[{"rel":"next","href":"?offset=1"}]}'
+        return b'{"features":[{"properties":{"time":"2022-12-31","value":7}}]}'
+
+    monkeypatch.setattr(hydro.nwis, "_get_bytes", fetch)
+    if fallback:
+        batch = hydro.nwis._daily_batch_csv
+        monkeypatch.setattr(hydro.nwis, "_daily_batch_csv", lambda *args: batch(*args, limit=1))
+    fresh = hydro.Downloads(ogc_args)
+    _, rows = hydro._usgs_ogc_acquire(ogc_args, fresh)
+    assert rows == [["A", "2022-12-31", "7", []]]
+    assert calls == (["csv", "json", "json"] if fallback else ["csv"])
+    assert fresh.audit == dict(batches=1, resumed_batches=0, pages=len(calls))
+    calls.clear()
+    resumed = hydro.Downloads(ogc_args)
+    assert hydro._usgs_ogc_acquire(ogc_args, resumed)[1] == rows
+    assert resumed.audit == dict(batches=1, resumed_batches=1, pages=0)
+    assert not calls
 
 
 def test_zenodo_preserves_year_partitions_and_only_requests_development_ranges(tmp_path, monkeypatch):

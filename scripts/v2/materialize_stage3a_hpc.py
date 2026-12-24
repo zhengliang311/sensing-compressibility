@@ -2,8 +2,10 @@
 from __future__ import annotations
 
 import argparse
+import csv
 import gzip
 import inspect
+import io
 import json
 from pathlib import Path
 import re
@@ -712,51 +714,124 @@ def _norm_col(name):
     return re.sub(r"[^a-z0-9]+", "_", str(name).strip().lower()).strip("_")
 
 
-def _epa(root):
-    dates, cut = _calendar("epa")
-    series, sites = {}, {}
-    want = {"state_code", "county_code", "site_num", "date_gmt", "time_gmt",
-            "parameter_code", "sample_measurement", "latitude", "longitude"}
+def _epa_inputs(raw, days):
+    """Qualify the entire compressed partition before opening any ZIP member."""
+    manifest = raw / "epa_dev_manifest.json"
+    cert = receipts.load(manifest) if manifest.is_file() else {"files": {}}
+    if not isinstance(cert, dict) or not isinstance(cert.get("files"), dict):
+        raise ValueError(f"Invalid EPA development manifest: {manifest}")
+    paths = []
     for year in range(2018, 2023):
-        path = root / "hourly_pm25_2018_2024" / "raw" / f"hourly_88101_{year}.zip"
+        path = raw / f"hourly_88101_{year}.zip"
+        entry = cert["files"].get(path.name)
+        plain = path.with_suffix(".csv")
+        if plain.is_file() and (entry is None or not path.is_file()):
+            paths.append(plain)
+            continue
+        if (not isinstance(entry, dict) or entry.get("sealed_windows_excluded") is not True
+                or entry.get("date_gmt_start") not in days or entry.get("date_gmt_end") not in days
+                or entry["date_gmt_start"] > entry["date_gmt_end"] or not entry.get("sha256")):
+            raise ValueError(f"Uncertified EPA archive {path.name} in epa_dev_manifest.json")
+        receipts.verify(path, entry["sha256"])
+        paths.append(path)
+    return paths
+
+
+def _epa_plain_rows(stream, columns, days):
+    """Consume the two GMT fields before reading the rest of each AirData row."""
+    day, hour = columns.index("date_gmt"), columns.index("time_gmt")
+    if max(day, hour) >= columns.index("sample_measurement"):
+        raise ValueError("EPA CSV requires GMT fields before sample_measurement")
+    hours = {f"{h:02d}:00{suffix}".encode() for h in range(24) for suffix in ("", ":00")}
+    while first := stream.read(1):
+        prefix = bytearray()
+        for i in range(max(day, hour) + 1):
+            char = first if i == 0 else stream.read(1)
+            field = bytearray()
+            quoted = False
+            while quoted or char != b",":
+                if char in (b"", b"\r", b"\n"):
+                    raise ValueError("Incomplete EPA GMT fields")
+                if char == b'"':
+                    quoted = not quoted
+                elif i == day or i == hour:
+                    field += char
+                    # Stop on the last ISO date byte, even before the next delimiter.
+                    if i == day and len(field) == 10 and field.decode("ascii") not in days:
+                        raise ValueError(f"EPA date {field.decode('ascii')} outside development GMT calendar")
+                prefix += char
+                char = stream.read(1)
+            if i == hour and bytes(field) not in hours:
+                raise ValueError("Invalid EPA GMT hour")
+            if i == day and len(field) != 10:
+                raise ValueError("Invalid EPA GMT date")
+            prefix += char
+        yield prefix + stream.readline()
+
+
+def _epa_chunks(path, want, days):
+    options = dict(usecols=lambda c: _norm_col(c) in want, dtype=str)
+    if path.suffix == ".zip":
         with zipfile.ZipFile(path) as archive:
             csv_members = [m for m in archive.namelist()
                            if not m.endswith("/") and m.lower().endswith(".csv")]
             if len(csv_members) != 1:
                 raise ValueError(f"{path}: expected 1 CSV member, found {csv_members}")
             with archive.open(csv_members[0]) as raw_csv, pd.read_csv(
-                raw_csv, usecols=lambda c: _norm_col(c) in want, chunksize=250000, dtype=str
+                raw_csv, chunksize=250000, **options
             ) as chunks:
-                for rows in chunks:
-                    rows = rows.rename(columns={c: _norm_col(c) for c in rows.columns})
-                    if not want <= set(rows.columns):
-                        raise ValueError(f"{path}: missing EPA columns {sorted(want - set(rows.columns))}")
-                    dt = pd.to_datetime(rows["date_gmt"] + " " + rows["time_gmt"], errors="coerce")
-                    pos = dates.get_indexer(dt)
-                    # Gate strictly by GMT development calendar BEFORE parsing any measurements
-                    # (2022 archive can contain a 2023-01-01 GMT tail).
-                    in_dev = (pos >= 0) & (rows["parameter_code"].str.strip() == "88101")
-                    if not in_dev.any():
-                        continue
-                    rows = rows.loc[in_dev].copy()
-                    slot = pos[in_dev]
-                    value = pd.to_numeric(rows["sample_measurement"], errors="coerce")
-                    ok = np.isfinite(value)
-                    if not ok.any():
-                        continue
-                    rows = rows.loc[ok].copy()
-                    rows["slot"], rows["value"] = slot[ok], value[ok].to_numpy(float)
-                    station = (rows["state_code"].str.strip().str.zfill(2) + "-"
-                               + rows["county_code"].str.strip().str.zfill(3) + "-"
-                               + rows["site_num"].str.strip().str.zfill(4))
-                    for key, group in rows.groupby(station, sort=False):
-                        _add_hourly(series, key, len(dates), group.slot.to_numpy(), group.value.to_numpy())
-                        if key not in sites:
-                            train = group.loc[group.slot < cut, ["latitude", "longitude"]].apply(
-                                pd.to_numeric, errors="coerce"
-                            ).dropna()
-                            if not train.empty:
-                                sites[key] = (key[:2], *train.iloc[0].to_numpy(float))
+                yield from chunks
+        return
+    with path.open("rb", buffering=0) as stream:
+        header = stream.readline()
+        columns = [_norm_col(c) for c in next(csv.reader([header.decode("utf-8-sig")]))]
+        block = bytearray(header)
+        for n, line in enumerate(_epa_plain_rows(stream, columns, days), 1):
+            block += line
+            if n % 250000 == 0:
+                yield pd.read_csv(io.BytesIO(block), **options)
+                block = bytearray(header)
+        if len(block) > len(header):
+            yield pd.read_csv(io.BytesIO(block), **options)
+
+
+def _epa(root):
+    dates, cut = _calendar("epa")
+    days = set(dates[::24].strftime("%Y-%m-%d"))
+    series, sites = {}, {}
+    want = {"state_code", "county_code", "site_num", "date_gmt", "time_gmt",
+            "parameter_code", "sample_measurement", "latitude", "longitude"}
+    for path in _epa_inputs(root / "hourly_pm25_2018_2024" / "raw", days):
+        for rows in _epa_chunks(path, want, days):
+            rows = rows.rename(columns={c: _norm_col(c) for c in rows.columns})
+            if not want <= set(rows.columns):
+                raise ValueError(f"{path}: missing EPA columns {sorted(want - set(rows.columns))}")
+            dt = pd.to_datetime(rows["date_gmt"] + " " + rows["time_gmt"], errors="coerce")
+            pos = dates.get_indexer(dt)
+            if (pos < 0).any():
+                raise ValueError(f"{path}: observation outside development GMT calendar")
+            selected = rows["parameter_code"].str.strip() == "88101"
+            if not selected.any():
+                continue
+            rows = rows.loc[selected].copy()
+            slot = pos[selected]
+            value = pd.to_numeric(rows["sample_measurement"], errors="coerce")
+            ok = np.isfinite(value)
+            if not ok.any():
+                continue
+            rows = rows.loc[ok].copy()
+            rows["slot"], rows["value"] = slot[ok], value[ok].to_numpy(float)
+            station = (rows["state_code"].str.strip().str.zfill(2) + "-"
+                       + rows["county_code"].str.strip().str.zfill(3) + "-"
+                       + rows["site_num"].str.strip().str.zfill(4))
+            for key, group in rows.groupby(station, sort=False):
+                _add_hourly(series, key, len(dates), group.slot.to_numpy(), group.value.to_numpy())
+                if key not in sites:
+                    train = group.loc[group.slot < cut, ["latitude", "longitude"]].apply(
+                        pd.to_numeric, errors="coerce"
+                    ).dropna()
+                    if not train.empty:
+                        sites[key] = (key[:2], *train.iloc[0].to_numpy(float))
     return sites, series
 
 
