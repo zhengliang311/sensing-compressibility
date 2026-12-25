@@ -761,3 +761,48 @@ def test_subnormal_bridge_and_arpack_failure_preserve_orthonormal_sparse_dense_p
     monkeypatch.setattr(rep, "DENSE_FALLBACK_MAX_N", 20)
     with pytest.raises(RuntimeError, match="dense fallback bound"):
         rep._low_modes(lap, 6, graph=w)
+
+
+def test_disconnected_river_forest_solves_component_block_diagonal(monkeypatch):
+    # Disconnected star forest (3 stars of size 10 + 2 isolated sites = 32 > bound=16)
+    # mirrors continental river basins (e.g., CONUS L2: N=7780, max component=2253).
+    blocks = []
+    for _ in range(3):
+        star = np.zeros((10, 10))
+        star[0, 1:] = star[1:, 0] = 1.0
+        blocks.append(sparse.csr_matrix(star))
+    blocks.extend([sparse.csr_matrix((1, 1)), sparse.csr_matrix((1, 1))])
+    w = sparse.block_diag(blocks, format="csr")
+    lap = rep.sparse_laplacian(w)
+    ref_vals, ref_vecs = np.linalg.eigh(lap.toarray())
+
+    monkeypatch.setattr(rep, "DENSE_FALLBACK_MAX_N", 16)
+    # Full-width fixed spectrum and _low_modes must solve component-by-component without full dense allocation.
+    vals_lo, u_lo = rep._fixed_spectrum(lap, 18, graph=w)
+    assert len(vals_lo) >= 18
+    np.testing.assert_allclose(vals_lo, ref_vals[:len(vals_lo)], atol=1e-12)
+    np.testing.assert_allclose(u_lo.T @ u_lo, np.eye(u_lo.shape[1]), atol=1e-12)
+    assert np.linalg.norm(lap @ u_lo - u_lo * vals_lo) < 1e-12
+
+    vals_hi, u_hi = rep._fixed_spectrum(lap, 14, graph=w, highest=True)
+    np.testing.assert_allclose(vals_hi, ref_vals[::-1][:len(vals_hi)], atol=1e-12)
+    np.testing.assert_allclose(u_hi.T @ u_hi, np.eye(u_hi.shape[1]), atol=1e-12)
+    assert np.linalg.norm(lap @ u_hi - u_hi * vals_hi) < 1e-12
+
+    u_m, used_sparse, vals_m = rep._low_modes(lap, 20, graph=w)
+    assert used_sparse is False
+    np.testing.assert_allclose(vals_m, ref_vals[:20], atol=1e-12)
+    np.testing.assert_allclose(u_m.T @ u_m, np.eye(20), atol=1e-12)
+    assert np.linalg.norm(lap @ u_m - u_m * vals_m) < 1e-12
+
+    # When any single component exceeds DENSE_FALLBACK_MAX_N, fallback still refuses on invalid evr.
+    monkeypatch.setattr(rep, "DENSE_FALLBACK_MAX_N", 8)
+    eigh = rep.linalg.eigh
+    def broken_evr(a, *, driver="evr", **kwargs):
+        v, u = eigh(a, driver=driver, **kwargs)
+        if driver == "evr":
+            u[:, [0, -1]] = u[:, [-1, 0]]
+        return v, u
+    monkeypatch.setattr(rep.linalg, "eigh", broken_evr)
+    with pytest.raises(RuntimeError, match="above dense fallback bound"):
+        rep._fixed_spectrum(lap, 18, graph=w)

@@ -1,0 +1,870 @@
+{
+  "roster_sha256": "78f8e59c23dd970507498ccfeb88735b8bf5c34f54dfbc7fb99c47fc4f4ad705",
+  "val_files_opened": 0,
+  "lower_panels": [
+    "eea_germany_L0",
+    "eea_west_central_eu_L1",
+    "epa_ca_L0",
+    "epa_west_us_L1",
+    "feederbw_4ch_p_mean",
+    "hubeau_L1_q",
+    "lamah_ce_L0_q_aspub",
+    "pems_d4_all_mainline_L1",
+    "pems_d4_fwy101_L0",
+    "simbench_L0",
+    "simbench_L1",
+    "tamu_load_N1125",
+    "tamu_voltage_N2000",
+    "usgs_huc05_L0_q",
+    "usgs_mississippi_L1_q",
+    "webtris_m25_L0",
+    "webtris_major_motorways_L1"
+  ],
+  "sampling_frame": {
+    "F1": {
+      "providers": [
+        "pems"
+      ],
+      "system": "real",
+      "materialized_count": 2,
+      "site_counts": {
+        "pems_d4_fwy101_L0": {
+          "raw_roster_count": 673,
+          "eligible_site_count": 673,
+          "n_supported": 673
+        },
+        "pems_d4_all_mainline_L1": {
+          "raw_roster_count": 2291,
+          "eligible_site_count": 2291,
+          "n_supported": 2291
+        }
+      },
+      "lower_panels": [
+        "pems_d4_fwy101_L0",
+        "pems_d4_all_mainline_L1"
+      ],
+      "target_panels": [],
+      "parent_groups": [
+        "pems"
+      ],
+      "parent_group_count": 1,
+      "development_fits_this_run": 0,
+      "fresh_outcomes_this_run": 0
+    },
+    "F2": {
+      "providers": [
+        "webtris"
+      ],
+      "system": "real",
+      "materialized_count": 3,
+      "site_counts": {
+        "webtris_m25_L0": {
+          "raw_roster_count": 992,
+          "eligible_site_count": 728,
+          "n_supported": 728
+        },
+        "webtris_major_motorways_L1": {
+          "raw_roster_count": 4857,
+          "eligible_site_count": 3105,
+          "n_supported": 3105
+        },
+        "webtris_all_active_L2": {
+          "raw_roster_count": 11234,
+          "eligible_site_count": 6080,
+          "n_supported": 6080
+        }
+      },
+      "lower_panels": [
+        "webtris_m25_L0",
+        "webtris_major_motorways_L1"
+      ],
+      "target_panels": [
+        "webtris_all_active_L2"
+      ],
+      "parent_groups": [
+        "webtris"
+      ],
+      "parent_group_count": 1,
+      "development_fits_this_run": 0,
+      "fresh_outcomes_this_run": 0
+    },
+    "F3": {
+      "providers": [
+        "epa"
+      ],
+      "system": "real",
+      "materialized_count": 3,
+      "site_counts": {
+        "epa_ca_L0": {
+          "raw_roster_count": 107,
+          "eligible_site_count": 55,
+          "n_supported": 55
+        },
+        "epa_west_us_L1": {
+          "raw_roster_count": 177,
+          "eligible_site_count": 90,
+          "n_supported": 90
+        },
+        "epa_us_L2": {
+          "raw_roster_count": 810,
+          "eligible_site_count": 375,
+          "n_supported": 375
+        }
+      },
+      "lower_panels": [
+        "epa_ca_L0",
+        "epa_west_us_L1"
+      ],
+      "target_panels": [
+        "epa_us_L2"
+      ],
+      "parent_groups": [
+        "epa"
+      ],
+      "parent_group_count": 1,
+      "development_fits_this_run": 0,
+      "fresh_outcomes_this_run": 0
+    },
+    "F4": {
+      "providers": [
+        "eea"
+      ],
+      "system": "real",
+      "materialized_count": 3,
+      "site_counts": {
+        "eea_germany_L0": {
+          "raw_roster_count": 297,
+          "eligible_site_count": 146,
+          "n_supported": 146
+        },
+        "eea_west_central_eu_L1": {
+          "raw_roster_count": 657,
+          "eligible_site_count": 368,
+          "n_supported": 368
+        },
+        "eea_europe_L2": {
+          "raw_roster_count": 1960,
+          "eligible_site_count": 725,
+          "n_supported": 725
+        }
+      },
+      "lower_panels": [
+        "eea_germany_L0",
+        "eea_west_central_eu_L1"
+      ],
+      "target_panels": [
+        "eea_europe_L2"
+      ],
+      "parent_groups": [
+        "eea"
+      ],
+      "parent_group_count": 1,
+      "development_fits_this_run": 0,
+      "fresh_outcomes_this_run": 0
+    },
+    "F5": {
+      "providers": [
+        "tamu"
+      ],
+      "system": "synthetic",
+      "materialized_count": 3,
+      "site_counts": {
+        "tamu_load_N1125": {
+          "raw_roster_count": 1125,
+          "eligible_site_count": 1125,
+          "n_supported": 1125
+        },
+        "tamu_voltage_N2000": {
+          "raw_roster_count": 2000,
+          "eligible_site_count": 2000,
+          "n_supported": 2000
+        },
+        "tamu_voltage_N10000": {
+          "raw_roster_count": 10000,
+          "eligible_site_count": 10000,
+          "n_supported": 10000
+        }
+      },
+      "lower_panels": [
+        "tamu_load_N1125",
+        "tamu_voltage_N2000"
+      ],
+      "target_panels": [
+        "tamu_voltage_N10000"
+      ],
+      "parent_groups": [
+        "tamu_synthetic_us"
+      ],
+      "parent_group_count": 1,
+      "development_fits_this_run": 0,
+      "fresh_outcomes_this_run": 0
+    },
+    "F6": {
+      "providers": [
+        "simbench"
+      ],
+      "system": "synthetic",
+      "materialized_count": 3,
+      "site_counts": {
+        "simbench_L0": {
+          "raw_roster_count": 1942,
+          "eligible_site_count": 1942,
+          "n_supported": 1930
+        },
+        "simbench_L1": {
+          "raw_roster_count": 5479,
+          "eligible_site_count": 5479,
+          "n_supported": 5477
+        },
+        "simbench_L2": {
+          "raw_roster_count": 10458,
+          "eligible_site_count": 10458,
+          "n_supported": 10456
+        }
+      },
+      "lower_panels": [
+        "simbench_L0",
+        "simbench_L1"
+      ],
+      "target_panels": [
+        "simbench_L2"
+      ],
+      "parent_groups": [
+        "simbench_synthetic_eu"
+      ],
+      "parent_group_count": 1,
+      "development_fits_this_run": 0,
+      "fresh_outcomes_this_run": 0
+    },
+    "F7": {
+      "providers": [
+        "usgs"
+      ],
+      "system": "real",
+      "materialized_count": 3,
+      "site_counts": {
+        "usgs_huc05_L0_q": {
+          "raw_roster_count": 716,
+          "eligible_site_count": 617,
+          "n_supported": 617
+        },
+        "usgs_mississippi_L1_q": {
+          "raw_roster_count": 2940,
+          "eligible_site_count": 2508,
+          "n_supported": 2508
+        },
+        "usgs_conus_L2_q": {
+          "raw_roster_count": 8996,
+          "eligible_site_count": 7780,
+          "n_supported": 7780
+        }
+      },
+      "lower_panels": [
+        "usgs_huc05_L0_q",
+        "usgs_mississippi_L1_q"
+      ],
+      "target_panels": [
+        "usgs_conus_L2_q"
+      ],
+      "parent_groups": [
+        "usgs"
+      ],
+      "parent_group_count": 1,
+      "development_fits_this_run": 0,
+      "fresh_outcomes_this_run": 0
+    },
+    "F8": {
+      "providers": [
+        "lamah",
+        "hubeau",
+        "ukea",
+        "estreams"
+      ],
+      "system": "real",
+      "materialized_count": 2,
+      "site_counts": {
+        "lamah_ce_L0_q_aspub": {
+          "raw_roster_count": 874,
+          "eligible_site_count": 874,
+          "n_supported": 874
+        },
+        "hubeau_L1_q": {
+          "raw_roster_count": 6578,
+          "eligible_site_count": 2273,
+          "n_supported": 2273
+        }
+      },
+      "lower_panels": [
+        "lamah_ce_L0_q_aspub",
+        "hubeau_L1_q"
+      ],
+      "target_panels": [],
+      "parent_groups": [
+        "hubeau",
+        "lamah"
+      ],
+      "parent_group_count": 2,
+      "development_fits_this_run": 0,
+      "fresh_outcomes_this_run": 0
+    }
+  },
+  "prior_use_crosswalk_summary": {
+    "eea_europe_L2": {
+      "role": "incremental_novel_target",
+      "level": "L2",
+      "window_start": "2022-01-01",
+      "window_end": "2022-12-31",
+      "exposure_status": "DEV_ONLY",
+      "raw_roster_count": 1960,
+      "eligible_site_count": 725,
+      "prior_used_count": 368,
+      "novel_target_count": 357,
+      "partition_commitment_sha256": "a319cb6af1d403783d8d503095e2dd1e46e5155d987b9983daed86c0e5bd92c1",
+      "rotation_held_counts": [
+        73,
+        73,
+        73
+      ],
+      "n_conflicts": 514
+    },
+    "webtris_all_active_L2": {
+      "role": "incremental_novel_target",
+      "level": "L2",
+      "window_start": "2024-02-12",
+      "window_end": "2024-03-03",
+      "exposure_status": "DEV_ONLY",
+      "raw_roster_count": 11234,
+      "eligible_site_count": 6080,
+      "prior_used_count": 3105,
+      "novel_target_count": 2975,
+      "partition_commitment_sha256": "09540c596ceb7902cf3ab39b702939960a84ec0b6e2dba923ff8aacc6ba95f16",
+      "rotation_held_counts": [
+        608,
+        608,
+        608
+      ],
+      "n_conflicts": 3833
+    },
+    "usgs_conus_L2_q": {
+      "role": "incremental_novel_target",
+      "level": "L2",
+      "window_start": "2022-01-01",
+      "window_end": "2022-12-31",
+      "exposure_status": "DEV_ONLY",
+      "raw_roster_count": 8996,
+      "eligible_site_count": 7780,
+      "prior_used_count": 2508,
+      "novel_target_count": 5272,
+      "partition_commitment_sha256": "e5acde31dff87ab2ce6eef7af50f1fbabc7805b36c6ecc79f6d7b2acfea17be8",
+      "rotation_held_counts": [
+        778,
+        778,
+        778
+      ],
+      "n_conflicts": 3125
+    },
+    "epa_us_L2": {
+      "role": "retrospective_dev_exposed",
+      "level": "L2",
+      "window_start": "2022-01-01",
+      "window_end": "2022-12-31",
+      "exposure_status": "DEV_EXPOSED",
+      "raw_roster_count": 810,
+      "eligible_site_count": 375,
+      "prior_used_count": 90,
+      "novel_target_count": 285,
+      "partition_commitment_sha256": "03cd2ec19d2f4c4d7e94b43925346121d219dfa1754d3ba7baa9b31d0ddf8f9d",
+      "rotation_held_counts": [
+        38,
+        38,
+        38
+      ],
+      "n_conflicts": 145
+    },
+    "tamu_voltage_N10000": {
+      "role": "descriptive_nested",
+      "level": "L2",
+      "window_start": "2016-07-01",
+      "window_end": "2016-09-30",
+      "exposure_status": "DEV_ONLY",
+      "raw_roster_count": 10000,
+      "eligible_site_count": 10000,
+      "prior_used_count": 0,
+      "novel_target_count": 10000,
+      "partition_commitment_sha256": "032039d08a5b5d7b786dd46046b3dcc5fbef780bab4a36716cb200899bb1d739",
+      "rotation_held_counts": [
+        1000,
+        1000,
+        1000
+      ],
+      "n_conflicts": 0
+    },
+    "simbench_L2": {
+      "role": "descriptive_nested",
+      "level": "L2",
+      "window_start": "2016-07-01",
+      "window_end": "2016-09-30",
+      "exposure_status": "DEV_ONLY",
+      "raw_roster_count": 10458,
+      "eligible_site_count": 10458,
+      "prior_used_count": 0,
+      "novel_target_count": 10456,
+      "partition_commitment_sha256": "6d794fc2a1e5f86ee3d5f7b772663a06f923080f609aa4d13832421bc46d0925",
+      "rotation_held_counts": [
+        1046,
+        1046,
+        1046
+      ],
+      "n_conflicts": 2
+    }
+  },
+  "power_profile_ancestry": {
+    "panels": {
+      "tamu_load_N1125": {
+        "site_count": 1125,
+        "sampled": true,
+        "active_profiles": 512,
+        "d_eff": 9.177694859368822,
+        "d95": 28,
+        "top3_var_frac": 0.6836111775687282,
+        "available_tags": [
+          "profile",
+          "raw_bus"
+        ]
+      },
+      "tamu_voltage_N2000": {
+        "site_count": 2000,
+        "sampled": true,
+        "active_profiles": 512,
+        "d_eff": 43.106419271120416,
+        "d95": 319,
+        "top3_var_frac": 0.5031594155066237,
+        "available_tags": [
+          "profile",
+          "raw_bus"
+        ]
+      },
+      "simbench_L0": {
+        "site_count": 1942,
+        "sampled": true,
+        "active_profiles": 508,
+        "d_eff": 2.1122401368233303,
+        "d95": 3,
+        "top3_var_frac": 0.9685243822993957,
+        "available_tags": [
+          "profile",
+          "raw_bus"
+        ]
+      },
+      "simbench_L1": {
+        "site_count": 5479,
+        "sampled": true,
+        "active_profiles": 512,
+        "d_eff": 2.051696780734127,
+        "d95": 3,
+        "top3_var_frac": 0.9717745494621681,
+        "available_tags": [
+          "profile",
+          "raw_bus"
+        ]
+      },
+      "feederbw_4ch_p_mean": {
+        "site_count": 200,
+        "sampled": false,
+        "active_profiles": 200,
+        "d_eff": 12.510330906432001,
+        "d95": 94,
+        "top3_var_frac": 0.6806392012462555,
+        "available_tags": [
+          "raw_bus"
+        ]
+      },
+      "tamu_voltage_N10000": {
+        "site_count": 10000,
+        "sampled": true,
+        "active_profiles": 512,
+        "d_eff": 223.6639820675003,
+        "d95": 427,
+        "top3_var_frac": 0.22009511362085343,
+        "available_tags": [
+          "profile",
+          "raw_bus"
+        ]
+      },
+      "simbench_L2": {
+        "site_count": 10458,
+        "sampled": true,
+        "active_profiles": 512,
+        "d_eff": 1.5816069910385953,
+        "d95": 2,
+        "top3_var_frac": 0.9745544218631176,
+        "available_tags": [
+          "profile",
+          "raw_bus"
+        ]
+      }
+    },
+    "comparisons": [
+      {
+        "left_panel": "tamu_load_N1125",
+        "right_panel": "tamu_load_N1125",
+        "common_steps": 4368,
+        "duplicate_count": 31,
+        "exact_duplicate_count": 26,
+        "near_duplicate_count": 5,
+        "shared_tag_counts": {}
+      },
+      {
+        "left_panel": "tamu_load_N1125",
+        "right_panel": "tamu_voltage_N2000",
+        "common_steps": 4368,
+        "duplicate_count": 0,
+        "exact_duplicate_count": 0,
+        "near_duplicate_count": 0,
+        "shared_tag_counts": {
+          "raw_bus": 1125,
+          "scenario": 0,
+          "network": 0,
+          "version": 0,
+          "profile": 0
+        }
+      },
+      {
+        "left_panel": "tamu_voltage_N2000",
+        "right_panel": "tamu_voltage_N2000",
+        "common_steps": 4368,
+        "duplicate_count": 0,
+        "exact_duplicate_count": 0,
+        "near_duplicate_count": 0,
+        "shared_tag_counts": {}
+      },
+      {
+        "left_panel": "tamu_load_N1125",
+        "right_panel": "simbench_L0",
+        "common_steps": 4368,
+        "duplicate_count": 0,
+        "exact_duplicate_count": 0,
+        "near_duplicate_count": 0,
+        "shared_tag_counts": {
+          "raw_bus": 135,
+          "scenario": 0,
+          "network": 0,
+          "version": 0,
+          "profile": 0
+        }
+      },
+      {
+        "left_panel": "tamu_voltage_N2000",
+        "right_panel": "simbench_L0",
+        "common_steps": 4368,
+        "duplicate_count": 0,
+        "exact_duplicate_count": 0,
+        "near_duplicate_count": 0,
+        "shared_tag_counts": {
+          "raw_bus": 251,
+          "scenario": 0,
+          "network": 0,
+          "version": 0,
+          "profile": 0
+        }
+      },
+      {
+        "left_panel": "simbench_L0",
+        "right_panel": "simbench_L0",
+        "common_steps": 17472,
+        "duplicate_count": 395,
+        "exact_duplicate_count": 52,
+        "near_duplicate_count": 343,
+        "shared_tag_counts": {}
+      },
+      {
+        "left_panel": "tamu_load_N1125",
+        "right_panel": "simbench_L1",
+        "common_steps": 4368,
+        "duplicate_count": 0,
+        "exact_duplicate_count": 0,
+        "near_duplicate_count": 0,
+        "shared_tag_counts": {
+          "raw_bus": 369,
+          "scenario": 0,
+          "network": 0,
+          "version": 0,
+          "profile": 0
+        }
+      },
+      {
+        "left_panel": "tamu_voltage_N2000",
+        "right_panel": "simbench_L1",
+        "common_steps": 4368,
+        "duplicate_count": 0,
+        "exact_duplicate_count": 0,
+        "near_duplicate_count": 0,
+        "shared_tag_counts": {
+          "raw_bus": 668,
+          "scenario": 0,
+          "network": 0,
+          "version": 0,
+          "profile": 0
+        }
+      },
+      {
+        "left_panel": "simbench_L0",
+        "right_panel": "simbench_L1",
+        "common_steps": 17472,
+        "duplicate_count": 0,
+        "exact_duplicate_count": 0,
+        "near_duplicate_count": 0,
+        "shared_tag_counts": {
+          "raw_bus": 786,
+          "scenario": 0,
+          "network": 0,
+          "version": 0,
+          "profile": 0
+        }
+      },
+      {
+        "left_panel": "simbench_L1",
+        "right_panel": "simbench_L1",
+        "common_steps": 17472,
+        "duplicate_count": 251,
+        "exact_duplicate_count": 0,
+        "near_duplicate_count": 251,
+        "shared_tag_counts": {}
+      },
+      {
+        "left_panel": "tamu_load_N1125",
+        "right_panel": "feederbw_4ch_p_mean",
+        "status": "unaligned_training_calendars",
+        "shared_tag_counts": {
+          "raw_bus": 0,
+          "scenario": 0,
+          "network": 0,
+          "version": 0,
+          "profile": 0
+        }
+      },
+      {
+        "left_panel": "tamu_voltage_N2000",
+        "right_panel": "feederbw_4ch_p_mean",
+        "status": "unaligned_training_calendars",
+        "shared_tag_counts": {
+          "raw_bus": 0,
+          "scenario": 0,
+          "network": 0,
+          "version": 0,
+          "profile": 0
+        }
+      },
+      {
+        "left_panel": "simbench_L0",
+        "right_panel": "feederbw_4ch_p_mean",
+        "status": "unaligned_training_calendars",
+        "shared_tag_counts": {
+          "raw_bus": 94,
+          "scenario": 0,
+          "network": 0,
+          "version": 0,
+          "profile": 0
+        }
+      },
+      {
+        "left_panel": "simbench_L1",
+        "right_panel": "feederbw_4ch_p_mean",
+        "status": "unaligned_training_calendars",
+        "shared_tag_counts": {
+          "raw_bus": 69,
+          "scenario": 0,
+          "network": 0,
+          "version": 0,
+          "profile": 0
+        }
+      },
+      {
+        "left_panel": "feederbw_4ch_p_mean",
+        "right_panel": "feederbw_4ch_p_mean",
+        "common_steps": 10968,
+        "duplicate_count": 0,
+        "exact_duplicate_count": 0,
+        "near_duplicate_count": 0,
+        "shared_tag_counts": {}
+      },
+      {
+        "left_panel": "tamu_load_N1125",
+        "right_panel": "tamu_voltage_N10000",
+        "common_steps": 4368,
+        "duplicate_count": 0,
+        "exact_duplicate_count": 0,
+        "near_duplicate_count": 0,
+        "shared_tag_counts": {
+          "raw_bus": 0,
+          "scenario": 0,
+          "network": 0,
+          "version": 0,
+          "profile": 0
+        }
+      },
+      {
+        "left_panel": "tamu_voltage_N2000",
+        "right_panel": "tamu_voltage_N10000",
+        "common_steps": 4368,
+        "duplicate_count": 0,
+        "exact_duplicate_count": 0,
+        "near_duplicate_count": 0,
+        "shared_tag_counts": {
+          "raw_bus": 0,
+          "scenario": 0,
+          "network": 0,
+          "version": 0,
+          "profile": 0
+        }
+      },
+      {
+        "left_panel": "simbench_L0",
+        "right_panel": "tamu_voltage_N10000",
+        "common_steps": 4368,
+        "duplicate_count": 0,
+        "exact_duplicate_count": 0,
+        "near_duplicate_count": 0,
+        "shared_tag_counts": {
+          "raw_bus": 0,
+          "scenario": 0,
+          "network": 0,
+          "version": 0,
+          "profile": 0
+        }
+      },
+      {
+        "left_panel": "simbench_L1",
+        "right_panel": "tamu_voltage_N10000",
+        "common_steps": 4368,
+        "duplicate_count": 0,
+        "exact_duplicate_count": 0,
+        "near_duplicate_count": 0,
+        "shared_tag_counts": {
+          "raw_bus": 547,
+          "scenario": 0,
+          "network": 0,
+          "version": 0,
+          "profile": 0
+        }
+      },
+      {
+        "left_panel": "feederbw_4ch_p_mean",
+        "right_panel": "tamu_voltage_N10000",
+        "status": "unaligned_training_calendars",
+        "shared_tag_counts": {
+          "raw_bus": 0,
+          "scenario": 0,
+          "network": 0,
+          "version": 0,
+          "profile": 0
+        }
+      },
+      {
+        "left_panel": "tamu_voltage_N10000",
+        "right_panel": "tamu_voltage_N10000",
+        "common_steps": 4368,
+        "duplicate_count": 0,
+        "exact_duplicate_count": 0,
+        "near_duplicate_count": 0,
+        "shared_tag_counts": {}
+      },
+      {
+        "left_panel": "tamu_load_N1125",
+        "right_panel": "simbench_L2",
+        "common_steps": 4368,
+        "duplicate_count": 0,
+        "exact_duplicate_count": 0,
+        "near_duplicate_count": 0,
+        "shared_tag_counts": {
+          "raw_bus": 384,
+          "scenario": 0,
+          "network": 0,
+          "version": 0,
+          "profile": 0
+        }
+      },
+      {
+        "left_panel": "tamu_voltage_N2000",
+        "right_panel": "simbench_L2",
+        "common_steps": 4368,
+        "duplicate_count": 0,
+        "exact_duplicate_count": 0,
+        "near_duplicate_count": 0,
+        "shared_tag_counts": {
+          "raw_bus": 665,
+          "scenario": 0,
+          "network": 0,
+          "version": 0,
+          "profile": 0
+        }
+      },
+      {
+        "left_panel": "simbench_L0",
+        "right_panel": "simbench_L2",
+        "common_steps": 17472,
+        "duplicate_count": 0,
+        "exact_duplicate_count": 0,
+        "near_duplicate_count": 0,
+        "shared_tag_counts": {
+          "raw_bus": 517,
+          "scenario": 0,
+          "network": 0,
+          "version": 0,
+          "profile": 0
+        }
+      },
+      {
+        "left_panel": "simbench_L1",
+        "right_panel": "simbench_L2",
+        "common_steps": 17472,
+        "duplicate_count": 0,
+        "exact_duplicate_count": 0,
+        "near_duplicate_count": 0,
+        "shared_tag_counts": {
+          "raw_bus": 1951,
+          "scenario": 0,
+          "network": 0,
+          "version": 0,
+          "profile": 0
+        }
+      },
+      {
+        "left_panel": "feederbw_4ch_p_mean",
+        "right_panel": "simbench_L2",
+        "status": "unaligned_training_calendars",
+        "shared_tag_counts": {
+          "raw_bus": 127,
+          "scenario": 0,
+          "network": 0,
+          "version": 0,
+          "profile": 0
+        }
+      },
+      {
+        "left_panel": "tamu_voltage_N10000",
+        "right_panel": "simbench_L2",
+        "common_steps": 4368,
+        "duplicate_count": 0,
+        "exact_duplicate_count": 0,
+        "near_duplicate_count": 0,
+        "shared_tag_counts": {
+          "raw_bus": 2174,
+          "scenario": 0,
+          "network": 0,
+          "version": 0,
+          "profile": 0
+        }
+      },
+      {
+        "left_panel": "simbench_L2",
+        "right_panel": "simbench_L2",
+        "common_steps": 17472,
+        "duplicate_count": 155,
+        "exact_duplicate_count": 0,
+        "near_duplicate_count": 155,
+        "shared_tag_counts": {}
+      }
+    ]
+  }
+}

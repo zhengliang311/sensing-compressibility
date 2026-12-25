@@ -452,6 +452,45 @@ def _checked_eigh_subset(lap, lo, hi):
     return vals, vecs
 
 
+def _block_diagonal_eigh(lap, lo, hi):
+    """Solve a disconnected sparse symmetric matrix above the dense bound component-by-component."""
+    if not sparse.issparse(lap) or lap.shape[0] <= DENSE_FALLBACK_MAX_N:
+        return None
+    n = lap.shape[0]
+    w = sparse.csr_matrix(lap, dtype=float, copy=True)
+    w.eliminate_zeros()
+    n_comp, labels = sparse.csgraph.connected_components(w, directed=False)
+    if n_comp <= 1:
+        return None
+    counts = np.bincount(labels)
+    if int(counts.max()) > DENSE_FALLBACK_MAX_N:
+        return None
+    groups = np.split(np.argsort(labels, kind="stable"), np.cumsum(counts)[:-1])
+    comp_vals, comp_vecs = [], []
+    for sites in groups:
+        if len(sites) == 1:
+            idx = int(sites[0])
+            val = np.array([float(w[idx, idx])], dtype=float)
+            vec = np.ones((1, 1), dtype=float)
+        else:
+            block = w[sites][:, sites].toarray(order="F")
+            val, vec = _eigh(block)
+            if not _valid_eigenpairs(block, val, vec, len(sites)):
+                raise RuntimeError("Component dense eigensolver returned incomplete/invalid eigenpairs")
+        comp_vals.append(val)
+        comp_vecs.append(vec)
+    all_vals = np.concatenate(comp_vals)
+    comp_ids = np.repeat(np.arange(n_comp), counts)
+    local_cols = np.concatenate([np.arange(c) for c in counts])
+    chosen = np.argsort(all_vals, kind="mergesort")[lo:hi + 1]
+    vals = all_vals[chosen]
+    vecs = np.zeros((n, len(chosen)), dtype=float)
+    for out_j, pos in enumerate(chosen):
+        c = comp_ids[pos]
+        vecs[groups[c], out_j] = comp_vecs[c][:, local_cols[pos]]
+    return vals, vecs
+
+
 def _fixed_spectrum(lap, k, *, graph=None, highest=False):
     """Look beyond the requested rank until its entire tied block is available."""
     n = lap.shape[0]
@@ -460,13 +499,17 @@ def _fixed_spectrum(lap, k, *, graph=None, highest=False):
         if sparse.issparse(lap) and not highest and _prefer_partial(n, count):
             u, _, values = _low_modes(lap, count, graph=graph)
         else:
-            if sparse.issparse(lap):
-                lap = lap.toarray(order="F")
-            if count == n:
-                values, u = _eigh(lap)
+            subset = (n - count, n - 1) if highest else (0, count - 1)
+            blocked = _block_diagonal_eigh(lap, *subset)
+            if blocked is not None:
+                values, u = blocked
             else:
-                subset = (n - count, n - 1) if highest else (0, count - 1)
-                values, u = _checked_eigh_subset(lap, *subset)
+                if sparse.issparse(lap):
+                    lap = lap.toarray(order="F")
+                if count == n:
+                    values, u = _eigh(lap)
+                else:
+                    values, u = _checked_eigh_subset(lap, *subset)
             if highest:
                 values, u = values[::-1], u[:, ::-1]
         if len(values) == n or not _tied(values, k)[-1]:
@@ -664,6 +707,9 @@ def _low_modes(lap, k, *, graph=None):
                 values[j] = value
                 u[sites, j] = vector
         return u, True, values
+    blocked = _block_diagonal_eigh(lap, 0, k - 1)
+    if blocked is not None:
+        return blocked[1], False, blocked[0]
     dense = lap.toarray(order="F") if sparse.issparse(lap) else np.array(lap, dtype=float, copy=False, order="F")
     if k == n or n <= DENSE_FALLBACK_MAX_N:
         values, u = _eigh(dense)

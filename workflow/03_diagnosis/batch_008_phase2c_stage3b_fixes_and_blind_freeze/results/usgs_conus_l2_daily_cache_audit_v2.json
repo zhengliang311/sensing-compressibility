@@ -1,0 +1,21 @@
+{
+  "n_files": 8996,
+  "total_rows": 14934532,
+  "min_date": "2018-01-01",
+  "max_date": "2022-12-31",
+  "params_seen": [
+    "00060"
+  ],
+  "stats_seen": [
+    "00003"
+  ],
+  "units_seen": [
+    "ft^3/s"
+  ],
+  "bad_param": 0,
+  "bad_stat": 0,
+  "bad_date": 0,
+  "bad_unit": 0,
+  "eligible_80pct_train": 7663,
+  "eligible_90pct_train": 7535
+}

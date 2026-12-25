@@ -1,0 +1,64 @@
+{
+ "panel": "usgs_conus_L2_q",
+ "source": "usgs",
+ "n_sites": 7780,
+ "source_unit": "ft^3/s",
+ "converted_unit": "m^3/s",
+ "unit": "m^3/s",
+ "conversion_factor": 0.028316846592,
+ "variable": "daily_mean_discharge",
+ "day_convention": "provider calendar date",
+ "ladder_id": "F7_usgs_discharge",
+ "train_date_range": [
+  "2018-01-01",
+  "2021-12-31"
+ ],
+ "val_date_range": [
+  "2022-01-01",
+  "2022-12-31"
+ ],
+ "date_ceiling": "2022-12-31",
+ "exposure_status": "DEV_ONLY",
+ "min_train_coverage": 0.7,
+ "sealed_payload_untouched": true,
+ "calendar_audit": {
+  "candidate_sites": 8996,
+  "expected_site_days": 16426696,
+  "returned_site_days": 14919881,
+  "missing_site_days": 1506815,
+  "complete_calendars": 6967,
+  "duplicate_rows": 14651,
+  "eligible_sites": 7780
+ },
+ "pagination_audit": {
+  "batches": 16776,
+  "pages": 31,
+  "resumed_batches": 8961,
+  "attempts": 31
+ },
+ "topology": {
+  "n_edges": 6653,
+  "n_nldi_indexed": 7534,
+  "n_components": 1127,
+  "largest_weak_component": 2253,
+  "is_dag": true,
+  "n_cycles_broken": 126,
+  "n_raw_edges": 6653,
+  "n_contracted_edges": 6653,
+  "coords_crs": "EPSG:4326",
+  "n_missing_distance": 0
+ },
+ "is_dag": true,
+ "has_routing": true,
+ "directed_controls_eligible": true,
+ "routing": "NLDI downstream mainstem",
+ "has_drainage_area": true,
+ "lamah_overlap_count": 0,
+ "lamah_registry_available": null,
+ "aliases": 0,
+ "sha256": {
+  "usgs_conus_L2_q/meta.npz": "87dc70f77d556609b37a1d5e92053399f74c6fcd61c404aa237436282f544cf6",
+  "usgs_conus_L2_q/train.npz": "9b5d6372f63ef4e3d8226c08b7f5eff647c92a50510a7e672d7f131396830983",
+  "usgs_conus_L2_q/val.npz": "e5acde31dff87ab2ce6eef7af50f1fbabc7805b36c6ecc79f6d7b2acfea17be8"
+ }
+}
