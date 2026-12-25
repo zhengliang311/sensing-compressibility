@@ -139,6 +139,8 @@ def mechanistic(panel, root, *, sparse_graph_layers: bool = False, allow_l2=Fals
     if predictions:
         grids = [draw["scaling_grid"] for draw in trial.rotations]
         _verify_design_and_validation(panel, root, manifest, predictions, grids)
+    elif roster is not None and manifest is not None and manifest.get("sha256", {}).get(f"{panel}/val.npz"):
+        receipts.verify(root / panel / "val.npz", manifest["sha256"][f"{panel}/val.npz"])
     val = _validation(panel, root)
     scores = controls.score_prescale_mechanisms(trial, val)
     q3 = scores["q3"]
@@ -294,8 +296,11 @@ def _d4_group(panels, roots, args, rotation=0, *, roster_json=None, stage3c_allo
             committed[panel] = grids
         elif roster is not None:
             from scripts.v2.export_stage3b_descriptors import export_panel
-            committed[panel] = export_panel(train, meta, manifest["sha256"] if manifest else {},
+            hashes = manifest["sha256"] if manifest else {}
+            committed[panel] = export_panel(train, meta, hashes,
                                             roster=roster, sparse_layers=args.sparse_layers)["rotations"]
+            if hashes.get(f"{panel}/val.npz"):
+                receipts.verify(roots[panel] / panel / "val.npz", hashes[f"{panel}/val.npz"])
 
     def evaluate(i):
         draws = {panel: grids[i] for panel, grids in committed.items()}

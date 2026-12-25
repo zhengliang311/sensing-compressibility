@@ -157,6 +157,10 @@ def test_non_l2_mechanistic_uses_committed_roster_rotations(tmp_path):
     receipts.write(tampered, dict(roster, roster_sha256="0" * 64))
     with pytest.raises(ValueError, match="Roster commitment mismatch"):
         diagnostics.mechanistic(high, tmp_path, roster_json=tampered)
+    # Tampered on-disk validation archive fails closed before loading on roster-bound non-L2 runs.
+    np.savez(tmp_path / high / "val.npz", Y_val_raw=np.full((12, 24), 999.0))
+    with pytest.raises(ValueError, match="SHA-256|mismatch|digest"):
+        diagnostics.mechanistic(high, tmp_path, roster_json=roster_path)
 
 
 def test_freeze_authorized_mechanistic_and_score(tmp_path, monkeypatch):
