@@ -1,0 +1,57 @@
+{
+ "panel": "hubeau_L1_q",
+ "source": "hubeau",
+ "n_sites": 2273,
+ "source_unit": "L/s",
+ "converted_unit": "m^3/s",
+ "unit": "m^3/s",
+ "conversion_factor": 0.001,
+ "variable": "daily_mean_discharge",
+ "day_convention": "provider calendar date",
+ "ladder_id": "F8_eu_discharge",
+ "train_date_range": [
+  "2012-01-01",
+  "2014-12-31"
+ ],
+ "val_date_range": [
+  "2015-01-01",
+  "2015-12-31"
+ ],
+ "date_ceiling": "2015-12-31",
+ "exposure_status": "DEV_ONLY",
+ "min_train_coverage": 0.7,
+ "sealed_payload_untouched": true,
+ "calendar_audit": {
+  "candidate_sites": 6578,
+  "expected_site_days": 9610458,
+  "returned_site_days": 3526225,
+  "missing_site_days": 6084233,
+  "complete_calendars": 1767,
+  "duplicate_rows": 0,
+  "eligible_sites": 2273
+ },
+ "pagination_audit": {
+  "batches": 6579,
+  "pages": 6582,
+  "resumed_batches": 0
+ },
+ "topology": {
+  "n_raw_edges": 0,
+  "n_contracted_edges": 0,
+  "is_dag": null,
+  "coords_crs": "EPSG:4326"
+ },
+ "is_dag": null,
+ "has_routing": false,
+ "directed_controls_eligible": false,
+ "routing": "absent",
+ "has_drainage_area": false,
+ "lamah_overlap_count": 0,
+ "lamah_registry_available": false,
+ "aliases": 0,
+ "sha256": {
+  "hubeau_L1_q/meta.npz": "090113862292beba58df6ef8eac09927f1f7fe48e5bcb559b3cbb124bd948c1f",
+  "hubeau_L1_q/train.npz": "c4521a7cc24f5973018f7b7052be52df58de0fd6eaf187e5d61b49bb7b17a390",
+  "hubeau_L1_q/val.npz": "991803e5f1851a3211d098362be2cd3f52b562376e829606ee92aff3112a008c"
+ }
+}

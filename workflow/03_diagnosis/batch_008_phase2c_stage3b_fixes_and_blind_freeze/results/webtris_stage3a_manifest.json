@@ -1,0 +1,157 @@
+{
+ "panels": {
+  "webtris_m25_L0": {
+   "panel_id": "webtris_m25_L0",
+   "dataset": "webtris",
+   "variable": "vehicle_count",
+   "ladder_id": "F2_webtris_volume",
+   "source": "webtris",
+   "parent_group": "webtris",
+   "unit": "veh/15min",
+   "n_sites": 728,
+   "n_candidates": 992,
+   "min_train_coverage": 0.9,
+   "max_gap_hours": null,
+   "exposure_status": "DEV_ONLY",
+   "train_date_range": [
+    "2024-01-01",
+    "2024-02-11"
+   ],
+   "val_date_range": [
+    "2024-02-12",
+    "2024-03-03"
+   ],
+   "sampling": "15min",
+   "sealed_windows_untouched": true,
+   "future_row_invariance": {
+    "eligible_sites": "d398e742e6a619b00c6d91f1e71c4bd0a16172322c36d764aa4acfaf0bc93027",
+    "dates_train_ns": "a33e932687984a4bf82a9a9f3e2a45b2f2fda92699a1d83dbd36802a55632198",
+    "train_means": "5433d0e572165784ec31d0ec52962fd543ec8f3d1ca0af065c3001c8825b999c",
+    "mask_train": "7f62d4b8dbfe9d7b2ad1f2265c2950453506c11f2a94a685578d3ef9bea8face",
+    "Y_train": "62873d57817aa470984d25b983bbb52b56e7998f4652f6c1d4c898cc9d1eb305",
+    "mu": "5433d0e572165784ec31d0ec52962fd543ec8f3d1ca0af065c3001c8825b999c",
+    "sd": "85c2ed32ba78ff0dfe3ca6124d2ee753446e0d77591210cb1e0d682432e7fb42",
+    "W_phys": "b3ab9a16763a0ae574a92f983dd4b6a91d80e9bb1234d6d3284cb553bfdf4f99",
+    "W_phys_directed": "e20cc84b0c9d952a35bc1c001ea0dcf09116b6d590aa3a97058df1436e75a82a"
+   },
+   "input_source": "bounded development-only API crawl 2024-01-01..2024-03-03",
+   "restored_from_log1p": false,
+   "level": "L0",
+   "is_l2_derived_thinning": false,
+   "crawl_audit": {
+    "date_start": "2024-01-01",
+    "date_end": "2024-03-03",
+    "selected_sites": 992,
+    "certified_sites": 992,
+    "empty_sites": 4,
+    "failed_sites": 0
+   }
+  },
+  "webtris_major_motorways_L1": {
+   "panel_id": "webtris_major_motorways_L1",
+   "dataset": "webtris",
+   "variable": "vehicle_count",
+   "ladder_id": "F2_webtris_volume",
+   "source": "webtris",
+   "parent_group": "webtris",
+   "unit": "veh/15min",
+   "n_sites": 3105,
+   "n_candidates": 4857,
+   "min_train_coverage": 0.9,
+   "max_gap_hours": null,
+   "exposure_status": "DEV_ONLY",
+   "train_date_range": [
+    "2024-01-01",
+    "2024-02-11"
+   ],
+   "val_date_range": [
+    "2024-02-12",
+    "2024-03-03"
+   ],
+   "sampling": "15min",
+   "sealed_windows_untouched": true,
+   "future_row_invariance": {
+    "eligible_sites": "754a15d66376d41a891186dfc6e8917cf43db19b7c7508820c638f475bcd0d70",
+    "dates_train_ns": "a33e932687984a4bf82a9a9f3e2a45b2f2fda92699a1d83dbd36802a55632198",
+    "train_means": "b2d3806458ca973aaa4153ffb6e0f41c0e32fca7fd68b3c6d89008e988279802",
+    "mask_train": "83d267a9663b8d5619f8cd3ad4e2ac6eac14d3574ab402727d88aa3d394cf34c",
+    "Y_train": "0428f2873b0891d25f171c24aa7840742121a6dd59aca49d3053dfc9772e6918",
+    "mu": "b2d3806458ca973aaa4153ffb6e0f41c0e32fca7fd68b3c6d89008e988279802",
+    "sd": "d28356730b60b35e0819bbceeb42567716b529680341be25ac1beb4d9bdbe1f5",
+    "W_phys": "1c427a77321f74aaf7859f7f67ba8becae0aad57d265e016a6243bae6e60a951",
+    "W_phys_directed": "9ffbd69046fa0c38d01ebb029ce3042a3e68bf839eec979521d378eb5ab5febf"
+   },
+   "input_source": "bounded development-only API crawl 2024-01-01..2024-03-03",
+   "restored_from_log1p": false,
+   "level": "L1",
+   "is_l2_derived_thinning": false,
+   "crawl_audit": {
+    "date_start": "2024-01-01",
+    "date_end": "2024-03-03",
+    "selected_sites": 4857,
+    "certified_sites": 4857,
+    "empty_sites": 126,
+    "failed_sites": 0
+   }
+  },
+  "webtris_all_active_L2": {
+   "panel_id": "webtris_all_active_L2",
+   "dataset": "webtris",
+   "variable": "vehicle_count",
+   "ladder_id": "F2_webtris_volume",
+   "source": "webtris",
+   "parent_group": "webtris",
+   "unit": "veh/15min",
+   "n_sites": 6080,
+   "n_candidates": 11234,
+   "min_train_coverage": 0.9,
+   "max_gap_hours": null,
+   "exposure_status": "DEV_ONLY",
+   "train_date_range": [
+    "2024-01-01",
+    "2024-02-11"
+   ],
+   "val_date_range": [
+    "2024-02-12",
+    "2024-03-03"
+   ],
+   "sampling": "15min",
+   "sealed_windows_untouched": true,
+   "future_row_invariance": {
+    "eligible_sites": "814722f8aec8c817b0b8f7e38629ec9bf9213ca5215e33d5abb8f9523d6e4c0c",
+    "dates_train_ns": "a33e932687984a4bf82a9a9f3e2a45b2f2fda92699a1d83dbd36802a55632198",
+    "train_means": "0505c897c5389a10039dcbf8fbda12c5e3b7376a06a07d52f61ef590eeae3a48",
+    "mask_train": "dd2a1016b4762c19aec4a3d64104fd33cda82aabf044682fa6f1d6370c375500",
+    "Y_train": "db30d358a7c953952fde451755abf9b58de7a02a2d8c4cbd13fbc0baacf78838",
+    "mu": "0505c897c5389a10039dcbf8fbda12c5e3b7376a06a07d52f61ef590eeae3a48",
+    "sd": "962a37f21831a2f428af897a1ba1fead0d8200c8c6e80ead99c04cd5add0673c",
+    "W_phys": "839e778983a001401b15434bd0690db42875ec83ff02553af0ea4cc488bb2311",
+    "W_phys_directed": "1a78003709ef06eb7136aaa89df539194f6199a660a61636c57cdfeb41b50ffa"
+   },
+   "input_source": "bounded development-only API crawl 2024-01-01..2024-03-03",
+   "restored_from_log1p": false,
+   "level": "L2",
+   "is_l2_derived_thinning": false,
+   "crawl_audit": {
+    "date_start": "2024-01-01",
+    "date_end": "2024-03-03",
+    "selected_sites": 11234,
+    "certified_sites": 11234,
+    "empty_sites": 579,
+    "failed_sites": 0
+   }
+  }
+ },
+ "sha256": {
+  "webtris_m25_L0/meta.npz": "7b23a45eb22a6360e57589ef4e6128c03efde27a2e21493871574c6882ca17a4",
+  "webtris_m25_L0/train.npz": "5fea66e1be5b2c4bc2aeb6d19052ed3cf18c9408cccd7e674899d8f01f30877c",
+  "webtris_m25_L0/val.npz": "6245645fe8ff750cce8f125bd94b48ab217f8b8bb482d7b9a01f279fa926e858",
+  "webtris_major_motorways_L1/meta.npz": "0fde1230b9f6d00e0c749ab2b6e71e43b894972d8cda65a3d5ddb472aa2194ab",
+  "webtris_major_motorways_L1/train.npz": "831feccb8c02c78e8f77dd7aa071d27ae82715a3df0a289a25b939df7ee93e48",
+  "webtris_major_motorways_L1/val.npz": "d198af21d4bfa661b31cc0ab450aa660bd976096f9ca1bd092aeb560547366d5",
+  "webtris_all_active_L2/meta.npz": "52e5bd40bdb56f4244e148fbc70734a824db89a7f198b5d28e7fb167b869a7b1",
+  "webtris_all_active_L2/train.npz": "0712eb473ed020a01f0056433a57756eefaa51e678462f504e73373523d4363f",
+  "webtris_all_active_L2/val.npz": "09540c596ceb7902cf3ab39b702939960a84ec0b6e2dba923ff8aacc6ba95f16"
+ },
+ "sealed_windows_untouched": true
+}

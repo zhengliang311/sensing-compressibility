@@ -1,0 +1,63 @@
+{
+ "panel": "usgs_mississippi_L1_q",
+ "source": "usgs",
+ "n_sites": 2508,
+ "source_unit": "ft^3/s",
+ "converted_unit": "m^3/s",
+ "unit": "m^3/s",
+ "conversion_factor": 0.028316846592,
+ "variable": "daily_mean_discharge",
+ "day_convention": "provider calendar date",
+ "ladder_id": "F7_usgs_discharge",
+ "train_date_range": [
+  "2018-01-01",
+  "2021-12-31"
+ ],
+ "val_date_range": [
+  "2022-01-01",
+  "2022-12-31"
+ ],
+ "date_ceiling": "2022-12-31",
+ "exposure_status": "DEV_ONLY",
+ "min_train_coverage": 0.7,
+ "sealed_payload_untouched": true,
+ "calendar_audit": {
+  "candidate_sites": 2940,
+  "expected_site_days": 5368440,
+  "returned_site_days": 4845183,
+  "missing_site_days": 523257,
+  "complete_calendars": 2312,
+  "duplicate_rows": 7770,
+  "eligible_sites": 2508
+ },
+ "pagination_audit": {
+  "batches": 5448,
+  "pages": 0,
+  "resumed_batches": 2865
+ },
+ "topology": {
+  "n_edges": 2429,
+  "n_nldi_indexed": 2487,
+  "n_components": 79,
+  "largest_weak_component": 2252,
+  "is_dag": true,
+  "n_cycles_broken": 23,
+  "n_raw_edges": 2429,
+  "n_contracted_edges": 2429,
+  "coords_crs": "EPSG:4326",
+  "n_missing_distance": 0
+ },
+ "is_dag": true,
+ "has_routing": true,
+ "directed_controls_eligible": true,
+ "routing": "NLDI downstream mainstem",
+ "has_drainage_area": true,
+ "lamah_overlap_count": 0,
+ "lamah_registry_available": null,
+ "aliases": 0,
+ "sha256": {
+  "usgs_mississippi_L1_q/meta.npz": "28bfb7b9b60c9a15417d2134375131f601594cdb5fdd3b21ead39cc9e2f16646",
+  "usgs_mississippi_L1_q/train.npz": "e9b2791cb92f28e610854467bca2920a5a33b3b0eec20490b51323e050278fb4",
+  "usgs_mississippi_L1_q/val.npz": "f376d8b70908e7881eff22e4f15e480f1d0ded826dfc2f826abd099e96f61e63"
+ }
+}
