@@ -1,0 +1,710 @@
+{
+  "roster_sha256": "78f8e59c23dd970507498ccfeb88735b8bf5c34f54dfbc7fb99c47fc4f4ad705",
+  "val_files_opened": 0,
+  "panels": {
+    "webtris_all_active_L2": {
+      "variable": "vehicle_count",
+      "window_start": "2024-02-12",
+      "window_end": "2024-03-03",
+      "disjoint_across_rotations": true,
+      "sources": {
+        "webtris_m25_L0_735_local": {
+          "recovered_site_count": 735,
+          "roles": [
+            "whole_field"
+          ],
+          "windows": [],
+          "unknown_window_held_overlap_count": 0,
+          "r0": {
+            "total_held_sentinels": 608,
+            "roles": [],
+            "overlapping_window_held_overlap_count": 0,
+            "any_window_held_overlap_count": 0,
+            "overlapping_site_ids_sample": []
+          },
+          "r1": {
+            "total_held_sentinels": 608,
+            "roles": [],
+            "overlapping_window_held_overlap_count": 0,
+            "any_window_held_overlap_count": 0,
+            "overlapping_site_ids_sample": []
+          },
+          "r2": {
+            "total_held_sentinels": 608,
+            "roles": [],
+            "overlapping_window_held_overlap_count": 0,
+            "any_window_held_overlap_count": 0,
+            "overlapping_site_ids_sample": []
+          },
+          "union": {
+            "total_held_sentinels": 1824,
+            "roles": [],
+            "overlapping_window_held_overlap_count": 0,
+            "any_window_held_overlap_count": 0,
+            "overlapping_site_ids_sample": []
+          }
+        },
+        "webtris_m25_L0_cutoff_w6_743": {
+          "recovered_site_count": 743,
+          "roles": [
+            "whole_field"
+          ],
+          "windows": [
+            [
+              "2024-02-12",
+              "2024-03-03"
+            ]
+          ],
+          "unknown_window_held_overlap_count": 0,
+          "r0": {
+            "total_held_sentinels": 608,
+            "roles": [],
+            "overlapping_window_held_overlap_count": 0,
+            "any_window_held_overlap_count": 0,
+            "overlapping_site_ids_sample": []
+          },
+          "r1": {
+            "total_held_sentinels": 608,
+            "roles": [],
+            "overlapping_window_held_overlap_count": 0,
+            "any_window_held_overlap_count": 0,
+            "overlapping_site_ids_sample": []
+          },
+          "r2": {
+            "total_held_sentinels": 608,
+            "roles": [],
+            "overlapping_window_held_overlap_count": 0,
+            "any_window_held_overlap_count": 0,
+            "overlapping_site_ids_sample": []
+          },
+          "union": {
+            "total_held_sentinels": 1824,
+            "roles": [],
+            "overlapping_window_held_overlap_count": 0,
+            "any_window_held_overlap_count": 0,
+            "overlapping_site_ids_sample": []
+          }
+        },
+        "webtris_m25_L0_rebuilt_728": {
+          "recovered_site_count": 728,
+          "roles": [
+            "whole_field"
+          ],
+          "windows": [
+            [
+              "2024-02-12",
+              "2024-03-03"
+            ]
+          ],
+          "unknown_window_held_overlap_count": 0,
+          "r0": {
+            "total_held_sentinels": 608,
+            "roles": [],
+            "overlapping_window_held_overlap_count": 0,
+            "any_window_held_overlap_count": 0,
+            "overlapping_site_ids_sample": []
+          },
+          "r1": {
+            "total_held_sentinels": 608,
+            "roles": [],
+            "overlapping_window_held_overlap_count": 0,
+            "any_window_held_overlap_count": 0,
+            "overlapping_site_ids_sample": []
+          },
+          "r2": {
+            "total_held_sentinels": 608,
+            "roles": [],
+            "overlapping_window_held_overlap_count": 0,
+            "any_window_held_overlap_count": 0,
+            "overlapping_site_ids_sample": []
+          },
+          "union": {
+            "total_held_sentinels": 1824,
+            "roles": [],
+            "overlapping_window_held_overlap_count": 0,
+            "any_window_held_overlap_count": 0,
+            "overlapping_site_ids_sample": []
+          }
+        },
+        "webtris_major_motorways_L1_3105": {
+          "recovered_site_count": 3105,
+          "roles": [
+            "whole_field"
+          ],
+          "windows": [
+            [
+              "2024-02-12",
+              "2024-03-03"
+            ]
+          ],
+          "unknown_window_held_overlap_count": 0,
+          "r0": {
+            "total_held_sentinels": 608,
+            "roles": [],
+            "overlapping_window_held_overlap_count": 0,
+            "any_window_held_overlap_count": 0,
+            "overlapping_site_ids_sample": []
+          },
+          "r1": {
+            "total_held_sentinels": 608,
+            "roles": [],
+            "overlapping_window_held_overlap_count": 0,
+            "any_window_held_overlap_count": 0,
+            "overlapping_site_ids_sample": []
+          },
+          "r2": {
+            "total_held_sentinels": 608,
+            "roles": [],
+            "overlapping_window_held_overlap_count": 0,
+            "any_window_held_overlap_count": 0,
+            "overlapping_site_ids_sample": []
+          },
+          "union": {
+            "total_held_sentinels": 1824,
+            "roles": [],
+            "overlapping_window_held_overlap_count": 0,
+            "any_window_held_overlap_count": 0,
+            "overlapping_site_ids_sample": []
+          }
+        },
+        "mech_webtris_w6": {
+          "recovered_site_count": 743,
+          "roles": [
+            "target",
+            "validation_input",
+            "whole_field"
+          ],
+          "windows": [
+            [
+              "2024-02-12",
+              "2024-03-03"
+            ]
+          ],
+          "unknown_window_held_overlap_count": 0,
+          "r0": {
+            "total_held_sentinels": 608,
+            "roles": [],
+            "overlapping_window_held_overlap_count": 0,
+            "any_window_held_overlap_count": 0,
+            "overlapping_site_ids_sample": []
+          },
+          "r1": {
+            "total_held_sentinels": 608,
+            "roles": [],
+            "overlapping_window_held_overlap_count": 0,
+            "any_window_held_overlap_count": 0,
+            "overlapping_site_ids_sample": []
+          },
+          "r2": {
+            "total_held_sentinels": 608,
+            "roles": [],
+            "overlapping_window_held_overlap_count": 0,
+            "any_window_held_overlap_count": 0,
+            "overlapping_site_ids_sample": []
+          },
+          "union": {
+            "total_held_sentinels": 1824,
+            "roles": [],
+            "overlapping_window_held_overlap_count": 0,
+            "any_window_held_overlap_count": 0,
+            "overlapping_site_ids_sample": []
+          }
+        },
+        "mech_webtris_l0": {
+          "recovered_site_count": 728,
+          "roles": [
+            "target",
+            "validation_input",
+            "whole_field"
+          ],
+          "windows": [
+            [
+              "2024-02-12",
+              "2024-03-03"
+            ]
+          ],
+          "unknown_window_held_overlap_count": 0,
+          "r0": {
+            "total_held_sentinels": 608,
+            "roles": [],
+            "overlapping_window_held_overlap_count": 0,
+            "any_window_held_overlap_count": 0,
+            "overlapping_site_ids_sample": []
+          },
+          "r1": {
+            "total_held_sentinels": 608,
+            "roles": [],
+            "overlapping_window_held_overlap_count": 0,
+            "any_window_held_overlap_count": 0,
+            "overlapping_site_ids_sample": []
+          },
+          "r2": {
+            "total_held_sentinels": 608,
+            "roles": [],
+            "overlapping_window_held_overlap_count": 0,
+            "any_window_held_overlap_count": 0,
+            "overlapping_site_ids_sample": []
+          },
+          "union": {
+            "total_held_sentinels": 1824,
+            "roles": [],
+            "overlapping_window_held_overlap_count": 0,
+            "any_window_held_overlap_count": 0,
+            "overlapping_site_ids_sample": []
+          }
+        },
+        "mech_webtris_l1": {
+          "recovered_site_count": 3105,
+          "roles": [
+            "target",
+            "validation_input",
+            "whole_field"
+          ],
+          "windows": [
+            [
+              "2024-02-12",
+              "2024-03-03"
+            ]
+          ],
+          "unknown_window_held_overlap_count": 0,
+          "r0": {
+            "total_held_sentinels": 608,
+            "roles": [],
+            "overlapping_window_held_overlap_count": 0,
+            "any_window_held_overlap_count": 0,
+            "overlapping_site_ids_sample": []
+          },
+          "r1": {
+            "total_held_sentinels": 608,
+            "roles": [],
+            "overlapping_window_held_overlap_count": 0,
+            "any_window_held_overlap_count": 0,
+            "overlapping_site_ids_sample": []
+          },
+          "r2": {
+            "total_held_sentinels": 608,
+            "roles": [],
+            "overlapping_window_held_overlap_count": 0,
+            "any_window_held_overlap_count": 0,
+            "overlapping_site_ids_sample": []
+          },
+          "union": {
+            "total_held_sentinels": 1824,
+            "roles": [],
+            "overlapping_window_held_overlap_count": 0,
+            "any_window_held_overlap_count": 0,
+            "overlapping_site_ids_sample": []
+          }
+        }
+      },
+      "unrecoverable_sources": [],
+      "total_overlapping_window_held_overlap": 0,
+      "total_any_window_held_overlap": 0,
+      "reasons": [],
+      "stratum": "operational_novel"
+    },
+    "eea_europe_L2": {
+      "variable": "pm25_concentration",
+      "window_start": "2022-01-01",
+      "window_end": "2022-12-31",
+      "disjoint_across_rotations": true,
+      "sources": {
+        "eea_germany_L0": {
+          "recovered_site_count": 146,
+          "roles": [
+            "whole_field"
+          ],
+          "windows": [
+            [
+              "2022-01-01",
+              "2022-12-31"
+            ]
+          ],
+          "unknown_window_held_overlap_count": 0,
+          "r0": {
+            "total_held_sentinels": 73,
+            "roles": [],
+            "overlapping_window_held_overlap_count": 0,
+            "any_window_held_overlap_count": 0,
+            "overlapping_site_ids_sample": []
+          },
+          "r1": {
+            "total_held_sentinels": 73,
+            "roles": [],
+            "overlapping_window_held_overlap_count": 0,
+            "any_window_held_overlap_count": 0,
+            "overlapping_site_ids_sample": []
+          },
+          "r2": {
+            "total_held_sentinels": 73,
+            "roles": [],
+            "overlapping_window_held_overlap_count": 0,
+            "any_window_held_overlap_count": 0,
+            "overlapping_site_ids_sample": []
+          },
+          "union": {
+            "total_held_sentinels": 219,
+            "roles": [],
+            "overlapping_window_held_overlap_count": 0,
+            "any_window_held_overlap_count": 0,
+            "overlapping_site_ids_sample": []
+          }
+        },
+        "eea_west_central_eu_L1": {
+          "recovered_site_count": 368,
+          "roles": [
+            "whole_field"
+          ],
+          "windows": [
+            [
+              "2022-01-01",
+              "2022-12-31"
+            ]
+          ],
+          "unknown_window_held_overlap_count": 0,
+          "r0": {
+            "total_held_sentinels": 73,
+            "roles": [],
+            "overlapping_window_held_overlap_count": 0,
+            "any_window_held_overlap_count": 0,
+            "overlapping_site_ids_sample": []
+          },
+          "r1": {
+            "total_held_sentinels": 73,
+            "roles": [],
+            "overlapping_window_held_overlap_count": 0,
+            "any_window_held_overlap_count": 0,
+            "overlapping_site_ids_sample": []
+          },
+          "r2": {
+            "total_held_sentinels": 73,
+            "roles": [],
+            "overlapping_window_held_overlap_count": 0,
+            "any_window_held_overlap_count": 0,
+            "overlapping_site_ids_sample": []
+          },
+          "union": {
+            "total_held_sentinels": 219,
+            "roles": [],
+            "overlapping_window_held_overlap_count": 0,
+            "any_window_held_overlap_count": 0,
+            "overlapping_site_ids_sample": []
+          }
+        },
+        "mech_eea_l0": {
+          "recovered_site_count": 146,
+          "roles": [
+            "target",
+            "validation_input",
+            "whole_field"
+          ],
+          "windows": [
+            [
+              "2022-01-01",
+              "2022-12-31"
+            ]
+          ],
+          "unknown_window_held_overlap_count": 0,
+          "r0": {
+            "total_held_sentinels": 73,
+            "roles": [],
+            "overlapping_window_held_overlap_count": 0,
+            "any_window_held_overlap_count": 0,
+            "overlapping_site_ids_sample": []
+          },
+          "r1": {
+            "total_held_sentinels": 73,
+            "roles": [],
+            "overlapping_window_held_overlap_count": 0,
+            "any_window_held_overlap_count": 0,
+            "overlapping_site_ids_sample": []
+          },
+          "r2": {
+            "total_held_sentinels": 73,
+            "roles": [],
+            "overlapping_window_held_overlap_count": 0,
+            "any_window_held_overlap_count": 0,
+            "overlapping_site_ids_sample": []
+          },
+          "union": {
+            "total_held_sentinels": 219,
+            "roles": [],
+            "overlapping_window_held_overlap_count": 0,
+            "any_window_held_overlap_count": 0,
+            "overlapping_site_ids_sample": []
+          }
+        },
+        "mech_eea_l1": {
+          "recovered_site_count": 368,
+          "roles": [
+            "target",
+            "validation_input",
+            "whole_field"
+          ],
+          "windows": [
+            [
+              "2022-01-01",
+              "2022-12-31"
+            ]
+          ],
+          "unknown_window_held_overlap_count": 0,
+          "r0": {
+            "total_held_sentinels": 73,
+            "roles": [],
+            "overlapping_window_held_overlap_count": 0,
+            "any_window_held_overlap_count": 0,
+            "overlapping_site_ids_sample": []
+          },
+          "r1": {
+            "total_held_sentinels": 73,
+            "roles": [],
+            "overlapping_window_held_overlap_count": 0,
+            "any_window_held_overlap_count": 0,
+            "overlapping_site_ids_sample": []
+          },
+          "r2": {
+            "total_held_sentinels": 73,
+            "roles": [],
+            "overlapping_window_held_overlap_count": 0,
+            "any_window_held_overlap_count": 0,
+            "overlapping_site_ids_sample": []
+          },
+          "union": {
+            "total_held_sentinels": 219,
+            "roles": [],
+            "overlapping_window_held_overlap_count": 0,
+            "any_window_held_overlap_count": 0,
+            "overlapping_site_ids_sample": []
+          }
+        }
+      },
+      "unrecoverable_sources": [],
+      "total_overlapping_window_held_overlap": 0,
+      "total_any_window_held_overlap": 0,
+      "reasons": [],
+      "stratum": "operational_novel"
+    },
+    "usgs_conus_L2_q": {
+      "variable": "daily_mean_discharge",
+      "window_start": "2022-01-01",
+      "window_end": "2022-12-31",
+      "disjoint_across_rotations": true,
+      "sources": {
+        "usgs_huc05_L0_phase2b": {
+          "recovered_site_count": 617,
+          "roles": [
+            "whole_field"
+          ],
+          "windows": [
+            [
+              "2022-01-01",
+              "2022-12-31"
+            ]
+          ],
+          "unknown_window_held_overlap_count": 0,
+          "r0": {
+            "total_held_sentinels": 778,
+            "roles": [],
+            "overlapping_window_held_overlap_count": 0,
+            "any_window_held_overlap_count": 0,
+            "overlapping_site_ids_sample": []
+          },
+          "r1": {
+            "total_held_sentinels": 778,
+            "roles": [],
+            "overlapping_window_held_overlap_count": 0,
+            "any_window_held_overlap_count": 0,
+            "overlapping_site_ids_sample": []
+          },
+          "r2": {
+            "total_held_sentinels": 778,
+            "roles": [],
+            "overlapping_window_held_overlap_count": 0,
+            "any_window_held_overlap_count": 0,
+            "overlapping_site_ids_sample": []
+          },
+          "union": {
+            "total_held_sentinels": 2334,
+            "roles": [],
+            "overlapping_window_held_overlap_count": 0,
+            "any_window_held_overlap_count": 0,
+            "overlapping_site_ids_sample": []
+          }
+        },
+        "usgs_huc05_L0_phase2c": {
+          "recovered_site_count": 617,
+          "roles": [
+            "whole_field"
+          ],
+          "windows": [
+            [
+              "2022-01-01",
+              "2022-12-31"
+            ]
+          ],
+          "unknown_window_held_overlap_count": 0,
+          "r0": {
+            "total_held_sentinels": 778,
+            "roles": [],
+            "overlapping_window_held_overlap_count": 0,
+            "any_window_held_overlap_count": 0,
+            "overlapping_site_ids_sample": []
+          },
+          "r1": {
+            "total_held_sentinels": 778,
+            "roles": [],
+            "overlapping_window_held_overlap_count": 0,
+            "any_window_held_overlap_count": 0,
+            "overlapping_site_ids_sample": []
+          },
+          "r2": {
+            "total_held_sentinels": 778,
+            "roles": [],
+            "overlapping_window_held_overlap_count": 0,
+            "any_window_held_overlap_count": 0,
+            "overlapping_site_ids_sample": []
+          },
+          "union": {
+            "total_held_sentinels": 2334,
+            "roles": [],
+            "overlapping_window_held_overlap_count": 0,
+            "any_window_held_overlap_count": 0,
+            "overlapping_site_ids_sample": []
+          }
+        },
+        "usgs_mississippi_L1": {
+          "recovered_site_count": 2508,
+          "roles": [
+            "whole_field"
+          ],
+          "windows": [
+            [
+              "2022-01-01",
+              "2022-12-31"
+            ]
+          ],
+          "unknown_window_held_overlap_count": 0,
+          "r0": {
+            "total_held_sentinels": 778,
+            "roles": [],
+            "overlapping_window_held_overlap_count": 0,
+            "any_window_held_overlap_count": 0,
+            "overlapping_site_ids_sample": []
+          },
+          "r1": {
+            "total_held_sentinels": 778,
+            "roles": [],
+            "overlapping_window_held_overlap_count": 0,
+            "any_window_held_overlap_count": 0,
+            "overlapping_site_ids_sample": []
+          },
+          "r2": {
+            "total_held_sentinels": 778,
+            "roles": [],
+            "overlapping_window_held_overlap_count": 0,
+            "any_window_held_overlap_count": 0,
+            "overlapping_site_ids_sample": []
+          },
+          "union": {
+            "total_held_sentinels": 2334,
+            "roles": [],
+            "overlapping_window_held_overlap_count": 0,
+            "any_window_held_overlap_count": 0,
+            "overlapping_site_ids_sample": []
+          }
+        },
+        "mech_usgs_l0": {
+          "recovered_site_count": 617,
+          "roles": [
+            "target",
+            "validation_input",
+            "whole_field"
+          ],
+          "windows": [
+            [
+              "2022-01-01",
+              "2022-12-31"
+            ]
+          ],
+          "unknown_window_held_overlap_count": 0,
+          "r0": {
+            "total_held_sentinels": 778,
+            "roles": [],
+            "overlapping_window_held_overlap_count": 0,
+            "any_window_held_overlap_count": 0,
+            "overlapping_site_ids_sample": []
+          },
+          "r1": {
+            "total_held_sentinels": 778,
+            "roles": [],
+            "overlapping_window_held_overlap_count": 0,
+            "any_window_held_overlap_count": 0,
+            "overlapping_site_ids_sample": []
+          },
+          "r2": {
+            "total_held_sentinels": 778,
+            "roles": [],
+            "overlapping_window_held_overlap_count": 0,
+            "any_window_held_overlap_count": 0,
+            "overlapping_site_ids_sample": []
+          },
+          "union": {
+            "total_held_sentinels": 2334,
+            "roles": [],
+            "overlapping_window_held_overlap_count": 0,
+            "any_window_held_overlap_count": 0,
+            "overlapping_site_ids_sample": []
+          }
+        },
+        "mech_usgs_l1": {
+          "recovered_site_count": 2508,
+          "roles": [
+            "target",
+            "validation_input",
+            "whole_field"
+          ],
+          "windows": [
+            [
+              "2022-01-01",
+              "2022-12-31"
+            ]
+          ],
+          "unknown_window_held_overlap_count": 0,
+          "r0": {
+            "total_held_sentinels": 778,
+            "roles": [],
+            "overlapping_window_held_overlap_count": 0,
+            "any_window_held_overlap_count": 0,
+            "overlapping_site_ids_sample": []
+          },
+          "r1": {
+            "total_held_sentinels": 778,
+            "roles": [],
+            "overlapping_window_held_overlap_count": 0,
+            "any_window_held_overlap_count": 0,
+            "overlapping_site_ids_sample": []
+          },
+          "r2": {
+            "total_held_sentinels": 778,
+            "roles": [],
+            "overlapping_window_held_overlap_count": 0,
+            "any_window_held_overlap_count": 0,
+            "overlapping_site_ids_sample": []
+          },
+          "union": {
+            "total_held_sentinels": 2334,
+            "roles": [],
+            "overlapping_window_held_overlap_count": 0,
+            "any_window_held_overlap_count": 0,
+            "overlapping_site_ids_sample": []
+          }
+        }
+      },
+      "unrecoverable_sources": [],
+      "total_overlapping_window_held_overlap": 0,
+      "total_any_window_held_overlap": 0,
+      "reasons": [],
+      "stratum": "operational_novel"
+    }
+  }
+}
