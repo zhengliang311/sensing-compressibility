@@ -1,0 +1,38 @@
+PASS 14/14 pinned files, 4/4 available ledger file hashes
+Current held sets verified. External historical site identities still require a separate join.
+PASS 8/8 host byte hashes, 4/4 canonical objects, 24 slice hashes
+20 diagnostics, 17 training panels. Absent from prior lower list: ['feederbw_4ch_s_mean', 'lamah_ce_L0_q_qc_strict', 'webtris_m25_L0_cutoff_w6']
+PASS six allowlist roles/windows, 6/6 manifest commitments. Counts do not verify historical ID sets.
+PASS 180 primary and 36 retrospective target records implied by the summary
+Equal size comparator summary pairs in primary: 60
+Forecast ('physical', 'P2_phys', 0.25) eea_europe_L2 (5.579841531219053e-06, 229.03528253127948) (0.7180563720671825, 28.956205551805844)
+Forecast ('physical', 'P2_phys', 0.25) webtris_all_active_L2 (0.9965321216715656, 41.833247184483) (0.8904769222347578, 78.33466947701)
+Forecast ('physical', 'P2_phys', 0.25) usgs_conus_L2_q (0.8441739894366161, 1004.7140320559603) (0.9029214611339706, 88.6772338857675)
+Forecast ('physical', 'P2_phys', 0.25) tamu_voltage_N10000 (6.546370081287994e-05, 3255.534807842436) (0.9142825063962383, 100.80462535265826)
+Forecast ('physical', 'P2_phys', 0.25) simbench_L2 (0.9997498770050411, 6.699581535861687) (0.9161677318225586, 103.11623363878914)
+Forecast ('physical', 'P2_phys', 0.5) eea_europe_L2 (0.8583056729027879, 107.18320893817717) (0.9738723236690169, 4.685675806251576)
+Forecast ('physical', 'P2_phys', 0.5) webtris_all_active_L2 (0.9999842340394699, 2.042658051240423) (0.9937730185942749, 5.723128412345553)
+Forecast ('physical', 'P2_phys', 0.5) usgs_conus_L2_q (0.998146487638885, 97.76115442417122) (0.9947335722035353, 5.881927121116651)
+Forecast ('physical', 'P2_phys', 0.5) tamu_voltage_N10000 (0.6300229612675589, 2542.53742095714) (0.9955603398907106, 6.051517884517748)
+Forecast ('physical', 'P2_phys', 0.5) simbench_L2 (0.999995974822058, 1.5736349239835266) (0.9956928896650256, 6.081901289832072)
+Forecast ('equal_site_standardized', 'P2_phys', 0.25) eea_europe_L2 (6.379720323622905e-06, 232.7946991045295) (0.455460095354391, 48.158025231269285)
+Forecast ('equal_site_standardized', 'P2_phys', 0.25) webtris_all_active_L2 (0.9940288399901857, 78.00494276018249) (0.7083603114965403, 208.30912057086928)
+Forecast ('equal_site_standardized', 'P2_phys', 0.25) usgs_conus_L2_q (0.004972095098443302, 2559.7878218990227) (0.7332066350634757, 247.54287773611927)
+Forecast ('equal_site_standardized', 'P2_phys', 0.25) tamu_voltage_N10000 (0.00043540282888809037, 3303.1276407462233) (0.7570814573867595, 295.1510483537169)
+Forecast ('equal_site_standardized', 'P2_phys', 0.25) simbench_L2 (0.999565593221554, 12.509552848632877) (0.761162016218725, 304.44351364205704)
+Forecast ('equal_site_standardized', 'P2_phys', 0.5) eea_europe_L2 (0.038455300827164494, 342.531598367363) (0.8226456841747729, 9.121189038724795)
+Forecast ('equal_site_standardized', 'P2_phys', 0.5) webtris_all_active_L2 (0.9999999921975727, 1.4576676964094006) (0.9189739547267411, 18.14322526730392)
+Forecast ('equal_site_standardized', 'P2_phys', 0.5) usgs_conus_L2_q (0.3557977927118492, 3394.093739530326) (0.9263605672768431, 19.787610202854438)
+Forecast ('equal_site_standardized', 'P2_phys', 0.5) tamu_voltage_N10000 (6.973179587299965e-07, 4773.9320329972625) (0.9332416232217046, 21.639140924922625)
+Forecast ('equal_site_standardized', 'P2_phys', 0.5) simbench_L2 (0.9999999996253202, 1.0831913300710105) (0.9343982830159713, 21.983911183519695)
+option_a_partial_pool {'false_feasible': 0, 'declarations': 375, 'false_abstain': 124, 'achievable': 499, 'successes': 375, 'boundary_declarations': 33, 'boundary_queries': 93, 'boundary_false_feasible': 0}
+option_b_regime_envelope {'false_feasible': 13, 'declarations': 438, 'false_abstain': 67, 'achievable': 499, 'successes': 425, 'boundary_declarations': 59, 'boundary_queries': 93, 'boundary_false_feasible': 7}
+Physical 0.50 log gaps vs constant fraction P2_phys {'hubeau': 1.263203409393784, 'tamu_synthetic_us': 10.787823278791103, 'simbench_synthetic_eu': -0.8707060280697432} without TAMU 0.19624869066202044
+Physical 0.50 log gaps vs constant fraction P2_std {'hubeau': 1.8908331611960336, 'tamu_synthetic_us': 13.387453491129177, 'simbench_synthetic_eu': -1.73151341309896} without TAMU 0.0796598740485368
+Physical 0.50 log gaps vs constant fraction MI {'hubeau': 1.0114589787997716, 'tamu_synthetic_us': 13.460136001298013, 'simbench_synthetic_eu': -1.657677581243384} without TAMU -0.32310930122180614
+PASS 1728/1728 arithmetic contrasts. Slice wins on both scores: 9
+path_a_common_size_prior log std, physical, overall, overall Brier 0.9980859935305412 4.076913016038264 2.537499504784403 0.176928344510725
+null_const_frac log std, physical, overall, overall Brier 2.314685290879016 2.4696791215684653 2.392182206223741 0.242761473118838
+null_size_only_common_size_prior log std, physical, overall, overall Brier 2.7426220069309175 2.9603515328027084 2.8514867698668134 0.3298587278689525
+path_a log std, physical, overall, overall Brier 5.793107424828936 8.238595814205818 7.015851619517377 0.3354575950263475
+3929cf38045b16c4fdabbf1be9f5a23e64128145fbc212a0c9ddbd2f8c3e323a  output/r8_stage3b_definitive/frozen/stage3c_dev_allowlist.json
