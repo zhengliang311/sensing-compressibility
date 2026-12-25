@@ -1,0 +1,3845 @@
+{
+ "freeze_sha256": "80baa1883bcc53d81dc74f16ae1e1805aca3477667595f9db97d2fb1da6aecde",
+ "n_models": 10,
+ "n_slices": 12,
+ "train_panels": [
+  "epa_ca_L0",
+  "epa_west_us_L1",
+  "eea_germany_L0",
+  "eea_west_central_eu_L1",
+  "pems_d4_fwy101_L0",
+  "pems_d4_all_mainline_L1",
+  "webtris_m25_L0",
+  "webtris_major_motorways_L1",
+  "tamu_load_N1125",
+  "tamu_voltage_N2000",
+  "simbench_L0",
+  "simbench_L1",
+  "feederbw_4ch_p_mean",
+  "usgs_huc05_L0_q",
+  "usgs_mississippi_L1_q",
+  "lamah_ce_L0_q_aspub",
+  "hubeau_L1_q"
+ ],
+ "target_panels": [
+  "eea_europe_L2",
+  "webtris_all_active_L2",
+  "usgs_conus_L2_q",
+  "tamu_voltage_N10000",
+  "simbench_L2"
+ ],
+ "training_denominators": [
+  {
+   "metric": "physical",
+   "placement": "P2_phys",
+   "eps_ratio": 0.25,
+   "total": 51,
+   "estimable": 51,
+   "unestimable": 0,
+   "zero_hits": 0,
+   "fitted": 51
+  },
+  {
+   "metric": "physical",
+   "placement": "P2_phys",
+   "eps_ratio": 0.5,
+   "total": 51,
+   "estimable": 51,
+   "unestimable": 0,
+   "zero_hits": 0,
+   "fitted": 51
+  },
+  {
+   "metric": "equal_site_standardized",
+   "placement": "P2_phys",
+   "eps_ratio": 0.25,
+   "total": 51,
+   "estimable": 51,
+   "unestimable": 0,
+   "zero_hits": 0,
+   "fitted": 51
+  },
+  {
+   "metric": "equal_site_standardized",
+   "placement": "P2_phys",
+   "eps_ratio": 0.5,
+   "total": 51,
+   "estimable": 51,
+   "unestimable": 0,
+   "zero_hits": 0,
+   "fitted": 51
+  },
+  {
+   "metric": "physical",
+   "placement": "P2_std",
+   "eps_ratio": 0.25,
+   "total": 51,
+   "estimable": 51,
+   "unestimable": 0,
+   "zero_hits": 0,
+   "fitted": 51
+  },
+  {
+   "metric": "physical",
+   "placement": "P2_std",
+   "eps_ratio": 0.5,
+   "total": 51,
+   "estimable": 51,
+   "unestimable": 0,
+   "zero_hits": 0,
+   "fitted": 51
+  },
+  {
+   "metric": "equal_site_standardized",
+   "placement": "P2_std",
+   "eps_ratio": 0.25,
+   "total": 51,
+   "estimable": 51,
+   "unestimable": 0,
+   "zero_hits": 0,
+   "fitted": 51
+  },
+  {
+   "metric": "equal_site_standardized",
+   "placement": "P2_std",
+   "eps_ratio": 0.5,
+   "total": 51,
+   "estimable": 51,
+   "unestimable": 0,
+   "zero_hits": 0,
+   "fitted": 51
+  },
+  {
+   "metric": "physical",
+   "placement": "MI",
+   "eps_ratio": 0.25,
+   "total": 51,
+   "estimable": 51,
+   "unestimable": 0,
+   "zero_hits": 0,
+   "fitted": 51
+  },
+  {
+   "metric": "physical",
+   "placement": "MI",
+   "eps_ratio": 0.5,
+   "total": 51,
+   "estimable": 51,
+   "unestimable": 0,
+   "zero_hits": 0,
+   "fitted": 51
+  },
+  {
+   "metric": "equal_site_standardized",
+   "placement": "MI",
+   "eps_ratio": 0.25,
+   "total": 51,
+   "estimable": 51,
+   "unestimable": 0,
+   "zero_hits": 0,
+   "fitted": 51
+  },
+  {
+   "metric": "equal_site_standardized",
+   "placement": "MI",
+   "eps_ratio": 0.5,
+   "total": 51,
+   "estimable": 51,
+   "unestimable": 0,
+   "zero_hits": 0,
+   "fitted": 51
+  }
+ ],
+ "forecasts": [
+  {
+   "metric": "physical",
+   "placement": "P2_phys",
+   "eps_ratio": 0.25,
+   "panel_id": "eea_europe_L2",
+   "rotations": 3,
+   "models": {
+    "null_const_count": {
+     "mean_achievability": 0.7020172488256712,
+     "geometric_mean_budget_given_hit": 30.980888738121507
+    },
+    "null_const_frac": {
+     "mean_achievability": 0.6489933443963007,
+     "geometric_mean_budget_given_hit": 19.636895417486624
+    },
+    "null_size_only": {
+     "mean_achievability": 0.6600073888682443,
+     "geometric_mean_budget_given_hit": 38.988837074111565
+    },
+    "null_size_only_common_size_prior": {
+     "mean_achievability": 0.7180563720671825,
+     "geometric_mean_budget_given_hit": 28.956205551805844
+    },
+    "null_size_only_hazard": {
+     "mean_achievability": 0.7180563720671825,
+     "geometric_mean_budget_given_hit": 28.956205551805844
+    },
+    "null_size_only_hazard_matched_reg": {
+     "mean_achievability": 0.6981143173996717,
+     "geometric_mean_budget_given_hit": 38.10038235662895
+    },
+    "path_a": {
+     "mean_achievability": 4.796925271021128e-06,
+     "geometric_mean_budget_given_hit": 231.29874353548976
+    },
+    "path_a_common_size_prior": {
+     "mean_achievability": 5.579841531219053e-06,
+     "geometric_mean_budget_given_hit": 229.03528253127948
+    },
+    "path_b": {
+     "mean_achievability": 2.0661250488274163e-13,
+     "geometric_mean_budget_given_hit": 424.40292392693914
+    },
+    "path_b_capacity_size": {
+     "mean_achievability": 2.057243264630415e-13,
+     "geometric_mean_budget_given_hit": 424.4081336584514
+    }
+   }
+  },
+  {
+   "metric": "physical",
+   "placement": "P2_phys",
+   "eps_ratio": 0.25,
+   "panel_id": "webtris_all_active_L2",
+   "rotations": 3,
+   "models": {
+    "null_const_count": {
+     "mean_achievability": 0.8923473581026514,
+     "geometric_mean_budget_given_hit": 89.14703538728732
+    },
+    "null_const_frac": {
+     "mean_achievability": 0.6491388241125651,
+     "geometric_mean_budget_given_hit": 157.9980584359068
+    },
+    "null_size_only": {
+     "mean_achievability": 0.9807261869095779,
+     "geometric_mean_budget_given_hit": 18.16433891448508
+    },
+    "null_size_only_common_size_prior": {
+     "mean_achievability": 0.8904769222347578,
+     "geometric_mean_budget_given_hit": 78.33466947701
+    },
+    "null_size_only_hazard": {
+     "mean_achievability": 0.8904769222347578,
+     "geometric_mean_budget_given_hit": 78.33466947701
+    },
+    "null_size_only_hazard_matched_reg": {
+     "mean_achievability": 0.9772949356416336,
+     "geometric_mean_budget_given_hit": 13.60743296138931
+    },
+    "path_a": {
+     "mean_achievability": 0.9978013508983917,
+     "geometric_mean_budget_given_hit": 28.728350168861844
+    },
+    "path_a_common_size_prior": {
+     "mean_achievability": 0.9965321216715656,
+     "geometric_mean_budget_given_hit": 41.833247184483
+    },
+    "path_b": {
+     "mean_achievability": 0.9997207373610734,
+     "geometric_mean_budget_given_hit": 36.46143105188487
+    },
+    "path_b_capacity_size": {
+     "mean_achievability": 0.9997210009565926,
+     "geometric_mean_budget_given_hit": 36.4496899764424
+    }
+   }
+  },
+  {
+   "metric": "physical",
+   "placement": "P2_phys",
+   "eps_ratio": 0.25,
+   "panel_id": "usgs_conus_L2_q",
+   "rotations": 3,
+   "models": {
+    "null_const_count": {
+     "mean_achievability": 0.9067900999737356,
+     "geometric_mean_budget_given_hit": 101.50214765533723
+    },
+    "null_const_frac": {
+     "mean_achievability": 0.6491409812096613,
+     "geometric_mean_budget_given_hit": 209.34267568293325
+    },
+    "null_size_only": {
+     "mean_achievability": 0.9881197715090861,
+     "geometric_mean_budget_given_hit": 15.311241028716521
+    },
+    "null_size_only_common_size_prior": {
+     "mean_achievability": 0.9029214611339706,
+     "geometric_mean_budget_given_hit": 88.6772338857675
+    },
+    "null_size_only_hazard": {
+     "mean_achievability": 0.9029214611339706,
+     "geometric_mean_budget_given_hit": 88.6772338857675
+    },
+    "null_size_only_hazard_matched_reg": {
+     "mean_achievability": 0.9837139264564433,
+     "geometric_mean_budget_given_hit": 11.278384469002084
+    },
+    "path_a": {
+     "mean_achievability": 0.9233803662670198,
+     "geometric_mean_budget_given_hit": 674.3310727375098
+    },
+    "path_a_common_size_prior": {
+     "mean_achievability": 0.8441739894366161,
+     "geometric_mean_budget_given_hit": 1004.7140320559603
+    },
+    "path_b": {
+     "mean_achievability": 0.9000961666536909,
+     "geometric_mean_budget_given_hit": 830.3648759814771
+    },
+    "path_b_capacity_size": {
+     "mean_achievability": 0.9001450069978535,
+     "geometric_mean_budget_given_hit": 830.1929683297408
+    }
+   }
+  },
+  {
+   "metric": "physical",
+   "placement": "P2_phys",
+   "eps_ratio": 0.25,
+   "panel_id": "tamu_voltage_N10000",
+   "rotations": 3,
+   "models": {
+    "null_const_count": {
+     "mean_achievability": 0.9199732528585512,
+     "geometric_mean_budget_given_hit": 115.96830586955153
+    },
+    "null_const_frac": {
+     "mean_achievability": 0.6491486955618139,
+     "geometric_mean_budget_given_hit": 280.38351169996804
+    },
+    "null_size_only": {
+     "mean_achievability": 0.9929848026555513,
+     "geometric_mean_budget_given_hit": 12.739434935964233
+    },
+    "null_size_only_common_size_prior": {
+     "mean_achievability": 0.9142825063962383,
+     "geometric_mean_budget_given_hit": 100.80462535265826
+    },
+    "null_size_only_hazard": {
+     "mean_achievability": 0.9142825063962383,
+     "geometric_mean_budget_given_hit": 100.80462535265826
+    },
+    "null_size_only_hazard_matched_reg": {
+     "mean_achievability": 0.9884109342995856,
+     "geometric_mean_budget_given_hit": 9.273157208780223
+    },
+    "path_a": {
+     "mean_achievability": 0.00014985498851294123,
+     "geometric_mean_budget_given_hit": 3284.3614738907595
+    },
+    "path_a_common_size_prior": {
+     "mean_achievability": 6.546370081287994e-05,
+     "geometric_mean_budget_given_hit": 3255.534807842436
+    },
+    "path_b": {
+     "mean_achievability": 3.031504680617303e-08,
+     "geometric_mean_budget_given_hit": 5600.406048533292
+    },
+    "path_b_capacity_size": {
+     "mean_achievability": 3.0330503109077256e-08,
+     "geometric_mean_budget_given_hit": 5600.408506684652
+    }
+   }
+  },
+  {
+   "metric": "physical",
+   "placement": "P2_phys",
+   "eps_ratio": 0.25,
+   "panel_id": "simbench_L2",
+   "rotations": 3,
+   "models": {
+    "null_const_count": {
+     "mean_achievability": 0.9221570118498518,
+     "geometric_mean_budget_given_hit": 118.72433480602295
+    },
+    "null_const_frac": {
+     "mean_achievability": 0.6491446776333364,
+     "geometric_mean_budget_given_hit": 295.3991857091205
+    },
+    "null_size_only": {
+     "mean_achievability": 0.9936342422191714,
+     "geometric_mean_budget_given_hit": 12.3180963505228
+    },
+    "null_size_only_common_size_prior": {
+     "mean_achievability": 0.9161677318225586,
+     "geometric_mean_budget_given_hit": 103.11623363878914
+    },
+    "null_size_only_hazard": {
+     "mean_achievability": 0.9161677318225586,
+     "geometric_mean_budget_given_hit": 103.11623363878914
+    },
+    "null_size_only_hazard_matched_reg": {
+     "mean_achievability": 0.9890919079984686,
+     "geometric_mean_budget_given_hit": 8.95306731263057
+    },
+    "path_a": {
+     "mean_achievability": 0.9998659100278212,
+     "geometric_mean_budget_given_hit": 4.378203850844115
+    },
+    "path_a_common_size_prior": {
+     "mean_achievability": 0.9997498770050411,
+     "geometric_mean_budget_given_hit": 6.699581535861687
+    },
+    "path_b": {
+     "mean_achievability": 0.9999998032449432,
+     "geometric_mean_budget_given_hit": 5.281442462436399
+    },
+    "path_b_capacity_size": {
+     "mean_achievability": 0.9999998036392316,
+     "geometric_mean_budget_given_hit": 5.279235123347737
+    }
+   }
+  },
+  {
+   "metric": "physical",
+   "placement": "P2_phys",
+   "eps_ratio": 0.5,
+   "panel_id": "eea_europe_L2",
+   "rotations": 3,
+   "models": {
+    "null_const_count": {
+     "mean_achievability": 0.9878279912547022,
+     "geometric_mean_budget_given_hit": 4.705394024747924
+    },
+    "null_const_frac": {
+     "mean_achievability": 0.9553734391771452,
+     "geometric_mean_budget_given_hit": 4.319257432975829
+    },
+    "null_size_only": {
+     "mean_achievability": 0.989464448365553,
+     "geometric_mean_budget_given_hit": 4.775319143194552
+    },
+    "null_size_only_common_size_prior": {
+     "mean_achievability": 0.9738723236690169,
+     "geometric_mean_budget_given_hit": 4.685675806251576
+    },
+    "null_size_only_hazard": {
+     "mean_achievability": 0.9738723236690169,
+     "geometric_mean_budget_given_hit": 4.685675806251576
+    },
+    "null_size_only_hazard_matched_reg": {
+     "mean_achievability": 0.9762063767868906,
+     "geometric_mean_budget_given_hit": 4.881943343245628
+    },
+    "path_a": {
+     "mean_achievability": 0.8601653394253089,
+     "geometric_mean_budget_given_hit": 106.50579418418496
+    },
+    "path_a_common_size_prior": {
+     "mean_achievability": 0.8583056729027879,
+     "geometric_mean_budget_given_hit": 107.18320893817717
+    },
+    "path_b": {
+     "mean_achievability": 0.820791417782783,
+     "geometric_mean_budget_given_hit": 119.03608323479942
+    },
+    "path_b_capacity_size": {
+     "mean_achievability": 0.8205827847413304,
+     "geometric_mean_budget_given_hit": 119.1912882815294
+    }
+   }
+  },
+  {
+   "metric": "physical",
+   "placement": "P2_phys",
+   "eps_ratio": 0.5,
+   "panel_id": "webtris_all_active_L2",
+   "rotations": 3,
+   "models": {
+    "null_const_count": {
+     "mean_achievability": 0.9991878538431392,
+     "geometric_mean_budget_given_hit": 5.4854823866092355
+    },
+    "null_const_frac": {
+     "mean_achievability": 0.9554166373649146,
+     "geometric_mean_budget_given_hit": 21.63904368298492
+    },
+    "null_size_only": {
+     "mean_achievability": 0.9998570605851357,
+     "geometric_mean_budget_given_hit": 3.05173409786753
+    },
+    "null_size_only_common_size_prior": {
+     "mean_achievability": 0.9937730185942749,
+     "geometric_mean_budget_given_hit": 5.723128412345553
+    },
+    "null_size_only_hazard": {
+     "mean_achievability": 0.9937730185942749,
+     "geometric_mean_budget_given_hit": 5.723128412345553
+    },
+    "null_size_only_hazard_matched_reg": {
+     "mean_achievability": 0.9971969460437203,
+     "geometric_mean_budget_given_hit": 3.287281049964533
+    },
+    "path_a": {
+     "mean_achievability": 0.9999844205169865,
+     "geometric_mean_budget_given_hit": 2.038288700419996
+    },
+    "path_a_common_size_prior": {
+     "mean_achievability": 0.9999842340394699,
+     "geometric_mean_budget_given_hit": 2.042658051240423
+    },
+    "path_b": {
+     "mean_achievability": 0.9999999999562782,
+     "geometric_mean_budget_given_hit": 1.937330861597358
+    },
+    "path_b_capacity_size": {
+     "mean_achievability": 0.9999999999566986,
+     "geometric_mean_budget_given_hit": 1.939041080820126
+    }
+   }
+  },
+  {
+   "metric": "physical",
+   "placement": "P2_phys",
+   "eps_ratio": 0.5,
+   "panel_id": "usgs_conus_L2_q",
+   "rotations": 3,
+   "models": {
+    "null_const_count": {
+     "mean_achievability": 0.9994345731925568,
+     "geometric_mean_budget_given_hit": 5.613080383619372
+    },
+    "null_const_frac": {
+     "mean_achievability": 0.9554172776803319,
+     "geometric_mean_budget_given_hit": 27.751594038756433
+    },
+    "null_size_only": {
+     "mean_achievability": 0.9999218574112413,
+     "geometric_mean_budget_given_hit": 2.904672089689036
+    },
+    "null_size_only_common_size_prior": {
+     "mean_achievability": 0.9947335722035353,
+     "geometric_mean_budget_given_hit": 5.881927121116651
+    },
+    "null_size_only_hazard": {
+     "mean_achievability": 0.9947335722035353,
+     "geometric_mean_budget_given_hit": 5.881927121116651
+    },
+    "null_size_only_hazard_matched_reg": {
+     "mean_achievability": 0.9978162471204955,
+     "geometric_mean_budget_given_hit": 3.142537181542902
+    },
+    "path_a": {
+     "mean_achievability": 0.9981844015595668,
+     "geometric_mean_budget_given_hit": 96.45072822977004
+    },
+    "path_a_common_size_prior": {
+     "mean_achievability": 0.998146487638885,
+     "geometric_mean_budget_given_hit": 97.76115442417122
+    },
+    "path_b": {
+     "mean_achievability": 0.9997596883887366,
+     "geometric_mean_budget_given_hit": 122.32718673648411
+    },
+    "path_b_capacity_size": {
+     "mean_achievability": 0.9997604609202956,
+     "geometric_mean_budget_given_hit": 122.46882884678854
+    }
+   }
+  },
+  {
+   "metric": "physical",
+   "placement": "P2_phys",
+   "eps_ratio": 0.5,
+   "panel_id": "tamu_voltage_N10000",
+   "rotations": 3,
+   "models": {
+    "null_const_count": {
+     "mean_achievability": 0.9996130277317424,
+     "geometric_mean_budget_given_hit": 5.750649038953865
+    },
+    "null_const_frac": {
+     "mean_achievability": 0.9554195675693936,
+     "geometric_mean_budget_given_hit": 36.23342632333172
+    },
+    "null_size_only": {
+     "mean_achievability": 0.9999587058161149,
+     "geometric_mean_budget_given_hit": 2.763692744159864
+    },
+    "null_size_only_common_size_prior": {
+     "mean_achievability": 0.9955603398907106,
+     "geometric_mean_budget_given_hit": 6.051517884517748
+    },
+    "null_size_only_hazard": {
+     "mean_achievability": 0.9955603398907106,
+     "geometric_mean_budget_given_hit": 6.051517884517748
+    },
+    "null_size_only_hazard_matched_reg": {
+     "mean_achievability": 0.9983067253494221,
+     "geometric_mean_budget_given_hit": 3.002697946936554
+    },
+    "path_a": {
+     "mean_achievability": 0.6365822849035054,
+     "geometric_mean_budget_given_hit": 2524.913323699551
+    },
+    "path_a_common_size_prior": {
+     "mean_achievability": 0.6300229612675589,
+     "geometric_mean_budget_given_hit": 2542.53742095714
+    },
+    "path_b": {
+     "mean_achievability": 0.501438307549781,
+     "geometric_mean_budget_given_hit": 2879.767848756806
+    },
+    "path_b_capacity_size": {
+     "mean_achievability": 0.5012213298795918,
+     "geometric_mean_budget_given_hit": 2881.5664051273384
+    }
+   }
+  },
+  {
+   "metric": "physical",
+   "placement": "P2_phys",
+   "eps_ratio": 0.5,
+   "panel_id": "simbench_L2",
+   "rotations": 3,
+   "models": {
+    "null_const_count": {
+     "mean_achievability": 0.9996386054285032,
+     "geometric_mean_budget_given_hit": 5.775323171916349
+    },
+    "null_const_frac": {
+     "mean_achievability": 0.9554183749174824,
+     "geometric_mean_budget_given_hit": 38.03527229494619
+    },
+    "null_size_only": {
+     "mean_achievability": 0.9999632142281346,
+     "geometric_mean_budget_given_hit": 2.7394349148452033
+    },
+    "null_size_only_common_size_prior": {
+     "mean_achievability": 0.9956928896650256,
+     "geometric_mean_budget_given_hit": 6.081901289832072
+    },
+    "null_size_only_hazard": {
+     "mean_achievability": 0.9956928896650256,
+     "geometric_mean_budget_given_hit": 6.081901289832072
+    },
+    "null_size_only_hazard_matched_reg": {
+     "mean_achievability": 0.9983814860379638,
+     "geometric_mean_budget_given_hit": 2.978511422368875
+    },
+    "path_a": {
+     "mean_achievability": 0.999996033488188,
+     "geometric_mean_budget_given_hit": 1.5699941210143056
+    },
+    "path_a_common_size_prior": {
+     "mean_achievability": 0.999995974822058,
+     "geometric_mean_budget_given_hit": 1.5736349239835266
+    },
+    "path_b": {
+     "mean_achievability": 0.9999999999998564,
+     "geometric_mean_budget_given_hit": 1.495392401044927
+    },
+    "path_b_capacity_size": {
+     "mean_achievability": 0.9999999999998582,
+     "geometric_mean_budget_given_hit": 1.4962953882866397
+    }
+   }
+  },
+  {
+   "metric": "equal_site_standardized",
+   "placement": "P2_phys",
+   "eps_ratio": 0.25,
+   "panel_id": "eea_europe_L2",
+   "rotations": 3,
+   "models": {
+    "null_const_count": {
+     "mean_achievability": 0.4631518887790514,
+     "geometric_mean_budget_given_hit": 50.74064195207931
+    },
+    "null_const_frac": {
+     "mean_achievability": 0.4464375628221065,
+     "geometric_mean_budget_given_hit": 28.573896809422973
+    },
+    "null_size_only": {
+     "mean_achievability": 0.3720930646224356,
+     "geometric_mean_budget_given_hit": 72.6874704874362
+    },
+    "null_size_only_common_size_prior": {
+     "mean_achievability": 0.455460095354391,
+     "geometric_mean_budget_given_hit": 48.158025231269285
+    },
+    "null_size_only_hazard": {
+     "mean_achievability": 0.455460095354391,
+     "geometric_mean_budget_given_hit": 48.158025231269285
+    },
+    "null_size_only_hazard_matched_reg": {
+     "mean_achievability": 0.3824987856525923,
+     "geometric_mean_budget_given_hit": 61.881690482811216
+    },
+    "path_a": {
+     "mean_achievability": 1.8606262865086967e-06,
+     "geometric_mean_budget_given_hit": 258.4208555182312
+    },
+    "path_a_common_size_prior": {
+     "mean_achievability": 6.379720323622905e-06,
+     "geometric_mean_budget_given_hit": 232.7946991045295
+    },
+    "path_b": {
+     "mean_achievability": 2.7711166694643907e-12,
+     "geometric_mean_budget_given_hit": 428.7472728769609
+    },
+    "path_b_capacity_size": {
+     "mean_achievability": 2.7583491046812014e-12,
+     "geometric_mean_budget_given_hit": 428.7552326303292
+    }
+   }
+  },
+  {
+   "metric": "equal_site_standardized",
+   "placement": "P2_phys",
+   "eps_ratio": 0.25,
+   "panel_id": "webtris_all_active_L2",
+   "rotations": 3,
+   "models": {
+    "null_const_count": {
+     "mean_achievability": 0.7098523148901181,
+     "geometric_mean_budget_given_hit": 210.41906386534174
+    },
+    "null_const_frac": {
+     "mean_achievability": 0.4465768851440224,
+     "geometric_mean_budget_given_hit": 240.2091508664633
+    },
+    "null_size_only": {
+     "mean_achievability": 0.9341182250780703,
+     "geometric_mean_budget_given_hit": 47.242866171239854
+    },
+    "null_size_only_common_size_prior": {
+     "mean_achievability": 0.7083603114965403,
+     "geometric_mean_budget_given_hit": 208.30912057086928
+    },
+    "null_size_only_hazard": {
+     "mean_achievability": 0.7083603114965403,
+     "geometric_mean_budget_given_hit": 208.30912057086928
+    },
+    "null_size_only_hazard_matched_reg": {
+     "mean_achievability": 0.9315983472127151,
+     "geometric_mean_budget_given_hit": 37.551064741194985
+    },
+    "path_a": {
+     "mean_achievability": 0.9992860622972056,
+     "geometric_mean_budget_given_hit": 24.255246411737453
+    },
+    "path_a_common_size_prior": {
+     "mean_achievability": 0.9940288399901857,
+     "geometric_mean_budget_given_hit": 78.00494276018249
+    },
+    "path_b": {
+     "mean_achievability": 0.9999774394023685,
+     "geometric_mean_budget_given_hit": 27.81560777037308
+    },
+    "path_b_capacity_size": {
+     "mean_achievability": 0.9999774711467851,
+     "geometric_mean_budget_given_hit": 27.81132002654232
+    }
+   }
+  },
+  {
+   "metric": "equal_site_standardized",
+   "placement": "P2_phys",
+   "eps_ratio": 0.25,
+   "panel_id": "usgs_conus_L2_q",
+   "rotations": 3,
+   "models": {
+    "null_const_count": {
+     "mean_achievability": 0.7349122182045127,
+     "geometric_mean_budget_given_hit": 250.45599039090936
+    },
+    "null_const_frac": {
+     "mean_achievability": 0.4465789511496429,
+     "geometric_mean_budget_given_hit": 317.4946935078504
+    },
+    "null_size_only": {
+     "mean_achievability": 0.9572569300907917,
+     "geometric_mean_budget_given_hit": 39.19073363808539
+    },
+    "null_size_only_common_size_prior": {
+     "mean_achievability": 0.7332066350634757,
+     "geometric_mean_budget_given_hit": 247.54287773611927
+    },
+    "null_size_only_hazard": {
+     "mean_achievability": 0.7332066350634757,
+     "geometric_mean_budget_given_hit": 247.54287773611927
+    },
+    "null_size_only_hazard_matched_reg": {
+     "mean_achievability": 0.9511835972434405,
+     "geometric_mean_budget_given_hit": 30.389877584222592
+    },
+    "path_a": {
+     "mean_achievability": 0.06769761444756213,
+     "geometric_mean_budget_given_hit": 2756.3426285854475
+    },
+    "path_a_common_size_prior": {
+     "mean_achievability": 0.004972095098443302,
+     "geometric_mean_budget_given_hit": 2559.7878218990227
+    },
+    "path_b": {
+     "mean_achievability": 0.04529352098110295,
+     "geometric_mean_budget_given_hit": 3415.71666336938
+    },
+    "path_b_capacity_size": {
+     "mean_achievability": 0.045305119894461954,
+     "geometric_mean_budget_given_hit": 3415.743828687101
+    }
+   }
+  },
+  {
+   "metric": "equal_site_standardized",
+   "placement": "P2_phys",
+   "eps_ratio": 0.25,
+   "panel_id": "tamu_voltage_N10000",
+   "rotations": 3,
+   "models": {
+    "null_const_count": {
+     "mean_achievability": 0.7592519952985741,
+     "geometric_mean_budget_given_hit": 299.34913045792223
+    },
+    "null_const_frac": {
+     "mean_achievability": 0.4465863397840235,
+     "geometric_mean_budget_given_hit": 423.45344890771423
+    },
+    "null_size_only": {
+     "mean_achievability": 0.9735724978704391,
+     "geometric_mean_budget_given_hit": 31.556365037255777
+    },
+    "null_size_only_common_size_prior": {
+     "mean_achievability": 0.7570814573867595,
+     "geometric_mean_budget_given_hit": 295.1510483537169
+    },
+    "null_size_only_hazard": {
+     "mean_achievability": 0.7570814573867595,
+     "geometric_mean_budget_given_hit": 295.1510483537169
+    },
+    "null_size_only_hazard_matched_reg": {
+     "mean_achievability": 0.9655873129514804,
+     "geometric_mean_budget_given_hit": 23.974823516463992
+    },
+    "path_a": {
+     "mean_achievability": 0.005792423277869638,
+     "geometric_mean_budget_given_hit": 3624.827523468726
+    },
+    "path_a_common_size_prior": {
+     "mean_achievability": 0.00043540282888809037,
+     "geometric_mean_budget_given_hit": 3303.1276407462233
+    },
+    "path_b": {
+     "mean_achievability": 0.0005806941983262925,
+     "geometric_mean_budget_given_hit": 5190.800125712308
+    },
+    "path_b_capacity_size": {
+     "mean_achievability": 0.0005804610274779964,
+     "geometric_mean_budget_given_hit": 5190.929291414703
+    }
+   }
+  },
+  {
+   "metric": "equal_site_standardized",
+   "placement": "P2_phys",
+   "eps_ratio": 0.25,
+   "panel_id": "simbench_L2",
+   "rotations": 3,
+   "models": {
+    "null_const_count": {
+     "mean_achievability": 0.7634393458254674,
+     "geometric_mean_budget_given_hit": 308.92431275261936
+    },
+    "null_const_frac": {
+     "mean_achievability": 0.44658249149210744,
+     "geometric_mean_budget_given_hit": 445.727765109183
+    },
+    "null_size_only": {
+     "mean_achievability": 0.9758389401723638,
+     "geometric_mean_budget_given_hit": 30.282715865940116
+    },
+    "null_size_only_common_size_prior": {
+     "mean_achievability": 0.761162016218725,
+     "geometric_mean_budget_given_hit": 304.44351364205704
+    },
+    "null_size_only_hazard": {
+     "mean_achievability": 0.761162016218725,
+     "geometric_mean_budget_given_hit": 304.44351364205704
+    },
+    "null_size_only_hazard_matched_reg": {
+     "mean_achievability": 0.9676748828910674,
+     "geometric_mean_budget_given_hit": 22.937681078022027
+    },
+    "path_a": {
+     "mean_achievability": 0.9999763630064589,
+     "geometric_mean_budget_given_hit": 3.221272876046594
+    },
+    "path_a_common_size_prior": {
+     "mean_achievability": 0.999565593221554,
+     "geometric_mean_budget_given_hit": 12.509552848632877
+    },
+    "path_b": {
+     "mean_achievability": 0.9999999981885669,
+     "geometric_mean_budget_given_hit": 4.041862901052876
+    },
+    "path_b_capacity_size": {
+     "mean_achievability": 0.9999999981928928,
+     "geometric_mean_budget_given_hit": 4.041451422824768
+    }
+   }
+  },
+  {
+   "metric": "equal_site_standardized",
+   "placement": "P2_phys",
+   "eps_ratio": 0.5,
+   "panel_id": "eea_europe_L2",
+   "rotations": 3,
+   "models": {
+    "null_const_count": {
+     "mean_achievability": 0.8288164175927258,
+     "geometric_mean_budget_given_hit": 9.109217852191696
+    },
+    "null_const_frac": {
+     "mean_achievability": 0.7907275584756301,
+     "geometric_mean_budget_given_hit": 7.22998120023457
+    },
+    "null_size_only": {
+     "mean_achievability": 0.8281036094527722,
+     "geometric_mean_budget_given_hit": 9.398283917508161
+    },
+    "null_size_only_common_size_prior": {
+     "mean_achievability": 0.8226456841747729,
+     "geometric_mean_budget_given_hit": 9.121189038724795
+    },
+    "null_size_only_hazard": {
+     "mean_achievability": 0.8226456841747729,
+     "geometric_mean_budget_given_hit": 9.121189038724795
+    },
+    "null_size_only_hazard_matched_reg": {
+     "mean_achievability": 0.8352577929623971,
+     "geometric_mean_budget_given_hit": 9.070879022489658
+    },
+    "path_a": {
+     "mean_achievability": 0.03927363757804171,
+     "geometric_mean_budget_given_hit": 341.8798459415844
+    },
+    "path_a_common_size_prior": {
+     "mean_achievability": 0.038455300827164494,
+     "geometric_mean_budget_given_hit": 342.531598367363
+    },
+    "path_b": {
+     "mean_achievability": 0.022561210222102446,
+     "geometric_mean_budget_given_hit": 398.4798599889941
+    },
+    "path_b_capacity_size": {
+     "mean_achievability": 0.022195181345119885,
+     "geometric_mean_budget_given_hit": 398.81512511218017
+    }
+   }
+  },
+  {
+   "metric": "equal_site_standardized",
+   "placement": "P2_phys",
+   "eps_ratio": 0.5,
+   "panel_id": "webtris_all_active_L2",
+   "rotations": 3,
+   "models": {
+    "null_const_count": {
+     "mean_achievability": 0.9327079855547108,
+     "geometric_mean_budget_given_hit": 18.713568372876743
+    },
+    "null_const_frac": {
+     "mean_achievability": 0.7908212302090373,
+     "geometric_mean_budget_given_hit": 38.8170847734573
+    },
+    "null_size_only": {
+     "mean_achievability": 0.9775989518910019,
+     "geometric_mean_budget_given_hit": 6.776063911643889
+    },
+    "null_size_only_common_size_prior": {
+     "mean_achievability": 0.9189739547267411,
+     "geometric_mean_budget_given_hit": 18.14322526730392
+    },
+    "null_size_only_hazard": {
+     "mean_achievability": 0.9189739547267411,
+     "geometric_mean_budget_given_hit": 18.14322526730392
+    },
+    "null_size_only_hazard_matched_reg": {
+     "mean_achievability": 0.9676461828175619,
+     "geometric_mean_budget_given_hit": 6.004472551891922
+    },
+    "path_a": {
+     "mean_achievability": 0.9999999916915355,
+     "geometric_mean_budget_given_hit": 1.4534023089628856
+    },
+    "path_a_common_size_prior": {
+     "mean_achievability": 0.9999999921975727,
+     "geometric_mean_budget_given_hit": 1.4576676964094006
+    },
+    "path_b": {
+     "mean_achievability": 1.0,
+     "geometric_mean_budget_given_hit": 1.4582234612430895
+    },
+    "path_b_capacity_size": {
+     "mean_achievability": 1.0,
+     "geometric_mean_budget_given_hit": 1.461647373067727
+    }
+   }
+  },
+  {
+   "metric": "equal_site_standardized",
+   "placement": "P2_phys",
+   "eps_ratio": 0.5,
+   "panel_id": "usgs_conus_L2_q",
+   "rotations": 3,
+   "models": {
+    "null_const_count": {
+     "mean_achievability": 0.9405749509373887,
+     "geometric_mean_budget_given_hit": 20.448613743934523
+    },
+    "null_const_frac": {
+     "mean_achievability": 0.7908226190446017,
+     "geometric_mean_budget_given_hit": 49.53443684037688
+    },
+    "null_size_only": {
+     "mean_achievability": 0.9833868983345754,
+     "geometric_mean_budget_given_hit": 6.331796935081848
+    },
+    "null_size_only_common_size_prior": {
+     "mean_achievability": 0.9263605672768431,
+     "geometric_mean_budget_given_hit": 19.787610202854438
+    },
+    "null_size_only_hazard": {
+     "mean_achievability": 0.9263605672768431,
+     "geometric_mean_budget_given_hit": 19.787610202854438
+    },
+    "null_size_only_hazard_matched_reg": {
+     "mean_achievability": 0.97350107443068,
+     "geometric_mean_budget_given_hit": 5.614558849284759
+    },
+    "path_a": {
+     "mean_achievability": 0.3593209717060632,
+     "geometric_mean_budget_given_hit": 3382.783143530243
+    },
+    "path_a_common_size_prior": {
+     "mean_achievability": 0.3557977927118492,
+     "geometric_mean_budget_given_hit": 3394.093739530326
+    },
+    "path_b": {
+     "mean_achievability": 0.3428593777728035,
+     "geometric_mean_budget_given_hit": 3538.344802488963
+    },
+    "path_b_capacity_size": {
+     "mean_achievability": 0.3411759898556996,
+     "geometric_mean_budget_given_hit": 3544.057493034353
+    }
+   }
+  },
+  {
+   "metric": "equal_site_standardized",
+   "placement": "P2_phys",
+   "eps_ratio": 0.5,
+   "panel_id": "tamu_voltage_N10000",
+   "rotations": 3,
+   "models": {
+    "null_const_count": {
+     "mean_achievability": 0.9478264834413146,
+     "geometric_mean_budget_given_hit": 22.394371569883784
+    },
+    "null_const_frac": {
+     "mean_achievability": 0.7908275858703644,
+     "geometric_mean_budget_given_hit": 64.10450372353297
+    },
+    "null_size_only": {
+     "mean_achievability": 0.9879150056323683,
+     "geometric_mean_budget_given_hit": 5.883378967058942
+    },
+    "null_size_only_common_size_prior": {
+     "mean_achievability": 0.9332416232217046,
+     "geometric_mean_budget_given_hit": 21.639140924922625
+    },
+    "null_size_only_hazard": {
+     "mean_achievability": 0.9332416232217046,
+     "geometric_mean_budget_given_hit": 21.639140924922625
+    },
+    "null_size_only_hazard_matched_reg": {
+     "mean_achievability": 0.978399780824029,
+     "geometric_mean_budget_given_hit": 5.232174393509599
+    },
+    "path_a": {
+     "mean_achievability": 7.387659418364653e-07,
+     "geometric_mean_budget_given_hit": 4765.9848671891305
+    },
+    "path_a_common_size_prior": {
+     "mean_achievability": 6.973179587299965e-07,
+     "geometric_mean_budget_given_hit": 4773.9320329972625
+    },
+    "path_b": {
+     "mean_achievability": 0.0,
+     "geometric_mean_budget_given_hit": 6251.678761119024
+    },
+    "path_b_capacity_size": {
+     "mean_achievability": 0.0,
+     "geometric_mean_budget_given_hit": 6252.312758002048
+    }
+   }
+  },
+  {
+   "metric": "equal_site_standardized",
+   "placement": "P2_phys",
+   "eps_ratio": 0.5,
+   "panel_id": "simbench_L2",
+   "rotations": 3,
+   "models": {
+    "null_const_count": {
+     "mean_achievability": 0.94903628535776,
+     "geometric_mean_budget_given_hit": 22.755845727148365
+    },
+    "null_const_frac": {
+     "mean_achievability": 0.7908249989620216,
+     "geometric_mean_budget_given_hit": 67.15953787688369
+    },
+    "null_size_only": {
+     "mean_achievability": 0.9885955147869496,
+     "geometric_mean_budget_given_hit": 5.804139265988182
+    },
+    "null_size_only_common_size_prior": {
+     "mean_achievability": 0.9343982830159713,
+     "geometric_mean_budget_given_hit": 21.983911183519695
+    },
+    "null_size_only_hazard": {
+     "mean_achievability": 0.9343982830159713,
+     "geometric_mean_budget_given_hit": 21.983911183519695
+    },
+    "null_size_only_hazard_matched_reg": {
+     "mean_achievability": 0.9791715528773045,
+     "geometric_mean_budget_given_hit": 5.165598884260954
+    },
+    "path_a": {
+     "mean_achievability": 0.9999999995968976,
+     "geometric_mean_budget_given_hit": 1.0826498824575634
+    },
+    "path_a_common_size_prior": {
+     "mean_achievability": 0.9999999996253202,
+     "geometric_mean_budget_given_hit": 1.0831913300710105
+    },
+    "path_b": {
+     "mean_achievability": 1.0,
+     "geometric_mean_budget_given_hit": 1.0682735076293528
+    },
+    "path_b_capacity_size": {
+     "mean_achievability": 1.0,
+     "geometric_mean_budget_given_hit": 1.0688997986025293
+    }
+   }
+  },
+  {
+   "metric": "physical",
+   "placement": "P2_std",
+   "eps_ratio": 0.25,
+   "panel_id": "eea_europe_L2",
+   "rotations": 3,
+   "models": {
+    "null_const_count": {
+     "mean_achievability": 0.6583531497032237,
+     "geometric_mean_budget_given_hit": 43.81577262431123
+    },
+    "null_const_frac": {
+     "mean_achievability": 0.6173499333872747,
+     "geometric_mean_budget_given_hit": 26.73001866658181
+    },
+    "null_size_only": {
+     "mean_achievability": 0.6041439131267858,
+     "geometric_mean_budget_given_hit": 53.98619916105828
+    },
+    "null_size_only_common_size_prior": {
+     "mean_achievability": 0.6659889793549117,
+     "geometric_mean_budget_given_hit": 42.9480811977037
+    },
+    "null_size_only_hazard": {
+     "mean_achievability": 0.6659889793549117,
+     "geometric_mean_budget_given_hit": 42.9480811977037
+    },
+    "null_size_only_hazard_matched_reg": {
+     "mean_achievability": 0.6373729770351954,
+     "geometric_mean_budget_given_hit": 50.67238145275054
+    },
+    "path_a": {
+     "mean_achievability": 1.0118131996180953e-07,
+     "geometric_mean_budget_given_hit": 287.0498974059005
+    },
+    "path_a_common_size_prior": {
+     "mean_achievability": 2.3078113590875377e-07,
+     "geometric_mean_budget_given_hit": 285.2007656600176
+    },
+    "path_b": {
+     "mean_achievability": 0.0,
+     "geometric_mean_budget_given_hit": 442.0520147830039
+    },
+    "path_b_capacity_size": {
+     "mean_achievability": 0.0,
+     "geometric_mean_budget_given_hit": 442.05598429294884
+    }
+   }
+  },
+  {
+   "metric": "physical",
+   "placement": "P2_std",
+   "eps_ratio": 0.25,
+   "panel_id": "webtris_all_active_L2",
+   "rotations": 3,
+   "models": {
+    "null_const_count": {
+     "mean_achievability": 0.8807604692205059,
+     "geometric_mean_budget_given_hit": 136.767089100683
+    },
+    "null_const_frac": {
+     "mean_achievability": 0.6175128860100516,
+     "geometric_mean_budget_given_hit": 233.00445465819044
+    },
+    "null_size_only": {
+     "mean_achievability": 0.9748724416916946,
+     "geometric_mean_budget_given_hit": 31.79082973063623
+    },
+    "null_size_only_common_size_prior": {
+     "mean_achievability": 0.8773251902682094,
+     "geometric_mean_budget_given_hit": 129.45554710433015
+    },
+    "null_size_only_hazard": {
+     "mean_achievability": 0.8773251902682094,
+     "geometric_mean_budget_given_hit": 129.45554710433015
+    },
+    "null_size_only_hazard_matched_reg": {
+     "mean_achievability": 0.9699111716203216,
+     "geometric_mean_budget_given_hit": 24.531809119803356
+    },
+    "path_a": {
+     "mean_achievability": 0.9997856405980313,
+     "geometric_mean_budget_given_hit": 24.546847771205936
+    },
+    "path_a_common_size_prior": {
+     "mean_achievability": 0.9996512280649551,
+     "geometric_mean_budget_given_hit": 33.574505220321704
+    },
+    "path_b": {
+     "mean_achievability": 0.9999943452340817,
+     "geometric_mean_budget_given_hit": 31.670015527941793
+    },
+    "path_b_capacity_size": {
+     "mean_achievability": 0.9999943534629812,
+     "geometric_mean_budget_given_hit": 31.660349144053992
+    }
+   }
+  },
+  {
+   "metric": "physical",
+   "placement": "P2_std",
+   "eps_ratio": 0.25,
+   "panel_id": "usgs_conus_L2_q",
+   "rotations": 3,
+   "models": {
+    "null_const_count": {
+     "mean_achievability": 0.8976203204642784,
+     "geometric_mean_budget_given_hit": 157.16762613262264
+    },
+    "null_const_frac": {
+     "mean_achievability": 0.6175153022139785,
+     "geometric_mean_budget_given_hit": 309.97842614332785
+    },
+    "null_size_only": {
+     "mean_achievability": 0.9843835149015301,
+     "geometric_mean_budget_given_hit": 27.296701820190048
+    },
+    "null_size_only_common_size_prior": {
+     "mean_achievability": 0.8923840464850504,
+     "geometric_mean_budget_given_hit": 148.1921485767981
+    },
+    "null_size_only_hazard": {
+     "mean_achievability": 0.8923840464850504,
+     "geometric_mean_budget_given_hit": 148.1921485767981
+    },
+    "null_size_only_hazard_matched_reg": {
+     "mean_achievability": 0.9783350855683765,
+     "geometric_mean_budget_given_hit": 20.74446820839017
+    },
+    "path_a": {
+     "mean_achievability": 0.4617104256274637,
+     "geometric_mean_budget_given_hit": 2558.833288477009
+    },
+    "path_a_common_size_prior": {
+     "mean_achievability": 0.31753828685222313,
+     "geometric_mean_budget_given_hit": 2751.164013914726
+    },
+    "path_b": {
+     "mean_achievability": 0.43345132570663436,
+     "geometric_mean_budget_given_hit": 2501.41659891508
+    },
+    "path_b_capacity_size": {
+     "mean_achievability": 0.433557697102662,
+     "geometric_mean_budget_given_hit": 2501.2217803801313
+    }
+   }
+  },
+  {
+   "metric": "physical",
+   "placement": "P2_std",
+   "eps_ratio": 0.25,
+   "panel_id": "tamu_voltage_N10000",
+   "rotations": 3,
+   "models": {
+    "null_const_count": {
+     "mean_achievability": 0.9129365588410253,
+     "geometric_mean_budget_given_hit": 181.28613952625497
+    },
+    "null_const_frac": {
+     "mean_achievability": 0.6175239432076027,
+     "geometric_mean_budget_given_hit": 416.2026643010525
+    },
+    "null_size_only": {
+     "mean_achievability": 0.9907132923906402,
+     "geometric_mean_budget_given_hit": 23.037884458681734
+    },
+    "null_size_only_common_size_prior": {
+     "mean_achievability": 0.9060249049326479,
+     "geometric_mean_budget_given_hit": 170.42658491122606
+    },
+    "null_size_only_hazard": {
+     "mean_achievability": 0.9060249049326479,
+     "geometric_mean_budget_given_hit": 170.42658491122606
+    },
+    "null_size_only_hazard_matched_reg": {
+     "mean_achievability": 0.9845324668038512,
+     "geometric_mean_budget_given_hit": 17.291851367248707
+    },
+    "path_a": {
+     "mean_achievability": 1.6927456229631752e-06,
+     "geometric_mean_budget_given_hit": 4002.246351734173
+    },
+    "path_a_common_size_prior": {
+     "mean_achievability": 1.4660441416071606e-06,
+     "geometric_mean_budget_given_hit": 3978.1431686859664
+    },
+    "path_b": {
+     "mean_achievability": 6.5503158452884236e-15,
+     "geometric_mean_budget_given_hit": 6056.642031685319
+    },
+    "path_b_capacity_size": {
+     "mean_achievability": 6.5503158452884236e-15,
+     "geometric_mean_budget_given_hit": 6056.660243829454
+    }
+   }
+  },
+  {
+   "metric": "physical",
+   "placement": "P2_std",
+   "eps_ratio": 0.25,
+   "panel_id": "simbench_L2",
+   "rotations": 3,
+   "models": {
+    "null_const_count": {
+     "mean_achievability": 0.9154649594078198,
+     "geometric_mean_budget_given_hit": 185.9079336804564
+    },
+    "null_const_frac": {
+     "mean_achievability": 0.6175194426476547,
+     "geometric_mean_budget_given_hit": 438.6074001847259
+    },
+    "null_size_only": {
+     "mean_achievability": 0.9915636521018417,
+     "geometric_mean_budget_given_hit": 22.319447253412342
+    },
+    "null_size_only_common_size_prior": {
+     "mean_achievability": 0.9082767860109452,
+     "geometric_mean_budget_given_hit": 174.69653881039045
+    },
+    "null_size_only_hazard": {
+     "mean_achievability": 0.9082767860109452,
+     "geometric_mean_budget_given_hit": 174.69653881039045
+    },
+    "null_size_only_hazard_matched_reg": {
+     "mean_achievability": 0.9854335099401313,
+     "geometric_mean_budget_given_hit": 16.7219295703002
+    },
+    "path_a": {
+     "mean_achievability": 0.9999947713217718,
+     "geometric_mean_budget_given_hit": 3.6263755080056455
+    },
+    "path_a_common_size_prior": {
+     "mean_achievability": 0.9999888614543443,
+     "geometric_mean_budget_given_hit": 5.335537190086672
+    },
+    "path_b": {
+     "mean_achievability": 0.999999999879151,
+     "geometric_mean_budget_given_hit": 4.621374567803903
+    },
+    "path_b_capacity_size": {
+     "mean_achievability": 0.9999999998795355,
+     "geometric_mean_budget_given_hit": 4.619544929611835
+    }
+   }
+  },
+  {
+   "metric": "physical",
+   "placement": "P2_std",
+   "eps_ratio": 0.5,
+   "panel_id": "eea_europe_L2",
+   "rotations": 3,
+   "models": {
+    "null_const_count": {
+     "mean_achievability": 0.9663298534597526,
+     "geometric_mean_budget_given_hit": 6.420059672690032
+    },
+    "null_const_frac": {
+     "mean_achievability": 0.9401723328834591,
+     "geometric_mean_budget_given_hit": 5.7579518666036735
+    },
+    "null_size_only": {
+     "mean_achievability": 0.9662014631782855,
+     "geometric_mean_budget_given_hit": 6.452609290469633
+    },
+    "null_size_only_common_size_prior": {
+     "mean_achievability": 0.9580431392942872,
+     "geometric_mean_budget_given_hit": 6.197916017966008
+    },
+    "null_size_only_hazard": {
+     "mean_achievability": 0.9580431392942872,
+     "geometric_mean_budget_given_hit": 6.197916017966008
+    },
+    "null_size_only_hazard_matched_reg": {
+     "mean_achievability": 0.9592776120242132,
+     "geometric_mean_budget_given_hit": 6.295092634274724
+    },
+    "path_a": {
+     "mean_achievability": 0.601765855705738,
+     "geometric_mean_budget_given_hit": 179.4177857300542
+    },
+    "path_a_common_size_prior": {
+     "mean_achievability": 0.5981285175589658,
+     "geometric_mean_budget_given_hit": 180.29448743761725
+    },
+    "path_b": {
+     "mean_achievability": 0.46694222107853656,
+     "geometric_mean_budget_given_hit": 200.5802151622772
+    },
+    "path_b_capacity_size": {
+     "mean_achievability": 0.4668342353560984,
+     "geometric_mean_budget_given_hit": 200.66220631939012
+    }
+   }
+  },
+  {
+   "metric": "physical",
+   "placement": "P2_std",
+   "eps_ratio": 0.5,
+   "panel_id": "webtris_all_active_L2",
+   "rotations": 3,
+   "models": {
+    "null_const_count": {
+     "mean_achievability": 0.9957735063206575,
+     "geometric_mean_budget_given_hit": 8.493449302075279
+    },
+    "null_const_frac": {
+     "mean_achievability": 0.9402288018332284,
+     "geometric_mean_budget_given_hit": 34.105571861600275
+    },
+    "null_size_only": {
+     "mean_achievability": 0.9972142227254581,
+     "geometric_mean_budget_given_hit": 6.5525342253006285
+    },
+    "null_size_only_common_size_prior": {
+     "mean_achievability": 0.989073230255165,
+     "geometric_mean_budget_given_hit": 8.222776590809232
+    },
+    "null_size_only_hazard": {
+     "mean_achievability": 0.989073230255165,
+     "geometric_mean_budget_given_hit": 8.222776590809232
+    },
+    "null_size_only_hazard_matched_reg": {
+     "mean_achievability": 0.9927947199468227,
+     "geometric_mean_budget_given_hit": 5.59415424630251
+    },
+    "path_a": {
+     "mean_achievability": 0.9999747399252147,
+     "geometric_mean_budget_given_hit": 2.372068545596061
+    },
+    "path_a_common_size_prior": {
+     "mean_achievability": 0.999974711061331,
+     "geometric_mean_budget_given_hit": 2.380476036097999
+    },
+    "path_b": {
+     "mean_achievability": 0.9999999983422413,
+     "geometric_mean_budget_given_hit": 2.381845204335377
+    },
+    "path_b_capacity_size": {
+     "mean_achievability": 0.9999999983556483,
+     "geometric_mean_budget_given_hit": 2.382244642281742
+    }
+   }
+  },
+  {
+   "metric": "physical",
+   "placement": "P2_std",
+   "eps_ratio": 0.5,
+   "panel_id": "usgs_conus_L2_q",
+   "rotations": 3,
+   "models": {
+    "null_const_count": {
+     "mean_achievability": 0.9968002517663943,
+     "geometric_mean_budget_given_hit": 8.817191286395053
+    },
+    "null_const_frac": {
+     "mean_achievability": 0.9402296388748018,
+     "geometric_mean_budget_given_hit": 44.55959893248316
+    },
+    "null_size_only": {
+     "mean_achievability": 0.9980204774864515,
+     "geometric_mean_budget_given_hit": 6.55264912430671
+    },
+    "null_size_only_common_size_prior": {
+     "mean_achievability": 0.9906698762659486,
+     "geometric_mean_budget_given_hit": 8.544071066172604
+    },
+    "null_size_only_hazard": {
+     "mean_achievability": 0.9906698762659486,
+     "geometric_mean_budget_given_hit": 8.544071066172604
+    },
+    "null_size_only_hazard_matched_reg": {
+     "mean_achievability": 0.9941204240352827,
+     "geometric_mean_budget_given_hit": 5.504156462017653
+    },
+    "path_a": {
+     "mean_achievability": 0.9569839318420289,
+     "geometric_mean_budget_given_hit": 658.2707177600925
+    },
+    "path_a_common_size_prior": {
+     "mean_achievability": 0.9560328976914957,
+     "geometric_mean_budget_given_hit": 666.6211670946103
+    },
+    "path_b": {
+     "mean_achievability": 0.9100102313720048,
+     "geometric_mean_budget_given_hit": 942.0798898288996
+    },
+    "path_b_capacity_size": {
+     "mean_achievability": 0.9102011946806727,
+     "geometric_mean_budget_given_hit": 941.6334937663535
+    }
+   }
+  },
+  {
+   "metric": "physical",
+   "placement": "P2_std",
+   "eps_ratio": 0.5,
+   "panel_id": "tamu_voltage_N10000",
+   "rotations": 3,
+   "models": {
+    "null_const_count": {
+     "mean_achievability": 0.9976096364034993,
+     "geometric_mean_budget_given_hit": 9.168428533663425
+    },
+    "null_const_frac": {
+     "mean_achievability": 0.9402326322979069,
+     "geometric_mean_budget_given_hit": 59.22921122343
+    },
+    "null_size_only": {
+     "mean_achievability": 0.9986180133046716,
+     "geometric_mean_budget_given_hit": 6.549560132129678
+    },
+    "null_size_only_common_size_prior": {
+     "mean_achievability": 0.9920582572810758,
+     "geometric_mean_budget_given_hit": 8.8911272642872
+    },
+    "null_size_only_hazard": {
+     "mean_achievability": 0.9920582572810758,
+     "geometric_mean_budget_given_hit": 8.8911272642872
+    },
+    "null_size_only_hazard_matched_reg": {
+     "mean_achievability": 0.9952212802830883,
+     "geometric_mean_budget_given_hit": 5.409234412390616
+    },
+    "path_a": {
+     "mean_achievability": 0.7224977741838391,
+     "geometric_mean_budget_given_hit": 2195.7950303081784
+    },
+    "path_a_common_size_prior": {
+     "mean_achievability": 0.718214197877978,
+     "geometric_mean_budget_given_hit": 2212.72144215086
+    },
+    "path_b": {
+     "mean_achievability": 0.5783806524533128,
+     "geometric_mean_budget_given_hit": 2499.3646160707826
+    },
+    "path_b_capacity_size": {
+     "mean_achievability": 0.5787218164478527,
+     "geometric_mean_budget_given_hit": 2499.0266375408196
+    }
+   }
+  },
+  {
+   "metric": "physical",
+   "placement": "P2_std",
+   "eps_ratio": 0.5,
+   "panel_id": "simbench_L2",
+   "rotations": 3,
+   "models": {
+    "null_const_count": {
+     "mean_achievability": 0.9977321277463963,
+     "geometric_mean_budget_given_hit": 9.231885999882186
+    },
+    "null_const_frac": {
+     "mean_achievability": 0.9402310732207991,
+     "geometric_mean_budget_given_hit": 62.36282556974329
+    },
+    "null_size_only": {
+     "mean_achievability": 0.9987049383776584,
+     "geometric_mean_budget_given_hit": 6.547907139088267
+    },
+    "null_size_only_common_size_prior": {
+     "mean_achievability": 0.9922822164455344,
+     "geometric_mean_budget_given_hit": 8.953778857096163
+    },
+    "null_size_only_hazard": {
+     "mean_achievability": 0.9922822164455344,
+     "geometric_mean_budget_given_hit": 8.953778857096163
+    },
+    "null_size_only_hazard_matched_reg": {
+     "mean_achievability": 0.9953939856301831,
+     "geometric_mean_budget_given_hit": 5.3915652599071455
+    },
+    "path_a": {
+     "mean_achievability": 0.9999943731930748,
+     "geometric_mean_budget_given_hit": 1.6593367622179818
+    },
+    "path_a_common_size_prior": {
+     "mean_achievability": 0.9999943611140273,
+     "geometric_mean_budget_given_hit": 1.6645357290161393
+    },
+    "path_b": {
+     "mean_achievability": 0.9999999999941198,
+     "geometric_mean_budget_given_hit": 1.6459184899068917
+    },
+    "path_b_capacity_size": {
+     "mean_achievability": 0.9999999999941901,
+     "geometric_mean_budget_given_hit": 1.64586312678719
+    }
+   }
+  },
+  {
+   "metric": "equal_site_standardized",
+   "placement": "P2_std",
+   "eps_ratio": 0.25,
+   "panel_id": "eea_europe_L2",
+   "rotations": 3,
+   "models": {
+    "null_const_count": {
+     "mean_achievability": 0.4742878270887705,
+     "geometric_mean_budget_given_hit": 48.075764783241915
+    },
+    "null_const_frac": {
+     "mean_achievability": 0.45358907427245065,
+     "geometric_mean_budget_given_hit": 27.03522899303398
+    },
+    "null_size_only": {
+     "mean_achievability": 0.38654491361468324,
+     "geometric_mean_budget_given_hit": 69.0035064608001
+    },
+    "null_size_only_common_size_prior": {
+     "mean_achievability": 0.47013101212692376,
+     "geometric_mean_budget_given_hit": 44.62446919174816
+    },
+    "null_size_only_hazard": {
+     "mean_achievability": 0.47013101212692376,
+     "geometric_mean_budget_given_hit": 44.62446919174816
+    },
+    "null_size_only_hazard_matched_reg": {
+     "mean_achievability": 0.4014035883185691,
+     "geometric_mean_budget_given_hit": 58.74372837269198
+    },
+    "path_a": {
+     "mean_achievability": 1.124454262638729e-07,
+     "geometric_mean_budget_given_hit": 284.0601041051389
+    },
+    "path_a_common_size_prior": {
+     "mean_achievability": 1.0682389303132035e-06,
+     "geometric_mean_budget_given_hit": 256.4922307406919
+    },
+    "path_b": {
+     "mean_achievability": 0.0,
+     "geometric_mean_budget_given_hit": 443.03549896455337
+    },
+    "path_b_capacity_size": {
+     "mean_achievability": 0.0,
+     "geometric_mean_budget_given_hit": 443.0416132674334
+    }
+   }
+  },
+  {
+   "metric": "equal_site_standardized",
+   "placement": "P2_std",
+   "eps_ratio": 0.25,
+   "panel_id": "webtris_all_active_L2",
+   "rotations": 3,
+   "models": {
+    "null_const_count": {
+     "mean_achievability": 0.7167793848328259,
+     "geometric_mean_budget_given_hit": 196.45312154570823
+    },
+    "null_const_frac": {
+     "mean_achievability": 0.4537265330336018,
+     "geometric_mean_budget_given_hit": 224.2940901264209
+    },
+    "null_size_only": {
+     "mean_achievability": 0.9370931691787859,
+     "geometric_mean_budget_given_hit": 43.084019828423344
+    },
+    "null_size_only_common_size_prior": {
+     "mean_achievability": 0.7153727734064533,
+     "geometric_mean_budget_given_hit": 188.3874654067631
+    },
+    "null_size_only_hazard": {
+     "mean_achievability": 0.7153727734064533,
+     "geometric_mean_budget_given_hit": 188.3874654067631
+    },
+    "null_size_only_hazard_matched_reg": {
+     "mean_achievability": 0.9353948350881164,
+     "geometric_mean_budget_given_hit": 32.98893744463297
+    },
+    "path_a": {
+     "mean_achievability": 0.9997469151744273,
+     "geometric_mean_budget_given_hit": 25.044911015995428
+    },
+    "path_a_common_size_prior": {
+     "mean_achievability": 0.9971259372840823,
+     "geometric_mean_budget_given_hit": 77.68756429568705
+    },
+    "path_b": {
+     "mean_achievability": 0.9999988236890694,
+     "geometric_mean_budget_given_hit": 27.03534043056121
+    },
+    "path_b_capacity_size": {
+     "mean_achievability": 0.9999988258593578,
+     "geometric_mean_budget_given_hit": 27.032064003325043
+    }
+   }
+  },
+  {
+   "metric": "equal_site_standardized",
+   "placement": "P2_std",
+   "eps_ratio": 0.25,
+   "panel_id": "usgs_conus_L2_q",
+   "rotations": 3,
+   "models": {
+    "null_const_count": {
+     "mean_achievability": 0.7412482477725538,
+     "geometric_mean_budget_given_hit": 233.48252398441798
+    },
+    "null_const_frac": {
+     "mean_achievability": 0.4537285713973016,
+     "geometric_mean_budget_given_hit": 296.27532466606567
+    },
+    "null_size_only": {
+     "mean_achievability": 0.9592177270740928,
+     "geometric_mean_budget_given_hit": 35.643970638689
+    },
+    "null_size_only_common_size_prior": {
+     "mean_achievability": 0.7392870748210326,
+     "geometric_mean_budget_given_hit": 223.4475258264765
+    },
+    "null_size_only_hazard": {
+     "mean_achievability": 0.7392870748210326,
+     "geometric_mean_budget_given_hit": 223.4475258264765
+    },
+    "null_size_only_hazard_matched_reg": {
+     "mean_achievability": 0.9538542222768084,
+     "geometric_mean_budget_given_hit": 26.57263424580913
+    },
+    "path_a": {
+     "mean_achievability": 0.06518709791968667,
+     "geometric_mean_budget_given_hit": 3021.7873234166104
+    },
+    "path_a_common_size_prior": {
+     "mean_achievability": 0.004497374974206395,
+     "geometric_mean_budget_given_hit": 2798.6445984523475
+    },
+    "path_b": {
+     "mean_achievability": 0.050012658881167016,
+     "geometric_mean_budget_given_hit": 3621.29359300268
+    },
+    "path_b_capacity_size": {
+     "mean_achievability": 0.050021634144384874,
+     "geometric_mean_budget_given_hit": 3621.3451145815206
+    }
+   }
+  },
+  {
+   "metric": "equal_site_standardized",
+   "placement": "P2_std",
+   "eps_ratio": 0.25,
+   "panel_id": "tamu_voltage_N10000",
+   "rotations": 3,
+   "models": {
+    "null_const_count": {
+     "mean_achievability": 0.7649928573349013,
+     "geometric_mean_budget_given_hit": 278.64796235939207
+    },
+    "null_const_frac": {
+     "mean_achievability": 0.453735861174436,
+     "geometric_mean_budget_given_hit": 395.0069310890367
+    },
+    "null_size_only": {
+     "mean_achievability": 0.9747901398428004,
+     "geometric_mean_budget_given_hit": 28.653610213817924
+    },
+    "null_size_only_common_size_prior": {
+     "mean_achievability": 0.7622633788966938,
+     "geometric_mean_budget_given_hit": 265.9543068028854
+    },
+    "null_size_only_hazard": {
+     "mean_achievability": 0.7622633788966938,
+     "geometric_mean_budget_given_hit": 265.9543068028854
+    },
+    "null_size_only_hazard_matched_reg": {
+     "mean_achievability": 0.9674293991313072,
+     "geometric_mean_budget_given_hit": 20.904089520989153
+    },
+    "path_a": {
+     "mean_achievability": 0.007072485099402511,
+     "geometric_mean_budget_given_hit": 3955.2009690444715
+    },
+    "path_a_common_size_prior": {
+     "mean_achievability": 0.0007098331362276981,
+     "geometric_mean_budget_given_hit": 3606.2006872967127
+    },
+    "path_b": {
+     "mean_achievability": 0.001283874214609293,
+     "geometric_mean_budget_given_hit": 5322.056881620187
+    },
+    "path_b_capacity_size": {
+     "mean_achievability": 0.001282906222776492,
+     "geometric_mean_budget_given_hit": 5322.227198763728
+    }
+   }
+  },
+  {
+   "metric": "equal_site_standardized",
+   "placement": "P2_std",
+   "eps_ratio": 0.25,
+   "panel_id": "simbench_L2",
+   "rotations": 3,
+   "models": {
+    "null_const_count": {
+     "mean_achievability": 0.7690758832930941,
+     "geometric_mean_budget_given_hit": 287.4863209139515
+    },
+    "null_const_frac": {
+     "mean_achievability": 0.45373206437160696,
+     "geometric_mean_budget_given_hit": 415.7690753352843
+    },
+    "null_size_only": {
+     "mean_achievability": 0.976951623691447,
+     "geometric_mean_budget_given_hit": 27.492968043326904
+    },
+    "null_size_only_common_size_prior": {
+     "mean_achievability": 0.7661906816688058,
+     "geometric_mean_budget_given_hit": 274.24599996375724
+    },
+    "null_size_only_hazard": {
+     "mean_achievability": 0.7661906816688058,
+     "geometric_mean_budget_given_hit": 274.24599996375724
+    },
+    "null_size_only_hazard_matched_reg": {
+     "mean_achievability": 0.9693974806491359,
+     "geometric_mean_budget_given_hit": 19.99457480984934
+    },
+    "path_a": {
+     "mean_achievability": 0.9999955900821118,
+     "geometric_mean_budget_given_hit": 2.9406739094116903
+    },
+    "path_a_common_size_prior": {
+     "mean_achievability": 0.99986283244191,
+     "geometric_mean_budget_given_hit": 10.795594011394742
+    },
+    "path_b": {
+     "mean_achievability": 0.9999999999973409,
+     "geometric_mean_budget_given_hit": 3.497727238173629
+    },
+    "path_b_capacity_size": {
+     "mean_achievability": 0.9999999999973502,
+     "geometric_mean_budget_given_hit": 3.497388483548263
+    }
+   }
+  },
+  {
+   "metric": "equal_site_standardized",
+   "placement": "P2_std",
+   "eps_ratio": 0.5,
+   "panel_id": "eea_europe_L2",
+   "rotations": 3,
+   "models": {
+    "null_const_count": {
+     "mean_achievability": 0.8925499075508729,
+     "geometric_mean_budget_given_hit": 8.83287384827689
+    },
+    "null_const_frac": {
+     "mean_achievability": 0.8453330331402126,
+     "geometric_mean_budget_given_hit": 7.115986347118529
+    },
+    "null_size_only": {
+     "mean_achievability": 0.8955087197036634,
+     "geometric_mean_budget_given_hit": 9.053858626150074
+    },
+    "null_size_only_common_size_prior": {
+     "mean_achievability": 0.8880741866044962,
+     "geometric_mean_budget_given_hit": 8.769561728914509
+    },
+    "null_size_only_hazard": {
+     "mean_achievability": 0.8880741866044962,
+     "geometric_mean_budget_given_hit": 8.769561728914509
+    },
+    "null_size_only_hazard_matched_reg": {
+     "mean_achievability": 0.9012020961273168,
+     "geometric_mean_budget_given_hit": 8.669600664832053
+    },
+    "path_a": {
+     "mean_achievability": 0.29632503058697246,
+     "geometric_mean_budget_given_hit": 331.6878987292001
+    },
+    "path_a_common_size_prior": {
+     "mean_achievability": 0.29393479651848403,
+     "geometric_mean_budget_given_hit": 332.53128267965195
+    },
+    "path_b": {
+     "mean_achievability": 0.340871501620148,
+     "geometric_mean_budget_given_hit": 335.70738410979317
+    },
+    "path_b_capacity_size": {
+     "mean_achievability": 0.3390920729114839,
+     "geometric_mean_budget_given_hit": 336.1532961211977
+    }
+   }
+  },
+  {
+   "metric": "equal_site_standardized",
+   "placement": "P2_std",
+   "eps_ratio": 0.5,
+   "panel_id": "webtris_all_active_L2",
+   "rotations": 3,
+   "models": {
+    "null_const_count": {
+     "mean_achievability": 0.9702822232437299,
+     "geometric_mean_budget_given_hit": 15.447585097749691
+    },
+    "null_const_frac": {
+     "mean_achievability": 0.8454210529156146,
+     "geometric_mean_budget_given_hit": 40.19590779816044
+    },
+    "null_size_only": {
+     "mean_achievability": 0.9916850898698609,
+     "geometric_mean_budget_given_hit": 5.90062043645214
+    },
+    "null_size_only_common_size_prior": {
+     "mean_achievability": 0.959059962804076,
+     "geometric_mean_budget_given_hit": 14.870951789211915
+    },
+    "null_size_only_hazard": {
+     "mean_achievability": 0.959059962804076,
+     "geometric_mean_budget_given_hit": 14.870951789211915
+    },
+    "null_size_only_hazard_matched_reg": {
+     "mean_achievability": 0.9853763057417854,
+     "geometric_mean_budget_given_hit": 5.083062865629733
+    },
+    "path_a": {
+     "mean_achievability": 0.9999999986741196,
+     "geometric_mean_budget_given_hit": 1.283171355254713
+    },
+    "path_a_common_size_prior": {
+     "mean_achievability": 0.9999999987646208,
+     "geometric_mean_budget_given_hit": 1.2850986754287195
+    },
+    "path_b": {
+     "mean_achievability": 1.0,
+     "geometric_mean_budget_given_hit": 1.2831786313885016
+    },
+    "path_b_capacity_size": {
+     "mean_achievability": 1.0,
+     "geometric_mean_budget_given_hit": 1.285500116059548
+    }
+   }
+  },
+  {
+   "metric": "equal_site_standardized",
+   "placement": "P2_std",
+   "eps_ratio": 0.5,
+   "panel_id": "usgs_conus_L2_q",
+   "rotations": 3,
+   "models": {
+    "null_const_count": {
+     "mean_achievability": 0.974982334727143,
+     "geometric_mean_budget_given_hit": 16.544792100992442
+    },
+    "null_const_frac": {
+     "mean_achievability": 0.8454223578771242,
+     "geometric_mean_budget_given_hit": 51.7616824301382
+    },
+    "null_size_only": {
+     "mean_achievability": 0.9942434935426951,
+     "geometric_mean_budget_given_hit": 5.501113462318868
+    },
+    "null_size_only_common_size_prior": {
+     "mean_achievability": 0.9637112196520046,
+     "geometric_mean_budget_given_hit": 15.915986100748546
+    },
+    "null_size_only_hazard": {
+     "mean_achievability": 0.9637112196520046,
+     "geometric_mean_budget_given_hit": 15.915986100748546
+    },
+    "null_size_only_hazard_matched_reg": {
+     "mean_achievability": 0.988365814162974,
+     "geometric_mean_budget_given_hit": 4.728494797825893
+    },
+    "path_a": {
+     "mean_achievability": 0.9422099303830894,
+     "geometric_mean_budget_given_hit": 1774.11132613304
+    },
+    "path_a_common_size_prior": {
+     "mean_achievability": 0.9421932038163671,
+     "geometric_mean_budget_given_hit": 1782.6647192825374
+    },
+    "path_b": {
+     "mean_achievability": 0.955992688181254,
+     "geometric_mean_budget_given_hit": 1686.0907543822486
+    },
+    "path_b_capacity_size": {
+     "mean_achievability": 0.9556860672117281,
+     "geometric_mean_budget_given_hit": 1691.2033905950916
+    }
+   }
+  },
+  {
+   "metric": "equal_site_standardized",
+   "placement": "P2_std",
+   "eps_ratio": 0.5,
+   "panel_id": "tamu_voltage_N10000",
+   "rotations": 3,
+   "models": {
+    "null_const_count": {
+     "mean_achievability": 0.979111775285418,
+     "geometric_mean_budget_given_hit": 17.75300321080553
+    },
+    "null_const_frac": {
+     "mean_achievability": 0.8454270247303038,
+     "geometric_mean_budget_given_hit": 67.65019958078317
+    },
+    "null_size_only": {
+     "mean_achievability": 0.9961054947189248,
+     "geometric_mean_budget_given_hit": 5.110493610735926
+    },
+    "null_size_only_common_size_prior": {
+     "mean_achievability": 0.9679234742717711,
+     "geometric_mean_budget_given_hit": 17.073986714660972
+    },
+    "null_size_only_hazard": {
+     "mean_achievability": 0.9679234742717711,
+     "geometric_mean_budget_given_hit": 17.073986714660972
+    },
+    "null_size_only_hazard_matched_reg": {
+     "mean_achievability": 0.9907886848213184,
+     "geometric_mean_budget_given_hit": 4.390187404951575
+    },
+    "path_a": {
+     "mean_achievability": 3.996773541616404e-07,
+     "geometric_mean_budget_given_hit": 4897.392355708631
+    },
+    "path_a_common_size_prior": {
+     "mean_achievability": 3.763067197006684e-07,
+     "geometric_mean_budget_given_hit": 4904.780095391272
+    },
+    "path_b": {
+     "mean_achievability": 0.0,
+     "geometric_mean_budget_given_hit": 6259.106085793525
+    },
+    "path_b_capacity_size": {
+     "mean_achievability": 0.0,
+     "geometric_mean_budget_given_hit": 6259.514648078874
+    }
+   }
+  },
+  {
+   "metric": "equal_site_standardized",
+   "placement": "P2_std",
+   "eps_ratio": 0.5,
+   "panel_id": "simbench_L2",
+   "rotations": 3,
+   "models": {
+    "null_const_count": {
+     "mean_achievability": 0.9797805240196764,
+     "geometric_mean_budget_given_hit": 17.974472908969027
+    },
+    "null_const_frac": {
+     "mean_achievability": 0.8454245940623643,
+     "geometric_mean_budget_given_hit": 71.00180218084634
+    },
+    "null_size_only": {
+     "mean_achievability": 0.9963727409088284,
+     "geometric_mean_budget_given_hit": 5.042605293876986
+    },
+    "null_size_only_common_size_prior": {
+     "mean_achievability": 0.9686196863074931,
+     "geometric_mean_budget_given_hit": 17.287039323531015
+    },
+    "null_size_only_hazard": {
+     "mean_achievability": 0.9686196863074931,
+     "geometric_mean_budget_given_hit": 17.287039323531015
+    },
+    "null_size_only_hazard_matched_reg": {
+     "mean_achievability": 0.991163163142788,
+     "geometric_mean_budget_given_hit": 4.332222285649952
+    },
+    "path_a": {
+     "mean_achievability": 0.9999999999317661,
+     "geometric_mean_budget_given_hit": 1.0573678230655232
+    },
+    "path_a_common_size_prior": {
+     "mean_achievability": 0.9999999999370566,
+     "geometric_mean_budget_given_hit": 1.0575662765065719
+    },
+    "path_b": {
+     "mean_achievability": 1.0,
+     "geometric_mean_budget_given_hit": 1.0482155917044218
+    },
+    "path_b_capacity_size": {
+     "mean_achievability": 1.0,
+     "geometric_mean_budget_given_hit": 1.048747890053901
+    }
+   }
+  },
+  {
+   "metric": "physical",
+   "placement": "MI",
+   "eps_ratio": 0.25,
+   "panel_id": "eea_europe_L2",
+   "rotations": 3,
+   "models": {
+    "null_const_count": {
+     "mean_achievability": 0.6411021721018921,
+     "geometric_mean_budget_given_hit": 50.11562849659014
+    },
+    "null_const_frac": {
+     "mean_achievability": 0.6034134349187463,
+     "geometric_mean_budget_given_hit": 29.88568671877308
+    },
+    "null_size_only": {
+     "mean_achievability": 0.5801917174542617,
+     "geometric_mean_budget_given_hit": 62.645488174921475
+    },
+    "null_size_only_common_size_prior": {
+     "mean_achievability": 0.644412699108657,
+     "geometric_mean_budget_given_hit": 50.08378086735273
+    },
+    "null_size_only_hazard": {
+     "mean_achievability": 0.644412699108657,
+     "geometric_mean_budget_given_hit": 50.08378086735273
+    },
+    "null_size_only_hazard_matched_reg": {
+     "mean_achievability": 0.609640419153181,
+     "geometric_mean_budget_given_hit": 57.98532152608027
+    },
+    "path_a": {
+     "mean_achievability": 8.551965249085127e-09,
+     "geometric_mean_budget_given_hit": 292.2258463767041
+    },
+    "path_a_common_size_prior": {
+     "mean_achievability": 3.42207120123969e-07,
+     "geometric_mean_budget_given_hit": 277.51379276736077
+    },
+    "path_b": {
+     "mean_achievability": 0.0,
+     "geometric_mean_budget_given_hit": 445.8218068574914
+    },
+    "path_b_capacity_size": {
+     "mean_achievability": 0.0,
+     "geometric_mean_budget_given_hit": 445.8258140243248
+    }
+   }
+  },
+  {
+   "metric": "physical",
+   "placement": "MI",
+   "eps_ratio": 0.25,
+   "panel_id": "webtris_all_active_L2",
+   "rotations": 3,
+   "models": {
+    "null_const_count": {
+     "mean_achievability": 0.8771237936228667,
+     "geometric_mean_budget_given_hit": 160.81126003199034
+    },
+    "null_const_frac": {
+     "mean_achievability": 0.6035827958654106,
+     "geometric_mean_budget_given_hit": 266.2619865525453
+    },
+    "null_size_only": {
+     "mean_achievability": 0.9758359159510229,
+     "geometric_mean_budget_given_hit": 36.9662947676429
+    },
+    "null_size_only_common_size_prior": {
+     "mean_achievability": 0.8730067328183435,
+     "geometric_mean_budget_given_hit": 156.80110796869988
+    },
+    "null_size_only_hazard": {
+     "mean_achievability": 0.8730067328183435,
+     "geometric_mean_budget_given_hit": 156.80110796869988
+    },
+    "null_size_only_hazard_matched_reg": {
+     "mean_achievability": 0.9692692238278137,
+     "geometric_mean_budget_given_hit": 29.290526926063368
+    },
+    "path_a": {
+     "mean_achievability": 0.999844956247982,
+     "geometric_mean_budget_given_hit": 23.253669814887836
+    },
+    "path_a_common_size_prior": {
+     "mean_achievability": 0.9991984701809001,
+     "geometric_mean_budget_given_hit": 50.642250648844595
+    },
+    "path_b": {
+     "mean_achievability": 0.999993421536443,
+     "geometric_mean_budget_given_hit": 32.46568456026851
+    },
+    "path_b_capacity_size": {
+     "mean_achievability": 0.9999934324403145,
+     "geometric_mean_budget_given_hit": 32.457745389995026
+    }
+   }
+  },
+  {
+   "metric": "physical",
+   "placement": "MI",
+   "eps_ratio": 0.25,
+   "panel_id": "usgs_conus_L2_q",
+   "rotations": 3,
+   "models": {
+    "null_const_count": {
+     "mean_achievability": 0.8949592459081086,
+     "geometric_mean_budget_given_hit": 185.3370991104251
+    },
+    "null_const_frac": {
+     "mean_achievability": 0.603585307105359,
+     "geometric_mean_budget_given_hit": 354.3520783824541
+    },
+    "null_size_only": {
+     "mean_achievability": 0.9853661909742885,
+     "geometric_mean_budget_given_hit": 31.53485151965355
+    },
+    "null_size_only_common_size_prior": {
+     "mean_achievability": 0.8891693640432677,
+     "geometric_mean_budget_given_hit": 180.0966735361487
+    },
+    "null_size_only_hazard": {
+     "mean_achievability": 0.8891693640432677,
+     "geometric_mean_budget_given_hit": 180.0966735361487
+    },
+    "null_size_only_hazard_matched_reg": {
+     "mean_achievability": 0.9781092485083406,
+     "geometric_mean_budget_given_hit": 24.71087595062352
+    },
+    "path_a": {
+     "mean_achievability": 0.6696819436979595,
+     "geometric_mean_budget_given_hit": 2194.3117067893786
+    },
+    "path_a_common_size_prior": {
+     "mean_achievability": 0.3129348092250421,
+     "geometric_mean_budget_given_hit": 2673.582016816193
+    },
+    "path_b": {
+     "mean_achievability": 0.5697395326349316,
+     "geometric_mean_budget_given_hit": 2176.859880245132
+    },
+    "path_b_capacity_size": {
+     "mean_achievability": 0.5698012681553329,
+     "geometric_mean_budget_given_hit": 2176.799190962355
+    }
+   }
+  },
+  {
+   "metric": "physical",
+   "placement": "MI",
+   "eps_ratio": 0.25,
+   "panel_id": "tamu_voltage_N10000",
+   "rotations": 3,
+   "models": {
+    "null_const_count": {
+     "mean_achievability": 0.911115809071532,
+     "geometric_mean_budget_given_hit": 214.42217901240102
+    },
+    "null_const_frac": {
+     "mean_achievability": 0.6035942879770418,
+     "geometric_mean_budget_given_hit": 475.6670544824963
+    },
+    "null_size_only": {
+     "mean_achievability": 0.9915530059130085,
+     "geometric_mean_budget_given_hit": 26.404617945029035
+    },
+    "null_size_only_common_size_prior": {
+     "mean_achievability": 0.9037497972155971,
+     "geometric_mean_budget_given_hit": 207.84288115283516
+    },
+    "null_size_only_hazard": {
+     "mean_achievability": 0.9037497972155971,
+     "geometric_mean_budget_given_hit": 207.84288115283516
+    },
+    "null_size_only_hazard_matched_reg": {
+     "mean_achievability": 0.9845442613447304,
+     "geometric_mean_budget_given_hit": 20.51067772675774
+    },
+    "path_a": {
+     "mean_achievability": 9.081319701974412e-06,
+     "geometric_mean_budget_given_hit": 4069.856863633646
+    },
+    "path_a_common_size_prior": {
+     "mean_achievability": 9.476391341887824e-06,
+     "geometric_mean_budget_given_hit": 3878.2220536614454
+    },
+    "path_b": {
+     "mean_achievability": 1.794564497004103e-12,
+     "geometric_mean_budget_given_hit": 5995.377466921397
+    },
+    "path_b_capacity_size": {
+     "mean_achievability": 1.7907897387203775e-12,
+     "geometric_mean_budget_given_hit": 5995.43299536348
+    }
+   }
+  },
+  {
+   "metric": "physical",
+   "placement": "MI",
+   "eps_ratio": 0.25,
+   "panel_id": "simbench_L2",
+   "rotations": 3,
+   "models": {
+    "null_const_count": {
+     "mean_achievability": 0.9137776345501035,
+     "geometric_mean_budget_given_hit": 220.00626494149856
+    },
+    "null_const_frac": {
+     "mean_achievability": 0.6035896103948722,
+     "geometric_mean_budget_given_hit": 501.21992636369475
+    },
+    "null_size_only": {
+     "mean_achievability": 0.9923697164108383,
+     "geometric_mean_budget_given_hit": 25.54145113954673
+    },
+    "null_size_only_common_size_prior": {
+     "mean_achievability": 0.9061502792306898,
+     "geometric_mean_budget_given_hit": 213.18432859962272
+    },
+    "null_size_only_hazard": {
+     "mean_achievability": 0.9061502792306898,
+     "geometric_mean_budget_given_hit": 213.18432859962272
+    },
+    "null_size_only_hazard_matched_reg": {
+     "mean_achievability": 0.9854735642743516,
+     "geometric_mean_budget_given_hit": 19.815335356163303
+    },
+    "path_a": {
+     "mean_achievability": 0.9999978911778845,
+     "geometric_mean_budget_given_hit": 2.6817988807590094
+    },
+    "path_a_common_size_prior": {
+     "mean_achievability": 0.9999704208439381,
+     "geometric_mean_budget_given_hit": 7.53678901483876
+    },
+    "path_b": {
+     "mean_achievability": 0.9999999999701653,
+     "geometric_mean_budget_given_hit": 3.5813813866721658
+    },
+    "path_b_capacity_size": {
+     "mean_achievability": 0.9999999999702672,
+     "geometric_mean_budget_given_hit": 3.5804889114980116
+    }
+   }
+  },
+  {
+   "metric": "physical",
+   "placement": "MI",
+   "eps_ratio": 0.5,
+   "panel_id": "eea_europe_L2",
+   "rotations": 3,
+   "models": {
+    "null_const_count": {
+     "mean_achievability": 0.9409042328146878,
+     "geometric_mean_budget_given_hit": 7.035135393449927
+    },
+    "null_const_frac": {
+     "mean_achievability": 0.9172968901614981,
+     "geometric_mean_budget_given_hit": 6.221370533215333
+    },
+    "null_size_only": {
+     "mean_achievability": 0.9402397770424266,
+     "geometric_mean_budget_given_hit": 7.059957108185093
+    },
+    "null_size_only_common_size_prior": {
+     "mean_achievability": 0.9313276724301809,
+     "geometric_mean_budget_given_hit": 6.770614022237339
+    },
+    "null_size_only_hazard": {
+     "mean_achievability": 0.9313276724301809,
+     "geometric_mean_budget_given_hit": 6.770614022237339
+    },
+    "null_size_only_hazard_matched_reg": {
+     "mean_achievability": 0.9314320366610068,
+     "geometric_mean_budget_given_hit": 6.881298974962756
+    },
+    "path_a": {
+     "mean_achievability": 0.3871315601928457,
+     "geometric_mean_budget_given_hit": 216.59434025326553
+    },
+    "path_a_common_size_prior": {
+     "mean_achievability": 0.38337373778293976,
+     "geometric_mean_budget_given_hit": 217.35502092295644
+    },
+    "path_b": {
+     "mean_achievability": 0.3172874446859677,
+     "geometric_mean_budget_given_hit": 236.5613059883045
+    },
+    "path_b_capacity_size": {
+     "mean_achievability": 0.3171493604733103,
+     "geometric_mean_budget_given_hit": 236.65787156555
+    }
+   }
+  },
+  {
+   "metric": "physical",
+   "placement": "MI",
+   "eps_ratio": 0.5,
+   "panel_id": "webtris_all_active_L2",
+   "rotations": 3,
+   "models": {
+    "null_const_count": {
+     "mean_achievability": 0.9886054449518454,
+     "geometric_mean_budget_given_hit": 10.363811496109866
+    },
+    "null_const_frac": {
+     "mean_achievability": 0.9173642419871268,
+     "geometric_mean_budget_given_hit": 36.4639087651775
+    },
+    "null_size_only": {
+     "mean_achievability": 0.9912761460566392,
+     "geometric_mean_budget_given_hit": 8.389548763251971
+    },
+    "null_size_only_common_size_prior": {
+     "mean_achievability": 0.978117645118303,
+     "geometric_mean_budget_given_hit": 9.918800156280573
+    },
+    "null_size_only_hazard": {
+     "mean_achievability": 0.978117645118303,
+     "geometric_mean_budget_given_hit": 9.918800156280573
+    },
+    "null_size_only_hazard_matched_reg": {
+     "mean_achievability": 0.9832260750951306,
+     "geometric_mean_budget_given_hit": 7.395929739335521
+    },
+    "path_a": {
+     "mean_achievability": 0.9999695655677304,
+     "geometric_mean_budget_given_hit": 2.614328208519989
+    },
+    "path_a_common_size_prior": {
+     "mean_achievability": 0.9999696310111498,
+     "geometric_mean_budget_given_hit": 2.62650326295898
+    },
+    "path_b": {
+     "mean_achievability": 0.9999999983657828,
+     "geometric_mean_budget_given_hit": 2.519635833447056
+    },
+    "path_b_capacity_size": {
+     "mean_achievability": 0.9999999983816178,
+     "geometric_mean_budget_given_hit": 2.5200714738479824
+    }
+   }
+  },
+  {
+   "metric": "physical",
+   "placement": "MI",
+   "eps_ratio": 0.5,
+   "panel_id": "usgs_conus_L2_q",
+   "rotations": 3,
+   "models": {
+    "null_const_count": {
+     "mean_achievability": 0.9908561704014233,
+     "geometric_mean_budget_given_hit": 10.880688804974099
+    },
+    "null_const_frac": {
+     "mean_achievability": 0.9173652404101693,
+     "geometric_mean_budget_given_hit": 47.442288959843054
+    },
+    "null_size_only": {
+     "mean_achievability": 0.9932856240644393,
+     "geometric_mean_budget_given_hit": 8.531905242033314
+    },
+    "null_size_only_common_size_prior": {
+     "mean_achievability": 0.9808879495460922,
+     "geometric_mean_budget_given_hit": 10.427066735007399
+    },
+    "null_size_only_hazard": {
+     "mean_achievability": 0.9808879495460922,
+     "geometric_mean_budget_given_hit": 10.427066735007399
+    },
+    "null_size_only_hazard_matched_reg": {
+     "mean_achievability": 0.9858030442533711,
+     "geometric_mean_budget_given_hit": 7.4367479039495255
+    },
+    "path_a": {
+     "mean_achievability": 0.8195544063786611,
+     "geometric_mean_budget_given_hit": 1383.0764633552067
+    },
+    "path_a_common_size_prior": {
+     "mean_achievability": 0.8162346598892375,
+     "geometric_mean_budget_given_hit": 1397.5782865737594
+    },
+    "path_b": {
+     "mean_achievability": 0.7308496357919085,
+     "geometric_mean_budget_given_hit": 1573.9116249732742
+    },
+    "path_b_capacity_size": {
+     "mean_achievability": 0.731228809024243,
+     "geometric_mean_budget_given_hit": 1573.4554583437216
+    }
+   }
+  },
+  {
+   "metric": "physical",
+   "placement": "MI",
+   "eps_ratio": 0.5,
+   "panel_id": "tamu_voltage_N10000",
+   "rotations": 3,
+   "models": {
+    "null_const_count": {
+     "mean_achievability": 0.992738390893274,
+     "geometric_mean_budget_given_hit": 11.44213391593622
+    },
+    "null_const_frac": {
+     "mean_achievability": 0.9173688109800665,
+     "geometric_mean_budget_given_hit": 62.746674071291466
+    },
+    "null_size_only": {
+     "mean_achievability": 0.9949002896489699,
+     "geometric_mean_budget_given_hit": 8.673231019942655
+    },
+    "null_size_only_common_size_prior": {
+     "mean_achievability": 0.9833551764773397,
+     "geometric_mean_budget_given_hit": 10.980908879245113
+    },
+    "null_size_only_hazard": {
+     "mean_achievability": 0.9833551764773397,
+     "geometric_mean_budget_given_hit": 10.980908879245113
+    },
+    "null_size_only_hazard_matched_reg": {
+     "mean_achievability": 0.9880257932168576,
+     "geometric_mean_budget_given_hit": 7.471075749987001
+    },
+    "path_a": {
+     "mean_achievability": 0.4454694314548486,
+     "geometric_mean_budget_given_hit": 2954.5815797203595
+    },
+    "path_a_common_size_prior": {
+     "mean_achievability": 0.4399879489740672,
+     "geometric_mean_budget_given_hit": 2968.872208004877
+    },
+    "path_b": {
+     "mean_achievability": 0.31299450866358236,
+     "geometric_mean_budget_given_hit": 3316.6602734518374
+    },
+    "path_b_capacity_size": {
+     "mean_achievability": 0.3132814592287563,
+     "geometric_mean_budget_given_hit": 3316.6344402319987
+    }
+   }
+  },
+  {
+   "metric": "physical",
+   "placement": "MI",
+   "eps_ratio": 0.5,
+   "panel_id": "simbench_L2",
+   "rotations": 3,
+   "models": {
+    "null_const_count": {
+     "mean_achievability": 0.993034010886482,
+     "geometric_mean_budget_given_hit": 11.543945679487038
+    },
+    "null_const_frac": {
+     "mean_achievability": 0.9173669513021828,
+     "geometric_mean_budget_given_hit": 66.00307882611416
+    },
+    "null_size_only": {
+     "mean_achievability": 0.9951475505170468,
+     "geometric_mean_budget_given_hit": 8.696740129217725
+    },
+    "null_size_only_common_size_prior": {
+     "mean_achievability": 0.983758931172312,
+     "geometric_mean_budget_given_hit": 11.081630951050306
+    },
+    "null_size_only_hazard": {
+     "mean_achievability": 0.983758931172312,
+     "geometric_mean_budget_given_hit": 11.081630951050306
+    },
+    "null_size_only_hazard_matched_reg": {
+     "mean_achievability": 0.988382611630152,
+     "geometric_mean_budget_given_hit": 7.475492775152446
+    },
+    "path_a": {
+     "mean_achievability": 0.9999936053632422,
+     "geometric_mean_budget_given_hit": 1.738682938982287
+    },
+    "path_a_common_size_prior": {
+     "mean_achievability": 0.9999936154936703,
+     "geometric_mean_budget_given_hit": 1.7457113418051091
+    },
+    "path_b": {
+     "mean_achievability": 0.9999999999956072,
+     "geometric_mean_budget_given_hit": 1.676715338778204
+    },
+    "path_b_capacity_size": {
+     "mean_achievability": 0.9999999999956701,
+     "geometric_mean_budget_given_hit": 1.6766164553966136
+    }
+   }
+  },
+  {
+   "metric": "equal_site_standardized",
+   "placement": "MI",
+   "eps_ratio": 0.25,
+   "panel_id": "eea_europe_L2",
+   "rotations": 3,
+   "models": {
+    "null_const_count": {
+     "mean_achievability": 0.465203674668804,
+     "geometric_mean_budget_given_hit": 50.019614103154176
+    },
+    "null_const_frac": {
+     "mean_achievability": 0.44833787845767814,
+     "geometric_mean_budget_given_hit": 28.372737404778604
+    },
+    "null_size_only": {
+     "mean_achievability": 0.37738974344120346,
+     "geometric_mean_budget_given_hit": 70.24836248520522
+    },
+    "null_size_only_common_size_prior": {
+     "mean_achievability": 0.4581193792943881,
+     "geometric_mean_budget_given_hit": 47.09694388390209
+    },
+    "null_size_only_hazard": {
+     "mean_achievability": 0.4581193792943881,
+     "geometric_mean_budget_given_hit": 47.09694388390209
+    },
+    "null_size_only_hazard_matched_reg": {
+     "mean_achievability": 0.3886856945189359,
+     "geometric_mean_budget_given_hit": 59.32679674689908
+    },
+    "path_a": {
+     "mean_achievability": 8.787232925810966e-07,
+     "geometric_mean_budget_given_hit": 266.6713445325942
+    },
+    "path_a_common_size_prior": {
+     "mean_achievability": 3.613632169201467e-06,
+     "geometric_mean_budget_given_hit": 240.87011164053584
+    },
+    "path_b": {
+     "mean_achievability": 6.112110817468874e-12,
+     "geometric_mean_budget_given_hit": 427.9336813845184
+    },
+    "path_b_capacity_size": {
+     "mean_achievability": 6.10089756492016e-12,
+     "geometric_mean_budget_given_hit": 427.93756095126764
+    }
+   }
+  },
+  {
+   "metric": "equal_site_standardized",
+   "placement": "MI",
+   "eps_ratio": 0.25,
+   "panel_id": "webtris_all_active_L2",
+   "rotations": 3,
+   "models": {
+    "null_const_count": {
+     "mean_achievability": 0.7106770289434491,
+     "geometric_mean_budget_given_hit": 206.86548381063355
+    },
+    "null_const_frac": {
+     "mean_achievability": 0.4484771810854715,
+     "geometric_mean_budget_given_hit": 238.1916053403036
+    },
+    "null_size_only": {
+     "mean_achievability": 0.9302162229258902,
+     "geometric_mean_budget_given_hit": 47.934493073899866
+    },
+    "null_size_only_common_size_prior": {
+     "mean_achievability": 0.7087030228917355,
+     "geometric_mean_budget_given_hit": 202.8225817254598
+    },
+    "null_size_only_hazard": {
+     "mean_achievability": 0.7087030228917355,
+     "geometric_mean_budget_given_hit": 202.8225817254598
+    },
+    "null_size_only_hazard_matched_reg": {
+     "mean_achievability": 0.9271621593028566,
+     "geometric_mean_budget_given_hit": 38.182081843638194
+    },
+    "path_a": {
+     "mean_achievability": 0.99944595812538,
+     "geometric_mean_budget_given_hit": 25.743524334316454
+    },
+    "path_a_common_size_prior": {
+     "mean_achievability": 0.9953089268168486,
+     "geometric_mean_budget_given_hit": 77.57406922393865
+    },
+    "path_b": {
+     "mean_achievability": 0.9999691016330144,
+     "geometric_mean_budget_given_hit": 31.233531140150596
+    },
+    "path_b_capacity_size": {
+     "mean_achievability": 0.9999691286875848,
+     "geometric_mean_budget_given_hit": 31.22996589833025
+    }
+   }
+  },
+  {
+   "metric": "equal_site_standardized",
+   "placement": "MI",
+   "eps_ratio": 0.25,
+   "panel_id": "usgs_conus_L2_q",
+   "rotations": 3,
+   "models": {
+    "null_const_count": {
+     "mean_achievability": 0.7355968735698526,
+     "geometric_mean_budget_given_hit": 246.16770826574725
+    },
+    "null_const_frac": {
+     "mean_achievability": 0.44847924679723644,
+     "geometric_mean_budget_given_hit": 314.8172107320104
+    },
+    "null_size_only": {
+     "mean_achievability": 0.9539914624739638,
+     "geometric_mean_budget_given_hit": 40.21190931029695
+    },
+    "null_size_only_common_size_prior": {
+     "mean_achievability": 0.7333259501509599,
+     "geometric_mean_budget_given_hit": 240.9696605563718
+    },
+    "null_size_only_hazard": {
+     "mean_achievability": 0.7333259501509599,
+     "geometric_mean_budget_given_hit": 240.9696605563718
+    },
+    "null_size_only_hazard_matched_reg": {
+     "mean_achievability": 0.9474080499030939,
+     "geometric_mean_budget_given_hit": 31.306351598594755
+    },
+    "path_a": {
+     "mean_achievability": 0.05490188732060889,
+     "geometric_mean_budget_given_hit": 2853.2349954703627
+    },
+    "path_a_common_size_prior": {
+     "mean_achievability": 0.004546407597765947,
+     "geometric_mean_budget_given_hit": 2641.395845956615
+    },
+    "path_b": {
+     "mean_achievability": 0.028536283738098023,
+     "geometric_mean_budget_given_hit": 3526.1509299006298
+    },
+    "path_b_capacity_size": {
+     "mean_achievability": 0.028540364938399843,
+     "geometric_mean_budget_given_hit": 3526.172771644339
+    }
+   }
+  },
+  {
+   "metric": "equal_site_standardized",
+   "placement": "MI",
+   "eps_ratio": 0.25,
+   "panel_id": "tamu_voltage_N10000",
+   "rotations": 3,
+   "models": {
+    "null_const_count": {
+     "mean_achievability": 0.7598017066288985,
+     "geometric_mean_budget_given_hit": 294.15620637804477
+    },
+    "null_const_frac": {
+     "mean_achievability": 0.4484866343802714,
+     "geometric_mean_budget_given_hit": 419.8814610777434
+    },
+    "null_size_only": {
+     "mean_achievability": 0.9710257341133776,
+     "geometric_mean_budget_given_hit": 32.76474637448051
+    },
+    "null_size_only_common_size_prior": {
+     "mean_achievability": 0.7569970817999604,
+     "geometric_mean_budget_given_hit": 287.2603181204255
+    },
+    "null_size_only_hazard": {
+     "mean_achievability": 0.7569970817999604,
+     "geometric_mean_budget_given_hit": 287.2603181204255
+    },
+    "null_size_only_hazard_matched_reg": {
+     "mean_achievability": 0.9624849972621449,
+     "geometric_mean_budget_given_hit": 25.031969043718387
+    },
+    "path_a": {
+     "mean_achievability": 0.004793092987634293,
+     "geometric_mean_budget_given_hit": 3732.3295397626352
+    },
+    "path_a_common_size_prior": {
+     "mean_achievability": 0.0004036165687269677,
+     "geometric_mean_budget_given_hit": 3406.4142731339966
+    },
+    "path_b": {
+     "mean_achievability": 0.00029092014668330446,
+     "geometric_mean_budget_given_hit": 5259.656614148253
+    },
+    "path_b_capacity_size": {
+     "mean_achievability": 0.0002908497961993106,
+     "geometric_mean_budget_given_hit": 5259.728398022606
+    }
+   }
+  },
+  {
+   "metric": "equal_site_standardized",
+   "placement": "MI",
+   "eps_ratio": 0.25,
+   "panel_id": "simbench_L2",
+   "rotations": 3,
+   "models": {
+    "null_const_count": {
+     "mean_achievability": 0.7639660419965809,
+     "geometric_mean_budget_given_hit": 303.55333308922667
+    },
+    "null_const_frac": {
+     "mean_achievability": 0.44848278663602215,
+     "geometric_mean_budget_given_hit": 441.96914359439853
+    },
+    "null_size_only": {
+     "mean_achievability": 0.9734182767688172,
+     "geometric_mean_budget_given_hit": 31.508966171738667
+    },
+    "null_size_only_common_size_prior": {
+     "mean_achievability": 0.7610441314003332,
+     "geometric_mean_budget_given_hit": 296.29561931090467
+    },
+    "null_size_only_hazard": {
+     "mean_achievability": 0.7610441314003332,
+     "geometric_mean_budget_given_hit": 296.29561931090467
+    },
+    "null_size_only_hazard_matched_reg": {
+     "mean_achievability": 0.9646870547924066,
+     "geometric_mean_budget_given_hit": 24.00564327471154
+    },
+    "path_a": {
+     "mean_achievability": 0.9999842115800011,
+     "geometric_mean_budget_given_hit": 3.3206397872743225
+    },
+    "path_a_common_size_prior": {
+     "mean_achievability": 0.9997005285909882,
+     "geometric_mean_budget_given_hit": 11.890185306954582
+    },
+    "path_b": {
+     "mean_achievability": 0.9999999961984369,
+     "geometric_mean_budget_given_hit": 4.7059390446601554
+    },
+    "path_b_capacity_size": {
+     "mean_achievability": 0.9999999962029934,
+     "geometric_mean_budget_given_hit": 4.705805844230947
+    }
+   }
+  },
+  {
+   "metric": "equal_site_standardized",
+   "placement": "MI",
+   "eps_ratio": 0.5,
+   "panel_id": "eea_europe_L2",
+   "rotations": 3,
+   "models": {
+    "null_const_count": {
+     "mean_achievability": 0.8718588212107724,
+     "geometric_mean_budget_given_hit": 10.810039043717122
+    },
+    "null_const_frac": {
+     "mean_achievability": 0.8289329118954992,
+     "geometric_mean_budget_given_hit": 8.570803148652425
+    },
+    "null_size_only": {
+     "mean_achievability": 0.8730446344395024,
+     "geometric_mean_budget_given_hit": 11.177758405651211
+    },
+    "null_size_only_common_size_prior": {
+     "mean_achievability": 0.8676732243016487,
+     "geometric_mean_budget_given_hit": 10.70502807299276
+    },
+    "null_size_only_hazard": {
+     "mean_achievability": 0.8676732243016487,
+     "geometric_mean_budget_given_hit": 10.70502807299276
+    },
+    "null_size_only_hazard_matched_reg": {
+     "mean_achievability": 0.8768096961765813,
+     "geometric_mean_budget_given_hit": 10.825147425670924
+    },
+    "path_a": {
+     "mean_achievability": 0.06371133819810738,
+     "geometric_mean_budget_given_hit": 335.7907775764975
+    },
+    "path_a_common_size_prior": {
+     "mean_achievability": 0.06259027793579969,
+     "geometric_mean_budget_given_hit": 336.35282286518685
+    },
+    "path_b": {
+     "mean_achievability": 0.07022102502942129,
+     "geometric_mean_budget_given_hit": 377.2991135806152
+    },
+    "path_b_capacity_size": {
+     "mean_achievability": 0.06955557728857698,
+     "geometric_mean_budget_given_hit": 377.62854956567253
+    }
+   }
+  },
+  {
+   "metric": "equal_site_standardized",
+   "placement": "MI",
+   "eps_ratio": 0.5,
+   "panel_id": "webtris_all_active_L2",
+   "rotations": 3,
+   "models": {
+    "null_const_count": {
+     "mean_achievability": 0.9633570620706585,
+     "geometric_mean_budget_given_hit": 20.31797859920013
+    },
+    "null_const_frac": {
+     "mean_achievability": 0.8290307724287297,
+     "geometric_mean_budget_given_hit": 53.34254910876922
+    },
+    "null_size_only": {
+     "mean_achievability": 0.9851808098965448,
+     "geometric_mean_budget_given_hit": 9.59373222741503
+    },
+    "null_size_only_common_size_prior": {
+     "mean_achievability": 0.9512041237069543,
+     "geometric_mean_budget_given_hit": 19.464314243587225
+    },
+    "null_size_only_hazard": {
+     "mean_achievability": 0.9512041237069543,
+     "geometric_mean_budget_given_hit": 19.464314243587225
+    },
+    "null_size_only_hazard_matched_reg": {
+     "mean_achievability": 0.9768118615971307,
+     "geometric_mean_budget_given_hit": 8.42112763790077
+    },
+    "path_a": {
+     "mean_achievability": 0.9999999515092876,
+     "geometric_mean_budget_given_hit": 2.228288703281148
+    },
+    "path_a_common_size_prior": {
+     "mean_achievability": 0.9999999536649341,
+     "geometric_mean_budget_given_hit": 2.2361513091419
+    },
+    "path_b": {
+     "mean_achievability": 1.0,
+     "geometric_mean_budget_given_hit": 2.0824748105776685
+    },
+    "path_b_capacity_size": {
+     "mean_achievability": 1.0,
+     "geometric_mean_budget_given_hit": 2.0866868811782235
+    }
+   }
+  },
+  {
+   "metric": "equal_site_standardized",
+   "placement": "MI",
+   "eps_ratio": 0.5,
+   "panel_id": "usgs_conus_L2_q",
+   "rotations": 3,
+   "models": {
+    "null_const_count": {
+     "mean_achievability": 0.9690515110714238,
+     "geometric_mean_budget_given_hit": 21.956731709088473
+    },
+    "null_const_frac": {
+     "mean_achievability": 0.8290322232945923,
+     "geometric_mean_budget_given_hit": 69.41519434094212
+    },
+    "null_size_only": {
+     "mean_achievability": 0.989125386456736,
+     "geometric_mean_budget_given_hit": 9.22029362775712
+    },
+    "null_size_only_common_size_prior": {
+     "mean_achievability": 0.9567407825525115,
+     "geometric_mean_budget_given_hit": 21.018318738319532
+    },
+    "null_size_only_hazard": {
+     "mean_achievability": 0.9567407825525115,
+     "geometric_mean_budget_given_hit": 21.018318738319532
+    },
+    "null_size_only_hazard_matched_reg": {
+     "mean_achievability": 0.9810476212067515,
+     "geometric_mean_budget_given_hit": 8.054617318233838
+    },
+    "path_a": {
+     "mean_achievability": 0.6464335036464373,
+     "geometric_mean_budget_given_hit": 2860.739822496805
+    },
+    "path_a_common_size_prior": {
+     "mean_achievability": 0.6438344971359149,
+     "geometric_mean_budget_given_hit": 2873.028707456356
+    },
+    "path_b": {
+     "mean_achievability": 0.6953138833291127,
+     "geometric_mean_budget_given_hit": 2707.633969129472
+    },
+    "path_b_capacity_size": {
+     "mean_achievability": 0.6946386329265463,
+     "geometric_mean_budget_given_hit": 2712.0001865049553
+    }
+   }
+  },
+  {
+   "metric": "equal_site_standardized",
+   "placement": "MI",
+   "eps_ratio": 0.5,
+   "panel_id": "tamu_voltage_N10000",
+   "rotations": 3,
+   "models": {
+    "null_const_count": {
+     "mean_achievability": 0.9740774445501539,
+     "geometric_mean_budget_given_hit": 23.777988929285353
+    },
+    "null_const_frac": {
+     "mean_achievability": 0.8290374119382774,
+     "geometric_mean_budget_given_hit": 91.64186596490465
+    },
+    "null_size_only": {
+     "mean_achievability": 0.9921699595307634,
+     "geometric_mean_budget_given_hit": 8.821395953680954
+    },
+    "null_size_only_common_size_prior": {
+     "mean_achievability": 0.961760031310729,
+     "geometric_mean_budget_given_hit": 22.756703979221168
+    },
+    "null_size_only_hazard": {
+     "mean_achievability": 0.961760031310729,
+     "geometric_mean_budget_given_hit": 22.756703979221168
+    },
+    "null_size_only_hazard_matched_reg": {
+     "mean_achievability": 0.9845792786253261,
+     "geometric_mean_budget_given_hit": 7.67651958847357
+    },
+    "path_a": {
+     "mean_achievability": 8.056444201580582e-07,
+     "geometric_mean_budget_given_hit": 4708.072010958353
+    },
+    "path_a_common_size_prior": {
+     "mean_achievability": 7.648995127548432e-07,
+     "geometric_mean_budget_given_hit": 4714.414743950837
+    },
+    "path_b": {
+     "mean_achievability": 2.2204460492503128e-16,
+     "geometric_mean_budget_given_hit": 6237.380247251667
+    },
+    "path_b_capacity_size": {
+     "mean_achievability": 2.2204460492503128e-16,
+     "geometric_mean_budget_given_hit": 6237.990479754699
+    }
+   }
+  },
+  {
+   "metric": "equal_site_standardized",
+   "placement": "MI",
+   "eps_ratio": 0.5,
+   "panel_id": "simbench_L2",
+   "rotations": 3,
+   "models": {
+    "null_const_count": {
+     "mean_achievability": 0.974893562908946,
+     "geometric_mean_budget_given_hit": 24.11375776413187
+    },
+    "null_const_frac": {
+     "mean_achievability": 0.8290347095023965,
+     "geometric_mean_budget_given_hit": 96.34623705196714
+    },
+    "null_size_only": {
+     "mean_achievability": 0.9926237852363976,
+     "geometric_mean_budget_given_hit": 8.747882732788872
+    },
+    "null_size_only_common_size_prior": {
+     "mean_achievability": 0.962590061777923,
+     "geometric_mean_budget_given_hit": 23.07839938646094
+    },
+    "null_size_only_hazard": {
+     "mean_achievability": 0.962590061777923,
+     "geometric_mean_budget_given_hit": 23.07839938646094
+    },
+    "null_size_only_hazard_matched_reg": {
+     "mean_achievability": 0.9851345590120721,
+     "geometric_mean_budget_given_hit": 7.608249331318045
+    },
+    "path_a": {
+     "mean_achievability": 0.9999999965545018,
+     "geometric_mean_budget_given_hit": 1.364078286219323
+    },
+    "path_a_common_size_prior": {
+     "mean_achievability": 0.9999999967319257,
+     "geometric_mean_budget_given_hit": 1.3663337407539309
+    },
+    "path_b": {
+     "mean_achievability": 1.0,
+     "geometric_mean_budget_given_hit": 1.3132959295485571
+    },
+    "path_b_capacity_size": {
+     "mean_achievability": 1.0,
+     "geometric_mean_budget_given_hit": 1.314598973343682
+    }
+   }
+  }
+ ],
+ "file": "stage3b_frozen_l2_predictions.json",
+ "excluded_parent_groups": [],
+ "roster_sha256": "78f8e59c23dd970507498ccfeb88735b8bf5c34f54dfbc7fb99c47fc4f4ad705",
+ "export_sha256": "cf7c82fcd703d2664ce62af5bf2318ece57eb0555369076babd8cef414fe11cd",
+ "val_files_opened": 0,
+ "companions": {
+  "retrospective": {
+   "freeze_sha256": "82955a211274c9f91edd2c55171c0c39bc2a136d5006d2e5f4604870b1a434bc",
+   "n_models": 10,
+   "n_slices": 12,
+   "train_panels": [
+    "eea_germany_L0",
+    "eea_west_central_eu_L1",
+    "pems_d4_fwy101_L0",
+    "pems_d4_all_mainline_L1",
+    "webtris_m25_L0",
+    "webtris_major_motorways_L1",
+    "tamu_load_N1125",
+    "tamu_voltage_N2000",
+    "simbench_L0",
+    "simbench_L1",
+    "feederbw_4ch_p_mean",
+    "usgs_huc05_L0_q",
+    "usgs_mississippi_L1_q",
+    "lamah_ce_L0_q_aspub",
+    "hubeau_L1_q"
+   ],
+   "target_panels": [
+    "epa_us_L2"
+   ],
+   "training_denominators": [
+    {
+     "metric": "physical",
+     "placement": "P2_phys",
+     "eps_ratio": 0.25,
+     "total": 45,
+     "estimable": 45,
+     "unestimable": 0,
+     "zero_hits": 0,
+     "fitted": 45
+    },
+    {
+     "metric": "physical",
+     "placement": "P2_phys",
+     "eps_ratio": 0.5,
+     "total": 45,
+     "estimable": 45,
+     "unestimable": 0,
+     "zero_hits": 0,
+     "fitted": 45
+    },
+    {
+     "metric": "equal_site_standardized",
+     "placement": "P2_phys",
+     "eps_ratio": 0.25,
+     "total": 45,
+     "estimable": 45,
+     "unestimable": 0,
+     "zero_hits": 0,
+     "fitted": 45
+    },
+    {
+     "metric": "equal_site_standardized",
+     "placement": "P2_phys",
+     "eps_ratio": 0.5,
+     "total": 45,
+     "estimable": 45,
+     "unestimable": 0,
+     "zero_hits": 0,
+     "fitted": 45
+    },
+    {
+     "metric": "physical",
+     "placement": "P2_std",
+     "eps_ratio": 0.25,
+     "total": 45,
+     "estimable": 45,
+     "unestimable": 0,
+     "zero_hits": 0,
+     "fitted": 45
+    },
+    {
+     "metric": "physical",
+     "placement": "P2_std",
+     "eps_ratio": 0.5,
+     "total": 45,
+     "estimable": 45,
+     "unestimable": 0,
+     "zero_hits": 0,
+     "fitted": 45
+    },
+    {
+     "metric": "equal_site_standardized",
+     "placement": "P2_std",
+     "eps_ratio": 0.25,
+     "total": 45,
+     "estimable": 45,
+     "unestimable": 0,
+     "zero_hits": 0,
+     "fitted": 45
+    },
+    {
+     "metric": "equal_site_standardized",
+     "placement": "P2_std",
+     "eps_ratio": 0.5,
+     "total": 45,
+     "estimable": 45,
+     "unestimable": 0,
+     "zero_hits": 0,
+     "fitted": 45
+    },
+    {
+     "metric": "physical",
+     "placement": "MI",
+     "eps_ratio": 0.25,
+     "total": 45,
+     "estimable": 45,
+     "unestimable": 0,
+     "zero_hits": 0,
+     "fitted": 45
+    },
+    {
+     "metric": "physical",
+     "placement": "MI",
+     "eps_ratio": 0.5,
+     "total": 45,
+     "estimable": 45,
+     "unestimable": 0,
+     "zero_hits": 0,
+     "fitted": 45
+    },
+    {
+     "metric": "equal_site_standardized",
+     "placement": "MI",
+     "eps_ratio": 0.25,
+     "total": 45,
+     "estimable": 45,
+     "unestimable": 0,
+     "zero_hits": 0,
+     "fitted": 45
+    },
+    {
+     "metric": "equal_site_standardized",
+     "placement": "MI",
+     "eps_ratio": 0.5,
+     "total": 45,
+     "estimable": 45,
+     "unestimable": 0,
+     "zero_hits": 0,
+     "fitted": 45
+    }
+   ],
+   "forecasts": [
+    {
+     "metric": "physical",
+     "placement": "P2_phys",
+     "eps_ratio": 0.25,
+     "panel_id": "epa_us_L2",
+     "rotations": 3,
+     "models": {
+      "null_const_count": {
+       "mean_achievability": 0.6578472981140999,
+       "geometric_mean_budget_given_hit": 19.605084754472276
+      },
+      "null_const_frac": {
+       "mean_achievability": 0.733452722467908,
+       "geometric_mean_budget_given_hit": 10.61685493534485
+      },
+      "null_size_only": {
+       "mean_achievability": 0.5016111646196799,
+       "geometric_mean_budget_given_hit": 30.999553411926154
+      },
+      "null_size_only_common_size_prior": {
+       "mean_achievability": 0.6819085345635959,
+       "geometric_mean_budget_given_hit": 18.224827363047837
+      },
+      "null_size_only_hazard": {
+       "mean_achievability": 0.6819085345635959,
+       "geometric_mean_budget_given_hit": 18.224827363047837
+      },
+      "null_size_only_hazard_matched_reg": {
+       "mean_achievability": 0.518401721428788,
+       "geometric_mean_budget_given_hit": 30.724716189819965
+      },
+      "path_a": {
+       "mean_achievability": 7.758318935178992e-08,
+       "geometric_mean_budget_given_hit": 117.9266799073119
+      },
+      "path_a_common_size_prior": {
+       "mean_achievability": 2.2249223594323382e-07,
+       "geometric_mean_budget_given_hit": 116.66669025084433
+      },
+      "path_b": {
+       "mean_achievability": 0.0,
+       "geometric_mean_budget_given_hit": 225.67935642773702
+      },
+      "path_b_capacity_size": {
+       "mean_achievability": 0.0,
+       "geometric_mean_budget_given_hit": 225.68225075558667
+      }
+     }
+    },
+    {
+     "metric": "physical",
+     "placement": "P2_phys",
+     "eps_ratio": 0.5,
+     "panel_id": "epa_us_L2",
+     "rotations": 3,
+     "models": {
+      "null_const_count": {
+       "mean_achievability": 0.986819300587494,
+       "geometric_mean_budget_given_hit": 4.0369748944654855
+      },
+      "null_const_frac": {
+       "mean_achievability": 0.9840845033389579,
+       "geometric_mean_budget_given_hit": 2.493750353895739
+      },
+      "null_size_only": {
+       "mean_achievability": 0.9811835519683324,
+       "geometric_mean_budget_given_hit": 5.1393991454171575
+      },
+      "null_size_only_common_size_prior": {
+       "mean_achievability": 0.9718929968150082,
+       "geometric_mean_budget_given_hit": 4.0278772027869705
+      },
+      "null_size_only_hazard": {
+       "mean_achievability": 0.9718929968150082,
+       "geometric_mean_budget_given_hit": 4.0278772027869705
+      },
+      "null_size_only_hazard_matched_reg": {
+       "mean_achievability": 0.965386827017049,
+       "geometric_mean_budget_given_hit": 5.265943339500335
+      },
+      "path_a": {
+       "mean_achievability": 0.6805745510151983,
+       "geometric_mean_budget_given_hit": 108.72902951927766
+      },
+      "path_a_common_size_prior": {
+       "mean_achievability": 0.6808770397210567,
+       "geometric_mean_budget_given_hit": 108.75561359550748
+      },
+      "path_b": {
+       "mean_achievability": 0.6223833481297367,
+       "geometric_mean_budget_given_hit": 111.53331465738893
+      },
+      "path_b_capacity_size": {
+       "mean_achievability": 0.6223646760449854,
+       "geometric_mean_budget_given_hit": 111.56778614479232
+      }
+     }
+    },
+    {
+     "metric": "equal_site_standardized",
+     "placement": "P2_phys",
+     "eps_ratio": 0.25,
+     "panel_id": "epa_us_L2",
+     "rotations": 3,
+     "models": {
+      "null_const_count": {
+       "mean_achievability": 0.4054338753779679,
+       "geometric_mean_budget_given_hit": 29.458151728031254
+      },
+      "null_const_frac": {
+       "mean_achievability": 0.5008830772286896,
+       "geometric_mean_budget_given_hit": 15.37703558462621
+      },
+      "null_size_only": {
+       "mean_achievability": 0.18137573129048545,
+       "geometric_mean_budget_given_hit": 55.28972340610389
+      },
+      "null_size_only_common_size_prior": {
+       "mean_achievability": 0.3982188209825292,
+       "geometric_mean_budget_given_hit": 27.007628334151654
+      },
+      "null_size_only_hazard": {
+       "mean_achievability": 0.3982188209825292,
+       "geometric_mean_budget_given_hit": 27.007628334151654
+      },
+      "null_size_only_hazard_matched_reg": {
+       "mean_achievability": 0.19038873706243445,
+       "geometric_mean_budget_given_hit": 40.492216418599924
+      },
+      "path_a": {
+       "mean_achievability": 7.625065458412321e-08,
+       "geometric_mean_budget_given_hit": 132.498838009429
+      },
+      "path_a_common_size_prior": {
+       "mean_achievability": 2.7133459863129834e-06,
+       "geometric_mean_budget_given_hit": 118.58004794605824
+      },
+      "path_b": {
+       "mean_achievability": 0.0,
+       "geometric_mean_budget_given_hit": 226.06637219588495
+      },
+      "path_b_capacity_size": {
+       "mean_achievability": 0.0,
+       "geometric_mean_budget_given_hit": 226.07168211563902
+      }
+     }
+    },
+    {
+     "metric": "equal_site_standardized",
+     "placement": "P2_phys",
+     "eps_ratio": 0.5,
+     "panel_id": "epa_us_L2",
+     "rotations": 3,
+     "models": {
+      "null_const_count": {
+       "mean_achievability": 0.8069506543274055,
+       "geometric_mean_budget_given_hit": 6.159884080372865
+      },
+      "null_const_frac": {
+       "mean_achievability": 0.8486001844749801,
+       "geometric_mean_budget_given_hit": 4.228121655431363
+      },
+      "null_size_only": {
+       "mean_achievability": 0.7622417934589741,
+       "geometric_mean_budget_given_hit": 7.47828415182368
+      },
+      "null_size_only_common_size_prior": {
+       "mean_achievability": 0.8045071373892498,
+       "geometric_mean_budget_given_hit": 6.108657518897052
+      },
+      "null_size_only_hazard": {
+       "mean_achievability": 0.8045071373892498,
+       "geometric_mean_budget_given_hit": 6.108657518897052
+      },
+      "null_size_only_hazard_matched_reg": {
+       "mean_achievability": 0.7636509566298747,
+       "geometric_mean_budget_given_hit": 7.682605712141418
+      },
+      "path_a": {
+       "mean_achievability": 0.0028270161917040276,
+       "geometric_mean_budget_given_hit": 177.81150784809805
+      },
+      "path_a_common_size_prior": {
+       "mean_achievability": 0.002779494519087214,
+       "geometric_mean_budget_given_hit": 178.11580874494203
+      },
+      "path_b": {
+       "mean_achievability": 0.0001748874861307037,
+       "geometric_mean_budget_given_hit": 220.78038994888192
+      },
+      "path_b_capacity_size": {
+       "mean_achievability": 0.00017018745626684595,
+       "geometric_mean_budget_given_hit": 220.88222956669756
+      }
+     }
+    },
+    {
+     "metric": "physical",
+     "placement": "P2_std",
+     "eps_ratio": 0.25,
+     "panel_id": "epa_us_L2",
+     "rotations": 3,
+     "models": {
+      "null_const_count": {
+       "mean_achievability": 0.5958372523658602,
+       "geometric_mean_budget_given_hit": 27.012630807158686
+      },
+      "null_const_frac": {
+       "mean_achievability": 0.6930392585617989,
+       "geometric_mean_budget_given_hit": 14.01790253925757
+      },
+      "null_size_only": {
+       "mean_achievability": 0.4271608892817096,
+       "geometric_mean_budget_given_hit": 41.414404358383266
+      },
+      "null_size_only_common_size_prior": {
+       "mean_achievability": 0.6053847890315767,
+       "geometric_mean_budget_given_hit": 26.00784542564704
+      },
+      "null_size_only_hazard": {
+       "mean_achievability": 0.6053847890315767,
+       "geometric_mean_budget_given_hit": 26.00784542564704
+      },
+      "null_size_only_hazard_matched_reg": {
+       "mean_achievability": 0.44349829512866634,
+       "geometric_mean_budget_given_hit": 38.055984011584165
+      },
+      "path_a": {
+       "mean_achievability": 1.3457794013397558e-09,
+       "geometric_mean_budget_given_hit": 146.70352360087827
+      },
+      "path_a_common_size_prior": {
+       "mean_achievability": 7.434313116230063e-09,
+       "geometric_mean_budget_given_hit": 145.74831372199728
+      },
+      "path_b": {
+       "mean_achievability": 0.0,
+       "geometric_mean_budget_given_hit": 231.38537944642985
+      },
+      "path_b_capacity_size": {
+       "mean_achievability": 0.0,
+       "geometric_mean_budget_given_hit": 231.3869835168303
+      }
+     }
+    },
+    {
+     "metric": "physical",
+     "placement": "P2_std",
+     "eps_ratio": 0.5,
+     "panel_id": "epa_us_L2",
+     "rotations": 3,
+     "models": {
+      "null_const_count": {
+       "mean_achievability": 0.9485473020741914,
+       "geometric_mean_budget_given_hit": 5.622687402865763
+      },
+      "null_const_frac": {
+       "mean_achievability": 0.9626542508368309,
+       "geometric_mean_budget_given_hit": 3.374392902573005
+      },
+      "null_size_only": {
+       "mean_achievability": 0.9382417313832491,
+       "geometric_mean_budget_given_hit": 6.376708766642741
+      },
+      "null_size_only_common_size_prior": {
+       "mean_achievability": 0.9445853101995837,
+       "geometric_mean_budget_given_hit": 5.477791099077288
+      },
+      "null_size_only_hazard": {
+       "mean_achievability": 0.9445853101995837,
+       "geometric_mean_budget_given_hit": 5.477791099077288
+      },
+      "null_size_only_hazard_matched_reg": {
+       "mean_achievability": 0.934716775893983,
+       "geometric_mean_budget_given_hit": 6.700045685994281
+      },
+      "path_a": {
+       "mean_achievability": 0.6081357286949229,
+       "geometric_mean_budget_given_hit": 116.66880626683924
+      },
+      "path_a_common_size_prior": {
+       "mean_achievability": 0.6090417499184689,
+       "geometric_mean_budget_given_hit": 116.77720156314174
+      },
+      "path_b": {
+       "mean_achievability": 0.46452066337000786,
+       "geometric_mean_budget_given_hit": 119.08474370769981
+      },
+      "path_b_capacity_size": {
+       "mean_achievability": 0.46447434413655664,
+       "geometric_mean_budget_given_hit": 119.11136007084787
+      }
+     }
+    },
+    {
+     "metric": "equal_site_standardized",
+     "placement": "P2_std",
+     "eps_ratio": 0.25,
+     "panel_id": "epa_us_L2",
+     "rotations": 3,
+     "models": {
+      "null_const_count": {
+       "mean_achievability": 0.4180404446676018,
+       "geometric_mean_budget_given_hit": 28.039770055210262
+      },
+      "null_const_frac": {
+       "mean_achievability": 0.5097582034041923,
+       "geometric_mean_budget_given_hit": 14.676402719976782
+      },
+      "null_size_only": {
+       "mean_achievability": 0.1938814609299201,
+       "geometric_mean_budget_given_hit": 52.86065208845549
+      },
+      "null_size_only_common_size_prior": {
+       "mean_achievability": 0.41557310148041265,
+       "geometric_mean_budget_given_hit": 25.288404692098766
+      },
+      "null_size_only_hazard": {
+       "mean_achievability": 0.41557310148041265,
+       "geometric_mean_budget_given_hit": 25.288404692098766
+      },
+      "null_size_only_hazard_matched_reg": {
+       "mean_achievability": 0.20481584442288117,
+       "geometric_mean_budget_given_hit": 39.07740416573943
+      },
+      "path_a": {
+       "mean_achievability": 3.4636631774531586e-09,
+       "geometric_mean_budget_given_hit": 145.8429085753357
+      },
+      "path_a_common_size_prior": {
+       "mean_achievability": 4.65645819306078e-07,
+       "geometric_mean_budget_given_hit": 130.83159586557355
+      },
+      "path_b": {
+       "mean_achievability": 0.0,
+       "geometric_mean_budget_given_hit": 231.06907195515728
+      },
+      "path_b_capacity_size": {
+       "mean_achievability": 0.0,
+       "geometric_mean_budget_given_hit": 231.0727437662563
+      }
+     }
+    },
+    {
+     "metric": "equal_site_standardized",
+     "placement": "P2_std",
+     "eps_ratio": 0.5,
+     "panel_id": "epa_us_L2",
+     "rotations": 3,
+     "models": {
+      "null_const_count": {
+       "mean_achievability": 0.8659906752457759,
+       "geometric_mean_budget_given_hit": 6.257991694745883
+      },
+      "null_const_frac": {
+       "mean_achievability": 0.8939695166465181,
+       "geometric_mean_budget_given_hit": 4.02723446913136
+      },
+      "null_size_only": {
+       "mean_achievability": 0.8242440392915981,
+       "geometric_mean_budget_given_hit": 8.056854890156815
+      },
+      "null_size_only_common_size_prior": {
+       "mean_achievability": 0.864828036882396,
+       "geometric_mean_budget_given_hit": 6.243463225638645
+      },
+      "null_size_only_hazard": {
+       "mean_achievability": 0.864828036882396,
+       "geometric_mean_budget_given_hit": 6.243463225638645
+      },
+      "null_size_only_hazard_matched_reg": {
+       "mean_achievability": 0.8292171206493686,
+       "geometric_mean_budget_given_hit": 8.579355388184023
+      },
+      "path_a": {
+       "mean_achievability": 0.004805349397800461,
+       "geometric_mean_budget_given_hit": 188.27591301831396
+      },
+      "path_a_common_size_prior": {
+       "mean_achievability": 0.004717610060008395,
+       "geometric_mean_budget_given_hit": 188.58010036493351
+      },
+      "path_b": {
+       "mean_achievability": 0.0011989590810671524,
+       "geometric_mean_budget_given_hit": 220.9714186891896
+      },
+      "path_b_capacity_size": {
+       "mean_achievability": 0.0011852617247822828,
+       "geometric_mean_budget_given_hit": 221.02048685495964
+      }
+     }
+    },
+    {
+     "metric": "physical",
+     "placement": "MI",
+     "eps_ratio": 0.25,
+     "panel_id": "epa_us_L2",
+     "rotations": 3,
+     "models": {
+      "null_const_count": {
+       "mean_achievability": 0.5715313294219391,
+       "geometric_mean_budget_given_hit": 30.64573088406348
+      },
+      "null_const_frac": {
+       "mean_achievability": 0.6756026157769582,
+       "geometric_mean_budget_given_hit": 15.501396143752023
+      },
+      "null_size_only": {
+       "mean_achievability": 0.3863568175757168,
+       "geometric_mean_budget_given_hit": 48.10893440618457
+      },
+      "null_size_only_common_size_prior": {
+       "mean_achievability": 0.5743288589084716,
+       "geometric_mean_budget_given_hit": 29.896447519306335
+      },
+      "null_size_only_hazard": {
+       "mean_achievability": 0.5743288589084716,
+       "geometric_mean_budget_given_hit": 29.896447519306335
+      },
+      "null_size_only_hazard_matched_reg": {
+       "mean_achievability": 0.40224954003141633,
+       "geometric_mean_budget_given_hit": 42.67703643159124
+      },
+      "path_a": {
+       "mean_achievability": 8.741263905143925e-11,
+       "geometric_mean_budget_given_hit": 149.38820259418029
+      },
+      "path_a_common_size_prior": {
+       "mean_achievability": 1.7257395489111222e-08,
+       "geometric_mean_budget_given_hit": 141.73089049148885
+      },
+      "path_b": {
+       "mean_achievability": 0.0,
+       "geometric_mean_budget_given_hit": 232.50389523705792
+      },
+      "path_b_capacity_size": {
+       "mean_achievability": 0.0,
+       "geometric_mean_budget_given_hit": 232.50545276695294
+      }
+     }
+    },
+    {
+     "metric": "physical",
+     "placement": "MI",
+     "eps_ratio": 0.5,
+     "panel_id": "epa_us_L2",
+     "rotations": 3,
+     "models": {
+      "null_const_count": {
+       "mean_achievability": 0.9200264958910455,
+       "geometric_mean_budget_given_hit": 6.02108104959988
+      },
+      "null_const_frac": {
+       "mean_achievability": 0.9457404272587119,
+       "geometric_mean_budget_given_hit": 3.706439073892981
+      },
+      "null_size_only": {
+       "mean_achievability": 0.9109276136184473,
+       "geometric_mean_budget_given_hit": 6.501496309740041
+      },
+      "null_size_only_common_size_prior": {
+       "mean_achievability": 0.9146264332079831,
+       "geometric_mean_budget_given_hit": 5.875641125530521
+      },
+      "null_size_only_hazard": {
+       "mean_achievability": 0.9146264332079831,
+       "geometric_mean_budget_given_hit": 5.875641125530521
+      },
+      "null_size_only_hazard_matched_reg": {
+       "mean_achievability": 0.902892647826655,
+       "geometric_mean_budget_given_hit": 6.808986742122925
+      },
+      "path_a": {
+       "mean_achievability": 0.4308489271182981,
+       "geometric_mean_budget_given_hit": 135.53004285974964
+      },
+      "path_a_common_size_prior": {
+       "mean_achievability": 0.43102646906358494,
+       "geometric_mean_budget_given_hit": 135.7278241169448
+      },
+      "path_b": {
+       "mean_achievability": 0.3486528613226072,
+       "geometric_mean_budget_given_hit": 138.59422700722
+      },
+      "path_b_capacity_size": {
+       "mean_achievability": 0.3485869340238465,
+       "geometric_mean_budget_given_hit": 138.6269661024593
+      }
+     }
+    },
+    {
+     "metric": "equal_site_standardized",
+     "placement": "MI",
+     "eps_ratio": 0.25,
+     "panel_id": "epa_us_L2",
+     "rotations": 3,
+     "models": {
+      "null_const_count": {
+       "mean_achievability": 0.4079458027013676,
+       "geometric_mean_budget_given_hit": 29.066714798194884
+      },
+      "null_const_frac": {
+       "mean_achievability": 0.5032672741509152,
+       "geometric_mean_budget_given_hit": 15.292575038345314
+      },
+      "null_size_only": {
+       "mean_achievability": 0.190052928828235,
+       "geometric_mean_budget_given_hit": 53.21093453439728
+      },
+      "null_size_only_common_size_prior": {
+       "mean_achievability": 0.40178995297917625,
+       "geometric_mean_budget_given_hit": 26.48044958403788
+      },
+      "null_size_only_hazard": {
+       "mean_achievability": 0.40178995297917625,
+       "geometric_mean_budget_given_hit": 26.48044958403788
+      },
+      "null_size_only_hazard_matched_reg": {
+       "mean_achievability": 0.20040091077713565,
+       "geometric_mean_budget_given_hit": 38.926485116285896
+      },
+      "path_a": {
+       "mean_achievability": 3.4704403854853024e-08,
+       "geometric_mean_budget_given_hit": 136.8469579004276
+      },
+      "path_a_common_size_prior": {
+       "mean_achievability": 1.4959670398923258e-06,
+       "geometric_mean_budget_given_hit": 122.74265824937834
+      },
+      "path_b": {
+       "mean_achievability": 0.0,
+       "geometric_mean_budget_given_hit": 225.5123570805912
+      },
+      "path_b_capacity_size": {
+       "mean_achievability": 0.0,
+       "geometric_mean_budget_given_hit": 225.51617884836642
+      }
+     }
+    },
+    {
+     "metric": "equal_site_standardized",
+     "placement": "MI",
+     "eps_ratio": 0.5,
+     "panel_id": "epa_us_L2",
+     "rotations": 3,
+     "models": {
+      "null_const_count": {
+       "mean_achievability": 0.8382172366239301,
+       "geometric_mean_budget_given_hit": 7.529774947380489
+      },
+      "null_const_frac": {
+       "mean_achievability": 0.8779888377639663,
+       "geometric_mean_budget_given_hit": 4.718018342710547
+      },
+      "null_size_only": {
+       "mean_achievability": 0.8087783866396888,
+       "geometric_mean_budget_given_hit": 8.88135063016265
+      },
+      "null_size_only_common_size_prior": {
+       "mean_achievability": 0.8382126563541926,
+       "geometric_mean_budget_given_hit": 7.471282089610408
+      },
+      "null_size_only_hazard": {
+       "mean_achievability": 0.8382126563541926,
+       "geometric_mean_budget_given_hit": 7.471282089610408
+      },
+      "null_size_only_hazard_matched_reg": {
+       "mean_achievability": 0.8084025544230896,
+       "geometric_mean_budget_given_hit": 9.335426513794722
+      },
+      "path_a": {
+       "mean_achievability": 0.003200934692407313,
+       "geometric_mean_budget_given_hit": 176.33138911210372
+      },
+      "path_a_common_size_prior": {
+       "mean_achievability": 0.0031515323753372837,
+       "geometric_mean_budget_given_hit": 176.59886136867087
+      },
+      "path_b": {
+       "mean_achievability": 0.0003524893051692901,
+       "geometric_mean_budget_given_hit": 219.31723318237496
+      },
+      "path_b_capacity_size": {
+       "mean_achievability": 0.00034622823435503935,
+       "geometric_mean_budget_given_hit": 219.38906388820436
+      }
+     }
+    }
+   ],
+   "file": "stage3b_frozen_retrospective_predictions.json",
+   "excluded_parent_groups": [
+    "epa"
+   ]
+  }
+ },
+ "excluded_from_development": {},
+ "unfitted": {}
+}

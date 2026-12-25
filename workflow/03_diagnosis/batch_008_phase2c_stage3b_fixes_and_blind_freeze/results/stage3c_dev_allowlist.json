@@ -1,0 +1,38 @@
+[
+ {
+  "panel_id": "eea_europe_L2",
+  "window_start": "2022-01-01",
+  "window_end": "2022-12-31",
+  "role": "incremental_novel_target"
+ },
+ {
+  "panel_id": "webtris_all_active_L2",
+  "window_start": "2024-02-12",
+  "window_end": "2024-03-03",
+  "role": "incremental_novel_target"
+ },
+ {
+  "panel_id": "usgs_conus_L2_q",
+  "window_start": "2022-01-01",
+  "window_end": "2022-12-31",
+  "role": "incremental_novel_target"
+ },
+ {
+  "panel_id": "epa_us_L2",
+  "window_start": "2022-01-01",
+  "window_end": "2022-12-31",
+  "role": "retrospective_dev_exposed"
+ },
+ {
+  "panel_id": "tamu_voltage_N10000",
+  "window_start": "2016-07-01",
+  "window_end": "2016-09-30",
+  "role": "descriptive_nested"
+ },
+ {
+  "panel_id": "simbench_L2",
+  "window_start": "2016-07-01",
+  "window_end": "2016-09-30",
+  "role": "descriptive_nested"
+ }
+]

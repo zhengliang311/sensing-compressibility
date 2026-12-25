@@ -1,0 +1,20 @@
+# Stage 3B Definitive Blind Freeze — Remote File-Level & Canonical SHA-256 Ledger (gpu2)
+# Host: scheduleurm-gpu2 (/home/erzhu419/scheduleurm_work/sensing-compressibility-v2/output/r8_stage3b_definitive)
+# Code commit: dc8b523e
+# Staging proof: VAL_NPZ_COUNT_IN_STAGING=0, val_files_opened=0 across roster, descriptors, and freeze
+
+# Canonical JSON commitments (verified inside production scripts):
+# roster_sha256:            78f8e59c23dd970507498ccfeb88735b8bf5c34f54dfbc7fb99c47fc4f4ad705
+# export_sha256:            cf7c82fcd703d2664ce62af5bf2318ece57eb0555369076babd8cef414fe11cd
+# freeze_sha256 (L2):       80baa1883bcc53d81dc74f16ae1e1805aca3477667595f9db97d2fb1da6aecde
+# retro_freeze_sha256:      82955a211274c9f91edd2c55171c0c39bc2a136d5006d2e5f4604870b1a434bc
+
+# Remote file-level SHA-256 digests:
+4ed84d373bd9c7404c3b41cbd9d153f95adcad6b8d769da10f70a6ee88496858  stage3b_roster_and_crosswalk.json
+83ac954d1d84eab37ceaecb795df35b54a14bb179eae8c3008ca00561738dfcd  stage3b_l2_descriptors.json
+26388a28c938c82a4a6ffb9af866bcf02bfd8e45a8485b7de642dffb89f2ade2  frozen/stage3b_frozen_l2_predictions.json
+76191457dac30465807926664b315727de863474448fa1e4c21f35e6ab479183  frozen/stage3b_frozen_retrospective_predictions.json
+be5858ec0c7cc073d81f975f06d58540581a97fac25d81e92a31e5b2d1e8e40d  frozen/stage3b_freeze_summary.json
+3929cf38045b16c4fdabbf1be9f5a23e64128145fbc212a0c9ddbd2f8c3e323a  frozen/stage3c_dev_allowlist.json
+a5ad46ad10123c3083bdc78f97bd8df88e3d8e74fcecd5b324c646e2980e5bfe  frozen/stage3b_freeze_sha256.txt
+8f6e61840f73455447b5166cc470e429be1487eb3b30eb4c8943ec9ca48732dd  frozen/stage3b_retrospective_freeze_sha256.txt
