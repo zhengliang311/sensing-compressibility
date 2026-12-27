@@ -1,0 +1,20 @@
+{
+  "release_id": "r9_primary_5l2_single_shot",
+  "suite": "primary_5l2",
+  "freeze_sha256": "80baa1883bcc53d81dc74f16ae1e1805aca3477667595f9db97d2fb1da6aecde",
+  "roster_sha256": "78f8e59c23dd970507498ccfeb88735b8bf5c34f54dfbc7fb99c47fc4f4ad705",
+  "allowlist_sha256": "3929cf38045b16c4fdabbf1be9f5a23e64128145fbc212a0c9ddbd2f8c3e323a",
+  "panel": "eea_europe_L2",
+  "started_at_utc": "2026-12-25T14:39:39.576009+00:00",
+  "threads": 1,
+  "wall_seconds": 411.8762997461017,
+  "child_peak_rss_mb": 1845.12890625,
+  "exit_code": 0,
+  "stdout_tail": "Scored eea_europe_L2\n",
+  "stderr_tail": "",
+  "mech_json_path": "/home/erzhu419/scheduleurm_work/sensing-compressibility-v2/output/r9_stage3c1_primary/mech/mechanistic_eea_europe_L2.json",
+  "mech_json_sha256": "a4a6db1f63def5d09e4daef4607803c9cbd904aaa1295907224f75ae02652522",
+  "mech_json_bytes": 863306,
+  "completed_at_utc": "2026-12-25T14:46:31.468064+00:00",
+  "peak_rss_mb": 1845.12890625
+}

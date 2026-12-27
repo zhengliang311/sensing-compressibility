@@ -1,0 +1,20 @@
+{
+  "release_id": "r9_primary_5l2_single_shot",
+  "suite": "primary_5l2",
+  "freeze_sha256": "80baa1883bcc53d81dc74f16ae1e1805aca3477667595f9db97d2fb1da6aecde",
+  "roster_sha256": "78f8e59c23dd970507498ccfeb88735b8bf5c34f54dfbc7fb99c47fc4f4ad705",
+  "allowlist_sha256": "3929cf38045b16c4fdabbf1be9f5a23e64128145fbc212a0c9ddbd2f8c3e323a",
+  "panel": "usgs_conus_L2_q",
+  "started_at_utc": "2026-12-25T13:42:12.206889+00:00",
+  "threads": 1,
+  "wall_seconds": 67537.51776390802,
+  "child_peak_rss_mb": 9594.2109375,
+  "exit_code": 0,
+  "stdout_tail": "Scored usgs_conus_L2_q\n",
+  "stderr_tail": "",
+  "mech_json_path": "/home/erzhu419/scheduleurm_work/sensing-compressibility-v2/output/r9_stage3c1_primary/mech/mechanistic_usgs_conus_L2_q.json",
+  "mech_json_sha256": "907bbc6f4f1a0332b467ecfa7dcbd5d3fc7e45a6e0540a53d49328702af8750a",
+  "mech_json_bytes": 7212061,
+  "completed_at_utc": "2026-12-26T08:27:49.771680+00:00",
+  "peak_rss_mb": 9594.2109375
+}

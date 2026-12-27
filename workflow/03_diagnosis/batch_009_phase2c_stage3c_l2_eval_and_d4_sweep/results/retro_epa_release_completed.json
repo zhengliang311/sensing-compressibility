@@ -1,0 +1,13 @@
+{
+  "release_id": "r9_retro_epa_l2_single_shot",
+  "suite": "retrospective_epa_l2",
+  "freeze_sha256": "82955a211274c9f91edd2c55171c0c39bc2a136d5006d2e5f4604870b1a434bc",
+  "roster_sha256": "78f8e59c23dd970507498ccfeb88735b8bf5c34f54dfbc7fb99c47fc4f4ad705",
+  "allowlist_sha256": "3929cf38045b16c4fdabbf1be9f5a23e64128145fbc212a0c9ddbd2f8c3e323a",
+  "out_json": "/home/erzhu419/scheduleurm_work/sensing-compressibility-v2/output/r9_stage3c1_retro_epa/stage3c_retro_epa_scored_report.json",
+  "out_json_sha256": "ac28022c9e5a82282781f0d6e38174d4be13d88ced412d28d4f3c8114a0c654d",
+  "per_panel_custody_hashes": {
+    "epa_us_L2": "b5aa2538db5112abc750942b4996f67cdee4b41ed647982151de6c6a3604a867"
+  },
+  "completed_at_utc": "2026-12-25T14:35:18.655062+00:00"
+}

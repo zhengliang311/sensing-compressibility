@@ -1,0 +1,20 @@
+{
+  "release_id": "r9_primary_5l2_single_shot",
+  "suite": "primary_5l2",
+  "freeze_sha256": "80baa1883bcc53d81dc74f16ae1e1805aca3477667595f9db97d2fb1da6aecde",
+  "roster_sha256": "78f8e59c23dd970507498ccfeb88735b8bf5c34f54dfbc7fb99c47fc4f4ad705",
+  "allowlist_sha256": "3929cf38045b16c4fdabbf1be9f5a23e64128145fbc212a0c9ddbd2f8c3e323a",
+  "panel": "tamu_voltage_N10000",
+  "started_at_utc": "2026-12-26T10:30:45.192793+00:00",
+  "threads": 1,
+  "wall_seconds": 131936.7259542439,
+  "child_peak_rss_mb": 17339.02734375,
+  "exit_code": 0,
+  "stdout_tail": "Scored tamu_voltage_N10000\n",
+  "stderr_tail": "",
+  "mech_json_path": "/home/erzhu419/scheduleurm_work/sensing-compressibility-v2/output/r9_stage3c1_primary/mech/mechanistic_tamu_voltage_N10000.json",
+  "mech_json_sha256": "b8a706f4f120941a16b1b824b4646bbb08b78572817e90fd033cc8a881d20a2b",
+  "mech_json_bytes": 15290340,
+  "completed_at_utc": "2026-12-27T23:09:42.019968+00:00",
+  "peak_rss_mb": 17339.02734375
+}

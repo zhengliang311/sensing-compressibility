@@ -1,0 +1,20 @@
+{
+  "release_id": "r9_retro_epa_l2_single_shot",
+  "suite": "retrospective_epa_l2",
+  "freeze_sha256": "82955a211274c9f91edd2c55171c0c39bc2a136d5006d2e5f4604870b1a434bc",
+  "roster_sha256": "78f8e59c23dd970507498ccfeb88735b8bf5c34f54dfbc7fb99c47fc4f4ad705",
+  "allowlist_sha256": "3929cf38045b16c4fdabbf1be9f5a23e64128145fbc212a0c9ddbd2f8c3e323a",
+  "panel": "epa_us_L2",
+  "started_at_utc": "2026-12-25T14:32:25.497854+00:00",
+  "threads": 1,
+  "wall_seconds": 170.099206094048,
+  "child_peak_rss_mb": 1064.56640625,
+  "exit_code": 0,
+  "stdout_tail": "Scored epa_us_L2\n",
+  "stderr_tail": "",
+  "mech_json_path": "/home/erzhu419/scheduleurm_work/sensing-compressibility-v2/output/r9_stage3c1_retro_epa/mech/mechanistic_epa_us_L2.json",
+  "mech_json_sha256": "b5aa2538db5112abc750942b4996f67cdee4b41ed647982151de6c6a3604a867",
+  "mech_json_bytes": 648561,
+  "completed_at_utc": "2026-12-25T14:35:15.609596+00:00",
+  "peak_rss_mb": 1064.56640625
+}

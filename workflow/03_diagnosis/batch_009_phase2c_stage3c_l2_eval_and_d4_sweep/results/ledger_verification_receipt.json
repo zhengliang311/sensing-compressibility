@@ -1,0 +1,10 @@
+{
+  "files_verified": 8,
+  "slices_verified": 24,
+  "val_files_opened": 0,
+  "roster_sha256": "78f8e59c23dd970507498ccfeb88735b8bf5c34f54dfbc7fb99c47fc4f4ad705",
+  "export_sha256": "cf7c82fcd703d2664ce62af5bf2318ece57eb0555369076babd8cef414fe11cd",
+  "primary_freeze_sha256": "80baa1883bcc53d81dc74f16ae1e1805aca3477667595f9db97d2fb1da6aecde",
+  "retro_freeze_sha256": "82955a211274c9f91edd2c55171c0c39bc2a136d5006d2e5f4604870b1a434bc",
+  "allowlist_sha256": "3929cf38045b16c4fdabbf1be9f5a23e64128145fbc212a0c9ddbd2f8c3e323a"
+}

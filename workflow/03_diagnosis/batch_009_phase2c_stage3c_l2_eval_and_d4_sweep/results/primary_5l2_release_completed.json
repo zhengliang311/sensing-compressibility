@@ -1,0 +1,17 @@
+{
+  "release_id": "r9_primary_5l2_single_shot",
+  "suite": "primary_5l2",
+  "freeze_sha256": "80baa1883bcc53d81dc74f16ae1e1805aca3477667595f9db97d2fb1da6aecde",
+  "roster_sha256": "78f8e59c23dd970507498ccfeb88735b8bf5c34f54dfbc7fb99c47fc4f4ad705",
+  "allowlist_sha256": "3929cf38045b16c4fdabbf1be9f5a23e64128145fbc212a0c9ddbd2f8c3e323a",
+  "out_json": "/home/erzhu419/scheduleurm_work/sensing-compressibility-v2/output/r9_stage3c1_primary/stage3c_primary_5l2_scored_report.json",
+  "out_json_sha256": "25359df305f7d9e037825c30211d88173c87d947f1bdf2afa1b2472c21789a12",
+  "per_panel_custody_hashes": {
+    "eea_europe_L2": "a4a6db1f63def5d09e4daef4607803c9cbd904aaa1295907224f75ae02652522",
+    "simbench_L2": "7ebcb171cdd26f34a21bb1c553334ff6ce56f232812589691046c88e47dc56ba",
+    "tamu_voltage_N10000": "b8a706f4f120941a16b1b824b4646bbb08b78572817e90fd033cc8a881d20a2b",
+    "usgs_conus_L2_q": "907bbc6f4f1a0332b467ecfa7dcbd5d3fc7e45a6e0540a53d49328702af8750a",
+    "webtris_all_active_L2": "31a161522418fe852df238bfdf7c92fb2c5904b8447be9d6b4e3b28194926444"
+  },
+  "completed_at_utc": "2026-12-27T23:16:14.507198+00:00"
+}
