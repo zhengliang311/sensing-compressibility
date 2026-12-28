@@ -1,0 +1,40 @@
+# Round 12 Plan-Fidelity, Forensic Integrity & Pre-Tier-1A Closure Dossier (`batch_012_phase2d_tier1a_gate_closure`)
+
+- **Repository**: `https://github.com/zhengliang311/sensing-compressibility.git` (`main`)
+- **Stage 3B Frozen Scientific Baseline (Unchanged Since Round 8)**: `745e96dacd0778739291760e41f2fd0be4f14823` (**`0` diff bytes across `16/16` frozen Stage 3B files**)
+- **Production Adapter Baseline (Unchanged Since Round 10)**: `80c9343b` (`sensingcompress/v2/phase2d_adapter.py`, LF SHA-256 `0f894804faacfe36f8d23ed9e1ef799cb3de0316349ce5c94e000a93d449a023`, **`0` diff bytes**)
+- **Preregistration Commitments (Unchanged Since Round 11)**: `819404e3` (**`0` diff bytes** across `configs/phase2d_exposure_registry.json`, `configs/phase2d_e1_australia_spec.json`, `docs/phase2d_e1_australia_preregistration_v1.md`, `scripts/v2/verify_phase2d_preregistration.py`)
+  - `REGISTRY_SHA256 = cd94ff8c949961b12f79d5ce96d2390ce9200990d3810be117edb2c63f2ab977`
+  - `SPEC_SHA256 = 7eb698637c2f44df810aa3b7824a396ba63672bbbbb01e6016864c7b746cccca` (`access = "sealed"`)
+  - `DOCUMENT_SHA256 = 0c878b555dce9751e6a77c4a80c51698ba6d69f8e8b5e8b0505b6e69d23d1903`
+- **Historical Archive Baseline (`batch_001`–`batch_011`, Unchanged Since Round 11)**: `819404e3` (**`0` diff bytes across `523/523` tracked historical files**)
+- **Round 12 Audited Code SHA**: `22cea1e60c60847fdbf8e40b478050bca3a67b71` (receipts committed at `b3b1a9e550f70f22bedcfeec310233346439f30c`)
+- **Independent Tier-L Forensic Audit Verdict (`02_codex_audit.md`, Codex `gpt-6.3-astra @ ultra`, `read-only`)**:
+  - **`AUDIT_VERDICT: PASS_NO_P0`**, **`OPEN_P0_COUNT: 0`**, **`OPEN_P1_COUNT: 0`**, **`OPEN_P2_COUNT: 0`**, **`R12_P1_A: CLOSED`**, **`R12_P1_B: CLOSED`**, **`R12_P2_A: CLOSED`**, **`R12_P2_B: CLOSED`**, **`FULL_FIX_CYCLE_CLOSURE: YES`**, **`PHASE2D_DATA_ACCESS: SEALED`**.
+- **Cross-Platform & Remote Linux Verification**:
+  - Local Windows Python 3.13 (`PyArrow 23.0.1`, single-threaded BLAS): **`562 passed, 2 deselected in 98.90s`** (`exit 0`).
+  - Remote Linux Python 3.10 (`gpu2` `csbapr-gpu-py310`, `scheduleurm` task **`t49976`**, `rc=0`, `665.0s`, `peak_ram=976 MB`, `peak_vram=0 MB`, `cpu_cores=1`, single-threaded BLAS):
+    - `check-registry` (`503` B exact match) & `check-e1-spec` (`960` B exact match, `access = "sealed"`).
+    - `stage3b_primary_adapter_parity_receipt_r12.json`: **`max_abs_error = 0.0`** across all `1,800` model-target pairs and all 5 fields (`is_production_primary_freeze = true`, `npz_access = "blocked"`, `npz_files_opened = 0`).
+    - `posix_strict_isolation_and_grant_receipt_r12.json` (`db8d1f28...`): Live non-root Linux (`uid=euid=gid=1000`, PID `225122`) CLI proof against production Stage 3B freeze (`80baa188...`) confirming `tier1a_grant_denied_eval_before_journal = true`, `writable_train_dir_denied_under_strict_posix = true`, `train_dir_readonly_verified = true` (`chmod 0o555`), `os_permission_denied_verified = true` (`inert_sentinel` `mode_octal = "0o0"`, `errno = 13`, `status = "permission_denied"`), `absent_eval_mount` (`status = "absent"`), and `can_read_outcomes = false`.
+    - `linux_py310_full_pytest_r12.txt`: **`564 passed in 651.66s (0:10:51)`** (covering all 92 new Round 12 exit tests + full 299-site & 300-site Parquet rehearsals).
+
+---
+
+## 1. Itemized Plan-vs-Implementation Fidelity Audit (Round 11 Tier-W `Round11_TierW_Review.md`)
+
+| Contract Item (`Round11_TierW_Review.md` §§4–6) | Status | Evidence & Independent Tier-L Verification (`02_codex_audit.md`) |
+| :--- | :---: | :--- |
+| **Strict 7-File Scope & Zero-Diff Protected Baselines (`745e96da`, `80c9343b`, `819404e3`)** | **`EXACT`** | Only 7 runner/registry/harness/test files edited (`+834/-80`); `0` diff bytes across `16/16` Stage 3B files, `1/1` adapter, `4/4` preregistration commitments, `288/288` configs/docs/verifier, and `523/523` tracked historical files in `batch_001`–`batch_011`. |
+| **`R12-P1-A`: Default-Deny Role-Specific External Custodian Stage Grants & Non-Empty Strict POSIX Isolation** | **`EXACT`** | `sensingcompress/v2/phase2d_runner.py`, `scripts/v2/run_phase2d_e1_runner.py`, `tests/test_v2_phase2d_runner_rehearsal.py`. `Dispatch.verify` enforces `receipt["access"] == "sealed"` and denies ALL 6 ungranted `(sealed|tier1a_train_only|unknown) × (train|eval)` combinations. Production requires external `--custodian-authority-json` + `--stage-grant-json` + `--expected-stage-grant-sha256` outside stage/output dirs; Tier 1A authority (`authorized_grants.eval = null`) rejects `--role eval` through BOTH CLI and runner API BEFORE journal construction, input access, or eval-dir listing (even with a valid completed synthetic freeze & attestation present!). Separate Tier 1C eval grant succeeds on **100% identical scientific commitments (`code_ref`, `spec_sha256`, `registry_sha256`, `document_sha256`, `environment`)** after verifying all 5 Tier 1B freeze bindings (`forecast_sha256`, `freeze_receipt_sha256`, `train_attempt_id`, `train_journal_sha256`, `stage3b_freeze_sha256`), and post-completion replay is denied. `_verify_train_physical_isolation(tmp, ())` raises `ValueError`; strict POSIX mode requires non-root `euid != 0`, flat regular-file read-only `train_dir`, absent eval mount, and denied inert sentinel (`errno=13`). Rehearsal paths are restricted outside repository root. |
+| **`R12-P1-B`: Pre-Dictionary Unique Physical Schema, Exact PSV Row Width & Arrow Type Validation** | **`EXACT`** | `sensingcompress/v2/phase2d_runner.py` (`_check_physical_columns`, `_jsonl_record`, `_records`). Eliminates `csv.DictReader` and raw `to_pylist()` before uniqueness checks. Independently verified with valid source-byte digests: duplicate `temperature` (`[5,40]`, `[40,5]`, `[5,5]`), duplicate `Station_ID` (both orders), blank/whitespace-padded names, PSV short & extra widths (including annual tails), nested/binary Arrow fields, and duplicate JSONL keys ALL raise `ValueError`; valid exact-width empty tokens `""` pass; co-present alias and annual-tail coordinate conflicts remain rejected. |
+| **`R12-P2-A`: Durable Pre-Scoring Journal Transition & Completion Digest Binding** | **`EXACT`** | `sensingcompress/v2/phase2d_registry.py` (`record_scoring_start`, `_check_history`, `_check_evaluation`) & `phase2d_runner.py`. Atomically writes chained `ready -> ready (with score_start)` transition on disk BEFORE `_score(...)`. Verified: pre-extraction failure leaves `score_start` absent; post-scoring write failure durably retains `score_start`; completed evaluation binds exact `evaluation_sha256`. |
+| **`R12-P2-B`: Numerical Gaussian Graph Support Verification (Unchanged Bandwidth)** | **`EXACT`** | `sensingcompress/v2/phase2d_e1_harness.py` (`verify_graph_numerical_support`) & `phase2d_runner.py` (`_geometry`). Independently verified: regular 300-site layout retains `1,340/1,340` edges (`min_degree=8`, `n_components=1`, `support_matches_intended_mask=True`); uneven 299-dense + 1-remote stress layout reports `1,246` intended vs `1,238` positive (`missing_numerical_edges=8`, `isolated_site_count=1`, `n_components=2`, `support_matches_intended_mask=False`) and returns `status="unresolved_numerical_graph_underflow"` with empty `trials`/`bases` and zero bandwidth adaptation. |
+| **Omissions / Compromises** | **`NONE (0 / 0)`** | `0` omissions, `0` compromises, `0` open P0/P1/P2 findings (`02_codex_audit.md`). |
+
+---
+
+## 2. Reference Baseline & Sealed-Gate Integrity
+
+- Immutable Stage 3C primary scaling transfer (`80baa188...`, `180/180` targets, `25359df3...`) remains untouched (`path_a` proper first-hit log loss **`0.763021`** vs best null `null_const_frac = 1.9344`, `-60.6%`, `12/12` slices won on both log loss and Brier; `mechanism_activations = 1,800` re-verified at `max_abs_error = 0.0` on `gpu2` `t49976` with `npz_files_opened = 0`).
+- Independent forensic scan of `136,924` workspace files, `21,719` unique historical Git paths, and `207` commit objects confirmed **zero** real E1 Australia inventories, station-year observations, or locked Phase 2D outcome artifacts.
