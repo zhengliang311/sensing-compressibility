@@ -1,0 +1,27 @@
+{
+  "task_id": "t49964",
+  "signature": "sensing-compressibility/r11-v3-posix-isolation-rehearsal-gpu2",
+  "status": "done",
+  "exit_code": 0,
+  "node": "gpu2",
+  "python_env": "csbapr-gpu-py310 (Linux Python 3.10)",
+  "git_head_verified": "765c27cceb02ee813fa0f387e933b71a85b3748d",
+  "duration_seconds": 642.3,
+  "pytest_duration_seconds": 630.08,
+  "pytest_passed": 472,
+  "pytest_failed": 0,
+  "peak_ram_mb": 1573,
+  "peak_vram_mb": 0,
+  "cpu_cores": 1,
+  "single_thread_blas": true,
+  "posix_chmod_000_verified": true,
+  "negative_readable_eval_rejected": true,
+  "data_access": "sealed",
+  "pulled_receipts": [
+    "check_registry_receipt.json",
+    "check_e1_spec_receipt.json",
+    "stage3b_primary_adapter_parity_receipt_r11_v3.json",
+    "posix_physical_isolation_receipt.json",
+    "linux_py310_full_pytest_v3.txt"
+  ]
+}

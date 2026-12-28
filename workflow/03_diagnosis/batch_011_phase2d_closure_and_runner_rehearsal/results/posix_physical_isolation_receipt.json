@@ -1,0 +1,35 @@
+{
+  "git_head": "765c27cceb02ee813fa0f387e933b71a85b3748d",
+  "negative_readable_eval_rejected": true,
+  "physical_isolation": {
+    "all_probed_paths_inaccessible": true,
+    "can_read_outcomes": false,
+    "euid": 1000,
+    "gid": 1000,
+    "host": "erzhu419-Super-Server",
+    "inaccessible_path_probes": [
+      {
+        "errno": 13,
+        "exists": true,
+        "mode_octal": "0o0",
+        "path": "/tmp/r11_posix_iso_e3nqtkmx/eval",
+        "readable": false,
+        "status": "permission_denied"
+      },
+      {
+        "exists": false,
+        "path": "/tmp/r11_posix_iso_e3nqtkmx/absent_eval_mount",
+        "readable": false,
+        "status": "absent"
+      }
+    ],
+    "os_permission_denied_verified": true,
+    "platform": "linux",
+    "probed_at": "2026-12-28T05:53:13.716213+00:00",
+    "process_id": "117377",
+    "train_dir_real_path": "/tmp/r11_posix_iso_e3nqtkmx/train",
+    "uid": 1000
+  },
+  "physical_isolation_receipt_sha256": "78a9f677fbfd212cf05034d6778b1458a1a0b577d2e0058eea0632c1e902eb13",
+  "stage3b_freeze_sha256": "80baa1883bcc53d81dc74f16ae1e1805aca3477667595f9db97d2fb1da6aecde"
+}
