@@ -189,7 +189,8 @@ def align_reports(catalog, rows, *, role="train"):
             if "longitude" in row or "latitude" in row:
                 lon, lat = float(row["longitude"]), float(row["latitude"])
                 lon0, lat0 = locations[site]
-                if not (lon0 - tol <= lon <= lon0 + tol and lat0 - tol <= lat <= lat0 + tol):
+                if not (isfinite(lon) and isfinite(lat)
+                        and abs(lon - lon0) <= tol + ATOL and abs(lat - lat0) <= tol + ATOL):
                     raise ValueError("Report coordinates disagree with registered physical epoch; "
                                      "relocation reconciliation required")
             if any(name not in row for name in VARIABLES):
@@ -487,6 +488,9 @@ def freeze_g3_policies(origins, raw, budgets, training_scale, activity, graph_we
             or not 0 < training_scale < np.inf):
         raise ValueError("Invalid calibration origins, layouts, scale or decision rule")
     budgets = _g3_budgets(budgets, n_candidates)
+    for origin in origins:
+        if _g3_budgets(origin.get("budgets"), n_candidates) != budgets:
+            raise ValueError("Every calibration origin must use the canonical capacity-capped budget grid")
     fit = pc._fit_policies(origins, raw, budgets, training_scale, activity, 2., .10, max(budgets))
     if "policies" not in fit:
         raise ValueError(fit["status"])

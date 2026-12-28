@@ -422,6 +422,20 @@ def test_single_report_alias_and_no_carry():
         e1.align_reports([_station()], [_row(), _row(air_temperature=2)])
 
 
+def test_report_coordinate_boundary_and_relocation_tolerance():
+    station = _station(station_id="AS000000001", longitude=138.601, latitude=-34.999)
+    # Exact 0.001 deg decimal offsets (literal 3-decimal values) in both directions must pass.
+    for lon, lat in ((138.602, -34.998), (138.600, -35.000), (138.6019, -34.9999)):
+        raw = _ghcnh_row(Longitude=lon, Latitude=lat)
+        aligned = e1.align_reports([station], [e1.normalize_ghcnh_v110_row(raw)])
+        assert aligned["p0"][0].tolist() == [1000.0, -5.0, 0.0]
+    for lon, lat in ((138.601, -34.9979), (138.611, -34.999), (151.601, -34.999),
+                     (np.nan, -34.999), (np.inf, -34.999)):
+        raw = _ghcnh_row(Longitude=lon, Latitude=lat)
+        with pytest.raises(ValueError, match="coordinates"):
+            e1.align_reports([station], [e1.normalize_ghcnh_v110_row(raw)])
+
+
 @pytest.mark.parametrize("missing", [None, np.nan, 99999, "99999"])
 def test_missing_wind_and_suspect_exclusion(missing):
     rows = [_row(sustained_wind_speed=missing), _row(source="aviation", sustained_wind_speed=4),
@@ -595,6 +609,22 @@ def _g3(*, n_candidates=270, budgets=None):
 def test_g3_rejects_legacy_and_noncanonical_grids(budgets):
     with pytest.raises(ValueError, match="budget"):
         _g3(budgets=budgets)
+
+
+def test_g3_rejects_mixed_or_noncanonical_calibration_origin_budgets():
+    from sensingcompress.v2 import phase2c_controls as pc
+    calendar = e1.service_calendar()
+    layouts = e1.G3["layouts"]
+    canonical = sc.canonical_budget_grid(270)["effective_budgets"]
+    noncanonical = sc.canonical_budget_grid(300)["effective_budgets"]
+    actual = {m: np.array([.65] * (len(canonical) - 1) + [.10]) for m in layouts}
+    raw = {m: {p: actual[m].copy() for p in pc.PREDICTORS} for m in layouts}
+    residual = {m: {p: np.zeros(len(canonical)) for p in pc.PREDICTORS} for m in layouts}
+    origins = [dict(start=a, end=b, cells=50, activity=i, budgets=canonical, raw=raw,
+                    actual=actual, log_ratio=residual) for i, (a, b) in enumerate(calendar["calibration"])]
+    origins[0] = dict(origins[0], budgets=noncanonical)
+    with pytest.raises(ValueError, match="budget"):
+        e1.freeze_g3_policies(origins, deepcopy(raw), canonical, 1., 1., 0, n_candidates=270)
 
 
 @pytest.mark.parametrize("n_candidates", [True, 0, -1, 270., None])
