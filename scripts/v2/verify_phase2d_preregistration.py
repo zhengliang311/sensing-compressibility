@@ -13,9 +13,10 @@ if __name__ == "__main__":
     sys.path.insert(0, str(ROOT))
 
 REGISTRY = ROOT / "configs/phase2d_exposure_registry.json"
+REGISTRY_SHA256 = "cd94ff8c949961b12f79d5ce96d2390ce9200990d3810be117edb2c63f2ab977"
 DOCUMENT = ROOT / "docs/phase2d_e1_australia_preregistration_v1.md"
-SPEC_SHA256 = "767c5c33e8621fb1482f83b2d44898c522cc038070f14abac3ad873d76b395b4"
-DOCUMENT_SHA256 = "036ede2cd75a7f136972695f2cf46eccc54f7c88b0e1f69a89e8d588e184ba41"
+SPEC_SHA256 = "7eb698637c2f44df810aa3b7824a396ba63672bbbbb01e6016864c7b746cccca"
+DOCUMENT_SHA256 = "0c878b555dce9751e6a77c4a80c51698ba6d69f8e8b5e8b0505b6e69d23d1903"
 
 
 def _block_npz(event, args):
@@ -27,7 +28,7 @@ def _block_npz(event, args):
 def check_e1_spec():
     import numpy as np
     from sensingcompress.v2 import phase2d_e1_harness as e1
-    from sensingcompress.v2.phase2d_registry import load_registry
+    from sensingcompress.v2.phase2d_registry import load_registry, registry_sha256
     from sensingcompress.v2.phase2d_adapter import STAGE3B_FREEZE_SHA256
 
     spec = json.loads(e1.SPEC_PATH.read_text(encoding="utf-8"))
@@ -47,6 +48,8 @@ def check_e1_spec():
         if not any(filename in line and pin in line for line in document.splitlines()):
             raise ValueError(f"GHCNh documentation digest mismatch for {filename}")
     registry = load_registry(REGISTRY)
+    if registry_sha256(registry) != REGISTRY_SHA256:
+        raise ValueError("Registry digest mismatch")
     entry, = [row for row in registry["entries"] if row["entry_id"] == "noaa_ghcnh_australia_e1_2022_2024"]
     if (spec["release_id"] != registry["preregistered_release_id"]
             or spec["level1"]["freeze_sha256"] != STAGE3B_FREEZE_SHA256
@@ -64,6 +67,8 @@ def check_e1_spec():
                wind_speed_Measurement_Code="C", sea_level_pressure_Quality_Code="1",
                temperature_Quality_Code=None, wind_speed_Quality_Code="")
     for field in ("sea_level_pressure", "temperature", "wind_speed"):
+        for attr in spec["raw_to_normalized"]["attributes"]:
+            raw.setdefault(f"{field}_{attr}", None)
         raw[f"{field}_Report_Type"] = "FM12"
     report = e1.normalize_ghcnh_v110_row(raw)
     if ((report["country"], report["source"], report["report_type"]) != ("AU", "synoptic", "SYNOP")
@@ -110,7 +115,7 @@ def main(argv=None):
             json.dump(result, output, indent=2, allow_nan=False)
     elif args.command == "check-registry":
         from sensingcompress.v2.phase2d_registry import check_registry
-        result = check_registry(REGISTRY)
+        result = check_registry(REGISTRY, expected_registry_sha256=REGISTRY_SHA256)
     else:
         result = check_e1_spec()
     print(json.dumps(result, indent=2, allow_nan=False))

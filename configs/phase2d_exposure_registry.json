@@ -224,6 +224,10 @@
         "configs/submission_systems_18scale_20260828.csv"
       ],
       "constraints": {
+        "interval_semantics": "interval_start",
+        "utc_half_open_window": ["2024-04-01T00:00:00Z", "2024-06-30T23:00:00Z"],
+        "cadence_minutes": 15,
+        "max_complete_slots_per_site": 8732,
         "legacy_end": "2024-03-24",
         "clock": "Europe/London including BST. Both local and UTC dates must be authorized. Reject ambiguous or nonexistent wall times.",
         "audit": "Check all later reuse and station overlap."
@@ -282,6 +286,10 @@
         "configs/submission_systems_18scale_20260828.csv"
       ],
       "constraints": {
+        "interval_semantics": "interval_start",
+        "utc_half_open_window": ["2026-05-11T08:00:00Z", "2026-06-01T00:00:00Z"],
+        "cadence_minutes": 5,
+        "max_complete_slots_per_site": 5952,
         "utc_offset_hours": -8,
         "legacy_cache": "20260413_20260510",
         "legacy_week_4_test": [

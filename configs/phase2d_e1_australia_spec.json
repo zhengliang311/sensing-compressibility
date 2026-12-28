@@ -23,7 +23,7 @@
     "station_id_columns": ["Station_ID", "STATION"],
     "station_id_length": 11,
     "station_metadata": {
-      "station_name": ["Station_name"],
+      "station_name": ["Station_name", "STATION_NAME"],
       "latitude": ["Latitude", "LATITUDE"],
       "longitude": ["Longitude", "LONGITUDE"],
       "elevation": ["Elevation", "ELEVATION"]
@@ -35,6 +35,10 @@
       "sustained_wind_speed": {"column": "wind_speed", "unit": "m/s", "prohibited_substitutes": ["wind_gust"]}
     },
     "attributes": ["Measurement_Code", "Quality_Code", "Report_Type", "Source_Code", "Source_Station_ID"],
+    "require_all_attribute_columns": true,
+    "metadata_aliases": "Trim names, require finite numeric agreement within 1e-12 and identical identifiers.",
+    "duplicates": "Compare UTC station reports including metadata, raw values and all 15 attributes before QC.",
+    "ancillary_only": "All three values missing and all three report types blank or null. Check schema, platform and epoch coordinates, then skip.",
     "calm_wind": {"measurement_code": "C", "value": 0.0, "requires_qc": "passed", "impute_missing": false},
     "quality_codes": {
       "passed": [null, "", "0", "1", "4", "5", "9"],
@@ -94,7 +98,7 @@
   "accepted_qc": ["passed"],
   "missing": ["NaN", 99999, null],
   "eligibility": {"joint_overall": 0.8, "joint_each_year": 0.7, "positive_variance": true, "minimum_sites": 300, "density_checks": [300,1000,3000]},
-  "directional": {"higher_d_eff_std": "sustained_wind_speed", "higher_fixed_nrmse": "sustained_wind_speed", "lower_coupling_excess": "sustained_wind_speed", "contrast_with": ["sea_level_pressure","air_temperature"]},
+  "directional": {"higher_d_eff_std": "sustained_wind_speed", "higher_fixed_nrmse": "sustained_wind_speed", "lower_spatial_coherence_excess": "sustained_wind_speed", "contrast_with": ["sea_level_pressure","air_temperature"]},
   "level2_prior": {"survival": "1/(1+b/(capacity*median_fraction))", "median_fraction": {"0.25": 0.5, "0.5": 0.2}},
   "level1": {
     "freeze_sha256": "80baa1883bcc53d81dc74f16ae1e1805aca3477667595f9db97d2fb1da6aecde",
@@ -105,7 +109,14 @@
     "alpha": 0.1, "min_improved_variables": 2
   },
   "g1": {"dimension_fraction": 0.1, "tie_rule": "fractional energy across the tied eigenspace", "mean_gain": 0.02, "min_positive": 2},
-  "g2": {"decoder": "D1", "fractions": [0.05,0.10,0.20,0.30,0.50,0.70], "comparators": ["MI","LW_only_P2","legacy_qr","random","spatial_coverage"], "random_seed_start": 20261223, "random_count": 100, "min_reduction": 0.05, "min_improved": 2, "max_degradation": 0.05},
+  "spatial_graph": {
+    "k": 8, "earth_radius_km": 6371.0088, "weight_rule": "gaussian_median_edge_distance",
+    "null_type": "component_degree_nonspatial", "min_changed_fraction": 0.80, "max_attempts_factor": 40,
+    "conduit_distance_bins_utility": 5,
+    "seeds": [20261223, 20261224, 20261225, 20261226, 20261227, 20261228, 20261229, 20261230, 20261231, 20261232, 20261233, 20261234, 20261235, 20261236, 20261237, 20261238, 20261239, 20261240, 20261241, 20261242, 20261243, 20261244, 20261245, 20261246, 20261247],
+    "fallback": null, "null_average": "equal_across_seeds_require_all"
+  },
+  "g2": {"rotation_weighting": "equal_across_rotations", "decoder": "D1", "fractions": [0.05,0.10,0.20,0.30,0.50,0.70], "comparators": ["MI","LW_only_P2","legacy_qr","random","spatial_coverage"], "random_seed_start": 20261223, "random_count": 100, "min_reduction": 0.05, "min_improved": 2, "max_degradation": 0.05},
   "g3": {
     "method": "option_b_regime_envelope", "predictor": "mask_averaged_mismatched_risk",
     "budget_grid": "canonical_capacity_capped",
@@ -114,6 +125,13 @@
     "max_ff": 0.05, "max_fa": 0.2, "min_declarations": 20, "min_achievable": 20,
     "min_boundary_coverage": 0.25, "min_success_gain": 0.02
   },
-  "g4": {"capacity": 0.2, "redundancy_candidates": [0,0.05,0.20], "max_normal_penalty": 0.01, "min_mixed_gain": 0.02, "max_family_penalty": 0.01, "families": ["random","leverage","geographic"], "severities": [0.1,0.2,0.3], "persistent_days": 7, "seed_start": 20270101, "seed_count": 100},
+  "g4": {
+    "rotation_weighting": "equal_across_rotations", "capacity": 0.2, "redundancy_candidates": [0,0.05,0.20],
+    "training_criterion": "2018-2021 paired outage-week normalized RMSE with equal family, severity and seed weights",
+    "train_seed_start": 20260101, "train_seed_count": 100, "leverage_basis": "retained training basis K = ceil(0.10 * N_supported)",
+    "normal_window": "full evaluation horizon", "stress_window": "paired seven-day scenario only, identical targets, masks, D1 and candidate footprint",
+    "max_normal_penalty": 0.01, "min_mixed_gain": 0.02, "max_family_penalty": 0.01,
+    "families": ["random","leverage","geographic"], "severities": [0.1,0.2,0.3], "persistent_days": 7, "seed_start": 20270101, "seed_count": 100
+  },
   "inference": {"scope": "finite-sample engineering thresholds", "block_days": 30, "strata": "UTC year", "seed": 20261228, "replicates": 1000, "spatial_deletion": "one 5 degree latitude-longitude cell at a time"}
 }

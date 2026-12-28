@@ -340,12 +340,48 @@ def test_ghcnh_mixed_priority_precedes_qc():
     assert (row["source"], row["report_type"]) == ("synoptic", "SYNOP")
 
 
-@pytest.mark.parametrize("column", ["sea_level_pressure_Quality_Code", "wind_speed_Report_Type"])
+@pytest.mark.parametrize("column", [f"{v}_{a}" for v in ("temperature", "wind_speed", "sea_level_pressure")
+                                    for a in e1.GHCNH["attributes"]])
 def test_ghcnh_absent_code_column(column):
     raw = _ghcnh_row()
     del raw[column]
     with pytest.raises(ValueError):
         e1.normalize_ghcnh_v110_row(raw)
+
+
+@pytest.mark.parametrize("extra", [dict(LONGITUDE=145), dict(LATITUDE=-26),
+                                   dict(ELEVATION=319.9), dict(STATION_NAME="different")])
+def test_tier_w_metadata_aliases(extra):
+    with pytest.raises(ValueError, match="Conflicting co-present GHCNh metadata aliases"):
+        e1.normalize_ghcnh_v110_row(_ghcnh_row(**extra))
+
+
+@pytest.mark.parametrize("change", [dict(temperature=40), dict(temperature_Source_Station_ID="other")])
+def test_tier_w_raw_duplicates_precede_qc(change):
+    raw = _ghcnh_row(temperature_Quality_Code="3" if "temperature" in change else "")
+    catalog = [_station(station_id=raw["Station_ID"])]
+    a, b = [e1.normalize_ghcnh_v110_row(item) for item in (raw, dict(raw, **change))]
+    assert a["raw_record_fingerprint"] != b["raw_record_fingerprint"]
+    for pair in ([a, b], [b, a]):
+        with pytest.raises(ValueError, match="Conflicting duplicate report"):
+            e1.align_reports(catalog, pair)
+    other = e1.normalize_ghcnh_v110_row(dict(raw, DATE="2018-01-01T00:00:00+00:00",
+                                             STATION_NAME=" Synthetic ", LONGITUDE="132.000"))
+    assert other["raw_record_fingerprint"] == a["raw_record_fingerprint"]
+    np.testing.assert_equal(e1.align_reports(catalog, [a, other]), e1.align_reports(catalog, [other, a]))
+
+
+@pytest.mark.parametrize("missing", [None, "", "NaN", np.nan, 99999])
+def test_ancillary_only(missing):
+    raw = _ghcnh_row(None, temperature=missing, sea_level_pressure=missing, wind_speed=missing)
+    catalog = [_station(station_id=raw["Station_ID"])]
+    row = e1.normalize_ghcnh_v110_row(raw)
+    assert row["ancillary_only"] and row["source"] is row["report_type"] is None
+    assert not e1.align_reports(catalog, [row])
+    with pytest.raises(ValueError, match="coordinates"):
+        e1.align_reports(catalog, [dict(row, latitude=-26)])
+    with pytest.raises(ValueError, match="Prohibited"):
+        e1.normalize_ghcnh_v110_row(dict(raw, gust_Report_Type="FM13"))
 
 
 @pytest.mark.parametrize("code", [None, "", " ", *"01459", 0, 1, 4, 5, 9])
@@ -516,12 +552,119 @@ def _fields(row):
     return {v: deepcopy(row) for v in e1.VARIABLES}
 
 
+def test_physical_graph_haversine_ties_and_gaussian_bandwidth():
+    points = [(0, 0), (-1, 0), (1, 0), (-1.1, 0), (1.1, 0)]
+    ids = ["origin", "z", "a", "left", "right"]
+    d = e1.haversine_km_matrix(points)
+    assert d[0, 2] == pytest.approx(6371.0088*np.pi/180)
+    w = e1.build_8nn_geodesic_graph(ids, points, k=1)
+    assert w[0, 1] == 0 < w[0, 2] and np.array_equal(w, w.T)
+    assert w[0, 2] == pytest.approx(np.exp(-(d[0, 2]/d[1, 3])**2), abs=1e-52)
+    points = [(130+i, -25) for i in range(10)]
+    w = e1.build_8nn_geodesic_graph(list(range(10)), points)
+    assert np.min((w > 0).sum(axis=1)) >= 8 and not w.diagonal().any()
+
+
+def test_tier_w_ring_cannot_mix_by_adding_long_chords():
+    n = 40
+    delta = np.abs(np.subtract.outer(np.arange(n), np.arange(n)))
+    d = np.minimum(delta, n-delta)
+    adj = ((d > 0) & (d <= 2)).astype(float)
+    result = e1.distance_constrained_rewire(adj, d, seed=20261223)
+    assert result["status"] == "unresolved_insufficient_mixing" and result["adjacency"] is None
+    assert result["max_edge_distance_before"] == result["max_edge_distance_after"] == 2
+    assert result["accepted_swaps"] == 0 and result["changed_edge_fraction"] == 0
+    assert result["attempted_swaps"] == 40 * 80
+
+
+def test_rewire_preserves_component_degree_strata_and_ranked_weights():
+    import networkx as nx
+
+    rng = np.random.default_rng(23)
+    d = e1.haversine_km_matrix(np.column_stack([rng.uniform(120, 150, 40),
+                                               rng.uniform(-40, -15, 40)]))
+    adj = np.zeros((40, 40))
+    for i in range(40):
+        for step in (1, 2):
+            j = (i//20)*20 + (i+step)%20
+            adj[i, j] = adj[j, i] = rng.random()
+    result = e1.distance_constrained_rewire(adj, d, 20261223)
+    assert result["status"] == "ok" and result["changed_edge_fraction"] >= .5
+    rewired = result["adjacency"]
+    assert np.array_equal(rewired, e1.distance_constrained_rewire(adj, d, 20261223)["adjacency"])
+    assert result["bin_counts_before"] == result["bin_counts_after"] == [16]*5
+    assert np.array_equal((adj > 0).sum(axis=1), (rewired > 0).sum(axis=1))
+    assert list(nx.connected_components(nx.from_numpy_array(rewired))) == [
+        set(range(20)), set(range(20, 40))]
+    edges = sorted((d[u, v], u, v) for u, v in nx.from_numpy_array(adj).edges)
+    after = sorted((d[u, v], u, v) for u, v in nx.from_numpy_array(rewired).edges)
+    for rank, (distance, u, v) in enumerate(after):
+        start = rank//16 * 16
+        assert edges[start][0] <= distance <= edges[start+15][0]
+        assert rewired[u, v] == adj[edges[rank][1:]]
+
+
+def test_distance_constrained_rewire_cannot_mix_pure_8nn():
+    points = [(130 + .1*x, -26 + .1*y) for x, y in product(range(10), repeat=2)]
+    adj = e1.build_8nn_geodesic_graph(range(len(points)), points)
+    result = e1.distance_constrained_rewire(adj, e1.haversine_km_matrix(points), 20261223,
+                                            n_bins=5, min_changed_fraction=.50)
+    assert result["status"] == "unresolved_insufficient_mixing"
+    assert result["changed_edge_fraction"] < .50 and result["adjacency"] is None
+    assert result["bin_counts_before"] == result["bin_counts_after"]
+
+
+def test_nonspatial_rewire_preserves_components_degrees_and_weights():
+    import networkx as nx
+
+    points = [(lon + .1*x, -26 + .1*y) for lon in (120, 145) for x, y in product(range(10), repeat=2)]
+    adj = e1.build_8nn_geodesic_graph(range(len(points)), points)
+    d = e1.haversine_km_matrix(points)
+    result = e1.component_degree_nonspatial_rewire(adj, d, 20261223)
+    assert result["status"] == "ok" and result["changed_edge_fraction"] >= .80
+    assert result["components_preserved"] and result["degree_preserved"] and result["weight_multiset_preserved"]
+    rewired = result["adjacency"]
+    assert np.array_equal(rewired, rewired.T) and not rewired.diagonal().any()
+    before, after = nx.from_numpy_array(adj), nx.from_numpy_array(rewired)
+    assert result["attempted_swaps"] == 40 * before.number_of_edges()
+    assert result["changed_edge_fraction"] == len(set(before.edges) - set(after.edges)) / before.number_of_edges()
+    assert dict(after.degree) == dict(before.degree)
+    assert list(nx.connected_components(after)) == [set(range(100)), set(range(100, 200))]
+    assert np.array_equal(np.sort(adj[adj > 0]), np.sort(rewired[rewired > 0]))
+    assert result["max_edge_distance_before"] == d[adj > 0].max()
+    assert result["max_edge_distance_after"] == d[rewired > 0].max() > result["max_edge_distance_before"]
+
+
+def test_nonspatial_rewire_unmixable_clique_has_no_fallback():
+    adj = np.ones((5, 5)) - np.eye(5)
+    d = e1.haversine_km_matrix([(130+i, -25) for i in range(5)])
+    result = e1.component_degree_nonspatial_rewire(adj, d, 20261223, min_changed_fraction=1.)
+    assert result["status"] == "unresolved_insufficient_mixing" and result["adjacency"] is None
+    assert result["changed_edge_fraction"] == result["accepted_swaps"] == 0
+
+
+def test_e1_geometry_rejects_unknown_null(monkeypatch):
+    from sensingcompress.v2 import phase2d_runner as runner
+
+    monkeypatch.setitem(e1.SPEC["spatial_graph"], "null_type", "unregistered")
+    with pytest.raises(ValueError, match="null"):
+        runner._geometry(range(10), [(130+i, -25) for i in range(10)], k=1)
+
+
 def test_all_six_directional_predictions():
     data = _fields(dict(d_eff_std=10, fixed_nrmse=.2, physical=.6, rewired=.2))
     wind = data[e1.VARIABLES[-1]]
-    wind.update(d_eff_std=12, fixed_nrmse=.3, physical=.55)
-    assert e1.evaluate_directions(data)["passed"]
-    wind.update(d_eff_std=9, fixed_nrmse=.1, physical=.7)
+    # Wind has higher physical retention, but less excess above its own non-spatial null.
+    wind.update(d_eff_std=12, fixed_nrmse=.3, physical=.65, rewired=.3)
+    keys = {"spatial_coherence_excess_wind_vs_sea_level_pressure",
+            "spatial_coherence_excess_wind_vs_air_temperature"}
+    resolved = e1.evaluate_directions(data)
+    assert resolved["passed"] and all(resolved["predictions"][key] for key in keys)
+    unresolved = e1.evaluate_directions({k: dict(r, rewired=None) for k, r in data.items()})
+    assert not unresolved["passed"] and not unresolved["failed"]
+    assert set(unresolved["unresolved"]) == keys
+    assert sum(value is True for value in unresolved["predictions"].values()) == 4
+    wind.update(d_eff_std=9, fixed_nrmse=.1, physical=.7, rewired=.2)
     assert len(e1.evaluate_directions(data)["failed"]) == 6
 
 
@@ -534,6 +677,9 @@ def test_g1_dimension_selection_ties_and_margins():
     c["inner_fusion"] = .6
     result = e1.evaluate_g1_representation(rows, 301)
     assert result["passed"] and result["mean_gain"] == pytest.approx(.02)
+    without_null = e1.evaluate_g1_representation({v: dict(r, rewired=None) for v, r in rows.items()}, 301)
+    assert without_null["mean_gain"] == result["mean_gain"]
+    assert all(r["rewired_gap"] is None for r in without_null["variables"].values())
     assert all(r["pca_gap"] < 0 and r["rewired_gap"] < 0 for r in result["variables"].values())
     assert result["variables"][e1.VARIABLES[-1]]["gain"] == 0
     a["fusion"] = .7299
@@ -574,6 +720,18 @@ def test_g2_best_comparator_and_margin_both_services():
         assert not e1.evaluate_g2_placement(rows)["passed"]
 
 
+def test_g2_equal_rotations_before_comparator_selection():
+    rotations = [_g2() for _ in range(3)]
+    rotations[0]["physical"]["MI"] = rotations[0]["physical"]["LW_only_P2"] * .85
+    report = e1.evaluate_g2_placement_rotations(rotations)
+    assert report["rotation_weighting"] == "equal_across_rotations"
+    assert not report["rotations"][0]["passed"] and report["passed"]
+    assert report["services"]["physical"]["strongest"] == "LW_only_P2"
+    assert report["services"]["physical"]["losses"]["MI"] == pytest.approx([3.05/3]*3)
+    with pytest.raises(ValueError):
+        e1.evaluate_g2_placement_rotations(rotations[:2])
+
+
 @pytest.mark.parametrize("changes", [dict(random=np.ones((99, 3, 6))), dict(matched_targets=False),
                                      dict(decoder="D2"), dict(fractions=[.1])])
 def test_g2_matched_controls(changes):
@@ -583,7 +741,7 @@ def test_g2_matched_controls(changes):
         e1.evaluate_g2_placement(rows)
 
 
-def _g3(*, n_candidates=270, budgets=None):
+def _g3(*, n_candidates=270, budgets=None, rotation=0, **overrides):
     from sensingcompress.v2 import phase2c_controls as pc
     calendar = e1.service_calendar()
     layouts = e1.G3["layouts"]
@@ -598,9 +756,87 @@ def _g3(*, n_candidates=270, budgets=None):
     for name in layouts:
         for p in (pc.pf.LW, pc.pf.REPLAY):
             forecast[name][p][-1] = .15
-    frozen = e1.freeze_g3_policies(origins, forecast, budgets, 1., 1., 0, n_candidates=n_candidates)
-    curves = {d: actual for d in [*calendar["evaluation"], calendar["partial"], calendar["shift"]]}
-    return _fields(frozen), _fields(curves)
+    candidates = list(range(270))
+    metadata = dict(held_site_ids=list(range(270, 300)), candidate_site_ids=candidates,
+                    installation_orders={m: candidates for m in layouts})
+    metadata.update(overrides)
+    frozen, curves = {}, {}
+    for v in e1.VARIABLES:
+        f = e1.freeze_g3_policies(origins, forecast, budgets, 1., 1., 0, n_candidates=n_candidates,
+                                  variable=v, rotation=rotation, **metadata)
+        frozen[v] = f
+        identity = {k: f[k] for k in ("variable", "rotation", "training_scale", "budgets", "held_site_ids_sha256",
+                                      "candidate_site_ids_sha256", "installation_prefix_sha256")}
+        curves[v] = {d: dict(deepcopy(identity), target_mask_sha256="a"*64, window=d, curves=deepcopy(actual))
+                     for d in [*calendar["evaluation"], calendar["partial"], calendar["shift"]]}
+    return frozen, curves
+
+
+def _score_g3(frozen, obs, rotation=0):
+    return e1.evaluate_g3_decision_sufficiency(frozen, obs, rotation=rotation,
+                                               expected_forecast_sha256=sc.canonical_sha256(frozen))
+
+
+@pytest.mark.parametrize("change", [dict(held_site_ids=[269]), dict(candidate_site_ids=[1]*270),
+                                    dict(installation_orders=None),
+                                    dict(installation_orders={m: list(range(188)) for m in e1.G3["layouts"]}),
+                                    dict(installation_orders={m: list(range(2, 272)) for m in e1.G3["layouts"]})])
+def test_g3_requires_valid_candidate_orders(change):
+    with pytest.raises(ValueError, match="G3"):
+        _g3(**change)
+
+
+def test_g3_tier_w_realized_total_site_grid():
+    frozen, obs = _g3()
+    for capacity in (270, 300):
+        grid = sc.canonical_budget_grid(capacity)["effective_budgets"]
+        for field in obs.values():
+            for block in field.values():
+                block.update(budgets=grid,
+                             curves={m: [.65 if b <= 150 else .15 if b <= 189 else .10 for b in grid]
+                                     for m in e1.G3["layouts"]})
+        if capacity == 270:
+            result = _score_g3(frozen, obs)
+            counts = [row["full"][e1.G3["method"]] for row in result["variables"].values()]
+            assert sum(x["false_feasible"] for x in counts) == 324
+            assert sum(x["declarations"] for x in counts) == 3888
+            assert not result["passed"]
+        else:
+            with pytest.raises(ValueError, match="budget"):
+                _score_g3(frozen, obs)
+
+
+def test_g3_each_window_bound_to_its_rotation_grid_and_forecast():
+    frozen, obs = _g3()
+    digest = sc.canonical_sha256(frozen)
+    field = obs[e1.VARIABLES[0]]
+    assert len(field) == 38
+    for block in field.values():
+        for key, wrong in (("rotation", 1), ("budgets", block["budgets"][::-1])):
+            previous = block[key]
+            block[key] = wrong
+            with pytest.raises(ValueError):
+                e1.evaluate_g3_decision_sufficiency(frozen, obs, expected_forecast_sha256=digest)
+            block[key] = previous
+    for key in list(block):
+        previous = block.pop(key)
+        with pytest.raises(ValueError):
+            _score_g3(frozen, obs)
+        block[key] = previous
+    for key, wrong in dict(variable=e1.VARIABLES[1], window=e1.service_calendar()["partial"],
+                           training_scale=1.1, target_mask_sha256="x"*64, installation_prefix_sha256={},
+                           held_site_ids_sha256="d"*64, candidate_site_ids_sha256="b"*64,
+                           curves={}, budgets=[float(x) for x in block["budgets"]]).items():
+        previous = block[key]
+        block[key] = wrong
+        with pytest.raises(ValueError):
+            _score_g3(frozen, obs)
+        block[key] = previous
+    with pytest.raises(ValueError):
+        _score_g3(frozen, obs, rotation=1)
+    for expected in (None, "a"*64):
+        with pytest.raises(ValueError):
+            e1.evaluate_g3_decision_sufficiency(frozen, obs, expected_forecast_sha256=expected)
 
 
 @pytest.mark.parametrize("budgets", [[15, 30, 60, 90, 150, 210], [1, 3],
@@ -644,7 +880,7 @@ def test_g3_rechecks_frozen_grid_and_shared_capacity(change):
     else:
         field["n_candidates"] = 300 if change == "capacity" else 271
     with pytest.raises(ValueError, match="G3"):
-        e1.evaluate_g3_decision_sufficiency(frozen, observations)
+        _score_g3(frozen, observations)
 
 
 def test_g3_utc_calendar_and_unchanged_cutoff_decisions():
@@ -660,7 +896,7 @@ def test_g3_utc_calendar_and_unchanged_cutoff_decisions():
     grid = [1, 2, 5, 10, 13, 20, 27, 40, 54, 81, 135, 189]
     assert all(f["n_candidates"] == 270 and f["budgets"] == grid for f in frozen.values())
     signature = sc.canonical_sha256(frozen)
-    output = e1.evaluate_g3_decision_sufficiency(frozen, observations)
+    output = _score_g3(frozen, observations)
     assert output["passed"] and output["primary"]
     assert sc.canonical_sha256(frozen) == signature
     for r in output["variables"].values():
@@ -671,9 +907,12 @@ def test_g3_utc_calendar_and_unchanged_cutoff_decisions():
         assert full["boundary_queries"] == 9*3*36
         assert sum(b["queries"] for b in r["by_lead_year"].values()) == 36*36
     assert list(output["success_gains"].values()) == pytest.approx([1/12, 1/12])
+    frozen, observations = _g3(rotation=1)
+    signature = sc.canonical_sha256(frozen)
     for obs in observations.values():
-        obs[c["partial"]] = obs[c["shift"]] = {l: [99.]*len(grid) for l in e1.G3["layouts"]}
-    output = e1.evaluate_g3_decision_sufficiency(frozen, observations, rotation=1)
+        for d in (c["partial"], c["shift"]):
+            obs[d].update(window=[x.isoformat() for x in d], curves={l: [99.]*len(grid) for l in e1.G3["layouts"]})
+    output = _score_g3(frozen, observations, rotation=1)
     assert output["passed"] and not output["primary"]
     assert sc.canonical_sha256(frozen) == signature
 
@@ -683,9 +922,9 @@ def test_g3_frontiers_weight_fields_equally_with_different_achievable_counts():
     first = e1.VARIABLES[0]
     # Only eleven ratios are attainable for the first field, all twelve for the others.
     for d in e1.service_calendar()["evaluation"]:
-        for curve in obs[first][d].values():
+        for curve in obs[first][d]["curves"].values():
             curve[-1] = .15
-    report = e1.evaluate_g3_decision_sufficiency(frozen, obs)
+    report = _score_g3(frozen, obs)
     methods = [e1.G3["method"], "option_a_partial_pool", "latest_three_max", "all_six_max",
                "pooled_legacy", "calibrated_lw", "historical_d1_replay"]
     keys = ("ff_rate", "fa_rate", "success_coverage", "declarations", "achievable",
@@ -711,7 +950,7 @@ def test_g3_no_win_by_failed_control_or_fragile_calibration(failure):
     if failure == "missing":
         obs[v].pop(e1.service_calendar()["evaluation"][0])
         with pytest.raises(ValueError):
-            e1.evaluate_g3_decision_sufficiency(frozen, obs)
+            _score_g3(frozen, obs)
         return
     if failure == "unstable":
         for call in frozen[v]["deleted"][0]:
@@ -722,7 +961,10 @@ def test_g3_no_win_by_failed_control_or_fragile_calibration(failure):
     if failure in ("abstain", "risk_ceiling"):
         for call in frozen[v]["policies"]["historical_d1_replay"]:
             call["effective_b"] = None if failure == "abstain" else 1
-    report = e1.evaluate_g3_decision_sufficiency(frozen, obs)
+    for field in frozen.values():
+        field.pop("forecast_sha256")
+        field["forecast_sha256"] = sc.canonical_sha256(field)
+    report = _score_g3(frozen, obs)
     assert not report["passed"]
     if failure == "abstain":
         assert report["variables"][v]["full"]["historical_d1_replay"]["ff_rate"] is None
@@ -730,6 +972,49 @@ def test_g3_no_win_by_failed_control_or_fragile_calibration(failure):
         replay = report["risk_coverage_frontier"][-1]
         assert replay["ff_rate"] is None and replay["all_variables_feasible"] is False
         assert replay["success_coverage"] == pytest.approx((0 + 11/12 + 11/12)/3)
+
+
+def test_g3_historical_replay_warmup_and_six_expanding_prefixes(monkeypatch):
+    from types import SimpleNamespace
+    from sensingcompress.v2 import phase2d_runner as runner
+    sites = [f"s{i:02d}" for i in range(30)]
+    v = e1.VARIABLES[0]
+    y = np.random.default_rng(31).normal(size=(e1.TRAIN_TICKS, len(sites)))
+    train = SimpleNamespace(y=y, mask=np.isfinite(y), W_phys=np.ones((30, 30))-np.eye(30), nonnegative=False)
+    lw = dict(fusion="lw", weight=0., beta=0.)
+    selection = dict(weights=[.2]*5, decoder_covariance=lw, placement_covariance=lw,
+                     selection_stops=[1000, 2000, 3000, 4000])
+    refit = runner.a._refit
+    fit = refit(train, e1.TRAIN_TICKS, selection)
+    rotations, orders = [], []
+    for r in range(3):
+        held = sites[3*r:3*(r+1)]
+        pool = [i for i, s in enumerate(sites) if s not in held]
+        rotations.append(dict(rotation=r, geometry_order=[sites[i] for i in pool], held_site_ids=held,
+                              training_scales={v: 1.}))
+        orders.append(dict(P2_phys=pool, MI=pool[::-1], random=[pool]))
+    design = dict(physical_sites=sites, rotations=rotations)
+    calls = []
+    def record(train, stop, selection):
+        calls.append(stop)
+        return refit(train, stop, selection)
+    monkeypatch.setattr(runner.a, "_refit", record)
+    policies, audit = runner._calibrate_g3(train, selection, design, fit, orders, v)
+    assert calls == list(range(e1.TRAIN_TICKS-7*240, e1.TRAIN_TICKS, 240))
+    assert len(policies) == len(audit) == 3
+    for policy, record in zip(policies, audit):
+        prior = [record["warmup"]]
+        assert len(record["origins"]) == len(policy["deleted"]) == 6 and "raw" not in prior[0]
+        for row in record["origins"]:
+            assert row["fit_end"] == prior[-1]["hold_end"] and max(row["mask_draws"]) < row["fit_end"]
+            for layout in e1.G3["layouts"]:
+                expected = np.sqrt(np.mean(np.square([x["actual"][layout] for x in prior]), axis=0))
+                assert row["raw"][layout][runner.pc.pf.REPLAY] == pytest.approx(expected)
+            prior.append(row)
+        assert prior[-1]["hold_end"] == e1.TRAIN_TICKS
+    selection["selection_stops"][-1] = calls[0]+1
+    with pytest.raises(ValueError, match="warm-up"):
+        runner._calibrate_g3(train, selection, design, fit, orders, v)
 
 
 def test_g3_exact_count_risk_limits():
@@ -746,9 +1031,15 @@ def test_g3_exact_count_risk_limits():
 def _g4():
     outages = np.full((3, 3, 100, 2), .5)
     outages[..., 1] -= np.array([.03, .04, -.01])[:, None, None]
-    return _fields(dict(candidates=list(range(20)), P2=[1, 2, 3, 4], P4=[1, 2, 3, 5],
+    candidates = list(range(20))
+    coords, basis = [(130+i, -25) for i in candidates], np.arange(60).reshape(20, 3)
+    trials = list(e1.outage_scenarios(candidates, coords, basis))
+    p2, p4 = [1, 2, 3, 4], [1, 2, 3, 5]
+    counts = np.asarray([[len(set(p) & set(s["failed"])) for p in (p2, p4)] for s in trials])
+    return _fields(dict(candidates=candidates, P2=p2, P4=p4, coordinates=coords, n_supported=22,
+                        training_basis=basis, scenarios_sha256=sc.canonical_sha256(trials),
                         redundancy=.05, training_risks=[.4, .3, .6], normal_nrmse=[.5, .51],
-                        outage_nrmse=outages, installed_losses=np.ones_like(outages),
+                        outage_nrmse=outages, installed_losses=counts.reshape(100, 3, 3, 2).transpose(1, 2, 0, 3),
                         matched_targets_decoder_masks=True))
 
 
@@ -757,12 +1048,62 @@ def test_paired_outage_design_and_exact_g4_limits():
     trials = list(e1.outage_scenarios(*args))
     assert trials == list(e1.outage_scenarios(*args)) and len(trials) == 900
     assert len({(s["family"], s["severity"], s["seed"]) for s in trials}) == 900
+    training = list(e1.outage_scenarios(*args, role="train"))
+    assert {s["seed"] for s in training} == set(range(20260101, 20260201))
+    assert {s["seed"] for s in trials} == set(range(20270101, 20270201))
+    assert len(training) == 900 and max(s["end_day"] for s in training) <= 1461
     for s in trials:
         assert s["end_day"]-s["start_day"] == 7 and 0 <= s["start_day"] < s["end_day"] <= 1096
         assert len(set(s["failed"])) == round(20*s["severity"])
     result = e1.evaluate_g4_resilience(_g4())
     assert result["passed"] and result["mixed_gain"] == pytest.approx(.02)
     assert result["family_gains"]["geographic"] == pytest.approx(-.01)
+
+
+@pytest.mark.parametrize("failure", ["four_losses", "one_wrong_cell", "wrong_basis", "zero_basis",
+                                     "non_matrix", "missing_coordinates", "digest", "wrong_scenarios"])
+def test_g4_exact_footprint_intersections(failure):
+    rows = _g4()
+    last = rows[e1.VARIABLES[-1]]
+    match = None
+    if failure == "four_losses":
+        for row in rows.values():
+            row["installed_losses"][:] = 4
+        match = "Reported installed_losses disagrees with scenario intersection"
+    elif failure == "one_wrong_cell":
+        last["installed_losses"][-1, -1, -1, -1] ^= 1
+        match = "Reported installed_losses disagrees with scenario intersection"
+    elif failure == "wrong_basis":
+        last["training_basis"] = np.ones((20, 2))
+    elif failure == "zero_basis":
+        last["training_basis"][:] = 0
+    elif failure == "non_matrix":
+        del last["n_supported"]
+        last["training_basis"] = np.ones(20)
+    elif failure == "missing_coordinates":
+        del last["coordinates"]
+    elif failure == "digest":
+        del last["scenarios_sha256"]
+    else:
+        last["coordinates"][0] = (149, -15)
+        match = "scenario digest mismatch"
+    with pytest.raises(ValueError, match=match):
+        e1.evaluate_g4_resilience(rows)
+
+
+def test_g4_equal_rotations_before_thresholds():
+    rotations = {i: _g4() for i in range(3)}
+    for i, rows in rotations.items():
+        for r in rows.values():
+            r["normal_nrmse"][1] += (.02, -.01, -.01)[i]
+            r["outage_nrmse"][..., 1] += (.02, -.01, -.01)[i]
+    report = e1.evaluate_g4_resilience_rotations(rotations)
+    assert report["rotation_weighting"] == "equal_across_rotations"
+    assert report["passed"] and not report["rotations"][0]["passed"]
+    assert report["normal_penalty"] == pytest.approx(.01)
+    assert report["mixed_gain"] == pytest.approx(.02)
+    with pytest.raises(ValueError):
+        e1.evaluate_g4_resilience_rotations({0: _g4(), 1: _g4(), 3: _g4()})
 
 
 @pytest.mark.parametrize("failure", ["normal", "family", "mixed", "identical", "zero", "unpaired", "decoder"])
@@ -778,6 +1119,7 @@ def test_g4_hard_failures(failure):
         r["outage_nrmse"][0, :, :, 1] += .001
     elif failure == "identical":
         r["P4"] = r["P2"][::-1]
+        r["installed_losses"][..., 1] = r["installed_losses"][..., 0]
     elif failure == "zero":
         r.update(redundancy=0, training_risks=[.1, .2, .3])
     else:
@@ -799,7 +1141,8 @@ def _transfer():
         valid = {s: e1.EVAL_TICKS//2 if i < 27 else 0 for i, s in enumerate(held)}
         hit = rotation != 2
         errors = [1.] + ([.2] if hit else [.6])*len(grid)
-        outcomes[v, metric, placement, rotation] = dict(valid_ticks=valid, budgets=[0, *grid], errors=errors)
+        outcomes[v, metric, placement, rotation] = dict(valid_ticks=valid, budgets=[0, *grid], errors=errors,
+                                                       decoder="D1", baseline_scale=1., target_mask_sha256="a"*64)
         models = {}
         for m in ("path_a", *e1.L1["nulls"]):
             p = (.9 if hit else .1) if m == "path_a" else .5
@@ -816,23 +1159,84 @@ def _transfer():
                         source_freeze_sha256=adapter.STAGE3B_FREEZE_SHA256)), outcomes
 
 
+def _score_l1(frozen, observed):
+    return e1.evaluate_level1_scaling_transfer(frozen, observed, expected_freeze_sha256=frozen["freeze_sha256"])
+
+
+def test_level1_tier_w_changing_only_one_placement_cannot_change_zero_hit():
+    f, observed = _transfer()
+    service, placement = e1.L1["services"][0], e1.L1["placements"][0]
+    for target in f["predictions"]:
+        if (target["metric"], target["placement"], target["rotation"]) == (service, placement, 0):
+            grid = target["effective_budgets"]
+            p = 1e-6
+            logs = np.log(np.maximum(np.r_[p, np.zeros(len(grid)-1), 1-p], 1e-300))
+            target["models"]["path_a"] = dict(
+                log_probabilities=logs.tolist(), achievability=p,
+                central_90_interval=adapter.discrete_central_interval(logs, grid))
+    result = _score_l1(_reseal(f), observed)
+    assert not result["passed"] and sum(r["scored"] for r in result["variables"].values()) == 108
+    for v in e1.VARIABLES:
+        observed[v, service, placement, 0]["errors"][0] = .1
+    with pytest.raises(ValueError, match="Inconsistent zero-anchor error across placements"):
+        _score_l1(f, observed)
+
+
+def test_level1_rejects_wrong_mask_scale_decoder_order_or_external_digest():
+    f, observed = _transfer()
+    for digest in (None, "a"*64, "z"*64):
+        with pytest.raises(ValueError):
+            e1.evaluate_level1_scaling_transfer(f, observed, expected_freeze_sha256=digest)
+    row = next(iter(observed.values()))
+    for key in list(row):
+        original = row.pop(key)
+        with pytest.raises(ValueError):
+            _score_l1(f, observed)
+        row[key] = original
+    for key, value in dict(decoder="D2", target_mask_sha256="b"*64, baseline_scale=2.,
+                           valid_ticks=row["valid_ticks"].copy(), errors=None).items():
+        if key == "valid_ticks":
+            value[0] = float(value[0])
+        original = row[key]
+        row[key] = value
+        with pytest.raises(ValueError):
+            _score_l1(f, observed)
+        row[key] = original
+    f["predictions"][0]["installation_order"] = list(range(30, 219))
+    row["installation_order_sha256"] = "a"*64
+    with pytest.raises(ValueError, match="installation order"):
+        _score_l1(_reseal(f), observed)
+
+
 def test_level1_full_denominators_zero_anchor_and_tail():
     frozen, observed = _transfer()
-    output = e1.evaluate_level1_scaling_transfer(frozen, observed)
+    output = _score_l1(frozen, observed)
     assert output["passed"] and output["nominal"] == 108 and len(output["cells"]) == 12
     assert output["macro"]["path_a"] == pytest.approx([-np.log(.9), .01])
     for r in output["variables"].values():
         assert (r["scored"], r["positive_hits"], r["censored"]) == (36, 24, 12)
         assert r["open_intervals"] == 36 and r["interval_coverage"] == 1
         assert all(a["resolved"] == 27 for a in r["support"])
-    first, second = list(observed.values())[:2]
-    first["errors"][0] = .1
-    assert e1.evaluate_level1_scaling_transfer(frozen, observed)["passed"]
-    second["errors"] = None
-    result = e1.evaluate_level1_scaling_transfer(frozen, observed)
+    prior = output["level2_prior_descriptive"]
+    logs = np.array([e1.level2_prior(270, eps)["log_probabilities"] for eps in e1.L1["eps_ratios"]])
+    assert prior["macro"]["first_hit_log_loss"] == pytest.approx(np.mean((-2*logs[:, 0]-logs[:, -1])/3))
+    tail = np.exp(logs[:, -1])
+    assert prior["macro"]["achievability_brier"] == pytest.approx(np.mean((2*tail**2+(1-tail)**2)/3))
+    assert prior["macro"]["open_intervals"] == 36 and prior["macro"]["mean_finite_width"] is None
+    assert prior["macro"]["interval_coverage"] == pytest.approx(1/3)
+    for layout in e1.L1["placements"]:
+        observed[e1.VARIABLES[0], "physical", layout, 0]["errors"][0] = .1
+    assert _score_l1(frozen, observed)["passed"]
+    observed[e1.VARIABLES[0], "physical", "MI", 1].update(errors=None, zero_anchor_error=1.)
+    result = _score_l1(frozen, observed)
     assert not result["adequate"] and not result["passed"]
     counts = result["variables"][e1.VARIABLES[0]]
-    assert counts["zero_anchor_hits"] == 2 and counts["unscorable"] == 2 and counts["nominal"] == 36
+    assert counts["zero_anchor_hits"] == 6 and counts["unscorable"] == 2 and counts["nominal"] == 36
+    prior = result["level2_prior_descriptive"]
+    for v, row in prior["variables"].items():
+        assert row["scored"] == row["open_intervals"] == result["variables"][v]["scored"]
+    assert prior["macro"]["first_hit_log_loss"] == pytest.approx(
+        np.mean([row["first_hit_log_loss"] for row in prior["variables"].values()]))
 
 
 @pytest.mark.parametrize("failure", ["identity", "provenance", "budget", "cohort", "missing",
@@ -852,7 +1256,7 @@ def test_level1_rejects_incomplete_support_or_weaker_transfer(failure):
         else:
             frozen["predictions"].pop()
         with pytest.raises(ValueError):
-            e1.evaluate_level1_scaling_transfer(_reseal(frozen), obs)
+            _score_l1(_reseal(frozen), obs)
         return
     if failure == "support":
         for (v, _, _, r), outcome in obs.items():
@@ -864,7 +1268,7 @@ def test_level1_rejects_incomplete_support_or_weaker_transfer(failure):
             models[e1.L1["nulls"][-1]] = models["path_a"]
         elif failure == "brier":
             models["path_a"]["achievability"] = 1-models["path_a"]["achievability"]
-    assert not e1.evaluate_level1_scaling_transfer(_reseal(frozen), obs)["passed"]
+    assert not _score_l1(_reseal(frozen), obs)["passed"]
 
 
 def test_shared_year_strata_and_recomputed_first_hits():
@@ -882,6 +1286,53 @@ def test_shared_year_strata_and_recomputed_first_hits():
             assert min(idx[a:b]) >= a and max(idx[a:b]) < b
             assert np.all(np.diff(idx[a:a+240]) == 1)
     assert len(list(e1.spatial_deletions([(132,-25), (133,-25), (140,-25)]))) == 2
+
+
+def test_level1_shared_draws_recompute_site_errors_hits_censoring_and_support():
+    frozen, _ = _transfer()
+    sites = list(range(300))
+    coordinates = np.array([[132., -25.]] * 300)
+    coordinates[::30, 0] = 145.
+    rotations = [dict(rotation=r, held_site_ids=sites[r*30:(r+1)*30], training_scales=dict.fromkeys(e1.VARIABLES, 1.))
+                 for r in e1.L1["rotations"]]
+    design = dict(physical_sites=sites, rotations=rotations, site_sd=np.ones((3, 300)))
+    design["site_sd"][:, ::30] = 1.5
+    for p in frozen["predictions"]:
+        p["installation_order"] = [s for s in sites if s not in p["held_site_ids"]][:189]
+    _reseal(frozen)
+    # Three closed sites and one site at exactly half coverage in each rotation.
+    valid = np.arange(e1.EVAL_TICKS) % 2 == 0
+    valid[0:200] = True
+    valid[400:600] = False
+    rng = np.random.default_rng(32)
+    signal = rng.normal(size=e1.EVAL_TICKS)
+    signal *= .25 / np.sqrt(np.mean(signal**2))
+    errors = np.ones((13, e1.EVAL_TICKS, 30))
+    errors[1:] = signal[None, :, None]**2
+    errors[:, ~valid, 0] = np.nan
+    errors[:, :, 27:] = np.nan
+    squared = dict.fromkeys(product(e1.VARIABLES, e1.L1["placements"], e1.L1["rotations"]), errors)
+    observed, uncertainty = e1.level1_outcomes_and_uncertainty(
+        frozen, squared, design, coordinates, expected_freeze_sha256=frozen["freeze_sha256"])
+    row = observed[e1.VARIABLES[0], "equal_site_standardized", "P2_phys", 0]
+    assert row["errors"][1] == pytest.approx(np.sqrt((26*.25**2 + np.mean(signal[valid]**2)/1.5**2)/27))
+    assert row["valid_ticks"][0] == e1.EVAL_TICKS//2
+    def reference(indices):
+        present = valid[indices]
+        if present.mean() < .5:
+            return None
+        sq = signal[indices]**2
+        physical = (26*sq.sum()+sq[present].sum())/(26*len(sq)+present.sum())
+        scaled = (26*sq.mean()+sq[present].mean()/1.5**2)/27
+        return 27*(int(physical > .25**2) + int(scaled > .25**2))
+    expected = [count for count in e1.stratified_block_bootstrap(reference) if count is not None]
+    boot = uncertainty["bootstrap"]
+    assert 0 < boot["usable"] == len(expected) < 1000
+    assert boot["unresolved"] == 1000-len(expected)
+    assert boot["count_intervals"]["censored"] == pytest.approx(np.percentile(expected, [5, 95]))
+    assert boot["count_intervals"]["positive_hits"] == pytest.approx(np.percentile(108-np.asarray(expected), [5, 95]))
+    assert len(uncertainty["spatial_deletions"]) == 2
+    assert sum(x["usable"] for x in uncertainty["spatial_deletions"]) == 1
 
 
 def test_offline_commands_and_document_pin():
@@ -968,9 +1419,10 @@ def test_training_design_to_adapter_and_scoring(suite, monkeypatch):
         assert set(order) <= set(p["candidate_site_ids"])
         key = p["variable"], p["metric"], p["placement"], p["rotation"]
         observed = [p["baseline_scale"]] * len(p["budgets"])
-        outcomes[key] = dict(budgets=p["budgets"], errors=observed,
+        outcomes[key] = dict(budgets=p["budgets"], errors=observed, decoder="D1", baseline_scale=p["baseline_scale"],
+                             target_mask_sha256="b"*64, installation_order_sha256=sc.canonical_sha256(order),
                              valid_ticks=dict.fromkeys(p["held_site_ids"], e1.EVAL_TICKS))
-    report = e1.evaluate_level1_scaling_transfer(frozen, outcomes)
+    report = _score_l1(frozen, outcomes)
     assert report["adequate"] and all(r["censored"] == 36 for r in report["variables"].values())
     fits[e1.VARIABLES[0]]["train_end"] = e1.SPEC["eval"][1]
     with pytest.raises(ValueError, match="calendar"):

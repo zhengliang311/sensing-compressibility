@@ -1,13 +1,18 @@
 """Synthetic requests only. The registry contains no observations or inventories."""
 
+import json
+import multiprocessing
 from copy import deepcopy
+from datetime import datetime, timedelta
 from pathlib import Path
 
 import pytest
 
 from sensingcompress.v2.phase2d_registry import (
     RELEASE_ID,
+    CrossHostReleaseJournal,
     authorize_phase2d_request,
+    authorize_phase2d_training_request,
     check_registry,
     load_registry,
     registry_sha256,
@@ -89,6 +94,10 @@ def test_complete_dated_registry_and_canonical_digest(registry):
 def test_purpose_allowlist_including_all_negative_cases(registry, key):
     req = request_for(registry, key, overlap_audit_sha256="c" * 64, degimpact_excluded=True)
     role = RULINGS[key][0]
+    if key == LAMA:
+        with pytest.raises(ValueError, match="purpose"):
+            authorize_phase2d_request(registry, req, allow_conditional={key})
+        req["purpose"] = "conditional_confirmation"
     if role in {LEGACY, "DEV_EXPOSED", "DEV_ONLY"}:
         with pytest.raises(ValueError, match=role):
             authorize_phase2d_request(registry, req, allow_conditional={key})
@@ -158,7 +167,7 @@ def test_noaa_registered_quantities_and_disjoint_training(registry):
 
 
 def test_conditions_apply_to_all_stages(registry):
-    req = request_for(registry, LAMA)
+    req = request_for(registry, LAMA, purpose="conditional_confirmation")
     with pytest.raises(ValueError):
         authorize_phase2d_request(registry, req, allow_conditional={LAMA})
     req["degimpact_excluded"] = True
@@ -168,7 +177,6 @@ def test_conditions_apply_to_all_stages(registry):
         with pytest.raises(ValueError, match="degimpact"):
             authorize_phase2d_request(registry, dict(req, **{field: ["degimpact"]}),
                                       allow_conditional={LAMA})
-    req["purpose"] = "conditional_confirmation"
     authorize_phase2d_request(registry, req, allow_conditional={LAMA})
 
 
@@ -247,17 +255,22 @@ def test_cross_panel_provenance_conflict(registry):
 
 @pytest.fixture
 def release():
-    train = dict(attempt_id="a", host="train-node", release_id=RELEASE_ID, process_id="101",
+    link = dict(unit_id="noaa_ghcnh_australia_e1", release_id=RELEASE_ID,
+                forecast_sha256="a" * 64, freeze_receipt_sha256="b" * 64)
+    train = dict(link, attempt_id="a", job_id="1", host="train-node", process_id="101",
                  role="train", can_read_outcomes=False, environment="env1", code_ref="code1",
-                 inputs_ref="train-only", status="completed")
-    failed = dict(train, attempt_id="b", process_id="102", host="eval-node", role="eval",
+                 inputs_ref="train-only", status="completed", ended_at="2026-12-20T12:29:57Z",
+                 freeze_committed_at="2026-12-20T12:29:58Z")
+    failed = dict(link, attempt_id="b", job_id="2", process_id="102", host="eval-node", role="eval",
+                  environment="env1", code_ref="code1", first_outcome_access_at="2026-12-20T12:30:00Z",
                   inputs_ref="frozen-a", can_read_outcomes=True, status="failed",
                   score_start="2026-12-20T12:30:00Z", failure_reason="technical",
                   affected_outcomes=["pending-1"], pre_score_attestation=dict(
-                      attested_at="2026-12-20T12:29:59Z", release_id=RELEASE_ID,
+                      link, attested_at="2026-12-20T12:29:59Z",
                       train_attempt_id="a", eval_attempt_id="b", forecasts_frozen=True,
                       outcomes_sealed_at_freeze=True))
-    resumed = dict(failed, attempt_id="c", process_id="103", recovery_of="b", status="ready",
+    resumed = dict(failed, attempt_id="c", process_id="103", job_id="3", recovery_of="b", status="ready",
+                   first_outcome_access_at="2026-12-21T12:29:59Z",
                    byte_identical_recovery=True, score_start="2026-12-21T12:30:00Z",
                    pre_score_attestation=dict(failed["pre_score_attestation"], eval_attempt_id="c",
                                               attested_at="2026-12-21T12:00:00Z"))
@@ -294,6 +307,7 @@ def test_archived_ready_can_stay_ready_or_complete(archived_ready):
 def test_only_technical_failure_allows_next_recovery(archived_ready, status):
     current = archived_ready["attempts"][-1]
     recovery = dict(current, attempt_id="d", process_id="104", recovery_of="c",
+                    first_outcome_access_at="2026-12-21T12:30:59Z",
                     score_start="2026-12-21T12:31:00Z", pre_score_attestation=dict(
                         current["pre_score_attestation"], eval_attempt_id="d",
                         attested_at=current["score_start"]))
@@ -411,3 +425,217 @@ def test_outcome_based_retries_and_shared_process_rejected(release):
     release["attempts"][1].update(failure_reason="technical", host="train-node", process_id="101")
     with pytest.raises(ValueError, match="shared process"):
         validate_release_namespace(release)
+
+
+def test_normalize_station_before_prefix_and_preserve_zeros(registry):
+    for other in ("usgs:: USGS-001", " USGS : : USGS-001  "):
+        with pytest.raises(ValueError, match="Duplicate"):
+            authorize_phase2d_request(registry, request_for(registry, USGS, station_ids=["001", other]))
+    for invalid in ("us gs::001", "USGS-0 01", "usgs:: USGS- 001"):
+        with pytest.raises(ValueError, match="Malformed"):
+            authorize_phase2d_request(registry, request_for(registry, USGS, station_ids=[invalid]))
+    authorize_phase2d_request(registry, request_for(registry, USGS, station_ids=["001", "usgs::1"]))
+
+
+def test_committed_registry_and_cli_reject_extended_window(registry, tmp_path, monkeypatch):
+    from scripts.v2 import verify_phase2d_preregistration as cli
+
+    expected = registry_sha256(registry)
+    entry(registry, NOAA)["inclusive_date_end"] = "2030-12-31"
+    changed = tmp_path / "extended.json"
+    changed.write_text(json.dumps(registry), encoding="utf-8")
+    with pytest.raises(ValueError, match="Registry digest mismatch"):
+        check_registry(changed, expected_registry_sha256=expected)
+    with pytest.raises(ValueError, match="Registry digest mismatch"):
+        authorize_phase2d_request(registry, request_for(registry), expected_registry_sha256=expected)
+    monkeypatch.setattr(cli, "REGISTRY", changed)
+    with pytest.raises(ValueError, match="Registry digest mismatch"):
+        cli.main(["check-registry"])
+
+
+@pytest.mark.parametrize("key,slots,minutes", [(WEB, 8732, 15), (PEMS, 5952, 5)])
+def test_dual_calendar_slots_and_receipt_contents(registry, key, slots, minutes):
+    constraints = entry(registry, key)["constraints"]
+    assert constraints["interval_semantics"] == "interval_start"
+    assert constraints["max_complete_slots_per_site"] == slots
+    assert constraints["cadence_minutes"] == minutes
+    first, stop = [datetime.fromisoformat(t.replace("Z", "+00:00"))
+                   for t in constraints["utc_half_open_window"]]
+    cadence = timedelta(minutes=minutes)
+    assert stop - first == slots * cadence
+    receipt = dict(status="passed", overlap_count=0)
+    req = request_for(registry, key, min_ts=first.isoformat(), max_ts=(stop - cadence).isoformat(),
+                      overlap_audit_receipt=receipt, overlap_audit_sha256=registry_sha256(receipt))
+    authorize_phase2d_request(registry, req)
+    for change in (dict(max_ts=stop.isoformat()), dict(interval_semantics="interval_end"),
+                   dict(overlap_audit_sha256="f" * 64)):
+        with pytest.raises(ValueError):
+            authorize_phase2d_request(registry, dict(req, **change))
+    for bad in (dict(receipt, status="failed"), dict(receipt, overlap_count=1)):
+        with pytest.raises(ValueError, match="overlap audit receipt"):
+            authorize_phase2d_request(registry, dict(req, overlap_audit_receipt=bad,
+                                                      overlap_audit_sha256=registry_sha256(bad)))
+
+
+def training_for(registry, key=NOAA):
+    provenance = entry(registry, key)["dev_model_provenance"]
+    return request_for(registry, key, role="train", purpose="training",
+                       inclusive_date_start=provenance["train_start"],
+                       inclusive_date_end=provenance["train_end"],
+                       min_ts=provenance["train_start"] + "T00:00:00Z",
+                       max_ts=provenance["train_end"] + "T23:59:59Z")
+
+
+@pytest.mark.parametrize("changes", [
+    dict(role="eval"), dict(purpose="strict_confirmation"), dict(source_sha256="x"),
+    dict(panel_id="wrong"), dict(product_version="wrong"), dict(quantity="SLP"),
+    dict(time_convention="local_standard"), dict(unit="Pa"), dict(process_role="eval"),
+    dict(min_ts="2017-12-31T23:59Z"), dict(max_ts="2022-01-01T00:00Z"),
+    dict(min_ts="2018-01-01T00:00:00+01:00"), dict(max_ts="2021-12-31T23:00:00-01:00"),
+    dict(inclusive_date_end="2024-12-31", max_ts="2024-12-31T00:00Z"),
+])
+def test_reject_nontraining_and_mixed_objects(registry, changes):
+    with pytest.raises(ValueError):
+        authorize_phase2d_training_request(registry, dict(training_for(registry), **changes))
+
+
+def test_training_allowlist_includes_annual_extents_and_excludes_alias_outcomes(registry):
+    pin = registry_sha256(registry)
+    for q, unit in entry(registry, NOAA)["unit"].items():
+        req = dict(training_for(registry), quantity=q, unit=unit)
+        assert authorize_phase2d_training_request(
+            registry, req, expected_registry_sha256=pin)["approved_purpose"] == "training"
+    req = training_for(registry, USGS)
+    entry(registry, HUB).update(station_ids=["201"], physical_station_ids=["usgs::001"],
+                                inclusive_date_start="2019-12-01", inclusive_date_end="2019-12-31")
+    with pytest.raises(ValueError, match="outcome dates"):
+        authorize_phase2d_training_request(registry, req)
+    with pytest.raises(ValueError, match="Registry digest mismatch"):
+        authorize_phase2d_training_request(registry, req, expected_registry_sha256=pin)
+    authorize_phase2d_training_request(registry, dict(req, station_ids=["003"]))
+
+
+def test_provider_date_bound_also_applies_to_training(registry):
+    req = training_for(registry, PEMS)
+    with pytest.raises(ValueError, match="local or UTC"):
+        authorize_phase2d_training_request(registry, req)
+    req["min_ts"] = "2026-04-13T08:00Z"
+    authorize_phase2d_training_request(registry, req)
+
+
+def test_multiple_train_only_units_and_terminal_infeasibility(release):
+    train, ev, _ = release["attempts"]
+    other = dict(train, unit_id="usgs_conus_L2_q", attempt_id="d", process_id="104")
+    prefix = dict(release, prior_attempts=[], attempts=[train, other])
+    assert validate_release_namespace(prefix)
+    prefix["attempts"].append(ev)
+    assert validate_release_namespace(prefix)
+    train["status"] = "infeasible_insufficient_common_sites"
+    with pytest.raises(ValueError, match="completed training"):
+        validate_release_namespace(prefix)
+    prefix["attempts"].pop()
+    assert validate_release_namespace(prefix)
+
+
+@pytest.mark.parametrize("index,change", [
+    (0, dict(unit_id=" ")), (0, dict(ended_at="2026-12-20T12:29:59Z")),
+    (0, dict(ended_at="2026-12-20T12:29:57")), (0, dict(forecast_sha256="invalid")),
+    (0, dict(freeze_receipt_sha256=None)), (0, dict(freeze_committed_at=None)),
+    (1, dict(status="infeasible_insufficient_common_sites")), (1, dict(unit_id="other")),
+    (1, dict(code_ref="different-code")), (1, dict(environment="different-environment")),
+    (1, dict(forecast_sha256="f" * 64)), (1, dict(freeze_receipt_sha256="f" * 64)),
+    (1, dict(first_outcome_access_at="2026-12-20T12:29:59Z")),
+    (1, dict(first_outcome_access_at="2026-12-20T12:30:01Z")),
+    (1, dict(first_outcome_access_at="2026-12-20T12:30:00")),
+])
+def test_required_commitment_and_chronology(release, index, change):
+    release["prior_attempts"] = []
+    release["attempts"][index].update(change)
+    with pytest.raises(ValueError):
+        validate_release_namespace(release)
+
+
+@pytest.mark.parametrize("change", [
+    dict(unit_id="other"), dict(forecast_sha256="f" * 64), dict(freeze_receipt_sha256="f" * 64),
+    dict(attested_at="2026-12-20T12:29:57Z"), dict(outcomes_sealed_at_freeze=False),
+])
+def test_attestations_bind_both_immutable_commitments(release, change):
+    release["prior_attempts"] = []
+    release["attempts"][1]["pre_score_attestation"].update(change)
+    with pytest.raises(ValueError):
+        validate_release_namespace(release)
+
+
+def _reserve_train(journal, train):
+    reservation = dict(train, status="ready")
+    terminal = {k: reservation.pop(k) for k in (
+        "ended_at", "forecast_sha256", "freeze_committed_at", "freeze_receipt_sha256")}
+    head = journal.reserve_attempt(reservation, prior_journal_sha256=None)
+    return head, terminal
+
+
+def test_journal_chain_and_interleaved_finalization(tmp_path, release):
+    path = tmp_path / "release.json"
+    journal = CrossHostReleaseJournal(path)
+    train = release["attempts"][0]
+    first, fields = _reserve_train(journal, train)
+    second = dict(first["attempts"][0], unit_id="usgs_conus_L2_q", process_id="202",
+                  attempt_id="second")
+    with pytest.raises(ValueError, match="Stale"):
+        journal.reserve_attempt(second, prior_journal_sha256=None)
+    prior = journal.reserve_attempt(second, prior_journal_sha256=first["journal_sha256"])
+    with pytest.raises(ValueError, match="Stale"):
+        journal.finalize_attempt("a", status="completed",
+                                 prior_journal_sha256=first["journal_sha256"], **fields)
+    head = journal.finalize_attempt("a", status="completed",
+                                    prior_journal_sha256=prior["journal_sha256"], **fields)
+    assert head["prior_journal_sha256"] == prior["journal_sha256"]
+    assert journal.snapshot()["attempts"] == [train, second]
+    document = json.loads(path.read_text(encoding="utf-8"))
+    document["transitions"][0]["attempt"]["inputs_ref"] = "changed"
+    path.write_text(json.dumps(document), encoding="utf-8")
+    with pytest.raises(ValueError, match="chain"):
+        journal.snapshot()
+
+
+def _evaluate_in_process(path, attempt, head, barrier, results):
+    barrier.wait(timeout=40)
+    try:
+        CrossHostReleaseJournal(path).reserve_attempt(attempt, prior_journal_sha256=head)
+    except ValueError as error:
+        results.put(str(error))
+    else:
+        results.put("reserved")
+
+
+def test_concurrent_reservation(tmp_path, release):
+    path = tmp_path / "journal.json"
+    journal = CrossHostReleaseJournal(path)
+    train, ev, _ = release["attempts"]
+    first, fields = _reserve_train(journal, train)
+    head = journal.finalize_attempt("a", status="completed",
+                                    prior_journal_sha256=first["journal_sha256"], **fields)
+    ctx = multiprocessing.get_context("spawn")
+    barrier, results = ctx.Barrier(2), ctx.Queue()
+    attempts, workers = [], []
+    for i in ("1", "2"):
+        attempt = dict(ev, host=f"host-{i}", attempt_id=i, process_id=i, job_id=i,
+                       status="ready", pre_score_attestation=dict(
+                           ev["pre_score_attestation"], eval_attempt_id=i))
+        del attempt["failure_reason"], attempt["affected_outcomes"]
+        attempts.append(attempt)
+        worker = ctx.Process(target=_evaluate_in_process, args=(
+            path, attempt, head["journal_sha256"], barrier, results))
+        worker.start()
+        workers.append(worker)
+    for worker in workers:
+        worker.join(timeout=60)
+        assert worker.exitcode == 0
+    messages = [results.get(timeout=5) for _ in workers]
+    assert messages.count("reserved") == 1
+    assert any(msg.startswith(("Concurrent", "Stale")) for msg in messages)
+    current = journal.snapshot()
+    assert len(current["attempts"]) == 2
+    loser = next(a for a in attempts if a != current["attempts"][1])
+    with pytest.raises(ValueError, match="technical recovery"):
+        journal.reserve_attempt(loser, prior_journal_sha256=current["journal_sha256"])
