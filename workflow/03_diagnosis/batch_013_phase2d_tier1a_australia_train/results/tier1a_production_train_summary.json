@@ -1,0 +1,261 @@
+{
+  "environment": "python=3.10.14,numpy=2.1.3,scipy=1.13.1,pyarrow=17.0.0",
+  "freeze_summary": {
+    "density_checks": {
+      "300": 300
+    },
+    "eligible_count": 348,
+    "fields_summary": {
+      "air_temperature": {
+        "d_eff": 5.067743826401704,
+        "g3_calibration_origins": [
+          6,
+          6,
+          6
+        ],
+        "g4_selected_redundancy": [
+          0,
+          0,
+          0
+        ],
+        "g4_training_risks": [
+          [
+            0.23861292237558607,
+            0.2395751636559043,
+            0.24056531031253953
+          ],
+          [
+            0.2525491633942115,
+            0.25359367353342266,
+            0.2528979469872567
+          ],
+          [
+            0.24961141475385795,
+            0.25366437998250624,
+            0.2542820413744395
+          ]
+        ],
+        "k": 35,
+        "layer_weights": [
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.6
+        ]
+      },
+      "sea_level_pressure": {
+        "d_eff": 3.959648449183415,
+        "g3_calibration_origins": [
+          6,
+          6,
+          6
+        ],
+        "g4_selected_redundancy": [
+          0,
+          0,
+          0
+        ],
+        "g4_training_risks": [
+          [
+            0.10117262846965148,
+            0.1012233000954926,
+            0.1078861916282429
+          ],
+          [
+            0.10118488484744226,
+            0.10213732904090755,
+            0.11082822465764036
+          ],
+          [
+            0.11034685516679987,
+            0.11452234490146125,
+            0.11718943436233266
+          ]
+        ],
+        "k": 35,
+        "layer_weights": [
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "sustained_wind_speed": {
+        "d_eff": 67.5015447827546,
+        "g3_calibration_origins": [
+          6,
+          6,
+          6
+        ],
+        "g4_selected_redundancy": [
+          0.2,
+          0.2,
+          0.2
+        ],
+        "g4_training_risks": [
+          [
+            0.6941519886337129,
+            0.6941519886337129,
+            0.6919606887860025
+          ],
+          [
+            0.6994170597587003,
+            0.6994170597587003,
+            0.6961416353991794
+          ],
+          [
+            0.7177465927979373,
+            0.7160412946446528,
+            0.7152662442014494
+          ]
+        ],
+        "k": 35,
+        "layer_weights": [
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    "freeze_manifest_bytes": 59522329,
+    "graph_status": "ok",
+    "graph_support_audit": {
+      "expected_edges": 1735,
+      "isolated_site_count": 0,
+      "min_degree": 8,
+      "missing_numerical_edges": 0,
+      "n_components": 1,
+      "positive_edges": 1735,
+      "support_matches_intended_mask": true
+    },
+    "level1_freeze_sha256": "5efa315be8b4efec72f0910848ec1749cd93495b28dee1169897671eea10df1d",
+    "level1_predictions_count": 108,
+    "level1_source_freeze_sha256": "80baa1883bcc53d81dc74f16ae1e1805aca3477667595f9db97d2fb1da6aecde",
+    "missing_rate": [
+      0.010974267742925203,
+      0.007424109215070751,
+      0.007631365699764747
+    ],
+    "paired_d_eff": {
+      "anomalies": {
+        "air_temperature": 33.443172490180054,
+        "sea_level_pressure": 6.097022448221582,
+        "sustained_wind_speed": 116.98852532019346
+      },
+      "raw": {
+        "air_temperature": 5.175146782524456,
+        "sea_level_pressure": 4.038522511842042,
+        "sustained_wind_speed": 68.52963693307653
+      }
+    },
+    "rotations": [
+      {
+        "n_candidates": 313,
+        "n_held": 35,
+        "rotation": 0,
+        "training_scales": {
+          "air_temperature": 7.303704911759266,
+          "sea_level_pressure": 6.5712885305397855,
+          "sustained_wind_speed": 2.3640031547707188
+        }
+      },
+      {
+        "n_candidates": 313,
+        "n_held": 35,
+        "rotation": 1,
+        "training_scales": {
+          "air_temperature": 7.020918950860664,
+          "sea_level_pressure": 6.011953072127453,
+          "sustained_wind_speed": 2.2398540473876416
+        }
+      },
+      {
+        "n_candidates": 313,
+        "n_held": 35,
+        "rotation": 2,
+        "training_scales": {
+          "air_temperature": 6.915239247469572,
+          "sea_level_pressure": 5.829157486834336,
+          "sustained_wind_speed": 2.10725531784195
+        }
+      }
+    ],
+    "spatial_null_max_changed": 0.9786743515850144,
+    "spatial_null_min_changed": 0.9602305475504322,
+    "spatial_null_ok_count": 25,
+    "spatial_null_seeds": 25
+  },
+  "git_head": "47bedea2c0919fc038a555c153782bf8a5ce7a74",
+  "journal_sha256": "0d3701e3cbfc2e9050f8312d77be69abb2b02a97a2b60725792e4a86f51d60f5",
+  "prod_eval_denied_before_journal": true,
+  "staging": {
+    "absent_eval_path": "/home/erzhu419/scheduleurm_work/sensing-compressibility-v2/phase2d_tier1a_australia/eval_2022_2024_sealed_absent",
+    "custodian_authority_path": "/home/erzhu419/scheduleurm_work/sensing-compressibility-v2/phase2d_tier1a_australia/custodian/authority.json",
+    "custodian_authority_sha256": "0cc8ba8a5691656a27ae362a11ad3dd3d27bf41cc7153cf07a794d4591c561be",
+    "document_sha256": "6a5bf9ab2c31fdab6c7c2d010c9d6ee485e811e62402d6354781d1ad52be1342",
+    "environment": "python=3.10.14,numpy=2.1.3,scipy=1.13.1,pyarrow=17.0.0",
+    "euid": 1000,
+    "eval_grant_anchored": null,
+    "excluded_empty_files": 0,
+    "excluded_out_of_geography_files": 183,
+    "gid": 1000,
+    "git_head": "47bedea2c0919fc038a555c153782bf8a5ce7a74",
+    "host": "erzhu419-Super-Server",
+    "inputs_manifest_path": "/home/erzhu419/scheduleurm_work/sensing-compressibility-v2/phase2d_tier1a_australia/manifests/tier1a_train_inputs_manifest.json",
+    "inputs_ref": "39fca57daf283884082ae28cf33fc1b81f539279a526a74d0163eecc06dc24fa",
+    "registry_sha256": "cd94ff8c949961b12f79d5ce96d2390ce9200990d3810be117edb2c63f2ab977",
+    "sentinel_dir": "/home/erzhu419/scheduleurm_work/sensing-compressibility-v2/phase2d_tier1a_australia/inert_sentinel",
+    "spec_sha256": "d70706bf8bf5b88d505e8725708c2e4485f476656864f5d3e7cdd2de732bbec3",
+    "stage3b_freeze_sha256": "80baa1883bcc53d81dc74f16ae1e1805aca3477667595f9db97d2fb1da6aecde",
+    "stage_dir": "/home/erzhu419/scheduleurm_work/sensing-compressibility-v2/phase2d_tier1a_australia/train_2018_2021",
+    "staged_files_count": 2911,
+    "staged_in_polygon_stations": 750,
+    "train_grant_path": "/home/erzhu419/scheduleurm_work/sensing-compressibility-v2/phase2d_tier1a_australia/custodian/tier1a_train_grant.json",
+    "train_grant_sha256": "3a00b405958ae7e7f1ec9a2163266a8b2e41f403efefad9b4d5549f2303acf0e",
+    "uid": 1000
+  },
+  "train_result": {
+    "eligible_count": 348,
+    "ended_at": "2026-12-28T10:23:52.650528+00:00",
+    "forecast_sha256": "2ec312fa284c2a84db2522c15fe5ca885a1f1bedca84deb03b0e617da26613b4",
+    "freeze_committed_at": "2026-12-28T10:23:53.918748+00:00",
+    "freeze_receipt_sha256": "97b5a2f6b2469253824c57bb39d0c9b157999b15bfbe40749057dfcd8741fc24",
+    "physical_isolation": {
+      "all_probed_paths_inaccessible": true,
+      "can_read_outcomes": false,
+      "euid": 1000,
+      "gid": 1000,
+      "host": "erzhu419-Super-Server",
+      "inaccessible_path_probes": [
+        {
+          "errno": 13,
+          "exists": true,
+          "mode_octal": "0o0",
+          "path": "/home/erzhu419/scheduleurm_work/sensing-compressibility-v2/phase2d_tier1a_australia/inert_sentinel",
+          "readable": false,
+          "status": "permission_denied"
+        },
+        {
+          "exists": false,
+          "path": "/home/erzhu419/scheduleurm_work/sensing-compressibility-v2/phase2d_tier1a_australia/eval_2022_2024_sealed_absent",
+          "readable": false,
+          "status": "absent"
+        }
+      ],
+      "os_permission_denied_verified": true,
+      "platform": "linux",
+      "probed_at": "2026-12-28T09:57:44.205946+00:00",
+      "process_id": "571096",
+      "train_dir_readonly_verified": true,
+      "train_dir_real_path": "/home/erzhu419/scheduleurm_work/sensing-compressibility-v2/phase2d_tier1a_australia/train_2018_2021",
+      "train_files_readonly_verified": true,
+      "uid": 1000
+    },
+    "physical_isolation_receipt_sha256": "3fb24f742e8960a6ddaa543503802f89fe44396bc3b1e0f629b26f2c02cc2970",
+    "status": "completed"
+  }
+}

@@ -1,0 +1,62 @@
+{
+  "authoritative_task_id": "t50273",
+  "status": "done",
+  "exit_code": 0,
+  "node": "gpu2",
+  "project": "phase2d_tier1a_australia",
+  "signature": "sensing-compressibility/tier1a-australia-production-train-freeze-gpu2",
+  "pinned_git_head": "47bedea2c0919fc038a555c153782bf8a5ce7a74",
+  "environment": "python=3.10.14,numpy=2.1.3,scipy=1.13.1,pyarrow=17.0.0",
+  "blas_threads": {
+    "MKL_NUM_THREADS": "1",
+    "OMP_NUM_THREADS": "1",
+    "OPENBLAS_NUM_THREADS": "1",
+    "PYTHONDONTWRITEBYTECODE": "1"
+  },
+  "cpu_cores": 1,
+  "vram_mb": 0,
+  "peak_ram_mb_pss": 172,
+  "lifetime_s": 1713,
+  "started_at_utc": "2026-12-28T09:55:22Z",
+  "finished_at_utc": "2026-12-28T10:23:55Z",
+  "prior_failed_attempts_before_test_fix": [
+    {
+      "task_id": "t50270",
+      "exit_code": 1,
+      "stage": "step_2_fast_pytest_before_staging",
+      "cause": "PyArrow 17.0.0 on gpu2 raised ArrowNotImplementedError inside test_nested_or_binary_parquet_column[field5] during pq.write_table(pa.binary_view()); zero staging or journal activity occurred."
+    },
+    {
+      "task_id": "t50271",
+      "exit_code": 1,
+      "stage": "step_2_fast_pytest_before_staging",
+      "cause": "scheduleurm auto-retry of t50270 prior to 47bedea2 sync."
+    },
+    {
+      "task_id": "t50272",
+      "exit_code": 1,
+      "stage": "step_2_fast_pytest_before_staging",
+      "cause": "scheduleurm auto-retry of t50271 prior to 47bedea2 sync."
+    }
+  ],
+  "subsequent_noop_overwrite_guard_event": {
+    "task_id": "t50278",
+    "exit_code": 1,
+    "requeued_cancelled_task_id": "t50279",
+    "detail": "Submitted before observing that auto-retry t50273 had already completed production training freeze. Passed [1/5]-[2/5] (590/590 in 65.79s vs t50273 64.34s on identical pinned commit 47bedea2, refreshing v11_verify_receipts/ with identical receipts) and halted at tier1a_stage_and_prepare_gpu2.py overwrite guard ('Refusing to overwrite existing production out_dir'); zero modification to tier1a_train_out/freeze_manifest.json, freeze_receipt.json, physical_isolation_receipt.json, or release_journal.json. Because _reset_dir preceded the overwrite guard check in the staging helper, custodian/ and manifests/ were deterministically restored from immutable t50273 journal/freeze records and verified byte-for-byte against all three archived SHA-256 digests (inputs_ref=39fca57d..., train_grant_sha256=3a00b405..., custodian_authority_sha256=0cc8ba8a...); guard order in staging helper subsequently fixed."
+  },
+  "acquisition_and_census_tasks": [
+    {
+      "task_id": "t50161",
+      "node": "gpu2",
+      "exit_code": 0,
+      "scope": "NOAA GHCNh v1.1.0 Australian AS 2018-2021 ONLY (3,094/3,094 Parquet files, 21,158,030 rows, 0 failures, 8/8 NCEI mirror SHA-256 exact matches, 0 P2-01 violations, zero 2022-2024 access)"
+    },
+    {
+      "task_id": "t50192",
+      "node": "gpu2",
+      "exit_code": 0,
+      "scope": "Deep compatibility audit across all 3,094 local 2018-2021 Australian Parquet files (0 calm conflicts, 0 duplicate station-date rows, 0 negative values, 0 date regex mismatches)"
+    }
+  ]
+}
