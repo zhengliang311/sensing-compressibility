@@ -40,7 +40,7 @@ RELEASE = registry.RELEASE_ID
 VARIABLES = e1.VARIABLES
 LAYERS = ("physical", "pearson", "mutual_information", "lag", "stability")
 INFEASIBLE = "infeasible_insufficient_common_sites"
-_STATION_YEAR = re.compile(r"GHCNh_(AS[A-Za-z0-9]{9})_([0-9]{4})\.(psv|parquet|jsonl)")
+_STATION_YEAR = re.compile(r"GHCNh_(AS[A-Za-z0-9-]{9})_([0-9]{4})\.(psv|parquet|jsonl)")
 
 
 def _now():
@@ -273,16 +273,24 @@ def _records(data, filename):
     if filename.endswith(".parquet"):
         import pyarrow as pa
         import pyarrow.parquet as pq
+
+        def _is_disallowed_arrow_type(dtype):
+            return (pa.types.is_nested(dtype) or pa.types.is_binary(dtype)
+                    or pa.types.is_large_binary(dtype) or pa.types.is_fixed_size_binary(dtype)
+                    or (hasattr(pa.types, "is_binary_view") and pa.types.is_binary_view(dtype))
+                    or (pa.types.is_dictionary(dtype) and _is_disallowed_arrow_type(dtype.value_type)))
+
         pf = pq.ParquetFile(BytesIO(data))
         schema = pf.schema_arrow
         _check_physical_columns(list(schema.names), "Parquet schema")
         for field in schema:
-            if (pa.types.is_nested(field.type) or pa.types.is_binary(field.type)
-                    or pa.types.is_large_binary(field.type) or pa.types.is_fixed_size_binary(field.type)):
+            if _is_disallowed_arrow_type(field.type):
                 raise ValueError(f"Nested or binary GHCNh Parquet column: {field.name}")
         for batch in pf.iter_batches(use_threads=False):
             for row in batch.to_pylist():
                 if isinstance(row.get("DATE"), datetime):
+                    if row["DATE"].tzinfo is None:
+                        raise ValueError("Expected an explicit UTC report timestamp")
                     row["DATE"] = row["DATE"].isoformat()
                 yield row
     elif filename.endswith(".psv"):
@@ -309,7 +317,7 @@ def _reports(directory, key, entry, role, file_number, aliases, locations):
     count = 0
     for count, raw in enumerate(_records(data, entry["filename"]), 1):
         row = e1.normalize_ghcnh_v110_row(raw)
-        stamp = e1._utc(row["time"])
+        stamp = e1._parse_ghcnh_date(row["time"])
         if row["station_id"] != station or stamp.year != year or not low <= stamp <= high:
             raise ValueError("Station or timestamp outside authorized station-year")
         e1.validate_row_epoch_coordinates(row, aliases, locations)
@@ -498,9 +506,15 @@ def _verify_train_physical_isolation(train_dir, verify_inaccessible_paths,
     if require_strict_posix_isolation and not readonly:
         raise ValueError("Strict isolation requires a read-only training directory")
     # The input manifest lives outside the flat station-year mount.
-    for entry in train_dir.iterdir():
+    entries = list(train_dir.iterdir())
+    files_readonly = bool(entries)
+    for entry in entries:
         if entry.is_symlink() or not entry.is_file():
             raise ValueError("Training directory must be flat and contain only regular files")
+        entry_readonly = (entry.stat().st_mode & 0o222) == 0 and not os.access(entry, os.W_OK)
+        files_readonly = files_readonly and entry_readonly
+        if require_strict_posix_isolation and not entry_readonly:
+            raise ValueError("Strict isolation requires non-writable training files")
         match = _STATION_YEAR.fullmatch(entry.name)
         if not match or not e1.TRAIN_START.year <= int(match[2]) <= e1.TRAIN_END.year:
             raise ValueError(f"Training directory must contain only training station-year files: {entry}")
@@ -539,7 +553,8 @@ def _verify_train_physical_isolation(train_dir, verify_inaccessible_paths,
                 euid=os.geteuid() if hasattr(os, "geteuid") else None,
                 gid=os.getgid() if hasattr(os, "getgid") else None,
                 train_dir_real_path=str(train_dir), inaccessible_path_probes=probes,
-                train_dir_readonly_verified=readonly, os_permission_denied_verified=denied,
+                train_dir_readonly_verified=readonly, train_files_readonly_verified=files_readonly,
+                os_permission_denied_verified=denied,
                 all_probed_paths_inaccessible=all(not p["readable"] for p in probes))
 
 

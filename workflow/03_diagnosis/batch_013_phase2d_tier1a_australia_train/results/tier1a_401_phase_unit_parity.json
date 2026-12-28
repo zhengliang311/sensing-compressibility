@@ -1,0 +1,35 @@
+{
+  "scope": "2018-only local Tier 1A files on gpu2 (zero 2022-2024 access)",
+  "mixed_2018_stations_with_both_401_and_220_223": 46,
+  "sample_mixed_stations": [
+    {"station_id": "ASI0000YABA", "name": "ALBANY", "lon": 117.81, "lat": -34.94, "sources": ["223", "401"], "rows_2018": 12053},
+    {"station_id": "ASI0000YARG", "name": "ARGYLE", "lon": 128.45, "lat": -16.64, "sources": ["223", "401"], "rows_2018": 8769},
+    {"station_id": "ASI0000YAYE", "name": "AYERS ROCK CONNELLAN", "lon": 130.98, "lat": -25.19, "sources": ["223", "401"], "rows_2018": 12204},
+    {"station_id": "ASI0000YBDV", "name": "BIRDSVILLE", "lon": 139.35, "lat": -25.9, "sources": ["223", "401"], "rows_2018": 9001},
+    {"station_id": "ASI0000YBNA", "name": "BALLINA BYRON GATEWAY", "lon": 153.56, "lat": -28.83, "sources": ["223", "401"], "rows_2018": 8975},
+    {"station_id": "ASI0000YCAS", "name": "CASINO", "lon": 153.07, "lat": -28.88, "sources": ["223", "401"], "rows_2018": 8899},
+    {"station_id": "ASI0000YCBA", "name": "COBAR", "lon": 145.79, "lat": -31.54, "sources": ["223", "401"], "rows_2018": 9293}
+  ],
+  "mixed_stations_source_401": {
+    "peak_temp_utc_hour": 4,
+    "peak_temp_c": 26.84,
+    "trough_temp_utc_hour": 20,
+    "trough_temp_c": 15.41,
+    "quantiles_5_50_95": {"sea_level_pressure_hpa": [1004.1, 1015.0, 1026.3], "temperature_degc": [7.4, 20.9, 35.7], "wind_speed_ms": [0.5, 4.1, 8.7]}
+  },
+  "mixed_stations_source_220_223": {
+    "peak_temp_utc_hour": 5,
+    "peak_temp_c": 27.09,
+    "trough_temp_utc_hour": 19,
+    "trough_temp_c": 17.67,
+    "quantiles_5_50_95": {"sea_level_pressure_hpa": [1018.8, 1018.8, 1018.8], "temperature_degc": [10.0, 23.0, 35.0], "wind_speed_ms": [1.0, 4.6, 10.8]}
+  },
+  "pure_401_wa_asn_sample_n20": {
+    "peak_temp_utc_hour": 6,
+    "peak_temp_c": 32.36,
+    "trough_temp_utc_hour": 21,
+    "trough_temp_c": 21.36,
+    "quantiles_5_50_95": {"sea_level_pressure_hpa": [1002.9, 1011.0, 1019.2], "temperature_degc": [14.8, 27.0, 36.8], "wind_speed_ms": [0.0, 4.1, 8.7]}
+  },
+  "conclusion": "Source_Code 401 aligns with WMO/ICAO 220/223 in UTC diurnal phase (afternoon peak 04-06 UTC, dawn trough 19-21 UTC) and physical units (hPa, degC, m/s); zero local-time offset or unit scaling discrepancy."
+}

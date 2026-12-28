@@ -1,0 +1,338 @@
+{
+  "arrow_p2_01_violations": [],
+  "arrow_p2_01_violations_count": 0,
+  "authorized_years": [
+    2018,
+    2019,
+    2020,
+    2021
+  ],
+  "cafile": "/etc/ssl/certs/ca-certificates.crt",
+  "colocated_exact_coord_groups_count": 0,
+  "colocated_sample": {},
+  "coord_drift_sample": [],
+  "date_format_counts": {
+    "iso_naive_utc": 21158030
+  },
+  "distinct_as_stations_total": 798,
+  "eligibility_projection_2018_2021": {
+    "any_nonprohibited_rt_incl_coord_drift": 354,
+    "any_nonprohibited_rt_incl_null_rt": 354,
+    "any_rt_even_if_station_has_prohibited_rows": 354,
+    "minimum_sites_threshold": 300,
+    "strict_registered_rt_only": 8
+  },
+  "in_au_tasmania_polygon": 750,
+  "listed_counts_by_year": {
+    "2018": 780,
+    "2019": 772,
+    "2020": 773,
+    "2021": 769
+  },
+  "measurement_code_top20": {
+    "sea_level_pressure": {
+      "<BLANK>": 21158030
+    },
+    "temperature": {
+      "<BLANK>": 21158030
+    },
+    "wind_speed": {
+      "<BLANK>": 19467188,
+      "C": 119182,
+      "N": 1484562,
+      "V": 87098
+    }
+  },
+  "ncei_mirror_spot_checks": [
+    {
+      "bytes": 94788,
+      "filename": "GHCNh_ASA00942152_2018.parquet",
+      "match": true,
+      "ncei_sha256": "2cb3bb5b2f67a7e013ed3894b0956082e2cc6ecc72b1d47e7324a3084bf54ef3",
+      "s3_sha256": "2cb3bb5b2f67a7e013ed3894b0956082e2cc6ecc72b1d47e7324a3084bf54ef3"
+    },
+    {
+      "bytes": 101437,
+      "filename": "GHCNh_ASU88-00102_2018.parquet",
+      "match": true,
+      "ncei_sha256": "876386878c96da2d149343f8a53faebcc68f5c637c094b7cbb9815132f9e9d27",
+      "s3_sha256": "876386878c96da2d149343f8a53faebcc68f5c637c094b7cbb9815132f9e9d27"
+    },
+    {
+      "bytes": 94850,
+      "filename": "GHCNh_ASA00942152_2019.parquet",
+      "match": true,
+      "ncei_sha256": "7e99ea8cfa63b784cc109e51b1bb59c646c29f73e47249d13843389e9ee55158",
+      "s3_sha256": "7e99ea8cfa63b784cc109e51b1bb59c646c29f73e47249d13843389e9ee55158"
+    },
+    {
+      "bytes": 101714,
+      "filename": "GHCNh_ASU88-00102_2019.parquet",
+      "match": true,
+      "ncei_sha256": "a696eb4d5bd4b8ff11de251e9b8b3c45d5b70a1ccc793bf5415f2ae42964cf92",
+      "s3_sha256": "a696eb4d5bd4b8ff11de251e9b8b3c45d5b70a1ccc793bf5415f2ae42964cf92"
+    },
+    {
+      "bytes": 94913,
+      "filename": "GHCNh_ASA00942152_2020.parquet",
+      "match": true,
+      "ncei_sha256": "b0bbc42be0f98ba32c8571d2f2ca08bb2b3616acc6699676b085f5dd69ad1e1c",
+      "s3_sha256": "b0bbc42be0f98ba32c8571d2f2ca08bb2b3616acc6699676b085f5dd69ad1e1c"
+    },
+    {
+      "bytes": 101061,
+      "filename": "GHCNh_ASU88-00102_2020.parquet",
+      "match": true,
+      "ncei_sha256": "511a221c28c4a65e4938125b40a5ceba7557db8042eb0ca741f4254773ed5820",
+      "s3_sha256": "511a221c28c4a65e4938125b40a5ceba7557db8042eb0ca741f4254773ed5820"
+    },
+    {
+      "bytes": 94812,
+      "filename": "GHCNh_ASA00942152_2021.parquet",
+      "match": true,
+      "ncei_sha256": "697cbd99abe6ac138c21a0e6ef1acf44ff0fba272c3b5a696a064ee7b3ee715c",
+      "s3_sha256": "697cbd99abe6ac138c21a0e6ef1acf44ff0fba272c3b5a696a064ee7b3ee715c"
+    },
+    {
+      "bytes": 101172,
+      "filename": "GHCNh_ASU88-00102_2021.parquet",
+      "match": true,
+      "ncei_sha256": "7fb8009f0b701cc6e8746efc6631b7900ee1ac15b05c1918e19694888a902d0a",
+      "s3_sha256": "7fb8009f0b701cc6e8746efc6631b7900ee1ac15b05c1918e19694888a902d0a"
+    }
+  ],
+  "non_alnum_station_ids_count": 76,
+  "non_alnum_station_ids_sample": [
+    "ASU094210-1",
+    "ASU094261-1",
+    "ASU094268-1",
+    "ASU094289-1",
+    "ASU094290-1",
+    "ASU094307-1",
+    "ASU094324-1",
+    "ASU094328-1",
+    "ASU094336-1",
+    "ASU094337-1",
+    "ASU094338-1",
+    "ASU094356-1",
+    "ASU094365-1",
+    "ASU094378-1",
+    "ASU094379-1",
+    "ASU094511-1",
+    "ASU094588-1",
+    "ASU094677-1",
+    "ASU094683-1",
+    "ASU094729-1"
+  ],
+  "null_rt_nonnull_val_by_source": {
+    "sea_level_pressure": {
+      "401": 15728179
+    },
+    "temperature": {
+      "401": 19138912
+    },
+    "wind_speed": {
+      "401": 18862018
+    }
+  },
+  "outside_polygon_count": 48,
+  "outside_polygon_sample": [
+    {
+      "lat": -28.3,
+      "lon": 113.583,
+      "names": [
+        "ABROLHOS ISL (AUT)"
+      ],
+      "station_id": "ASA00944051"
+    },
+    {
+      "lat": -31.5333,
+      "lon": 159.0667,
+      "names": [
+        "LORD HOWE ISLAND"
+      ],
+      "station_id": "ASI0000YLHI"
+    },
+    {
+      "lat": -14.1167,
+      "lon": 123.5333,
+      "names": [
+        "BROWSE ISLAND AWS"
+      ],
+      "station_id": "ASM00094103"
+    },
+    {
+      "lat": -10.59,
+      "lon": 142.22,
+      "names": [
+        "TORRES STRAIT NTC AWS"
+      ],
+      "station_id": "ASM00094181"
+    },
+    {
+      "lat": -17.5333,
+      "lon": 118.95,
+      "names": [
+        "ROWLEY SHOALS"
+      ],
+      "station_id": "ASM00094207"
+    },
+    {
+      "lat": -19.0833,
+      "lon": 152.3833,
+      "names": [
+        "MARION REEF"
+      ],
+      "station_id": "ASM00094298"
+    },
+    {
+      "lat": -19.5833,
+      "lon": 119.1,
+      "names": [
+        "BEDOUT ISLAND"
+      ],
+      "station_id": "ASM00094310"
+    },
+    {
+      "lat": -23.25,
+      "lon": 155.5333,
+      "names": [
+        "CATO ISLAND"
+      ],
+      "station_id": "ASM00094394"
+    },
+    {
+      "lat": -53.1,
+      "lon": 73.7167,
+      "names": [
+        "HEARD ISLAND (THE SPIT)"
+      ],
+      "station_id": "ASM00094997"
+    },
+    {
+      "lat": -54.4994,
+      "lon": 158.9369,
+      "names": [
+        "MACQUARIE ISLAND"
+      ],
+      "station_id": "ASM00094998"
+    },
+    {
+      "lat": -31.5333,
+      "lon": 159.0667,
+      "names": [
+        "LORD HOWE ISLAND WINDY POINT"
+      ],
+      "station_id": "ASM00095995"
+    },
+    {
+      "lat": -32.203,
+      "lon": 127.53,
+      "names": [
+        "RED ROCKS POINT"
+      ],
+      "station_id": "ASN00011053"
+    },
+    {
+      "lat": -11.402,
+      "lon": 130.422,
+      "names": [
+        "PIRLANGIMPI AIRPORT"
+      ],
+      "station_id": "ASN00014142"
+    },
+    {
+      "lat": -11.047,
+      "lon": 132.979,
+      "names": [
+        "MCCLUER ISLAND"
+      ],
+      "station_id": "ASN00014274"
+    },
+    {
+      "lat": -35.3365,
+      "lon": 136.1174,
+      "names": [
+        "NEPTUNE ISLAND"
+      ],
+      "station_id": "ASN00018115"
+    }
+  ],
+  "prohibited_report_type_files_count": 0,
+  "prohibited_report_type_files_sample": [],
+  "prohibited_years_untouched": [
+    2022,
+    2023,
+    2024
+  ],
+  "quality_code_top20": {
+    "sea_level_pressure": {
+      "0": 15728075,
+      "1": 357226,
+      "2": 20,
+      "4": 1,
+      "<BLANK>": 5072708
+    },
+    "temperature": {
+      "0": 19137206,
+      "1": 1700688,
+      "2": 1242,
+      "4": 20,
+      "<BLANK>": 318874
+    },
+    "wind_speed": {
+      "0": 18857957,
+      "1": 1694878,
+      "2": 25,
+      "<BLANK>": 605170
+    }
+  },
+  "report_type_top25": {
+    "sea_level_pressure": {
+      "<BLANK>": 20800887,
+      "FM12": 357143
+    },
+    "temperature": {
+      "<BLANK>": 19457786,
+      "FM12": 370007,
+      "FM15": 1046188,
+      "FM16": 284049
+    },
+    "wind_speed": {
+      "<BLANK>": 19467188,
+      "FM12": 361248,
+      "FM15": 1045754,
+      "FM16": 283840
+    }
+  },
+  "s3_prefix_pattern": "hourly/access/by-year/<YYYY>/parquet/GHCNh_AS",
+  "schema_column_violations": [],
+  "schema_column_violations_count": 0,
+  "source_code_top20": {
+    "sea_level_pressure": {
+      "220": 112819,
+      "223": 244324,
+      "401": 15728179,
+      "<BLANK>": 5072708
+    },
+    "temperature": {
+      "220": 122646,
+      "223": 1577598,
+      "401": 19138912,
+      "<BLANK>": 318874
+    },
+    "wind_speed": {
+      "220": 117360,
+      "223": 1573482,
+      "401": 18862018,
+      "<BLANK>": 605170
+    }
+  },
+  "stations_present_all_4_years": 751,
+  "stations_with_coord_drift_gt_0p001deg": 0,
+  "total_downloaded_or_cached": 3094,
+  "total_listed": 3094,
+  "total_transfer_failed": 0,
+  "transfer_failures": [],
+  "unregistered_report_types_top30": {}
+}

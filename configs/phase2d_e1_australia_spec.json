@@ -13,6 +13,7 @@
     "companion_documentation_sha256": {
       "ghcnh-columns.pdf": "2eb051a2919be41a57c5c49ae6aa0f077194fe1983417a2e8ba4fbbaf16ea7b5",
       "ghcnh-source-list.pdf": "4f6a18c0b18825f28e72af04cc3a2ac8a26bd7015910798d1a0cee2a114f689d",
+      "ghcnh-version-updates.pdf": "dbbc3475685764b0f42351cb1c853f823127a1191573a59c24f14c0493136532",
       "ghcn-countries.txt": "dfc325c0f89cc6f95e03ed5d4155a78b644ad28b044017c76fcb709df104df7f"
     },
     "time_bounded_access_pattern": "https://www.ncei.noaa.gov/oa/global-historical-climatology-network/hourly/access/by-year/<YYYY>/parquet/GHCNh_<station>_<YYYY>.parquet",
@@ -48,6 +49,7 @@
       "default": "rejected"
     },
     "prohibited_report_types": ["FM13", "FM14", "FM18", "BOGUS"],
+    "blank_report_type_documented_land_source_codes": ["401"],
     "report_types": {
       "SYNOP": {"source": "synoptic", "codes": ["FM12", "FM94_1", "AUST", "SYAU", "SYMT", "SYAE", "SYSA", "SSA"]},
       "METAR": {"source": "aviation", "codes": ["FM15", "SAO", "SAAU"]},

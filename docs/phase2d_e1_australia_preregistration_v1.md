@@ -16,7 +16,7 @@ E1 is a prospectively registered historical transfer experiment on **NOAA GHCNh 
 
 Use separate NOAA GHCNh historical extracts for 1 January 2018 through 31 December 2021 and 1 January 2022 through 31 December 2024. Each runs from 00:00 UTC on day one to 21:00 UTC on the last day. At each three-hourly tick select one report from the preceding 30 minutes including both endpoints. Rank by documented source class (synoptic, aviation, other documented land), then report class (SYNOP, METAR, SPECI, OTHER), then smallest age and lexical station epoch ID. Select before examining completeness. Identical reports for the same epoch, time and priority collapse to one. Conflicting duplicates invalidate the extract. Each report can serve only one tick.
 
-Section III names the station fields `Station_ID`, `Station_name`, `Latitude`, `Longitude` and `Elevation`. The column table labels the identifier `STATION` and the coordinates and elevation `LATITUDE`, `LONGITUDE` and `ELEVATION`. Reconcile all co-present names, including `STATION_NAME`, after trimming whitespace. Require identical identifiers and finite numeric metadata agreeing within 10⁻¹². Require an ISO 8601 `DATE` with explicit UTC time in pipe-delimited files. Convert typed Parquet timestamps only with an explicit UTC basis. For each variable require all five columns `*_Measurement_Code`, `*_Quality_Code`, `*_Report_Type`, `*_Source_Code` and `*_Source_Station_ID`, even when cells are empty. The source station identifiers describe provenance. The GHCNh identifier determines station identity.
+Section III names the station fields `Station_ID`, `Station_name`, `Latitude`, `Longitude` and `Elevation`. The column table labels the identifier `STATION` and the coordinates and elevation `LATITUDE`, `LONGITUDE` and `ELEVATION`. Reconcile all co-present names, including `STATION_NAME`, after trimming whitespace. Require identical identifiers and finite numeric metadata agreeing within 10⁻¹². Normalize `DATE` to ISO 8601 with an explicit UTC offset before alignment. For each variable require all five columns `*_Measurement_Code`, `*_Quality_Code`, `*_Report_Type`, `*_Source_Code` and `*_Source_Station_ID`, even when cells are empty. The source station identifiers describe provenance. The GHCNh identifier determines station identity.
 
 Before quality screening, compare duplicate reports on station epoch, UTC instant, metadata, all three original values and all 15 provenance fields. A row with three missing measurements and three empty or null report types contains ancillary information only. Verify its schema, station, timestamp, any supplied coordinates and platform exclusions before omitting it from report selection.
 
@@ -30,7 +30,7 @@ Require all three columns. Blank values, nulls, NaN and 99999 remain missing eve
 
 **Quality control (Table 3, pp. 12–13).** For these three integrated fields, E1 maps blank or empty codes, null (`None`) and legacy codes `0, 1, 4, 5, 9` to `passed`. The integrated failure flags are `a, b, c, d, e, f, h, i, k, l, m, n, o, p, r, s, t, u, v, w, x, z`. Reject these, suspect codes `2, 6`, erroneous codes `3, 7` and every other nonempty code. Set only the affected measurement to NaN and its quality flag to `rejected`. A missing quality column is a schema error. The acceptance rule is specific to this analysis because legacy code meanings vary by source.
 
-**Report selection (Table 4, pp. 15–16).** Reject `FM13` (ship), `FM14` (mobile land), `FM18` (buoy) and `BOGUS` wherever they occur in a row. For the three fields, reject unregistered report codes and require a code for each reported value. A missing value may have a blank report type. When a row carries multiple registered types, assign the highest priority present in the following order before quality screening. Retain the original per-variable codes and never combine values from different rows.
+**Report selection (Table 4, pp. 15–16).** Reject `FM13` (ship), `FM14` (mobile land), `FM18` (buoy) and `BOGUS` wherever they occur in a row. Reject unregistered codes and require a report type for each reported value except as specified below for source `401`. A missing value may have a blank report type. When a row carries multiple registered types, assign the highest priority present in the following order before quality screening. Retain the original per-variable codes and never combine values from different rows.
 
 | Report class | Source class | GHCNh report codes |
 | --- | --- | --- |
@@ -38,6 +38,14 @@ Require all three columns. Blank values, nulls, NaN and 99999 remain missing eve
 | METAR | `aviation` | `FM15`, `SAO`, `SAAU` |
 | SPECI | `aviation` | `FM16`, `SAOSP` |
 | OTHER | `other_documented_land` | `AUTO`, `SOD`, `SOM`, `SMARS`, `MESOS`, `MESOH`, `MESOW`, `SURF` |
+
+### Pre-Freeze Upstream Format Amendment v1.1 (2018–2021 Census Only; 2022–2024 Sealed)
+
+Across 3,094 Australian GHCNh v1.1.0 Parquet files, 21,158,030/21,158,030 rows stored `DATE` as a 19-character UTF-8 string (`YYYY-MM-DDTHH:MM:SS`). Section III of `ghcnh_DOCUMENTATION.pdf` defines these times as UTC. Only this exact string format may omit the UTC suffix. Explicit `Z` and `+00:00` remain valid. Reject non-UTC offsets and timezone-naive typed Parquet timestamps. Preserve all 11 characters of FIPS station identifiers matching `AS[A-Za-z0-9-]{9}`, including hyphens as in `ASU094261-1`.
+
+Australian surface source `401` accounted for 97.6% of eligible three-hourly ticks. At 46 stations reporting both sources in 2018, `401` and WMO/ICAO `220/223` agreed in UTC diurnal phase (temperature peaks at 04–06 UTC and troughs at 19–21 UTC) and physical units (hPa, degC, m/s). For a nonmissing measurement, accept a blank or null `Report_Type` only when its own `Source_Code` is `401`. Assign `OTHER` (`other_documented_land`) with priority `SYNOP > METAR > SPECI > OTHER`.
+
+Parquet validation rejects Arrow `binary_view` and dictionary-encoded binary columns (R13-P2-01). Strict POSIX isolation requires a non-writable training directory and non-writable files throughout it. The 2022–2024 observations remained strictly sealed. Geography, eligibility, quality control, Stage 3B, Level-1/Level-2 and G1–G4 scientific rules are unchanged.
 
 ### Training eligibility
 
@@ -89,7 +97,7 @@ Splitting by observation date cannot establish availability or quality flags as 
 
 For the separate traffic comparisons require interval starts inside both provider and UTC calendars. WebTRIS permits [2024-04-01 00:00Z, 2024-06-30 23:00Z), at most 8,732 quarter-hour slots per site, excluding the first BST hour. PeMS permits [2026-05-11 08:00Z, 2026-06-01 00:00Z), at most 5,952 five-minute slots per site, excluding the final eight PST hours.
 
-The normalized product contract is `GHCNh_AU_E1_v1`. The four NOAA references for GHCNh v1.1.0 have the following SHA-256 digests.
+The normalized product contract is `GHCNh_AU_E1_v1`. The five NOAA references for GHCNh v1.1.0 have the following SHA-256 digests.
 
 | NOAA reference | Bytes | SHA-256 |
 | --- | ---: | --- |
@@ -97,6 +105,7 @@ The normalized product contract is `GHCNh_AU_E1_v1`. The four NOAA references fo
 | [ghcnh-columns.pdf](https://www.ncei.noaa.gov/oa/global-historical-climatology-network/hourly/doc/ghcnh-columns.pdf) | 94,658 | `2eb051a2919be41a57c5c49ae6aa0f077194fe1983417a2e8ba4fbbaf16ea7b5` |
 | [ghcnh-source-list.pdf](https://www.ncei.noaa.gov/oa/global-historical-climatology-network/hourly/doc/ghcnh-source-list.pdf) | 865,574 | `4f6a18c0b18825f28e72af04cc3a2ac8a26bd7015910798d1a0cee2a114f689d` |
 | [ghcn-countries.txt](https://www.ncei.noaa.gov/oa/global-historical-climatology-network/hourly/doc/ghcn-countries.txt) | 3,659 | `dfc325c0f89cc6f95e03ed5d4155a78b644ad28b044017c76fcb709df104df7f` |
+| `ghcnh-version-updates.pdf` | — | `dbbc3475685764b0f42351cb1c853f823127a1191573a59c24f14c0493136532` |
 
 Acquisition stays sealed pending independent registry verification and full archived forecast replay. For physical isolation use only separate station-year files (manual, pp. 2–3) at `https://www.ncei.noaa.gov/oa/global-historical-climatology-network/hourly/access/by-year/<YYYY>/parquet/GHCNh_<station>_<YYYY>.parquet` or the corresponding `by-year/<YYYY>/psv/GHCNh_<station>_<YYYY>.psv`. The training process may read only 2018–2021 files and the evaluation process only 2022–2024 files. Exclude period-of-record files. Bound each extract to its specified UTC endpoints before alignment. Stop on a mixed or out-of-window extract or if isolation cannot be established. No evaluation availability maps, outcome-based region changes, cross-tier feedback or selection among releases are admissible.
 

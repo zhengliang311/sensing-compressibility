@@ -1,0 +1,129 @@
+{
+  "calm_missing_count": 0,
+  "calm_nonzero_passed": [],
+  "calm_nonzero_passed_count": 0,
+  "date_regex_mismatches": [],
+  "date_regex_mismatches_count": 0,
+  "duplicate_station_date_conflicting": [],
+  "duplicate_station_date_conflicting_count": 0,
+  "duplicate_station_date_identical": 0,
+  "eligible_hyphenated_ids_count": 56,
+  "eligible_hyphenated_ids_sample": [
+    "ASU094261-1",
+    "ASU094268-1",
+    "ASU094328-1",
+    "ASU094336-1",
+    "ASU094337-1",
+    "ASU094338-1",
+    "ASU094365-1",
+    "ASU094588-1",
+    "ASU094677-1",
+    "ASU094683-1",
+    "ASU094729-1",
+    "ASU094785-1",
+    "ASU094811-1",
+    "ASU094817-1",
+    "ASU094829-1"
+  ],
+  "eligible_id_prefixes": {
+    "ASA": 3,
+    "ASI": 45,
+    "ASM": 12,
+    "ASN": 238,
+    "ASU": 56
+  },
+  "eligible_joint_tick_source_codes": {
+    "220": 37611,
+    "223": 74306,
+    "401": 4627720
+  },
+  "eligible_sites_count": 354,
+  "in_polygon_stations": 750,
+  "neg_pressure_or_wind": [],
+  "neg_pressure_or_wind_count": 0,
+  "suspicious_in_polygon_names": [
+    {
+      "coord": [
+        152.8633,
+        -31.4358
+      ],
+      "in_eligible": true,
+      "name": "PORT MACQUARIE",
+      "station_id": "ASI0000YPMQ"
+    },
+    {
+      "coord": [
+        115.21,
+        -25.0544
+      ],
+      "in_eligible": false,
+      "name": "GASCOYNE JUNCTION",
+      "station_id": "ASN00006022"
+    },
+    {
+      "coord": [
+        117.8733,
+        -32.3292
+      ],
+      "in_eligible": false,
+      "name": "CORRIGIN",
+      "station_id": "ASN00010536"
+    },
+    {
+      "coord": [
+        138.1214,
+        -19.9225
+      ],
+      "in_eligible": true,
+      "name": "CAMOOWEAL TOWNSHIP",
+      "station_id": "ASN00037010"
+    },
+    {
+      "coord": [
+        151.1247,
+        -24.8642
+      ],
+      "in_eligible": false,
+      "name": "MONTO TOWNSHIP",
+      "station_id": "ASN00039104"
+    },
+    {
+      "coord": [
+        141.811,
+        -27.401
+      ],
+      "in_eligible": true,
+      "name": "BALLERA GAS FIELD",
+      "station_id": "ASN00045009"
+    },
+    {
+      "coord": [
+        152.719,
+        -30.344
+      ],
+      "in_eligible": false,
+      "name": "DORRIGO (OLD CORAMBA RD)",
+      "station_id": "ASN00059140"
+    },
+    {
+      "coord": [
+        150.083,
+        -35.11
+      ],
+      "in_eligible": true,
+      "name": "NERRIGA AWS",
+      "station_id": "ASN00069128"
+    },
+    {
+      "coord": [
+        151.47,
+        -33.08
+      ],
+      "in_eligible": true,
+      "name": "LAKEMACQUARIEAWS",
+      "station_id": "ASU095767-1"
+    }
+  ],
+  "suspicious_in_polygon_names_count": 9,
+  "total_files_audited": 3094
+}

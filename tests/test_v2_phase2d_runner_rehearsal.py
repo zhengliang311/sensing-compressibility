@@ -426,7 +426,8 @@ def test_train_requires_probes_and_flat_regular_files(tmp_path):
 def test_strict_posix_isolation(tmp_path):
     train = tmp_path / "train"
     train.mkdir()
-    (train / "GHCNh_AS000000001_2018.psv").touch()
+    station = train / "GHCNh_AS000000001_2018.psv"
+    station.touch()
 
     def strict(paths):
         return runner._verify_train_physical_isolation(train, paths, require_strict_posix_isolation=True)
@@ -441,26 +442,37 @@ def test_strict_posix_isolation(tmp_path):
         extra = train / "GHCNh_AS000000001_2019.psv"
         for kind in ("symlink", "directory", "flat"):
             if kind == "symlink":
-                extra.symlink_to(train / "GHCNh_AS000000001_2018.psv")
+                extra.symlink_to(station)
             elif kind == "directory":
                 extra.unlink()
                 extra.mkdir()
             else:
                 extra.rmdir()
+                extra.touch()
+            files = (station, extra) if kind == "flat" else (station,)
             try:
+                for child in files:
+                    child.chmod(0o444)
                 train.chmod(0o555)
                 if kind != "flat":
                     with pytest.raises(ValueError, match="regular files"):
                         strict(probes)
                     continue
+                extra.chmod(0o600)
+                with pytest.raises(ValueError, match="Strict isolation requires non-writable training files"):
+                    strict(probes)
+                extra.chmod(0o444)
                 for single in probes:
                     with pytest.raises(ValueError, match="absent evaluation mount and a denied inert sentinel"):
                         strict([single])
                 receipt = strict(probes)
                 assert receipt["train_dir_readonly_verified"] and receipt["os_permission_denied_verified"]
+                assert receipt["train_files_readonly_verified"] is True
                 assert receipt["inaccessible_path_probes"][0]["errno"] == 13
             finally:
-                train.chmod(0o755)
+                train.chmod(0o700)
+                for child in files:
+                    child.chmod(0o600)
 
 
 @pytest.mark.parametrize("failure", [None, "pre_extract", "output_write"])
@@ -768,19 +780,37 @@ def _physical_row(**changes):
     return dict(raw, **changes)
 
 
-def _read_station_year(tmp_path, kind, columns, rows, *, role="train", year=2018, last=None):
-    station = "AS000000001"
+def _read_station_year(tmp_path, kind, columns, rows, *, role="train", year=2018, first=None, last=None,
+                       station="AS000000001"):
     path = tmp_path / f"GHCNh_{station}_{year}.{kind}"
     if kind == "psv":
         path.write_bytes("".join("|".join(map(str, row)) + "\n" for row in [columns, *rows]).encode())
     else:
         arrays = [pa.array(values) for values in zip(*rows)]
         pq.write_table(pa.Table.from_arrays(arrays, names=columns), path)
-    first = f"{year}-01-01T00:00:00Z"
+    first = first or f"{year}-01-01T00:00:00Z"
     entry = dict(filename=path.name, source_sha256=sha256(path.read_bytes()).hexdigest(),
                  min_ts=first, max_ts=last or first)
     catalog = [_station(station_id=station)]
     return list(runner._reports(tmp_path, (station, year), entry, role, 1, *e1._station_index(catalog)))
+
+
+def test_ghcnh_parquet_utc_string_and_hyphenated_station(tmp_path):
+    station = "ASU094261-1"
+    match = runner._STATION_YEAR.fullmatch(f"GHCNh_{station}_2018.parquet")
+    assert match and match.groups() == (station, "2018", "parquet")
+    raw = _physical_row(Station_ID=station, DATE="2018-01-03T01:00:00")
+    row, = _read_station_year(tmp_path, "parquet", list(raw), [list(raw.values())],
+                              station=station, first="2018-01-03T01:00:00Z")
+    assert row["station_id"] == station and row["time"] == "2018-01-03T01:00:00+00:00"
+
+
+@pytest.mark.parametrize("stamp", ["2018-01-03T01:00:00+10:00",
+                                   pa.scalar(datetime(2018, 1, 3, 1), type=pa.timestamp("ns"))])
+def test_ghcnh_parquet_rejects_non_utc_offset_and_naive_timestamp(tmp_path, stamp):
+    raw = _physical_row(DATE=stamp)
+    with pytest.raises(ValueError, match="Expected an explicit UTC report timestamp"):
+        _read_station_year(tmp_path, "parquet", list(raw), [list(raw.values())], first="2018-01-03T01:00:00Z")
 
 
 @pytest.mark.parametrize("kind", ["psv", "parquet"])
@@ -829,8 +859,11 @@ def test_missing_psv_header(data):
         list(runner._records(data, "station.psv"))
 
 
-@pytest.mark.parametrize("field", [pa.array([[1]]), pa.array([b"x"]), pa.array([b"x"], pa.large_binary()),
-                                  pa.array([b"x"], pa.binary(1))])
+@pytest.mark.parametrize("field", [
+    pa.array([[1]]), pa.array([b"x"]), pa.array([b"x"], pa.large_binary()), pa.array([b"x"], pa.binary(1)),
+    pa.array([b"x"], pa.dictionary(pa.int32(), pa.binary())),
+    *([pa.array([b"x"], pa.binary_view())] if hasattr(pa, "binary_view") else []),
+])
 def test_nested_or_binary_parquet_column(tmp_path, field):
     path = tmp_path / "station.parquet"
     pq.write_table(pa.table({"ancillary": field}), path)

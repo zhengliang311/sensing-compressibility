@@ -5,6 +5,7 @@ from itertools import product
 import json
 from math import ceil, isfinite
 from pathlib import Path
+import re
 
 import numpy as np
 
@@ -32,6 +33,16 @@ def _utc(text):
     if stamp.utcoffset() != timedelta(0):
         raise ValueError("Expected an explicit UTC report timestamp")
     return stamp.astimezone(timezone.utc)
+
+
+def _parse_ghcnh_date(text):
+    """Only GHCNh DATE strings imply UTC at exact whole-second precision."""
+    if isinstance(text, str):
+        if text.endswith(("Z", "+00:00")):
+            return _utc(text)
+        if re.fullmatch(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}", text):
+            return datetime.fromisoformat(text).replace(tzinfo=timezone.utc)
+    raise ValueError("Expected an explicit UTC report timestamp")
 
 
 TRAIN_START, TRAIN_END = map(_utc, SPEC["train"])
@@ -110,16 +121,18 @@ def _raw_token(value):
 
 def normalize_ghcnh_v110_row(raw_row):
     """Map one GHCNh station-time record to the E1 input for align_reports."""
+    # A prohibited platform anywhere on the record disqualifies the entire row.
+    for key, code in raw_row.items():
+        if key.endswith("_Report_Type") and str(code).strip() in GHCNH["prohibited_report_types"]:
+            raise ValueError(f"Prohibited GHCNh report type {code}")
+
     geo = SPEC["geography"]
     ids = [raw_row[k] for k in GHCNH["station_id_columns"] if k in raw_row]
-    if (not ids or not isinstance(ids[0], str) or len(ids[0]) != GHCNH["station_id_length"]
-            or ids[0][:2] != geo["fips_country_code"] or any(key != ids[0] for key in ids)):
+    if (not ids or not isinstance(ids[0], str) or not re.fullmatch(r"AS[A-Za-z0-9-]{9}", ids[0])
+            or any(key != ids[0] for key in ids)):
         raise ValueError("Expected one 11-character Australian Station_ID (FIPS AS)")
-    stamp = raw_row.get(GHCNH["time"]["column"])
-    if not isinstance(stamp, str):
-        raise ValueError("Expected an explicit UTC DATE")
-    utc_stamp = _utc(stamp)
-    row = dict(station_id=ids[0], country=geo["country"], time=stamp, units={}, qc={},
+    utc_stamp = _parse_ghcnh_date(raw_row.get(GHCNH["time"]["column"]))
+    row = dict(station_id=ids[0], country=geo["country"], time=utc_stamp.isoformat(), units={}, qc={},
                raw_attributes={}, raw_values={})
     for name, columns in GHCNH["station_metadata"].items():
         values = [raw_row[k] for k in columns if k in raw_row]
@@ -140,13 +153,9 @@ def normalize_ghcnh_v110_row(raw_row):
             raise ValueError("Conflicting co-present GHCNh metadata aliases")
         row[name] = values[0]
 
-    # A prohibited platform anywhere on the record disqualifies the entire row.
-    for key, code in raw_row.items():
-        if key.endswith("_Report_Type") and str(code).strip() in GHCNH["prohibited_report_types"]:
-            raise ValueError(f"Prohibited GHCNh report type {code}")
-
     reports = set()
     quality = GHCNH["quality_codes"]
+    land_sources = GHCNH.get("blank_report_type_documented_land_source_codes", ())
     for name, rule in GHCNH["variables"].items():
         column = rule["column"]
         if column not in raw_row:
@@ -169,7 +178,10 @@ def normalize_ghcnh_v110_row(raw_row):
         elif value is not None:
             number = float(value)
             if not np.isnan(number) and number != 99999:
-                raise ValueError(f"Missing GHCNh report type for {column}")
+                source_code = "" if attrs["Source_Code"] is None else str(attrs["Source_Code"]).strip()
+                if not isfinite(number) or source_code not in land_sources:
+                    raise ValueError(f"Missing GHCNh report type for {column}")
+                reports.add("OTHER")
 
         qc = attrs["Quality_Code"]
         qc = None if qc is None else str(qc).strip()
@@ -179,12 +191,11 @@ def normalize_ghcnh_v110_row(raw_row):
 
     record = {k: row[k] for k in ("station_id", *GHCNH["station_metadata"],
                                   "raw_values", "raw_attributes") if k in row}
-    row["raw_record_fingerprint"] = sc.canonical_sha256(dict(record, time=utc_stamp.isoformat()))
+    row["raw_record_fingerprint"] = sc.canonical_sha256(dict(record, time=row["time"]))
     for name in VARIABLES:
         row[name] = _measurement(row, name)
     row["ancillary_only"] = not reports
     if not reports:
-        # Every nonmissing value was required to carry a registered report above.
         row.update(report_type=None, source=None)
         return row
     report = min(reports, key=SPEC["report_type_priority"].index)

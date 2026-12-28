@@ -234,7 +234,7 @@ def _row(time="2018-01-01T00:00:00Z", **changes):
                      qc=dict.fromkeys(e1.VARIABLES, "passed")), **changes)
 
 
-def _ghcnh_row(report="FM12", **changes):
+def _ghcnh_row(report="FM12", source="1", **changes):
     raw = dict(Station_ID="AS000000001", Station_name="Synthetic", Latitude=-25, Longitude=132,
                Elevation=320, DATE="2018-01-01T00:00:00Z", sea_level_pressure="1000",
                temperature="-5", wind_speed="0.0")
@@ -242,7 +242,7 @@ def _ghcnh_row(report="FM12", **changes):
         raw[f"{variable}_Report_Type"] = report
         raw[f"{variable}_Quality_Code"] = ""
         raw[f"{variable}_Measurement_Code"] = "C" if variable == "wind_speed" else ""
-        raw[f"{variable}_Source_Code"] = "1"
+        raw[f"{variable}_Source_Code"] = source
         raw[f"{variable}_Source_Station_ID"] = "synthetic-source"
     return dict(raw, **changes)
 
@@ -255,7 +255,7 @@ def test_ghcnh_station_identity_and_alignment(columns):
         for key in ("Latitude", "Longitude", "Elevation"):
             raw[key.upper()] = raw.pop(key)
     row = e1.normalize_ghcnh_v110_row(raw)
-    expected = _row(station_id="AS000000001", country="AU", station_name="Synthetic",
+    expected = _row(time="2018-01-01T00:00:00+00:00", station_id="AS000000001", country="AU", station_name="Synthetic",
                     latitude=-25, longitude=132, elevation=320)
     assert {k: row[k] for k in expected} == expected
     attributes = row["raw_attributes"]["air_temperature"]
@@ -307,10 +307,22 @@ def test_report_requires_complete_finite_coordinates_when_supplied(coords):
         e1.align_reports([_station()], [_row(**coords)])
 
 
+def test_ghcnh_only_implies_utc_for_exact_date_strings():
+    stamp = "2018-01-03T01:00:00"
+    raw = _ghcnh_row(Station_ID="ASU094261-1", DATE=stamp)
+    row = e1.normalize_ghcnh_v110_row(raw)
+    assert row["station_id"] == "ASU094261-1" and row["time"] == stamp + "+00:00"
+    assert row == e1.normalize_ghcnh_v110_row(dict(raw, DATE=stamp + "Z"))
+    with pytest.raises(ValueError, match="explicit UTC"):
+        e1._utc(stamp)
+
+
 @pytest.mark.parametrize("changes", [
     dict(Station_ID="AU000000001"), dict(Station_ID="AS123"), dict(Station_ID="AS0000000001"),
-    dict(STATION="AS000000002"), dict(DATE="2018-01-01T00:00:00"),
-    dict(DATE="2018-01-01T10:00:00+10:00"), dict(DATE=None),
+    dict(Station_ID="ASU094261/1"), dict(Station_ID="ASU094261 1"), dict(STATION="AS000000002"),
+    dict(DATE="2018-01-01"), dict(DATE="2018-01-01 00:00:00"), dict(DATE="2018-01-01T00:00:00.0"),
+    dict(DATE="2018-02-30T00:00:00"), dict(DATE=None),
+    dict(DATE="2018-01-01T10:00:00+10:00"), dict(DATE="2018-01-01T10:00:00-05:00"),
     dict(wind_speed=2), dict(wind_speed=-2, wind_speed_Measurement_Code=""),
     dict(sea_level_pressure=-1), dict(temperature=np.inf)])
 def test_ghcnh_invalid_identity_time_or_measurement(changes):
@@ -337,6 +349,31 @@ def test_ghcnh_land_reports(source, report, codes):
     for code in codes.split():
         row = e1.normalize_ghcnh_v110_row(_ghcnh_row(code))
         assert (row["source"], row["report_type"]) == (source, report), code
+
+
+@pytest.mark.parametrize("code,report,source", [
+    (None, "OTHER", "other_documented_land"), ("", "OTHER", "other_documented_land"),
+    ("FM12", "SYNOP", "synoptic"), ("FM15", "METAR", "aviation"), ("FM16", "SPECI", "aviation")])
+def test_ghcnh_401_blank_report_priority_and_qc(code, report, source):
+    raw = _ghcnh_row(None, source="401", temperature_Report_Type=code, temperature_Quality_Code="2",
+                     wind_speed_Report_Type="")
+    row = e1.normalize_ghcnh_v110_row(raw)
+    assert not row["ancillary_only"] and (row["report_type"], row["source"]) == (report, source)
+    assert row["raw_attributes"]["air_temperature"]["Report_Type"] == code
+    assert np.isnan(row["air_temperature"]) and row["sustained_wind_speed"] == 0
+
+
+@pytest.mark.parametrize("source", ["220", "223", "1", "", None, "unknown"])
+def test_ghcnh_blank_report_requires_401_on_that_measurement(source):
+    raw = _ghcnh_row("", source="401", temperature_Source_Code=source)
+    with pytest.raises(ValueError, match="Missing GHCNh report type for temperature"):
+        e1.normalize_ghcnh_v110_row(raw)
+
+
+@pytest.mark.parametrize("code", ["FM13", "FM14", "FM18", "BOGUS"])
+def test_ghcnh_401_still_rejects_prohibited_platforms(code):
+    with pytest.raises(ValueError, match=f"Prohibited GHCNh report type {code}"):
+        e1.normalize_ghcnh_v110_row(_ghcnh_row(None, source="401", wind_gust_Report_Type=code))
 
 
 @pytest.mark.parametrize("code", ["FM13", "FM14", "FM18", "BOGUS", "AERO", "UNKNOWN", ""])
@@ -394,7 +431,8 @@ def test_tier_w_raw_duplicates_precede_qc(change):
 
 @pytest.mark.parametrize("missing", [None, "", "NaN", np.nan, 99999])
 def test_ancillary_only(missing):
-    raw = _ghcnh_row(None, temperature=missing, sea_level_pressure=missing, wind_speed=missing)
+    raw = _ghcnh_row(None, temperature=missing, sea_level_pressure=missing, wind_speed=missing,
+                     temperature_Source_Code="401")
     catalog = [_station(station_id=raw["Station_ID"])]
     row = e1.normalize_ghcnh_v110_row(raw)
     assert row["ancillary_only"] and row["source"] is row["report_type"] is None
@@ -1421,7 +1459,7 @@ def test_offline_commands_and_document_pin():
     assert receipt["upstream_documentation_sha256"] == source["upstream_documentation_sha256"]
     assert receipt["companion_documentation_sha256"] == source["companion_documentation_sha256"]
     assert source["upstream_documentation_sha256"] in document
-    assert len(source["companion_documentation_sha256"]) == 3
+    assert len(source["companion_documentation_sha256"]) == 4
     assert all(pin in document for pin in source["companion_documentation_sha256"].values())
 
 

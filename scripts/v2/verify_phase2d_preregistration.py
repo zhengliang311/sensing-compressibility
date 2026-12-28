@@ -15,8 +15,8 @@ if __name__ == "__main__":
 REGISTRY = ROOT / "configs/phase2d_exposure_registry.json"
 REGISTRY_SHA256 = "cd94ff8c949961b12f79d5ce96d2390ce9200990d3810be117edb2c63f2ab977"
 DOCUMENT = ROOT / "docs/phase2d_e1_australia_preregistration_v1.md"
-SPEC_SHA256 = "7eb698637c2f44df810aa3b7824a396ba63672bbbbb01e6016864c7b746cccca"
-DOCUMENT_SHA256 = "0c878b555dce9751e6a77c4a80c51698ba6d69f8e8b5e8b0505b6e69d23d1903"
+SPEC_SHA256 = "d70706bf8bf5b88d505e8725708c2e4485f476656864f5d3e7cdd2de732bbec3"
+DOCUMENT_SHA256 = "6a5bf9ab2c31fdab6c7c2d010c9d6ee485e811e62402d6354781d1ad52be1342"
 
 
 def _block_npz(event, args):
@@ -37,11 +37,12 @@ def check_e1_spec():
     doc = sha256(document.encode("utf-8")).hexdigest()
     if digest != SPEC_SHA256 or doc != DOCUMENT_SHA256 or spec != e1.SPEC:
         raise ValueError("Preregistration specification or document digest mismatch")
-    # The release was verified against the four NOAA files. Check their pins offline.
+    # Check the NOAA references offline.
     source = spec["source"]
     companions = source["companion_documentation_sha256"]
     if (source["upstream_release"] not in document
-            or set(companions) != {"ghcnh-columns.pdf", "ghcnh-source-list.pdf", "ghcn-countries.txt"}):
+            or set(companions) != {"ghcnh-columns.pdf", "ghcnh-source-list.pdf", "ghcn-countries.txt",
+                                   "ghcnh-version-updates.pdf"}):
         raise ValueError("GHCNh release or reference list mismatch")
     pins = {"ghcnh_DOCUMENTATION.pdf": source["upstream_documentation_sha256"], **companions}
     for filename, pin in pins.items():
