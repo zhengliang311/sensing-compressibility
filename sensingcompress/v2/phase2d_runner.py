@@ -19,7 +19,9 @@ from pathlib import Path
 import platform
 import re
 import socket
+import stat
 import subprocess
+import sys
 from types import SimpleNamespace
 import zlib
 
@@ -37,6 +39,7 @@ RELEASE = registry.RELEASE_ID
 VARIABLES = e1.VARIABLES
 LAYERS = ("physical", "pearson", "mutual_information", "lag", "stability")
 INFEASIBLE = "infeasible_insufficient_common_sites"
+_STATION_YEAR = re.compile(r"GHCNh_(AS[A-Za-z0-9]{9})_([0-9]{4})\.(psv|parquet|jsonl)")
 
 
 def _now():
@@ -97,10 +100,10 @@ class Dispatch:
                     document=pins.DOCUMENT_SHA256, stage3b=STAGE3B_FREEZE_SHA256,
                     code_ref=head, environment=self.environment, rehearsal=self.rehearsal_mode)
 
-    def reserve(self, journal, inputs, **links):
+    def reserve(self, journal, inputs, *, can_read_outcomes, **links):
         attempt = dict(role=self.role, unit_id=UNIT, job_id=self.job_id, host=socket.gethostname(),
                        process_id=str(os.getpid()), release_id=RELEASE, attempt_id=self.attempt_id,
-                       started_at=_now(), can_read_outcomes=self.role == "eval",
+                       started_at=_now(), can_read_outcomes=can_read_outcomes,
                        environment=self.environment, code_ref=self.code_ref, inputs_ref=inputs, **links)
         if self.recovery_of:
             attempt.update(recovery_of=self.recovery_of, byte_identical_recovery=True)
@@ -139,7 +142,7 @@ def _authorize_inputs(job, catalog=None):
     indexed = {}
     for entry in m["files"]:
         filename = entry["filename"]
-        match = re.fullmatch(r"GHCNh_(AS[A-Za-z0-9]{9})_([0-9]{4})\.(psv|parquet|jsonl)", filename)
+        match = _STATION_YEAR.fullmatch(filename)
         if not match or (match[3] == "jsonl" and not job.rehearsal_mode):
             raise ValueError("Expected a single station-year object in an approved format")
         station, year = match[1], int(match[2])
@@ -175,7 +178,7 @@ def _records(data, filename):
             yield json.loads(line)
 
 
-def _reports(directory, key, entry, role, file_number):
+def _reports(directory, key, entry, role, file_number, aliases, locations):
     data = (directory / entry["filename"]).read_bytes()
     if sha256(data).hexdigest() != entry["source_sha256"]:
         raise ValueError("Station-year raw byte SHA-256 mismatch")
@@ -189,6 +192,7 @@ def _reports(directory, key, entry, role, file_number):
         stamp = e1._utc(row["time"])
         if row["station_id"] != station or stamp.year != year or not low <= stamp <= high:
             raise ValueError("Station or timestamp outside authorized station-year")
+        e1.validate_row_epoch_coordinates(row, aliases, locations)
         first, last = min(first, stamp), max(last, stamp)
         if stamp <= cutoff:
             row["file_row"] = (file_number, count)
@@ -199,17 +203,18 @@ def _reports(directory, key, entry, role, file_number):
 
 def _site_reports(task):
     directory, role, site, epochs, sources = task
+    aliases, locations = e1._station_index(epochs)
     rows = (row for key, entry, number in sources
-            for row in _reports(directory, key, entry, role, number))
+            for row in _reports(directory, key, entry, role, number, aliases, locations))
     selected = {}
     aligned = e1.align_reports(epochs, rows, role=role, lineage=selected)
     # One-based source and raw row recover epoch, time and QC from the frozen
     # file manifest without copying the original reports. Zero means no report.
     ticks = e1.TRAIN_TICKS if role == "train" else e1.EVAL_TICKS
-    locations = np.zeros((ticks, 2), dtype="<u4")
+    lineage = np.zeros((ticks, 2), dtype="<u4")
     for (_, t), loc in selected.items():
-        locations[t] = loc
-    return site, aligned, b64encode(zlib.compress(locations.tobytes())).decode("ascii")
+        lineage[t] = loc
+    return site, aligned, b64encode(zlib.compress(lineage.tobytes())).decode("ascii")
 
 
 def _calibrate_g3(train, selection, design, final_fit, orders, variable):
@@ -361,31 +366,82 @@ def _cube(design, observations, ticks):
     return np.stack([observations.get(s, missing) for s in design["physical_sites"]], axis=1)
 
 
-def run_e1_train_stage(job, *, train_dir, frozen_suite_json, expected_stage3b_sha256=STAGE3B_FREEZE_SHA256):
+def _verify_train_physical_isolation(train_dir, verify_inaccessible_paths):
+    """Inspect mount names and probe outcome access under the training process's own permissions."""
+    train_dir = Path(train_dir).resolve()
+    # The input manifest lives outside the flat station-year mount.
+    for entry in train_dir.iterdir():
+        match = _STATION_YEAR.fullmatch(entry.name)
+        if not match or not e1.TRAIN_START.year <= int(match[2]) <= e1.TRAIN_END.year or entry.is_dir():
+            raise ValueError(f"Training directory must contain only training station-year files: {entry}")
+
+    probes = []
+    for p in verify_inaccessible_paths:
+        p = Path(p)
+        try:
+            st = os.lstat(p)
+        except FileNotFoundError:
+            probes.append(dict(path=str(p), exists=False, status="absent", readable=False))
+            continue
+        target = p
+        if stat.S_ISDIR(st.st_mode):
+            try:
+                os.listdir(p)
+            except PermissionError:
+                # A directory may deny listing but still allow lookup by name.
+                target = p / ".phase2d_access_probe"
+            else:
+                raise ValueError(f"Training process has read access to forbidden outcome path: {p}")
+        try:
+            with open(target, "rb"):
+                raise ValueError(f"Training process has read access to forbidden outcome path: {p}")
+        except PermissionError as exc:
+            probes.append(dict(path=str(p), exists=True, status="permission_denied", errno=exc.errno,
+                               mode_octal=oct(st.st_mode & 0o777), readable=False))
+        except FileNotFoundError as exc:
+            raise ValueError(f"Cannot verify denied access to forbidden outcome path: {p}") from exc
+
+    return dict(can_read_outcomes=False, probed_at=_now(), host=socket.gethostname(), process_id=str(os.getpid()),
+                platform=sys.platform, uid=os.getuid() if hasattr(os, "getuid") else None,
+                euid=os.geteuid() if hasattr(os, "geteuid") else None,
+                gid=os.getgid() if hasattr(os, "getgid") else None,
+                train_dir_real_path=str(train_dir), inaccessible_path_probes=probes,
+                os_permission_denied_verified=any(p["status"] == "permission_denied" for p in probes),
+                all_probed_paths_inaccessible=all(not p["readable"] for p in probes))
+
+
+def run_e1_train_stage(job, *, train_dir, frozen_suite_json, expected_stage3b_sha256=STAGE3B_FREEZE_SHA256,
+                       verify_inaccessible_paths: tuple[Path, ...] = ()):
     commitments = job.verify("train")
     if expected_stage3b_sha256 != STAGE3B_FREEZE_SHA256 and not job.rehearsal_mode:
         raise ValueError("Synthetic coefficients require rehearsal mode")
     e1._require_digest(expected_stage3b_sha256, "Stage 3B")
+    isolation = _verify_train_physical_isolation(train_dir, verify_inaccessible_paths)
+    evidence = dict(physical_isolation=isolation, physical_isolation_receipt_sha256=sc.canonical_sha256(isolation))
     adapter = FrozenStage3BAdapter.from_frozen_suite(
         _read_json(frozen_suite_json), expected_freeze_sha256=expected_stage3b_sha256)
     journal = registry.CrossHostReleaseJournal(job.journal_path)
     identity = sc.canonical_sha256([commitments, job.inputs_ref, expected_stage3b_sha256])
-    job.reserve(journal, identity)
+    job.reserve(journal, identity, can_read_outcomes=isolation["can_read_outcomes"], **evidence)
     try:
         job.out_dir.mkdir(parents=True, exist_ok=False)
+        _write(job.out_dir / "physical_isolation_receipt.json", isolation)
         inputs, catalog, indexed = _authorize_inputs(job)
-        training, lineage = _extract(Path(train_dir), "train", catalog, indexed)
+        training, lineage = _extract(Path(isolation["train_dir_real_path"]), "train", catalog, indexed)
         design = e1.training_design(catalog, training)
         if design["status"] == INFEASIBLE:
             stop = dict(design, unit_id=UNIT, release_id=RELEASE, can_read_outcomes=False,
-                        inputs_ref=job.inputs_ref, ended_at=_now())
+                        inputs_ref=job.inputs_ref, ended_at=_now(), **evidence)
             _write(job.out_dir / "infeasibility_receipt.json", stop)
             job.finish(journal, INFEASIBLE, ended_at=stop["ended_at"])
             return stop
         forecast = _freeze(design, training, catalog, adapter, job.rehearsal_mode)
         ended = _now()
+        # Only the invariant isolation assertions belong in the frozen forecast.
         forecast.update(release_id=RELEASE, unit_id=UNIT, commitments=commitments,
-                        inputs=inputs, lineage=lineage, design=design)
+                        inputs=inputs, lineage=lineage, design=design,
+                        physical_isolation={k: isolation[k] for k in
+                                            ("can_read_outcomes", "all_probed_paths_inaccessible")})
         digest = _write(job.out_dir / "freeze_manifest.json", forecast)
         receipt = dict(release_id=RELEASE, unit_id=UNIT, forecast_sha256=digest,
                        level1_sha256=forecast["level1"]["freeze_sha256"],
@@ -398,7 +454,7 @@ def run_e1_train_stage(job, *, train_dir, frozen_suite_json, expected_stage3b_sh
     links = dict(forecast_sha256=digest, freeze_receipt_sha256=receipt_sha,
                  ended_at=ended, freeze_committed_at=_now())
     job.finish(journal, "completed", **links)
-    return dict(status="completed", eligible_count=design["eligible_count"], **links)
+    return dict(status="completed", eligible_count=design["eligible_count"], **links, **evidence)
 
 
 def _verify_frozen(job, journal, commitments, freeze_manifest, expected, attestation_json):
@@ -438,7 +494,7 @@ def run_e1_eval_stage(job, *, eval_dir, freeze_manifest, expected_freeze_manifes
     # The journal grants the first outcome access. No evaluation mount listing,
     # input manifest or data object has been opened at this point.
     grant = _now()
-    job.reserve(journal, identity, first_outcome_access_at=grant, score_start=grant, **links)
+    job.reserve(journal, identity, can_read_outcomes=True, first_outcome_access_at=grant, **links)
     try:
         job.out_dir.mkdir(parents=True, exist_ok=False)
         sites = set(frozen["design"]["physical_sites"])
@@ -453,7 +509,7 @@ def run_e1_eval_stage(job, *, eval_dir, freeze_manifest, expected_freeze_manifes
     except BaseException as exc:
         job.failed(journal, exc)
         raise
-    job.finish(journal, "completed", ended_at=_now())
+    job.finish(journal, "completed", score_start=scoring_started_at, ended_at=_now())
     return dict(status="completed", evaluation_sha256=report,
                 transfer_passed=result["level1"]["passed"], nominal=result["level1"]["nominal"])
 

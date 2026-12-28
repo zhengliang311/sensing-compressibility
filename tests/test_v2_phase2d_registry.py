@@ -303,6 +303,39 @@ def test_archived_ready_can_stay_ready_or_complete(archived_ready):
     assert archived_ready["prior_attempts"][-1]["status"] == "ready"
 
 
+def test_eval_can_record_scoring_start_at_completion(archived_ready):
+    current = archived_ready["attempts"][-1]
+    start = current.pop("score_start")
+    del archived_ready["prior_attempts"][-1]["score_start"]
+    assert validate_release_namespace(archived_ready)
+    current.update(status="completed", ended_at=start)
+    with pytest.raises(ValueError, match="score_start"):
+        validate_release_namespace(archived_ready)
+    current["score_start"] = start
+    assert validate_release_namespace(archived_ready)
+    current["ended_at"] = current["first_outcome_access_at"]
+    with pytest.raises(ValueError, match="cannot end before scoring"):
+        validate_release_namespace(archived_ready)
+
+
+def test_recovery_after_pre_scoring_failure_uses_first_access(release):
+    _, failed, resumed = release["attempts"]
+    del failed["score_start"], release["prior_attempts"][1]["score_start"], resumed["score_start"]
+    attestation = resumed["pre_score_attestation"]
+    attestation["attested_at"] = failed["first_outcome_access_at"]
+    assert validate_release_namespace(release)
+    attestation["attested_at"] = "2026-12-20T12:29:59Z"
+    with pytest.raises(ValueError, match="Recovery must follow"):
+        validate_release_namespace(release)
+
+
+def test_ready_eval_still_requires_first_access(release):
+    resumed = release["attempts"][-1]
+    del resumed["score_start"], resumed["first_outcome_access_at"]
+    with pytest.raises(ValueError, match="first_outcome_access_at"):
+        validate_release_namespace(release)
+
+
 @pytest.mark.parametrize("status", ["ready", "completed", "failed"])
 def test_only_technical_failure_allows_next_recovery(archived_ready, status):
     current = archived_ready["attempts"][-1]

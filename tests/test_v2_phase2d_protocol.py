@@ -272,6 +272,27 @@ def test_ghcnh_relocated_report_requires_reconciliation(changes):
         e1.align_reports([_station(station_id=first["station_id"])], [first, later])
 
 
+@pytest.mark.parametrize("role,year", [("train", 2021), ("eval", 2024)])
+@pytest.mark.parametrize("extension", ["psv", "parquet"])
+def test_annual_tail_ancillary_coordinates(tmp_path, role, year, extension):
+    from sensingcompress.v2 import phase2d_runner as runner
+
+    stamp = f"{year}-12-31T22:00:00Z"
+    raw = _ghcnh_row("", DATE=stamp, Longitude=145, sea_level_pressure="", temperature="", wind_speed="")
+    station = raw["Station_ID"]
+    path = tmp_path / f"GHCNh_{station}_{year}.{extension}"
+    if extension == "psv":
+        path.write_text("|".join(raw) + "\n" + "|".join(map(str, raw.values())) + "\n", encoding="utf-8")
+    else:
+        import pyarrow as pa
+        import pyarrow.parquet as pq
+        pq.write_table(pa.Table.from_pylist([raw]), path)
+    entry = dict(filename=path.name, source_sha256=sha256(path.read_bytes()).hexdigest(), min_ts=stamp, max_ts=stamp)
+    message = "Report coordinates disagree with registered physical epoch; relocation reconciliation required"
+    with pytest.raises(ValueError, match=f"^{message}$"):
+        runner._extract(tmp_path, role, [_station(station_id=station)], {(station, year): entry})
+
+
 def test_ghcnh_coordinate_rounding_at_registered_epoch():
     assert e1.SPEC["geography"]["coordinate_tolerance_deg"] == .001
     row = e1.normalize_ghcnh_v110_row(_ghcnh_row(Longitude="132.001", Latitude="-25.0005"))
@@ -1293,6 +1314,8 @@ def test_level1_shared_draws_recompute_site_errors_hits_censoring_and_support():
     sites = list(range(300))
     coordinates = np.array([[132., -25.]] * 300)
     coordinates[::30, 0] = 145.
+    coordinates[[31, 61, 62], 0] = 145.  # One, two and three held sites by rotation.
+    coordinates[-1, 0] = 150.  # A cell occupied only by an installation candidate.
     rotations = [dict(rotation=r, held_site_ids=sites[r*30:(r+1)*30], training_scales=dict.fromkeys(e1.VARIABLES, 1.))
                  for r in e1.L1["rotations"]]
     design = dict(physical_sites=sites, rotations=rotations, site_sd=np.ones((3, 300)))
@@ -1331,8 +1354,19 @@ def test_level1_shared_draws_recompute_site_errors_hits_censoring_and_support():
     assert boot["unresolved"] == 1000-len(expected)
     assert boot["count_intervals"]["censored"] == pytest.approx(np.percentile(expected, [5, 95]))
     assert boot["count_intervals"]["positive_hits"] == pytest.approx(np.percentile(108-np.asarray(expected), [5, 95]))
-    assert len(uncertainty["spatial_deletions"]) == 2
-    assert sum(x["usable"] for x in uncertainty["spatial_deletions"]) == 1
+    spatial = uncertainty["spatial_deletions"]
+    summary = uncertainty["spatial_deletion_summary"]
+    assert summary == dict(total_cells=3, effective_deletion_cells=2, unchanged_cells=1)
+    assert summary["total_cells"] == summary["effective_deletion_cells"] + summary["unchanged_cells"] == len(spatial)
+    assert sum(x["usable"] for x in spatial) == 2
+    removed = {(26, -5): [29, 28, 27], (29, -5): [1, 2, 3], (30, -5): [0, 0, 0]}
+    for cell in spatial:
+        expected = removed[cell["cell"]]
+        assert cell["removed_held_targets_by_rotation"] == expected
+        assert cell["removed_unique_held_sites"] == sum(expected)
+        assert cell["effective_deletion"] is (sum(expected) > 0)
+        if not cell["effective_deletion"]:
+            assert cell["macro"] == _score_l1(frozen, observed)["macro"]
 
 
 def test_offline_commands_and_document_pin():

@@ -443,6 +443,8 @@ def _check_history(archived, attempt, tail):
                 additions.update(("failure_reason", "affected_outcomes"))
             if attempt["role"] == "train" and attempt["status"] == "completed":
                 additions.update(_TRAIN_COMMIT)
+            if attempt["role"] == "eval" and attempt["status"] == "completed":
+                additions.add("score_start")
             snapshot = dict(attempt, status="ready")
             for key in additions - archived.keys():
                 snapshot.pop(key, None)
@@ -468,14 +470,18 @@ def _check_evaluation(attempt, train, previous):
             raise ValueError(f"Training and evaluation differ on {key}")
     before = _moment(att, "attested_at")
     access = _moment(attempt, "first_outcome_access_at")
-    start = _moment(attempt, "score_start")
+    start = None
+    if "score_start" in attempt or attempt["status"] == "completed":
+        start = _moment(attempt, "score_start")
     if previous is not None:
-        previous_start = _moment(previous, "score_start")
-        if start <= previous_start or before < previous_start:
-            raise ValueError("Recovery must follow its predecessor's score start")
-    if not _moment(train, "freeze_committed_at") <= before < access <= start:
+        anchor_key = "score_start" if "score_start" in previous else "first_outcome_access_at"
+        anchor = _moment(previous, anchor_key)
+        if before < anchor or access <= anchor or (start is not None and start <= anchor):
+            raise ValueError("Recovery must follow its predecessor's score start or initial access")
+    if (not _moment(train, "freeze_committed_at") <= before < access
+            or (start is not None and start < access)):
         raise ValueError("Attestation must follow freeze and precede outcome access and scoring")
-    if "ended_at" in attempt and _moment(attempt, "ended_at") < start:
+    if start is not None and "ended_at" in attempt and _moment(attempt, "ended_at") < start:
         raise ValueError("Evaluation cannot end before scoring starts")
 
 

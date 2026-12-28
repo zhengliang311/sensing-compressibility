@@ -37,6 +37,8 @@ def main(argv=None):
                         help="Use offline synthetic station-years only")
     train = parser.add_argument_group("training only")
     train.add_argument("--train-dir", type=Path)
+    train.add_argument("--verify-inaccessible-path", action="append", type=Path,
+                       help="Require this outcome file or directory to be absent or unreadable (repeatable)")
     train.add_argument("--frozen-suite-json", type=Path)
     train.add_argument("--expected-stage3b-sha256", type=_digest)
     evaluation = parser.add_argument_group("evaluation only")
@@ -46,6 +48,11 @@ def main(argv=None):
     evaluation.add_argument("--attestation-json", type=Path)
     args = vars(parser.parse_args(argv))
     stage = {}
+    paths = args.pop("verify_inaccessible_path")
+    if paths:
+        if args["role"] != "train":
+            parser.error("--verify-inaccessible-path is restricted to --role train")
+        stage["verify_inaccessible_paths"] = tuple(paths)
     for role, fields in (("train", ("train_dir", "frozen_suite_json", "expected_stage3b_sha256")),
                          ("eval", ("eval_dir", "freeze_manifest", "expected_freeze_manifest_sha256",
                                    "attestation_json"))):

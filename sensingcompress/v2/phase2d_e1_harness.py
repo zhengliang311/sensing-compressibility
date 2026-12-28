@@ -199,13 +199,29 @@ def normalize_ghcnh_v110_row(raw_row):
     return row
 
 
+def validate_row_epoch_coordinates(row, aliases, locations):
+    """Resolve the station epoch and reconcile any supplied report coordinates."""
+    try:
+        site = aliases[row["station_id"]]
+        if "longitude" in row or "latitude" in row:
+            lon, lat = float(row["longitude"]), float(row["latitude"])
+            lon0, lat0 = locations[site]
+            tol = SPEC["geography"]["coordinate_tolerance_deg"]
+            if not (isfinite(lon) and isfinite(lat)
+                    and abs(lon - lon0) <= tol + ATOL and abs(lat - lat0) <= tol + ATOL):
+                raise ValueError("Report coordinates disagree with registered physical epoch; "
+                                 "relocation reconciliation required")
+    except (KeyError, TypeError) as exc:
+        raise ValueError("Malformed or unregistered station report") from exc
+    return site
+
+
 def align_reports(catalog, rows, *, role="train", lineage=None):
     """Normalize an already isolated extract. Rows outside the role interval are errors."""
     if role not in ("train", "eval"):
         raise ValueError("Unknown process role")
     start, end = map(_utc, SPEC[role])
     aliases, locations = _station_index(catalog)
-    tol = SPEC["geography"]["coordinate_tolerance_deg"]
     selected, seen = {}, {}
     for row in rows:
         try:
@@ -213,14 +229,7 @@ def align_reports(catalog, rows, *, role="train", lineage=None):
             if not start <= stamp <= end:
                 raise ValueError("Mixed or out-of-window extract")
             station = row["station_id"]
-            site = aliases[station]
-            if "longitude" in row or "latitude" in row:
-                lon, lat = float(row["longitude"]), float(row["latitude"])
-                lon0, lat0 = locations[site]
-                if not (isfinite(lon) and isfinite(lat)
-                        and abs(lon - lon0) <= tol + ATOL and abs(lat - lat0) <= tol + ATOL):
-                    raise ValueError("Report coordinates disagree with registered physical epoch; "
-                                     "relocation reconciliation required")
+            site = validate_row_epoch_coordinates(row, aliases, locations)
             if any(name not in row for name in VARIABLES):
                 raise ValueError("Missing required reported variable; substitutions prohibited")
             if row.get("ancillary_only"):
@@ -1249,7 +1258,7 @@ def _draw_totals():
     return total
 
 
-def _resampled_transfer(predictions, errors, supported, cells):
+def _resampled_transfer(predictions, errors, supported, cells, removed_by_cell, nominal_macro):
     """Recompute unsmoothed positive-grid outcomes and paired macro losses, including the no-hit tail."""
     models = [L1["primary"], *L1["nulls"]]
     n = len(supported)
@@ -1295,10 +1304,18 @@ def _resampled_transfer(predictions, errors, supported, cells):
                      intervals={m: interval(macro[:, j]) for j, m in enumerate(models)},
                      path_a_minus_null={m: interval(macro[:, 0]-macro[:, j]) for j, m in enumerate(models) if j},
                      count_intervals={k: interval(x) for k, x in counts.items()})
-    spatial = [dict(cell=cell, usable=bool(supported[i]), counts={k: int(x[i]) for k, x in counts.items()},
-                    macro=dict(zip(models, macro[i].tolist())) if supported[i] else None)
-               for i, cell in enumerate(cells, start=replicates)]
-    return dict(bootstrap=bootstrap, spatial_deletions=spatial)
+    spatial = []
+    for i, (cell, removed) in enumerate(zip(cells, removed_by_cell), start=replicates):
+        # The Level 1 forecast check requires disjoint held sets across rotations.
+        unique = sum(removed)
+        losses = dict(zip(models, macro[i].tolist())) if supported[i] else None
+        spatial.append(dict(cell=cell, usable=bool(supported[i]), counts={k: int(x[i]) for k, x in counts.items()},
+                            macro=(losses if unique else (nominal_macro if supported[i] else None)),
+                            removed_held_targets_by_rotation=removed,
+                            removed_unique_held_sites=unique, effective_deletion=unique > 0))
+    effective = sum(row["effective_deletion"] for row in spatial)
+    summary = dict(total_cells=len(spatial), effective_deletion_cells=effective, unchanged_cells=len(spatial)-effective)
+    return dict(bootstrap=bootstrap, spatial_deletions=spatial, spatial_deletion_summary=summary)
 
 
 def level1_outcomes_and_uncertainty(frozen, squared_errors, design, coordinates, *,
@@ -1317,6 +1334,10 @@ def level1_outcomes_and_uncertainty(frozen, squared_errors, design, coordinates,
         raise ValueError("Expected coordinates in the frozen physical site order")
     cells, kept = zip(*spatial_deletions(coordinates))
     positions = {s: i for i, s in enumerate(sites)}
+    held_indices = {rot["rotation"]: [positions[s] for s in rot["held_site_ids"]] for rot in design["rotations"]}
+    keep_by_rotation = {r: np.array([np.isin(indices, retained) for retained in kept])
+                        for r, indices in held_indices.items()}
+    removed_by_cell = np.column_stack([(~keep_by_rotation[r]).sum(axis=1) for r in L1["rotations"]]).tolist()
     draw_total = _draw_totals()
     supported = np.ones(SPEC["inference"]["replicates"] + len(cells), bool)
     outcomes, curves = {}, {}
@@ -1324,9 +1345,8 @@ def level1_outcomes_and_uncertainty(frozen, squared_errors, design, coordinates,
         for rotation in design["rotations"]:
             r = rotation["rotation"]
             held = rotation["held_site_ids"]
-            indices = [positions[s] for s in held]
-            sd2 = np.square(np.asarray(design["site_sd"][j])[indices])
-            keep = np.array([np.isin(indices, retained) for retained in kept])
+            sd2 = np.square(np.asarray(design["site_sd"][j])[held_indices[r]])
+            keep = keep_by_rotation[r]
             nominal = np.r_[np.full(SPEC["inference"]["replicates"], len(held)), keep.sum(axis=1)]
             for layout in L1["placements"]:
                 residuals = np.asarray(squared_errors[v, layout, r])
@@ -1366,6 +1386,6 @@ def level1_outcomes_and_uncertainty(frozen, squared_errors, design, coordinates,
                                          valid_ticks=dict(zip(held, counts.tolist())), budgets=budgets,
                                          errors=errors[0].tolist() if total[0] else None)
                     curves[key] = errors[1:]
-    evaluate_level1_scaling_transfer(frozen, outcomes, expected_freeze_sha256=expected_freeze_sha256,
-                                     rehearsal_freeze_sha256=rehearsal_freeze_sha256)
-    return outcomes, _resampled_transfer(predictions, curves, supported, cells)
+    full = evaluate_level1_scaling_transfer(frozen, outcomes, expected_freeze_sha256=expected_freeze_sha256,
+                                            rehearsal_freeze_sha256=rehearsal_freeze_sha256)
+    return outcomes, _resampled_transfer(predictions, curves, supported, cells, removed_by_cell, full["macro"])
