@@ -350,6 +350,7 @@ def validate_release_namespace(release_manifest):
     """Check a single scheduleurm release against the previous archived ledger.
 
     Supply prior_attempts from the last retained snapshot (empty at inception).
+    Only its final ready attempt may be finalized in place.
     Each process records its execution environment and filesystem access to
     outcomes. An eval attempt must reference an already frozen train result.
     A technical recovery retains its predecessor, inputs, code and execution
@@ -371,10 +372,10 @@ def validate_release_namespace(release_manifest):
 
     prior, attempts = manifest.get("prior_attempts"), manifest.get("attempts")
     if (not isinstance(prior, list) or not isinstance(attempts, list)
-            or not attempts or attempts[:len(prior)] != prior):
+            or not attempts or len(attempts) < len(prior)):
         raise ValueError("Attempt history must retain the entire prior ledger")
     seen, processes, last = set(), set(), {}
-    for attempt in attempts:
+    for index, attempt in enumerate(attempts):
         _required(attempt, "attempt_id", "host", "process_id", "role", "release_id",
                   "status", "environment", "code_ref", "inputs_ref")
         role, aid = attempt["role"], attempt["attempt_id"]
@@ -389,8 +390,23 @@ def validate_release_namespace(release_manifest):
             raise ValueError("Unknown attempt status")
         if attempt["status"] == "failed":
             _required(attempt, "failure_reason")
-            if not isinstance(attempt.get("affected_outcomes"), list):
+            if not isinstance(attempt.get("affected_outcomes"), list) or not attempt["affected_outcomes"]:
                 raise ValueError("Retain affected outcomes for every failed attempt")
+        elif "failure_reason" in attempt or "affected_outcomes" in attempt:
+            raise ValueError("Only failed attempts may record failure details")
+        if index < len(prior):
+            archived = prior[index]
+            _required(archived, "status")
+            snapshot = attempt
+            if archived["status"] == "ready":
+                if index != len(prior) - 1:
+                    raise ValueError("Only the final prior attempt may be ready")
+                snapshot = dict(attempt, status="ready")
+                if attempt["status"] == "failed":
+                    del snapshot["failure_reason"], snapshot["affected_outcomes"]
+            # Compare the complete JSON record, including distinctions such as true vs 1.
+            if json.dumps(snapshot, sort_keys=True) != json.dumps(archived, sort_keys=True):
+                raise ValueError("Attempt history must retain the entire prior ledger")
         previous = last.get(role)
         if previous is not None:
             if (previous["status"] != "failed" or previous["failure_reason"] != "technical"
@@ -415,6 +431,10 @@ def validate_release_namespace(release_manifest):
             start = _parse_iso(attempt["score_start"])
             if before.tzinfo is None or start.tzinfo is None or before >= start:
                 raise ValueError("Attestation must precede scoring")
+            if previous is not None:
+                previous_start = _parse_iso(previous["score_start"])
+                if start <= previous_start or before < previous_start:
+                    raise ValueError("Recovery must follow its predecessor's score start")
         seen.add(aid)
         processes.add(process)
         last[role] = attempt

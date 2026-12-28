@@ -14,8 +14,8 @@ if __name__ == "__main__":
 
 REGISTRY = ROOT / "configs/phase2d_exposure_registry.json"
 DOCUMENT = ROOT / "docs/phase2d_e1_australia_preregistration_v1.md"
-SPEC_SHA256 = "df4bd7a7078fd5c60fb7317898a204f1c384a29f7869f2871169c2bb3fcedd86"
-DOCUMENT_SHA256 = "19b25e8c641db98b35cab0820196d583a953e59cb435e078b78e20e6d0345b12"
+SPEC_SHA256 = "767c5c33e8621fb1482f83b2d44898c522cc038070f14abac3ad873d76b395b4"
+DOCUMENT_SHA256 = "036ede2cd75a7f136972695f2cf46eccc54f7c88b0e1f69a89e8d588e184ba41"
 
 
 def _block_npz(event, args):
@@ -92,16 +92,20 @@ def main(argv=None):
     commands.add_parser("check-e1-spec")
     verify = commands.add_parser("verify-adapter")
     verify.add_argument("--frozen-suite-json", type=Path, required=True)
-    verify.add_argument("--expected-freeze-sha256", required=True)
+    verify.add_argument("--expected-freeze-sha256", default=argparse.SUPPRESS)
+    verify.add_argument("--allow-synthetic-freeze", action="store_true")
     verify.add_argument("--out-json", type=Path, required=True)
     args = parser.parse_args(argv)
     if args.command == "verify-adapter":
         sys.addaudithook(_block_npz)
-        from sensingcompress.v2.phase2d_adapter import verify_frozen_suite_parity
+        from sensingcompress.v2.phase2d_adapter import STAGE3B_FREEZE_SHA256, verify_frozen_suite_parity
+        expected = getattr(args, "expected_freeze_sha256", STAGE3B_FREEZE_SHA256)
+        is_primary = expected == STAGE3B_FREEZE_SHA256
+        if not is_primary and not args.allow_synthetic_freeze:
+            raise ValueError("A non-primary freeze requires --allow-synthetic-freeze")
         payload = json.loads(args.frozen_suite_json.read_text(encoding="utf-8"))
-        result = verify_frozen_suite_parity(payload, expected_freeze_sha256=args.expected_freeze_sha256,
-                                            tol=1e-10)
-        result.update(npz_access="blocked", npz_files_opened=0)
+        result = verify_frozen_suite_parity(payload, expected_freeze_sha256=expected, tol=1e-10)
+        result.update(npz_access="blocked", npz_files_opened=0, is_production_primary_freeze=is_primary)
         with args.out_json.open("x", encoding="utf-8") as output:
             json.dump(result, output, indent=2, allow_nan=False)
     elif args.command == "check-registry":

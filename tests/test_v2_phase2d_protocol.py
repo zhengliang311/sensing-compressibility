@@ -138,7 +138,9 @@ def test_actual_export_replay_and_no_fitting(suite, monkeypatch):
     for entry in (frozen.fit, frozen.fit_models, frozen.refit):
         with pytest.raises(RuntimeError, match="strictly prediction-only"):
             entry()
-    receipt = adapter.verify_frozen_suite_parity(suite)
+    with pytest.raises(ValueError, match="expected_freeze"):
+        adapter.verify_frozen_suite_parity(suite)
+    receipt = adapter.verify_frozen_suite_parity(suite, expected_freeze_sha256=suite["freeze_sha256"])
     assert receipt["n_targets"] == 180 and receipt["n_model_target_pairs"] == 1800
     assert set(receipt["max_abs_error_by_field"]) == {
         "log_probabilities", "probabilities", "no_hit_probability", "achievability", "expected_log_budget"}
@@ -154,6 +156,12 @@ def test_actual_export_replay_and_no_fitting(suite, monkeypatch):
     assert clean["provenance_tag"] == "level1_train_informed_transfer"
     assert prediction["unseen_hazard_steps"] > 0
     assert all("central_90_interval" in m for m in prediction["models"].values())
+
+
+@pytest.mark.parametrize("digest", [None, "", "a"*63, "g"*64])
+def test_adapter_requires_valid_expected_digest(suite, digest):
+    with pytest.raises(ValueError, match="64-hex"):
+        adapter.verify_frozen_suite_parity(suite, expected_freeze_sha256=digest)
 
 
 @pytest.mark.parametrize("damage", ["envelope", "slice", "tail", "probabilities", "achievability",
@@ -189,7 +197,7 @@ def test_adapter_rejects_corruption(suite, damage):
     if damage != "envelope":
         _reseal(payload)
     with pytest.raises(ValueError):
-        adapter.verify_frozen_suite_parity(payload)
+        adapter.verify_frozen_suite_parity(payload, expected_freeze_sha256=payload["freeze_sha256"])
 
 
 def test_discrete_open_and_closed_quantiles():
@@ -199,6 +207,19 @@ def test_discrete_open_and_closed_quantiles():
     assert interval(np.log([.01, .01, .98]), [1, 3]) == dict(lower=None, upper=None, open_tail=True)
     with pytest.raises(ValueError):
         interval(np.log([.4, .6]), [1, 3])
+    with pytest.raises(ValueError, match="sum to one"):
+        interval(np.log([.01, .91, .080001]), [1, 3])
+
+
+def test_discrete_quantile_ties_and_near_misses():
+    interval = adapter.discrete_central_interval
+    prior = e1.level2_prior(380, .25)
+    assert prior["central_90_interval"]["lower"] == 10
+    assert interval(np.log([.0499, .90, .0501]), [10, 19])["lower"] == 19
+    tied = interval(np.log([.25, .35, .35, .05]), [1, 2, 5])
+    assert tied["upper"] == 5 and tied["open_tail"] is False
+    below = interval(np.log([.25, .35, .3499, .0501]), [1, 2, 5])
+    assert below["upper"] is None and below["open_tail"] is True
 
 
 def _station(i=0, **changes):
@@ -241,6 +262,28 @@ def test_ghcnh_station_identity_and_alignment(columns):
     assert (attributes["Source_Code"], attributes["Source_Station_ID"]) == ("1", "synthetic-source")
     catalog = [_station(station_id=row["station_id"])]
     assert e1.align_reports(catalog, [row])["p0"][0].tolist() == [1000, -5, 0]
+
+
+@pytest.mark.parametrize("changes", [dict(Longitude=145), dict(Longitude=132.01), dict(Latitude=-25.01)])
+def test_ghcnh_relocated_report_requires_reconciliation(changes):
+    first = e1.normalize_ghcnh_v110_row(_ghcnh_row())
+    later = e1.normalize_ghcnh_v110_row(_ghcnh_row(DATE="2018-01-01T03:00:00Z", **changes))
+    with pytest.raises(ValueError, match="relocation reconciliation required"):
+        e1.align_reports([_station(station_id=first["station_id"])], [first, later])
+
+
+def test_ghcnh_coordinate_rounding_at_registered_epoch():
+    assert e1.SPEC["geography"]["coordinate_tolerance_deg"] == .001
+    row = e1.normalize_ghcnh_v110_row(_ghcnh_row(Longitude="132.001", Latitude="-25.0005"))
+    catalog = [_station(station_id=row["station_id"])]
+    assert e1.align_reports(catalog, [row])["p0"][0].tolist() == [1000, -5, 0]
+
+
+@pytest.mark.parametrize("coords", [dict(longitude=132), dict(latitude=-25),
+                                    dict(longitude=np.nan, latitude=-25), dict(longitude=132, latitude=np.inf)])
+def test_report_requires_complete_finite_coordinates_when_supplied(coords):
+    with pytest.raises(ValueError):
+        e1.align_reports([_station()], [_row(**coords)])
 
 
 @pytest.mark.parametrize("changes", [
@@ -526,22 +569,52 @@ def test_g2_matched_controls(changes):
         e1.evaluate_g2_placement(rows)
 
 
-def _g3():
+def _g3(*, n_candidates=270, budgets=None):
     from sensingcompress.v2 import phase2c_controls as pc
     calendar = e1.service_calendar()
     layouts = e1.G3["layouts"]
-    actual = {m: np.array([.65, .10]) for m in layouts}
+    if budgets is None:
+        budgets = sc.canonical_budget_grid(270)["effective_budgets"]
+    actual = {m: np.array([.65]*(len(budgets)-1) + [.10]) for m in layouts}
     raw = {m: {p: actual[m].copy() for p in pc.PREDICTORS} for m in layouts}
-    residual = {m: {p: np.zeros(2) for p in pc.PREDICTORS} for m in layouts}
-    origins = [dict(start=a, end=b, cells=50, activity=i, budgets=[1, 3], raw=raw,
+    residual = {m: {p: np.zeros(len(budgets)) for p in pc.PREDICTORS} for m in layouts}
+    origins = [dict(start=a, end=b, cells=50, activity=i, budgets=budgets, raw=raw,
                     actual=actual, log_ratio=residual) for i, (a, b) in enumerate(calendar["calibration"])]
     forecast = deepcopy(raw)
     for name in layouts:
         for p in (pc.pf.LW, pc.pf.REPLAY):
-            forecast[name][p][1] = .15
-    frozen = e1.freeze_g3_policies(origins, forecast, [1, 3], 1., 1., 0)
+            forecast[name][p][-1] = .15
+    frozen = e1.freeze_g3_policies(origins, forecast, budgets, 1., 1., 0, n_candidates=n_candidates)
     curves = {d: actual for d in [*calendar["evaluation"], calendar["partial"], calendar["shift"]]}
     return _fields(frozen), _fields(curves)
+
+
+@pytest.mark.parametrize("budgets", [[15, 30, 60, 90, 150, 210], [1, 3],
+                                     sc.canonical_budget_grid(300)["effective_budgets"],
+                                     [0, *sc.canonical_budget_grid(270)["effective_budgets"]]])
+def test_g3_rejects_legacy_and_noncanonical_grids(budgets):
+    with pytest.raises(ValueError, match="budget"):
+        _g3(budgets=budgets)
+
+
+@pytest.mark.parametrize("n_candidates", [True, 0, -1, 270., None])
+def test_g3_requires_positive_integer_capacity(n_candidates):
+    with pytest.raises(ValueError, match="positive integer"):
+        _g3(n_candidates=n_candidates)
+
+
+@pytest.mark.parametrize("change", ["budget", "capacity", "missing", "same_grid_different_capacity"])
+def test_g3_rechecks_frozen_grid_and_shared_capacity(change):
+    frozen, observations = _g3()
+    field = frozen[e1.VARIABLES[1]]
+    if change == "budget":
+        field["budgets"][-1] += 1
+    elif change == "missing":
+        del field["n_candidates"]
+    else:
+        field["n_candidates"] = 300 if change == "capacity" else 271
+    with pytest.raises(ValueError, match="G3"):
+        e1.evaluate_g3_decision_sufficiency(frozen, observations)
 
 
 def test_g3_utc_calendar_and_unchanged_cutoff_decisions():
@@ -553,6 +626,9 @@ def test_g3_utc_calendar_and_unchanged_cutoff_decisions():
     assert c["calibration"][-1][1] == date(2022, 1, 1)
     assert c["partial"] == (date(2024, 12, 16), date(2025, 1, 1))
     frozen, observations = _g3()
+    assert e1.G3["budget_grid"] == "canonical_capacity_capped"
+    grid = [1, 2, 5, 10, 13, 20, 27, 40, 54, 81, 135, 189]
+    assert all(f["n_candidates"] == 270 and f["budgets"] == grid for f in frozen.values())
     signature = sc.canonical_sha256(frozen)
     output = e1.evaluate_g3_decision_sufficiency(frozen, observations)
     assert output["passed"] and output["primary"]
@@ -566,10 +642,36 @@ def test_g3_utc_calendar_and_unchanged_cutoff_decisions():
         assert sum(b["queries"] for b in r["by_lead_year"].values()) == 36*36
     assert list(output["success_gains"].values()) == pytest.approx([1/12, 1/12])
     for obs in observations.values():
-        obs[c["partial"]] = obs[c["shift"]] = {l: [99., 99.] for l in e1.G3["layouts"]}
+        obs[c["partial"]] = obs[c["shift"]] = {l: [99.]*len(grid) for l in e1.G3["layouts"]}
     output = e1.evaluate_g3_decision_sufficiency(frozen, observations, rotation=1)
     assert output["passed"] and not output["primary"]
     assert sc.canonical_sha256(frozen) == signature
+
+
+def test_g3_frontiers_weight_fields_equally_with_different_achievable_counts():
+    frozen, obs = _g3()
+    first = e1.VARIABLES[0]
+    # Only eleven ratios are attainable for the first field, all twelve for the others.
+    for d in e1.service_calendar()["evaluation"]:
+        for curve in obs[first][d].values():
+            curve[-1] = .15
+    report = e1.evaluate_g3_decision_sufficiency(frozen, obs)
+    methods = [e1.G3["method"], "option_a_partial_pool", "latest_three_max", "all_six_max",
+               "pooled_legacy", "calibrated_lw", "historical_d1_replay"]
+    keys = ("ff_rate", "fa_rate", "success_coverage", "declarations", "achievable",
+            "boundary_coverage", "feasible", "passed")
+    for field in report["variables"].values():
+        assert field["risk_coverage_frontier"] == [
+            dict(method=m, **{k: field["full"][m][k] for k in keys}) for m in methods]
+    macro = report["risk_coverage_frontier"]
+    assert [p["method"] for p in macro] == methods
+    assert macro[0]["ff_rate"] == pytest.approx(1/36)
+    assert macro[0]["all_variables_feasible"] is False
+    replay = macro[-1]
+    assert replay["all_variables_feasible"] is True
+    assert replay["fa_rate"] == pytest.approx((0 + 1/12 + 1/12)/3)
+    assert replay["success_coverage"] == pytest.approx((1 + 11/12 + 11/12)/3)
+    assert replay["declarations"] == 33*3*36 and replay["achievable"] == 35*3*36
 
 
 @pytest.mark.parametrize("failure", ["unstable", "abstain", "increment", "risk_ceiling", "missing"])
@@ -595,6 +697,9 @@ def test_g3_no_win_by_failed_control_or_fragile_calibration(failure):
     if failure == "abstain":
         assert report["variables"][v]["full"]["historical_d1_replay"]["ff_rate"] is None
         assert report["success_gains"]["historical_d1_replay"] is None
+        replay = report["risk_coverage_frontier"][-1]
+        assert replay["ff_rate"] is None and replay["all_variables_feasible"] is False
+        assert replay["success_coverage"] == pytest.approx((0 + 11/12 + 11/12)/3)
 
 
 def test_g3_exact_count_risk_limits():
@@ -791,15 +896,23 @@ def test_verification_subprocess_audit_and_receipt(tmp_path, suite):
     script = Path(__file__).resolve().parents[1] / "scripts/v2/verify_phase2d_preregistration.py"
     source, receipt = tmp_path / "suite.json", tmp_path / "receipt.json"
     command = [sys.executable, "-B", str(script), "verify-adapter",
-               "--expected-freeze-sha256", suite["freeze_sha256"],
                "--out-json", str(receipt), "--frozen-suite-json"]
     # An absent synthetic path distinguishes an audit denial from a normal file-open error.
     denied = subprocess.run([*command, str(tmp_path / "absent.NPZ")], capture_output=True)
     assert denied.returncode and b"blocks all NPZ access" in denied.stderr and not receipt.exists()
     source.write_text(json.dumps(suite), encoding="utf-8")
-    check = subprocess.run([*command, str(source)], capture_output=True, check=True)
+    command.append(str(source))
+    default = subprocess.run(command, capture_output=True)
+    assert default.returncode and b"does not match expected_freeze_sha256" in default.stderr
+    assert not receipt.exists()
+    command.extend(["--expected-freeze-sha256", suite["freeze_sha256"]])
+    denied = subprocess.run(command, capture_output=True)
+    assert denied.returncode and b"requires --allow-synthetic-freeze" in denied.stderr
+    assert not receipt.exists()
+    check = subprocess.run([*command, "--allow-synthetic-freeze"], capture_output=True, check=True)
     report = json.loads(receipt.read_text(encoding="utf-8"))
     assert json.loads(check.stdout) == report
+    assert report["is_production_primary_freeze"] is False
     assert report["npz_files_opened"] == 0 and report["n_model_target_pairs"] == 1800
     assert report["max_abs_error"] <= 1e-10 and report["freeze_sha256"] == suite["freeze_sha256"]
 

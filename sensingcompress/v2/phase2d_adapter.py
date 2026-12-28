@@ -4,6 +4,7 @@ from copy import deepcopy
 from hashlib import sha256
 from itertools import product
 import json
+import re
 
 import numpy as np
 
@@ -28,12 +29,17 @@ def discrete_central_interval(log_probabilities, effective_budgets, alpha=0.10):
     lp = np.asarray(log_probabilities, float)
     if not 0 < alpha < 1 or lp.shape != (len(grid) + 1,):
         raise ValueError("Expected alpha in (0,1) and one log mass per budget plus no_hit")
-    cdf = np.cumsum(np.exp(lp))
-    if not np.isclose(cdf[-1], 1., atol=1e-12, rtol=0):
+    p = np.exp(lp)
+    total = p.sum()
+    if not np.isclose(total, 1., atol=1e-12, rtol=0):
         raise ValueError("First-hit probabilities must sum to one")
+    p = p / total
     categories = [*grid.tolist(), None]
-    # Include the first category attaining each quantile, including an exact CDF tie.
-    lo, hi = np.searchsorted(cdf[:-1], [alpha / 2, 1 - alpha / 2])
+    cdf = np.cumsum(p)
+    lo = np.searchsorted(cdf[:-1], alpha / 2 - 1e-12, side="left")
+    # Sum from no_hit back toward the first budget to preserve right-tail ties.
+    tail_after = np.cumsum(p[:0:-1])[::-1]
+    hi = np.count_nonzero(tail_after > alpha / 2 + 1e-12)
     return dict(lower=categories[lo], upper=categories[hi], open_tail=bool(hi == len(grid)))
 
 
@@ -191,8 +197,11 @@ def _check_projections(parts):
         reference = projections
 
 
-def verify_frozen_suite_parity(frozen_suite_payload, *, expected_freeze_sha256=None, tol=1e-10):
+def verify_frozen_suite_parity(frozen_suite_payload, *, expected_freeze_sha256=STAGE3B_FREEZE_SHA256,
+                               tol=1e-10):
     """Replay the complete 180-target suite from descriptors and serialized coefficients."""
+    if not isinstance(expected_freeze_sha256, str) or not re.fullmatch("[0-9a-fA-F]{64}", expected_freeze_sha256):
+        raise ValueError("expected_freeze_sha256 must be a 64-hex string")
     if not 0 <= tol <= 1e-10:
         raise ValueError("Parity tolerance must be in [0, 1e-10]")
     adapter = FrozenStage3BAdapter.from_frozen_suite(

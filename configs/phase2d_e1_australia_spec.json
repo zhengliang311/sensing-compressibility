@@ -55,6 +55,7 @@
     "country": "AU",
     "fips_country_code": "AS",
     "coordinates": "WGS84 longitude, latitude; closed, boundary included",
+    "coordinate_tolerance_deg": 0.001,
     "mainland": [
       [112.7,-26.5],[113.0,-24.0],[113.6,-21.7],[114.2,-21.6],[115.3,-20.5],
       [119.0,-19.7],[121.3,-19.4],[122.1,-16.3],[123.0,-16.1],[124.4,-14.2],
@@ -107,6 +108,7 @@
   "g2": {"decoder": "D1", "fractions": [0.05,0.10,0.20,0.30,0.50,0.70], "comparators": ["MI","LW_only_P2","legacy_qr","random","spatial_coverage"], "random_seed_start": 20261223, "random_count": 100, "min_reduction": 0.05, "min_improved": 2, "max_degradation": 0.05},
   "g3": {
     "method": "option_b_regime_envelope", "predictor": "mask_averaged_mismatched_risk",
+    "budget_grid": "canonical_capacity_capped",
     "ratios": [0.10,0.15,0.20,0.25,0.30,0.35,0.40,0.45,0.50,0.60,0.75,1.0],
     "layouts": ["P2_phys","MI","random"], "block_days": 30, "origins": 6,
     "max_ff": 0.05, "max_fa": 0.2, "min_declarations": 20, "min_achievable": 20,

@@ -277,6 +277,109 @@ def test_release_namespace_keeps_technical_failure(release):
         validate_release_namespace(release)
 
 
+@pytest.fixture
+def archived_ready(release):
+    release["prior_attempts"] = deepcopy(release["attempts"])
+    return release
+
+
+def test_archived_ready_can_stay_ready_or_complete(archived_ready):
+    assert validate_release_namespace(archived_ready)
+    archived_ready["attempts"][-1]["status"] = "completed"
+    assert validate_release_namespace(archived_ready)
+    assert archived_ready["prior_attempts"][-1]["status"] == "ready"
+
+
+@pytest.mark.parametrize("status", ["ready", "completed", "failed"])
+def test_only_technical_failure_allows_next_recovery(archived_ready, status):
+    current = archived_ready["attempts"][-1]
+    recovery = dict(current, attempt_id="d", process_id="104", recovery_of="c",
+                    score_start="2026-12-21T12:31:00Z", pre_score_attestation=dict(
+                        current["pre_score_attestation"], eval_attempt_id="d",
+                        attested_at=current["score_start"]))
+    current["status"] = status
+    if status == "failed":
+        current.update(failure_reason="technical", affected_outcomes=["pending-2"])
+    assert validate_release_namespace(archived_ready)
+    archived_ready["attempts"].append(recovery)
+    if status == "failed":
+        assert validate_release_namespace(archived_ready)
+    else:
+        with pytest.raises(ValueError, match="technical recovery"):
+            validate_release_namespace(archived_ready)
+
+
+@pytest.mark.parametrize("status", ["completed", "failed"])
+@pytest.mark.parametrize("change", [
+    lambda a: a.update(process_id="999"),
+    lambda a: a.update(host="train-node"),
+    lambda a: a.update(score_start="2026-12-21T12:31:00Z"),
+    lambda a: a["pre_score_attestation"].update(attested_at="2026-12-21T11:59:59Z"),
+    lambda a: a.update(recovery_of="a"),
+    lambda a: a.update(byte_identical_recovery=1),
+])
+def test_finalizing_ready_preserves_custody(archived_ready, status, change):
+    current = archived_ready["attempts"][-1]
+    current["status"] = status
+    if status == "failed":
+        current.update(failure_reason="technical", affected_outcomes=["pending-2"])
+    change(current)
+    with pytest.raises(ValueError, match="history"):
+        validate_release_namespace(archived_ready)
+
+
+@pytest.mark.parametrize("details", [
+    dict(status="completed", failure_reason="technical"),
+    dict(status="completed", affected_outcomes=["pending-2"]),
+    dict(status="failed", failure_reason=" ", affected_outcomes=["pending-2"]),
+    dict(status="failed", failure_reason="technical", affected_outcomes=[]),
+    dict(status="failed", failure_reason="technical", affected_outcomes="pending-2"),
+])
+def test_finalizing_ready_validates_failure_details(archived_ready, details):
+    archived_ready["attempts"][-1].update(details)
+    with pytest.raises(ValueError):
+        validate_release_namespace(archived_ready)
+
+
+def test_nontrailing_prior_ready_is_invalid(release):
+    release["prior_attempts"][0]["status"] = "ready"
+    with pytest.raises(ValueError, match="final prior attempt"):
+        validate_release_namespace(release)
+
+
+@pytest.mark.parametrize("old,new", [
+    ("completed", "completed"), ("failed", "failed"),
+    ("completed", "failed"), ("failed", "completed"),
+    ("completed", "ready"), ("failed", "ready"),
+])
+def test_terminal_attempt_is_immutable(release, old, new):
+    current = release["attempts"][-1]
+    failure = dict(failure_reason="technical", affected_outcomes=["pending-2"])
+    archived = dict(current, status=old)
+    if old == "failed":
+        archived.update(failure)
+    release["prior_attempts"].append(archived)
+    current["status"] = new
+    if new == "failed":
+        current.update(failure)
+    if old == new:
+        current["process_id"] = "999"
+    with pytest.raises(ValueError, match="history"):
+        validate_release_namespace(release)
+
+
+@pytest.mark.parametrize("attested,start", [
+    ("12:28:00Z", "12:29:00Z"), ("12:29:59Z", "12:30:00Z"),
+    ("13:29:59+01:00", "12:31:00Z"),
+])
+def test_recovery_must_follow_failed_start(release, attested, start):
+    resumed = release["attempts"][-1]
+    resumed["pre_score_attestation"]["attested_at"] = "2026-12-20T" + attested
+    resumed["score_start"] = "2026-12-20T" + start
+    with pytest.raises(ValueError, match="Recovery must follow"):
+        validate_release_namespace(release)
+
+
 @pytest.mark.parametrize("change", [
     lambda m: m.update(preregistered_release_id="unapproved"),
     lambda m: m["scheduleurm_hosts"][1].update(release_id="different"),

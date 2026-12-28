@@ -176,7 +176,8 @@ def align_reports(catalog, rows, *, role="train"):
     if role not in ("train", "eval"):
         raise ValueError("Unknown process role")
     start, end = map(_utc, SPEC[role])
-    aliases, _ = _station_index(catalog)
+    aliases, locations = _station_index(catalog)
+    tol = SPEC["geography"]["coordinate_tolerance_deg"]
     selected, seen = {}, {}
     for row in rows:
         try:
@@ -185,6 +186,12 @@ def align_reports(catalog, rows, *, role="train"):
                 raise ValueError("Mixed or out-of-window extract")
             station = row["station_id"]
             site = aliases[station]
+            if "longitude" in row or "latitude" in row:
+                lon, lat = float(row["longitude"]), float(row["latitude"])
+                lon0, lat0 = locations[site]
+                if not (lon0 - tol <= lon <= lon0 + tol and lat0 - tol <= lat <= lat0 + tol):
+                    raise ValueError("Report coordinates disagree with registered physical epoch; "
+                                     "relocation reconciliation required")
             if any(name not in row for name in VARIABLES):
                 raise ValueError("Missing required reported variable; substitutions prohibited")
             priority = (SPEC["source_priority"].index(row["source"]),
@@ -460,7 +467,17 @@ def service_calendar():
                 partial=(evaluation[-1][1], end), shift=(first, end))
 
 
-def freeze_g3_policies(origins, raw, budgets, training_scale, activity, graph_weight):
+def _g3_budgets(budgets, n_candidates):
+    if (isinstance(n_candidates, bool) or not isinstance(n_candidates, (int, np.integer))
+            or n_candidates < 1):
+        raise ValueError("G3 requires a positive integer candidate count")
+    grid = sc.canonical_budget_grid(n_candidates)["effective_budgets"]
+    if G3["budget_grid"] != "canonical_capacity_capped" or list(sc._budgets(budgets)) != grid:
+        raise ValueError("G3 requires the canonical capacity-capped budget grid")
+    return grid
+
+
+def freeze_g3_policies(origins, raw, budgets, training_scale, activity, graph_weight, *, n_candidates):
     """Apply the development calibration to six training records and a single cutoff forecast."""
     from . import phase2c_controls as pc
     calendar = service_calendar()
@@ -469,7 +486,7 @@ def freeze_g3_policies(origins, raw, budgets, training_scale, activity, graph_we
             or tuple(G3["ratios"]) != pc.a.THRESHOLDS or not 0 <= graph_weight <= 1
             or not 0 < training_scale < np.inf):
         raise ValueError("Invalid calibration origins, layouts, scale or decision rule")
-    budgets = sc._budgets(budgets, allow_zero=True).tolist()
+    budgets = _g3_budgets(budgets, n_candidates)
     fit = pc._fit_policies(origins, raw, budgets, training_scale, activity, 2., .10, max(budgets))
     if "policies" not in fit:
         raise ValueError(fit["status"])
@@ -488,8 +505,8 @@ def freeze_g3_policies(origins, raw, budgets, training_scale, activity, graph_we
         policy, _ = pc._envelope_policy(method, origins, matches, raw, predictor, budgets,
                                         training_scale, activity)
         deleted.append(policy["decisions"])
-    return dict(policies=policies, deleted=deleted, budgets=budgets, training_scale=training_scale,
-                graph_weight=graph_weight, predictor=predictor)
+    return dict(policies=policies, deleted=deleted, budgets=budgets, n_candidates=int(n_candidates),
+                training_scale=training_scale, graph_weight=graph_weight, predictor=predictor)
 
 
 def _risk_summary(counts):
@@ -529,8 +546,14 @@ def evaluate_g3_decision_sufficiency(forecasts, observations, *, rotation=0):
     calendar = service_calendar()
     method = G3["method"]
     controls = ("calibrated_lw", "historical_d1_replay")
+    methods = (method, "option_a_partial_pool", "latest_three_max", "all_six_max", "pooled_legacy", *controls)
+    rates = ("ff_rate", "fa_rate", "success_coverage")
+    point_keys = (*rates, "declarations", "achievable", "boundary_coverage", "feasible", "passed")
     report = {}
     for v, frozen, curves in zip(VARIABLES, _variables(forecasts), _variables(observations)):
+        _g3_budgets(frozen["budgets"], frozen.get("n_candidates"))
+        if frozen["n_candidates"] != forecasts[VARIABLES[0]]["n_candidates"]:
+            raise ValueError("G3 fields must share the rotation's candidate pool size")
         if frozen["predictor"] != G3["predictor"] or len(frozen["deleted"]) != G3["origins"]:
             raise ValueError("Missing registered predictor or calibration sensitivity")
         dates = calendar["evaluation"]
@@ -541,17 +564,28 @@ def evaluate_g3_decision_sufficiency(forecasts, observations, *, rotation=0):
                 _array(truth[layout], (len(frozen["budgets"]),))
         blocks = [curves[d] for d in dates]
         policies = frozen["policies"]
-        full = {k: _decision_scores(policies[k], frozen, blocks) for k in (
-            method, "option_a_partial_pool", "latest_three_max", "all_six_max", "pooled_legacy", *controls)}
+        full = {k: _decision_scores(policies[k], frozen, blocks) for k in methods}
+        frontier = [dict(method=k, **{key: full[k][key] for key in point_keys}) for k in methods]
         calls = policies[method]
         deleted = [_decision_scores(c, frozen, blocks)["ff_rate"] for c in frozen["deleted"]]
         stable = all(x is not None and x <= G3["max_ff"] for x in deleted)
         by_year = {year: _decision_scores(calls, frozen, [curves[d] for d in dates if d[0].year == year])
                    for year in (2022, 2023, 2024)}
-        report[v] = dict(full=full, by_lead_year=by_year, delete_one_ff=deleted, stable=stable,
+        report[v] = dict(full=full, risk_coverage_frontier=frontier, by_lead_year=by_year,
+                         delete_one_ff=deleted, stable=stable,
                          graph_credit=frozen["graph_weight"] > 0,
                          partial=_decision_scores(calls, frozen, [curves[calendar["partial"]]]),
                          shift=_decision_scores(calls, frozen, [curves[calendar["shift"]]]))
+    macro = []
+    for name in methods:
+        points = [r["full"][name] for r in report.values()]
+        means = {}
+        for key in rates:
+            values = [p[key] for p in points]
+            means[key] = None if None in values else sum(values) / len(values)
+        macro.append(dict(method=name, **means, declarations=sum(p["declarations"] for p in points),
+                          achievable=sum(p["achievable"] for p in points),
+                          all_variables_feasible=all(p["feasible"] for p in points)))
     increments = {}
     for control in controls:
         pairs = [(r["full"][method], r["full"][control]) for r in report.values()]
@@ -560,7 +594,7 @@ def evaluate_g3_decision_sufficiency(forecasts, observations, *, rotation=0):
                                              for a, b in pairs])) if feasible else None)
     passed = (all(r["full"][method]["passed"] and r["stable"] for r in report.values())
               and all(x is not None and x >= G3["min_success_gain"]-ATOL for x in increments.values()))
-    return dict(rotation=rotation, primary=rotation == 0, variables=report,
+    return dict(rotation=rotation, primary=rotation == 0, variables=report, risk_coverage_frontier=macro,
                 success_gains=increments, passed=passed)
 
 

@@ -1,7 +1,7 @@
 {
   "status": "passed",
-  "spec_sha256": "df4bd7a7078fd5c60fb7317898a204f1c384a29f7869f2871169c2bb3fcedd86",
-  "document_sha256": "19b25e8c641db98b35cab0820196d583a953e59cb435e078b78e20e6d0345b12",
+  "spec_sha256": "767c5c33e8621fb1482f83b2d44898c522cc038070f14abac3ad873d76b395b4",
+  "document_sha256": "036ede2cd75a7f136972695f2cf46eccc54f7c88b0e1f69a89e8d588e184ba41",
   "access": "sealed",
   "upstream_release": "NOAA GHCNh Version 1.1.0 (Updated March 10, 2026)",
   "upstream_release_verified": true,
