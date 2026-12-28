@@ -1,0 +1,6 @@
+[1/5] Verified clean pinned HEAD=47bedea2c0919fc038a555c153782bf8a5ce7a74
+[2/5] Linux Py3.10 v1.1 verification passed: 590 passed, 2 deselected in 64.34s (0:01:04)
+[3/5] Staged 750 stations (2911 files) read-only
+[4/5] Verified production Tier 1A custodian authority denies --role eval BEFORE journal/input access
+[5/5] Launching REAL PRODUCTION Tier 1A Australia 2018-2021 training freeze...
+TIER1A_PRODUCTION_COMPLETE: {"status": "completed", "eligible_count": 348, "forecast_sha256": "2ec312fa284c2a84db2522c15fe5ca885a1f1bedca84deb03b0e617da26613b4", "freeze_receipt_sha256": "97b5a2f6b2469253824c57bb39d0c9b157999b15bfbe40749057dfcd8741fc24", "physical_isolation_receipt_sha256": "3fb24f742e8960a6ddaa543503802f89fe44396bc3b1e0f629b26f2c02cc2970"}
