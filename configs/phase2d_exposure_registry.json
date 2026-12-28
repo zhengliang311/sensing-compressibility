@@ -1,0 +1,497 @@
+{
+  "preregistered_release_id": "phase2d_e1_australia_v1",
+  "product_version_definition": "Normalized extraction contract. Original source bytes require separate source_sha256 evidence.",
+  "entries": [
+    {
+      "entry_id": "noaa_ghcnh_australia_e1_2022_2024",
+      "provider": "noaa",
+      "product_version": "GHCNh_AU_E1_v1",
+      "panel_id": "noaa_ghcnh_australia_e1",
+      "parent_group": "noaa",
+      "station_alias_namespace": "noaa",
+      "quantity": [
+        "sea_level_pressure",
+        "air_temperature",
+        "sustained_wind_speed"
+      ],
+      "unit": {
+        "sea_level_pressure": "hPa",
+        "air_temperature": "degC",
+        "sustained_wind_speed": "m/s"
+      },
+      "time_convention": "UTC",
+      "inclusive_date_start": "2022-01-01",
+      "inclusive_date_end": "2024-12-31",
+      "exposure_role": "STRICT_BLIND_SEALED",
+      "approved_purpose": "strict_confirmation",
+      "dev_model_provenance": {
+        "train_start": "2018-01-01",
+        "train_end": "2021-12-31"
+      },
+      "outcome_authorization": "strict_confirmation",
+      "evidence_refs": [
+        "workflow/03_diagnosis/batch_009_phase2c_stage3c_l2_eval_and_d4_sweep/web_attachments/Round9_TierW_Review.md#3",
+        "configs/phase2d_e1_australia_spec.json"
+      ],
+      "constraints": {
+        "region": "Mainland Australia and Tasmania polygons",
+        "cadence_hours": 3,
+        "quantity_aliases": {
+          "SLP": "sea_level_pressure"
+        },
+        "acquisition_requires_verified_upstream_release_and_documentation": true
+      }
+    },
+    {
+      "entry_id": "usgs_conus_L2_q_2023_2024",
+      "provider": "usgs",
+      "product_version": "USGS_00060_daily_v1",
+      "panel_id": "usgs_conus_L2_q",
+      "parent_group": "usgs",
+      "station_alias_namespace": "usgs",
+      "quantity": "daily_mean_discharge",
+      "unit": "m3/s",
+      "time_convention": "provider_calendar_date",
+      "inclusive_date_start": "2023-01-01",
+      "inclusive_date_end": "2024-12-31",
+      "exposure_role": "SEALED_ELIGIBLE",
+      "approved_purpose": "strict_confirmation",
+      "dev_model_provenance": {
+        "train_start": "2018-01-01",
+        "train_end": "2021-12-31"
+      },
+      "outcome_authorization": "strict_confirmation",
+      "evidence_refs": [
+        "workflow/03_diagnosis/batch_009_phase2c_stage3c_l2_eval_and_d4_sweep/web_attachments/Round9_TierW_Review.md#3",
+        "scripts/v2/acquire_stage3a_hydrology.py",
+        "scripts/v2/materialize_phase2b_canaries.py"
+      ],
+      "constraints": {
+        "single_nested_parent_group": "usgs",
+        "analysis_role": "primary",
+        "combined_estimand": "Score each physical gauge-date at most once.",
+        "source_conversion": "ft3/s * 0.028316846592",
+        "routed": true
+      }
+    },
+    {
+      "entry_id": "usgs_huc05_L0_q_2023_2024",
+      "provider": "usgs",
+      "product_version": "USGS_00060_daily_v1",
+      "panel_id": "usgs_huc05_L0_q",
+      "parent_group": "usgs",
+      "station_alias_namespace": "usgs",
+      "quantity": "daily_mean_discharge",
+      "unit": "m3/s",
+      "time_convention": "provider_calendar_date",
+      "inclusive_date_start": "2023-01-01",
+      "inclusive_date_end": "2024-12-31",
+      "exposure_role": "SEALED_ELIGIBLE",
+      "approved_purpose": "strict_confirmation",
+      "dev_model_provenance": {
+        "train_start": "2018-01-01",
+        "train_end": "2021-12-31"
+      },
+      "outcome_authorization": "strict_confirmation",
+      "evidence_refs": [
+        "workflow/03_diagnosis/batch_009_phase2c_stage3c_l2_eval_and_d4_sweep/web_attachments/Round9_TierW_Review.md#3",
+        "scripts/v2/acquire_stage3a_hydrology.py",
+        "scripts/v2/materialize_phase2b_canaries.py"
+      ],
+      "constraints": {
+        "single_nested_parent_group": "usgs",
+        "analysis_role": "nested_sensitivity",
+        "combined_estimand": "Score each physical gauge-date at most once.",
+        "source_conversion": "ft3/s * 0.028316846592",
+        "routed": true
+      }
+    },
+    {
+      "entry_id": "usgs_mississippi_L1_q_2023_2024",
+      "provider": "usgs",
+      "product_version": "USGS_00060_daily_v1",
+      "panel_id": "usgs_mississippi_L1_q",
+      "parent_group": "usgs",
+      "station_alias_namespace": "usgs",
+      "quantity": "daily_mean_discharge",
+      "unit": "m3/s",
+      "time_convention": "provider_calendar_date",
+      "inclusive_date_start": "2023-01-01",
+      "inclusive_date_end": "2024-12-31",
+      "exposure_role": "SEALED_ELIGIBLE",
+      "approved_purpose": "strict_confirmation",
+      "dev_model_provenance": {
+        "train_start": "2018-01-01",
+        "train_end": "2021-12-31"
+      },
+      "outcome_authorization": "strict_confirmation",
+      "evidence_refs": [
+        "workflow/03_diagnosis/batch_009_phase2c_stage3c_l2_eval_and_d4_sweep/web_attachments/Round9_TierW_Review.md#3",
+        "scripts/v2/acquire_stage3a_hydrology.py",
+        "scripts/v2/materialize_phase2b_canaries.py"
+      ],
+      "constraints": {
+        "single_nested_parent_group": "usgs",
+        "analysis_role": "nested_sensitivity",
+        "combined_estimand": "Score each physical gauge-date at most once.",
+        "source_conversion": "ft3/s * 0.028316846592",
+        "routed": true
+      }
+    },
+    {
+      "entry_id": "hubeau_L1_q_2023_2024",
+      "provider": "hubeau",
+      "product_version": "HubEau_QmJ_v1",
+      "panel_id": "hubeau_L1_q",
+      "parent_group": "hubeau",
+      "station_alias_namespace": "hubeau",
+      "quantity": "daily_mean_discharge",
+      "unit": "m3/s",
+      "time_convention": "provider_calendar_date",
+      "inclusive_date_start": "2023-01-01",
+      "inclusive_date_end": "2024-12-31",
+      "exposure_role": "SEALED_ELIGIBLE",
+      "approved_purpose": "strict_confirmation",
+      "dev_model_provenance": {
+        "train_start": "2012-01-01",
+        "train_end": "2014-12-31"
+      },
+      "outcome_authorization": "strict_confirmation",
+      "evidence_refs": [
+        "workflow/03_diagnosis/batch_009_phase2c_stage3c_l2_eval_and_d4_sweep/web_attachments/Round9_TierW_Review.md#3",
+        "scripts/v2/acquire_stage3a_hydrology.py"
+      ],
+      "constraints": {
+        "source_unit": "L/s",
+        "source_conversion": "L/s /1000.0",
+        "routed": false
+      }
+    },
+    {
+      "entry_id": "lamah_ce_L0_q_2016_2017",
+      "provider": "lamah",
+      "product_version": "LamaH_CE_Zenodo_5153305",
+      "panel_id": "lamah_ce_L0_q",
+      "parent_group": "lamah",
+      "station_alias_namespace": "lamah",
+      "quantity": "daily_mean_discharge",
+      "unit": "m3/s",
+      "time_convention": "provider_calendar_date",
+      "inclusive_date_start": "2016-01-01",
+      "inclusive_date_end": "2017-12-31",
+      "exposure_role": "CONDITIONAL_SEALED",
+      "approved_purpose": "conditional_confirmation",
+      "dev_model_provenance": {
+        "train_start": "2011-01-01",
+        "train_end": "2014-12-31"
+      },
+      "outcome_authorization": "conditional_confirmation",
+      "evidence_refs": [
+        "workflow/03_diagnosis/batch_009_phase2c_stage3c_l2_eval_and_d4_sweep/web_attachments/Round9_TierW_Review.md#3",
+        "scripts/v2/materialize_phase2c_controls.py"
+      ],
+      "constraints": {
+        "degimpact_prohibited": true,
+        "excluded_from": [
+          "eligibility",
+          "features",
+          "tuning",
+          "inference"
+        ]
+      }
+    },
+    {
+      "entry_id": "webtris_uk_2024_04_01_to_2024_06_30",
+      "provider": "webtris",
+      "product_version": "WebTRIS_15min_v1",
+      "panel_id": "webtris_uk",
+      "parent_group": "webtris",
+      "station_alias_namespace": "webtris",
+      "quantity": "vehicle_count",
+      "unit": "veh/15min",
+      "time_convention": "UK_Europe_London_to_UTC",
+      "inclusive_date_start": "2024-04-01",
+      "inclusive_date_end": "2024-06-30",
+      "exposure_role": "SEALED_AFTER_OVERLAP_AUDIT",
+      "approved_purpose": "strict_confirmation",
+      "dev_model_provenance": {
+        "train_start": "2024-01-01",
+        "train_end": "2024-02-11"
+      },
+      "outcome_authorization": "strict_confirmation",
+      "evidence_refs": [
+        "workflow/03_diagnosis/batch_009_phase2c_stage3c_l2_eval_and_d4_sweep/web_attachments/Round9_TierW_Review.md#3",
+        "configs/submission_systems_18scale_20260828.csv"
+      ],
+      "constraints": {
+        "legacy_end": "2024-03-24",
+        "clock": "Europe/London including BST. Both local and UTC dates must be authorized. Reject ambiguous or nonexistent wall times.",
+        "audit": "Check all later reuse and station overlap."
+      }
+    },
+    {
+      "entry_id": "webtris_uk_2024_03_04_to_2024_03_24",
+      "provider": "webtris",
+      "product_version": "WebTRIS_15min_v1",
+      "panel_id": "webtris_uk",
+      "parent_group": "webtris",
+      "station_alias_namespace": "webtris",
+      "quantity": "vehicle_count",
+      "unit": "veh/15min",
+      "time_convention": "UK_Europe_London_to_UTC",
+      "inclusive_date_start": "2024-03-04",
+      "inclusive_date_end": "2024-03-24",
+      "exposure_role": "V2_SEALED_WITH_LEGACY_V1_OVERLAP",
+      "approved_purpose": "robustness_only",
+      "dev_model_provenance": {
+        "train_start": "2024-01-01",
+        "train_end": "2024-02-11"
+      },
+      "outcome_authorization": "robustness_only",
+      "evidence_refs": [
+        "workflow/03_diagnosis/batch_009_phase2c_stage3c_l2_eval_and_d4_sweep/web_attachments/Round9_TierW_Review.md#3",
+        "configs/submission_systems_18scale_20260828.csv"
+      ],
+      "constraints": {
+        "legacy_end": "2024-03-24",
+        "clock": "Europe/London including BST. Both local and UTC dates must be authorized. Reject ambiguous or nonexistent wall times.",
+        "audit": "Check all later reuse and station overlap."
+      }
+    },
+    {
+      "entry_id": "pems_d4_2026_05_11_to_2026_05_31",
+      "provider": "pems",
+      "product_version": "PeMS_D4_5min_v1",
+      "panel_id": "pems_d4",
+      "parent_group": "pems",
+      "station_alias_namespace": "pems",
+      "quantity": "total_flow",
+      "unit": "veh/5min",
+      "time_convention": "local_standard",
+      "inclusive_date_start": "2026-05-11",
+      "inclusive_date_end": "2026-05-31",
+      "exposure_role": "SEALED_AFTER_OVERLAP_AUDIT",
+      "approved_purpose": "strict_confirmation",
+      "dev_model_provenance": {
+        "train_start": "2026-04-13",
+        "train_end": "2026-04-26"
+      },
+      "outcome_authorization": "strict_confirmation",
+      "evidence_refs": [
+        "workflow/03_diagnosis/batch_009_phase2c_stage3c_l2_eval_and_d4_sweep/web_attachments/Round9_TierW_Review.md#3",
+        "configs/submission_systems_18scale_20260828.csv"
+      ],
+      "constraints": {
+        "utc_offset_hours": -8,
+        "legacy_cache": "20260413_20260510",
+        "legacy_week_4_test": [
+          "2026-05-04",
+          "2026-05-10"
+        ],
+        "audit": "Check later reuse and availability."
+      }
+    },
+    {
+      "entry_id": "pems_d4_2026_05_04_to_2026_05_10",
+      "provider": "pems",
+      "product_version": "PeMS_D4_5min_v1",
+      "panel_id": "pems_d4",
+      "parent_group": "pems",
+      "station_alias_namespace": "pems",
+      "quantity": "total_flow",
+      "unit": "veh/5min",
+      "time_convention": "local_standard",
+      "inclusive_date_start": "2026-05-04",
+      "inclusive_date_end": "2026-05-10",
+      "exposure_role": "V2_SEALED_WITH_LEGACY_V1_OVERLAP",
+      "approved_purpose": "robustness_only",
+      "dev_model_provenance": {
+        "train_start": "2026-04-13",
+        "train_end": "2026-04-26"
+      },
+      "outcome_authorization": "robustness_only",
+      "evidence_refs": [
+        "workflow/03_diagnosis/batch_009_phase2c_stage3c_l2_eval_and_d4_sweep/web_attachments/Round9_TierW_Review.md#3",
+        "configs/submission_systems_18scale_20260828.csv"
+      ],
+      "constraints": {
+        "utc_offset_hours": -8,
+        "legacy_cache": "20260413_20260510",
+        "legacy_week_4_test": [
+          "2026-05-04",
+          "2026-05-10"
+        ],
+        "audit": "Check later reuse and availability."
+      }
+    },
+    {
+      "entry_id": "epa_us_2023_2024",
+      "provider": "epa",
+      "product_version": "AQS_PM25_v1",
+      "panel_id": "epa_us",
+      "parent_group": "epa",
+      "station_alias_namespace": "epa",
+      "quantity": "pm25_concentration",
+      "unit": "ug/m3",
+      "time_convention": "UTC",
+      "inclusive_date_start": "2023-01-01",
+      "inclusive_date_end": "2024-12-31",
+      "exposure_role": "V2_SEALED_WITH_LEGACY_V1_OVERLAP",
+      "approved_purpose": "robustness_only",
+      "dev_model_provenance": {
+        "train_start": "2018-01-01",
+        "train_end": "2021-12-31"
+      },
+      "outcome_authorization": "robustness_only",
+      "evidence_refs": [
+        "workflow/03_diagnosis/batch_009_phase2c_stage3c_l2_eval_and_d4_sweep/web_attachments/Round9_TierW_Review.md#3",
+        "figures/revision/stage2_fullscale_split/epa_us_multiyear_year_holdout.csv",
+        "figures/revision/stage2_masked_st_transformer/stage2_masked_st_transformer_epa_hourly_dim8.csv",
+        "workflow/03_diagnosis/batch_002_mechanism_and_engineering_hardening/02_codex_audit.md"
+      ],
+      "constraints": {
+        "legacy_daily": "test_years=2023-2024",
+        "legacy_hourly": "2018-2024 test_frac=0.30",
+        "eligibility": "Round 2 documented 689-site full-period eligibility screening and gap filling."
+      }
+    },
+    {
+      "entry_id": "epa_us_2022",
+      "provider": "epa",
+      "product_version": "AQS_PM25_v1",
+      "panel_id": "epa_us",
+      "parent_group": "epa",
+      "station_alias_namespace": "epa",
+      "quantity": "pm25_concentration",
+      "unit": "ug/m3",
+      "time_convention": "UTC",
+      "inclusive_date_start": "2022-01-01",
+      "inclusive_date_end": "2022-12-31",
+      "exposure_role": "DEV_EXPOSED",
+      "approved_purpose": "dev_only_prohibited",
+      "dev_model_provenance": {
+        "train_start": "2018-01-01",
+        "train_end": "2021-12-31"
+      },
+      "outcome_authorization": "dev_only_prohibited",
+      "evidence_refs": [
+        "workflow/03_diagnosis/batch_009_phase2c_stage3c_l2_eval_and_d4_sweep/web_attachments/Round9_TierW_Review.md#3",
+        "workflow/03_diagnosis/batch_002_mechanism_and_engineering_hardening/02_codex_audit.md",
+        "sensingcompress/v2/exposure_ledger.py"
+      ],
+      "constraints": {
+        "exposure": "2022 development validation"
+      }
+    },
+    {
+      "entry_id": "eea_europe_2023_2024",
+      "provider": "eea",
+      "product_version": "Eionet_PM25_v1",
+      "panel_id": "eea_europe",
+      "parent_group": "eea",
+      "station_alias_namespace": "eea",
+      "quantity": "pm25_concentration",
+      "unit": "ug/m3",
+      "time_convention": "UTC",
+      "inclusive_date_start": "2023-01-01",
+      "inclusive_date_end": "2024-12-31",
+      "exposure_role": "V2_SEALED_WITH_LEGACY_V1_OVERLAP",
+      "approved_purpose": "robustness_only",
+      "dev_model_provenance": {
+        "train_start": "2018-01-01",
+        "train_end": "2021-12-31"
+      },
+      "outcome_authorization": "robustness_only",
+      "evidence_refs": [
+        "workflow/03_diagnosis/batch_009_phase2c_stage3c_l2_eval_and_d4_sweep/web_attachments/Round9_TierW_Review.md#3",
+        "figures/revision/stage2_masked_st_transformer/stage2_masked_st_transformer_eea_hourly_dim8.csv"
+      ],
+      "constraints": {
+        "legacy_hourly": "val_year=2023 test_year=2024"
+      }
+    },
+    {
+      "entry_id": "tamu_and_simbench_q4_2016",
+      "provider": "tamu_and_simbench",
+      "product_version": "synthetic_power_2016_v1",
+      "panel_id": "tamu_and_simbench",
+      "parent_group": "tamu_and_simbench",
+      "station_alias_namespace": "tamu_and_simbench",
+      "quantity": [
+        "tamu_load_mw",
+        "tamu_voltage_pu",
+        "simbench_voltage_vm_pu"
+      ],
+      "unit": {
+        "tamu_load_mw": "MW",
+        "tamu_voltage_pu": "pu",
+        "simbench_voltage_vm_pu": "pu"
+      },
+      "time_convention": "simulation_calendar",
+      "inclusive_date_start": "2016-10-01",
+      "inclusive_date_end": "2016-12-31",
+      "exposure_role": "V2_SEALED_WITH_LEGACY_V1_OVERLAP",
+      "approved_purpose": "robustness_only",
+      "dev_model_provenance": {
+        "train_start": "2016-01-01",
+        "train_end": "2016-06-30"
+      },
+      "outcome_authorization": "robustness_only",
+      "evidence_refs": [
+        "workflow/03_diagnosis/batch_009_phase2c_stage3c_l2_eval_and_d4_sweep/web_attachments/Round9_TierW_Review.md#3",
+        "configs/submission_systems_18scale_20260828.csv",
+        "figures/revision/stage2_masked_st_transformer/stage2_masked_st_transformer_n2b_tamu_load_N1125_none_seed0.csv",
+        "figures/revision/stage2_masked_st_transformer/stage2_masked_st_transformer_simbench_l2_true_none.csv"
+      ],
+      "constraints": {
+        "legacy_split": "test_frac=0.30",
+        "distinct_parent_groups": [
+          "tamu_synthetic_us",
+          "simbench_synthetic_eu"
+        ],
+        "distinct_ladders": [
+          "MW",
+          "pu"
+        ]
+      }
+    },
+    {
+      "entry_id": "feederbw_2024_11_to_2025_03",
+      "provider": "feederbw",
+      "product_version": "Netze_BW_Zenodo_17831177",
+      "panel_id": "feederbw",
+      "parent_group": "feederbw",
+      "station_alias_namespace": "feederbw",
+      "quantity": [
+        "p_mean",
+        "abs_p_mean",
+        "mean_abs_p",
+        "s_mean"
+      ],
+      "unit": {
+        "p_mean": "kW",
+        "abs_p_mean": "kW",
+        "mean_abs_p": "kW",
+        "s_mean": "kVA"
+      },
+      "time_convention": "UTC",
+      "inclusive_date_start": "2024-11-01",
+      "inclusive_date_end": "2025-03-31",
+      "exposure_role": "DEV_ONLY",
+      "approved_purpose": "dev_only_prohibited",
+      "dev_model_provenance": {
+        "train_start": "2023-04-01",
+        "train_end": "2024-06-30"
+      },
+      "outcome_authorization": "dev_only_prohibited",
+      "evidence_refs": [
+        "workflow/03_diagnosis/batch_009_phase2c_stage3c_l2_eval_and_d4_sweep/web_attachments/Round9_TierW_Review.md#3",
+        "scripts/v2/materialize_phase2c_controls.py"
+      ],
+      "constraints": {
+        "permanently_excluded": true,
+        "post_hoc_clean_subset": false
+      }
+    }
+  ]
+}

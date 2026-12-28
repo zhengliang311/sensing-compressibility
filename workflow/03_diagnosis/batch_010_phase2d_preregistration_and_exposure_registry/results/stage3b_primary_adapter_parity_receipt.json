@@ -1,0 +1,19 @@
+{
+  "status": "passed",
+  "freeze_sha256": "80baa1883bcc53d81dc74f16ae1e1805aca3477667595f9db97d2fb1da6aecde",
+  "n_slices": 12,
+  "n_targets": 180,
+  "n_models": 10,
+  "n_model_target_pairs": 1800,
+  "tolerance": 1e-10,
+  "max_abs_error": 1.7763568394002505e-15,
+  "max_abs_error_by_field": {
+    "log_probabilities": 1.7763568394002505e-15,
+    "probabilities": 1.1102230246251565e-16,
+    "no_hit_probability": 0.0,
+    "achievability": 0.0,
+    "expected_log_budget": 8.881784197001252e-16
+  },
+  "npz_access": "blocked",
+  "npz_files_opened": 0
+}

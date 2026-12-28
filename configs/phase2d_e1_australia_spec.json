@@ -1,0 +1,117 @@
+{
+  "release_id": "phase2d_e1_australia_v1",
+  "access": "sealed",
+  "source": {
+    "provider": "noaa",
+    "panel_id": "noaa_ghcnh_australia_e1",
+    "product": "NOAA GHCNh historical hourly",
+    "product_version": "GHCNh_AU_E1_v1",
+    "format": "normalized station-epoch UTC report records in native scientific units",
+    "upstream_release": "NOAA GHCNh Version 1.1.0 (Updated March 10, 2026)",
+    "upstream_documentation_url": "https://www.ncei.noaa.gov/oa/global-historical-climatology-network/hourly/doc/ghcnh_DOCUMENTATION.pdf",
+    "upstream_documentation_sha256": "df5694efdc2d498f006a343165bae65701d14809174b9bed660149bd4fe591b7",
+    "companion_documentation_sha256": {
+      "ghcnh-columns.pdf": "2eb051a2919be41a57c5c49ae6aa0f077194fe1983417a2e8ba4fbbaf16ea7b5",
+      "ghcnh-source-list.pdf": "4f6a18c0b18825f28e72af04cc3a2ac8a26bd7015910798d1a0cee2a114f689d",
+      "ghcn-countries.txt": "dfc325c0f89cc6f95e03ed5d4155a78b644ad28b044017c76fcb709df104df7f"
+    },
+    "time_bounded_access_pattern": "https://www.ncei.noaa.gov/oa/global-historical-climatology-network/hourly/access/by-year/<YYYY>/parquet/GHCNh_<station>_<YYYY>.parquet",
+    "time_bounded_psv_access_pattern": "https://www.ncei.noaa.gov/oa/global-historical-climatology-network/hourly/access/by-year/<YYYY>/psv/GHCNh_<station>_<YYYY>.psv",
+    "custody": "Sealed pending independent registry verification and full archived forecast replay. Use disjoint station-year files for 2018-2021 training and 2022-2024 evaluation. Exclude period-of-record files."
+  },
+  "raw_to_normalized": {
+    "station_id_columns": ["Station_ID", "STATION"],
+    "station_id_length": 11,
+    "station_metadata": {
+      "station_name": ["Station_name"],
+      "latitude": ["Latitude", "LATITUDE"],
+      "longitude": ["Longitude", "LONGITUDE"],
+      "elevation": ["Elevation", "ELEVATION"]
+    },
+    "time": {"column": "DATE", "format": "ISO 8601 with explicit UTC offset"},
+    "variables": {
+      "sea_level_pressure": {"column": "sea_level_pressure", "unit": "hPa", "prohibited_substitutes": ["station_level_pressure", "altimeter"]},
+      "air_temperature": {"column": "temperature", "unit": "degC"},
+      "sustained_wind_speed": {"column": "wind_speed", "unit": "m/s", "prohibited_substitutes": ["wind_gust"]}
+    },
+    "attributes": ["Measurement_Code", "Quality_Code", "Report_Type", "Source_Code", "Source_Station_ID"],
+    "calm_wind": {"measurement_code": "C", "value": 0.0, "requires_qc": "passed", "impute_missing": false},
+    "quality_codes": {
+      "passed": [null, "", "0", "1", "4", "5", "9"],
+      "integrated_fail": ["a","b","c","d","e","f","h","i","k","l","m","n","o","p","r","s","t","u","v","w","x","z"],
+      "suspect": ["2", "6"],
+      "erroneous": ["3", "7"],
+      "default": "rejected"
+    },
+    "prohibited_report_types": ["FM13", "FM14", "FM18", "BOGUS"],
+    "report_types": {
+      "SYNOP": {"source": "synoptic", "codes": ["FM12", "FM94_1", "AUST", "SYAU", "SYMT", "SYAE", "SYSA", "SSA"]},
+      "METAR": {"source": "aviation", "codes": ["FM15", "SAO", "SAAU"]},
+      "SPECI": {"source": "aviation", "codes": ["FM16", "SAOSP"]},
+      "OTHER": {"source": "other_documented_land", "codes": ["AUTO", "SOD", "SOM", "SMARS", "MESOS", "MESOH", "MESOW", "SURF"]}
+    }
+  },
+  "geography": {
+    "country": "AU",
+    "fips_country_code": "AS",
+    "coordinates": "WGS84 longitude, latitude; closed, boundary included",
+    "mainland": [
+      [112.7,-26.5],[113.0,-24.0],[113.6,-21.7],[114.2,-21.6],[115.3,-20.5],
+      [119.0,-19.7],[121.3,-19.4],[122.1,-16.3],[123.0,-16.1],[124.4,-14.2],
+      [126.8,-13.5],[129.1,-14.7],[130.0,-11.9],[132.4,-10.9],[134.0,-11.6],
+      [136.8,-11.7],[137.2,-13.7],[136.2,-15.0],[138.8,-17.2],[140.5,-17.6],
+      [141.0,-16.7],[141.5,-12.0],[142.5,-10.5],[143.0,-10.9],[143.6,-12.1],
+      [143.9,-14.0],[145.4,-14.6],[146.3,-17.4],[146.5,-18.6],[149.0,-20.0],
+      [150.0,-21.4],[151.0,-22.4],[151.8,-23.9],[153.3,-24.7],[153.5,-27.9],
+      [153.8,-28.7],[153.3,-30.6],[152.6,-32.4],[151.6,-33.5],[150.9,-35.6],
+      [150.1,-37.8],[147.6,-38.3],[146.5,-39.3],[145.7,-38.9],[144.2,-38.6],
+      [143.5,-39.0],[142.2,-38.5],[140.5,-38.2],[139.0,-36.0],[138.4,-35.7],
+      [138.1,-35.4],[137.0,-35.5],[136.2,-34.9],[135.5,-35.1],[133.7,-32.5],
+      [131.9,-32.1],[129.0,-31.8],[126.0,-32.5],[124.2,-33.2],[123.3,-34.2],
+      [120.1,-34.2],[118.1,-35.3],[115.8,-35.1],[114.9,-34.4],[114.8,-33.3],
+      [115.5,-31.8],[114.6,-29.3],[112.7,-26.5]
+    ],
+    "tasmania": [
+      [144.5,-40.5],[146.3,-41.0],[147.2,-40.9],[148.3,-40.6],[148.5,-41.3],
+      [148.4,-42.6],[148.1,-43.4],[146.8,-43.8],[145.7,-43.6],[145.0,-42.4],
+      [144.5,-41.2],[144.5,-40.5]
+    ],
+    "exclude": ["Lord Howe", "Norfolk", "Christmas", "Cocos", "Macquarie", "Heard", "McDonald", "offshore", "mobile", "buoy", "ship"],
+    "fallback": null
+  },
+  "train": ["2018-01-01T00:00:00Z", "2021-12-31T21:00:00Z"],
+  "eval": ["2022-01-01T00:00:00Z", "2024-12-31T21:00:00Z"],
+  "variables": {
+    "sea_level_pressure": {"unit": "hPa", "nonnegative": true},
+    "air_temperature": {"unit": "degC", "nonnegative": false},
+    "sustained_wind_speed": {"unit": "m/s", "nonnegative": true}
+  },
+  "cadence_hours_utc": 3,
+  "max_age_minutes": 30,
+  "source_priority": ["synoptic", "aviation", "other_documented_land"],
+  "report_type_priority": ["SYNOP", "METAR", "SPECI", "OTHER"],
+  "accepted_qc": ["passed"],
+  "missing": ["NaN", 99999, null],
+  "eligibility": {"joint_overall": 0.8, "joint_each_year": 0.7, "positive_variance": true, "minimum_sites": 300, "density_checks": [300,1000,3000]},
+  "directional": {"higher_d_eff_std": "sustained_wind_speed", "higher_fixed_nrmse": "sustained_wind_speed", "lower_coupling_excess": "sustained_wind_speed", "contrast_with": ["sea_level_pressure","air_temperature"]},
+  "level2_prior": {"survival": "1/(1+b/(capacity*median_fraction))", "median_fraction": {"0.25": 0.5, "0.5": 0.2}},
+  "level1": {
+    "freeze_sha256": "80baa1883bcc53d81dc74f16ae1e1805aca3477667595f9db97d2fb1da6aecde",
+    "primary": "path_a", "nulls": ["null_const_frac", "null_size_only_hazard_matched_reg"],
+    "services": ["physical", "equal_site_standardized"], "placements": ["P2_phys", "P2_std", "MI"],
+    "eps_ratios": [0.25,0.50], "rotations": [0,1,2], "held_fraction": 0.1,
+    "min_scored_rotations": 2, "min_resolved": 0.9, "min_valid_ticks": 0.5,
+    "alpha": 0.1, "min_improved_variables": 2
+  },
+  "g1": {"dimension_fraction": 0.1, "tie_rule": "fractional energy across the tied eigenspace", "mean_gain": 0.02, "min_positive": 2},
+  "g2": {"decoder": "D1", "fractions": [0.05,0.10,0.20,0.30,0.50,0.70], "comparators": ["MI","LW_only_P2","legacy_qr","random","spatial_coverage"], "random_seed_start": 20261223, "random_count": 100, "min_reduction": 0.05, "min_improved": 2, "max_degradation": 0.05},
+  "g3": {
+    "method": "option_b_regime_envelope", "predictor": "mask_averaged_mismatched_risk",
+    "ratios": [0.10,0.15,0.20,0.25,0.30,0.35,0.40,0.45,0.50,0.60,0.75,1.0],
+    "layouts": ["P2_phys","MI","random"], "block_days": 30, "origins": 6,
+    "max_ff": 0.05, "max_fa": 0.2, "min_declarations": 20, "min_achievable": 20,
+    "min_boundary_coverage": 0.25, "min_success_gain": 0.02
+  },
+  "g4": {"capacity": 0.2, "redundancy_candidates": [0,0.05,0.20], "max_normal_penalty": 0.01, "min_mixed_gain": 0.02, "max_family_penalty": 0.01, "families": ["random","leverage","geographic"], "severities": [0.1,0.2,0.3], "persistent_days": 7, "seed_start": 20270101, "seed_count": 100},
+  "inference": {"scope": "finite-sample engineering thresholds", "block_days": 30, "strata": "UTC year", "seed": 20261228, "replicates": 1000, "spatial_deletion": "one 5 degree latitude-longitude cell at a time"}
+}

@@ -1,0 +1,374 @@
+{
+  "sources": {
+    "directory": "workflow/03_diagnosis/batch_009_phase2c_stage3c_l2_eval_and_d4_sweep/results",
+    "reports": [
+      "stage3c2_option_a_d4_compact_summary.json",
+      "stage3c2_option_a_d4_per_fit_provenance.json",
+      "stage3c_path1_path2_analysis.json",
+      "stage3c_primary_5l2_scored_report.json",
+      "stage3c_q3_and_tamu_audit.json",
+      "stage3c_retro_epa_scored_report.json",
+      "stage3c_usgs_conus_service_divergence_decomposition.json"
+    ],
+    "methods": ["sensingcompress/v2/representation.py", "sensingcompress/v2/transformer_d4.py"]
+  },
+  "supersedes": {"strict_zero_v1_2_real": "eea_usgs_mixed_history", "slice_wins_vs_all6_nulls": "log_loss_wins_vs_all6_nulls"},
+  "strict_zero_v1_v2_novel": ["usgs_conus_L2_q"],
+  "history_scope": "Operational L2 held labels across v1 and v2, classified after scoring. USGS was represented in training. EEA and WebTRIS have legacy overlap.",
+  "scoring": {
+    "primary": "path_a",
+    "slices": 12,
+    "rotations_per_parent": 3,
+    "nulls": [
+      "null_const_count",
+      "null_const_frac",
+      "null_size_only",
+      "null_size_only_common_size_prior",
+      "null_size_only_hazard",
+      "null_size_only_hazard_matched_reg"
+    ],
+    "rule": "Strictly lower equal-parent mean loss against every null within a slice. Joint wins require both metrics on the same slice. LOPO drops one parent from scoring without refitting. Retrospective EPA is separate."
+  },
+  "strata_summary": {
+    "all_5_primary": {
+      "families": ["eea", "webtris", "usgs", "tamu_synthetic_us", "simbench_synthetic_eu"],
+      "n_records": 180,
+      "positive_hit": 82,
+      "path_a_log_loss": 0.76302073,
+      "path_a_brier": 0.08640199,
+      "log_loss_wins_vs_all6_nulls": {"path_a": 12, "path_a_common_size_prior": 12, "path_b": 12, "path_b_capacity_size": 12},
+      "brier_wins_vs_all6_nulls": {"path_a": 12, "path_a_common_size_prior": 12, "path_b": 12, "path_b_capacity_size": 12},
+      "joint_wins_vs_all6_nulls": {"path_a": 12, "path_a_common_size_prior": 12, "path_b": 12, "path_b_capacity_size": 12}
+    },
+    "operational_3_real": {
+      "families": ["eea", "webtris", "usgs"],
+      "n_records": 108,
+      "positive_hit": 46,
+      "path_a_log_loss": 0.90427722,
+      "path_a_brier": 0.11273138,
+      "log_loss_wins_vs_all6_nulls": {"path_a": 12, "path_a_common_size_prior": 12, "path_b": 12, "path_b_capacity_size": 12},
+      "brier_wins_vs_all6_nulls": {"path_a": 12, "path_a_common_size_prior": 12, "path_b": 12, "path_b_capacity_size": 12},
+      "joint_wins_vs_all6_nulls": {"path_a": 12, "path_a_common_size_prior": 12, "path_b": 12, "path_b_capacity_size": 12}
+    },
+    "eea_usgs_mixed_history": {
+      "families": ["eea", "usgs"],
+      "n_records": 72,
+      "positive_hit": 10,
+      "path_a_log_loss": 0.67842628,
+      "path_a_brier": 0.16909683,
+      "log_loss_wins_vs_all6_nulls": {"path_a": 12, "path_a_common_size_prior": 12, "path_b": 12, "path_b_capacity_size": 12},
+      "brier_wins_vs_all6_nulls": {"path_a": 12, "path_a_common_size_prior": 12, "path_b": 12, "path_b_capacity_size": 12},
+      "joint_wins_vs_all6_nulls": {"path_a": 12, "path_a_common_size_prior": 12, "path_b": 12, "path_b_capacity_size": 12}
+    },
+    "descriptive_2_synthetic_10k": {
+      "families": ["tamu_synthetic_us", "simbench_synthetic_eu"],
+      "n_records": 72,
+      "positive_hit": 36,
+      "path_a_log_loss": 0.55113598,
+      "path_a_brier": 0.0469079,
+      "log_loss_wins_vs_all6_nulls": {"path_a": 12, "path_a_common_size_prior": 12, "path_b": 12, "path_b_capacity_size": 12},
+      "brier_wins_vs_all6_nulls": {"path_a": 12, "path_a_common_size_prior": 12, "path_b": 12, "path_b_capacity_size": 12},
+      "joint_wins_vs_all6_nulls": {"path_a": 12, "path_a_common_size_prior": 12, "path_b": 12, "path_b_capacity_size": 12}
+    },
+    "panel_eea_europe_L2": {
+      "families": ["eea"],
+      "n_records": 36,
+      "positive_hit": 0,
+      "path_a_log_loss": 0.31957986,
+      "path_a_brier": 0.11210729,
+      "log_loss_wins_vs_all6_nulls": {"path_a": 12, "path_a_common_size_prior": 12, "path_b": 12, "path_b_capacity_size": 12},
+      "brier_wins_vs_all6_nulls": {"path_a": 12, "path_a_common_size_prior": 12, "path_b": 12, "path_b_capacity_size": 12},
+      "joint_wins_vs_all6_nulls": {"path_a": 12, "path_a_common_size_prior": 12, "path_b": 12, "path_b_capacity_size": 12}
+    },
+    "lopo_minus_eea_europe_L2": {
+      "families": ["webtris", "usgs", "tamu_synthetic_us", "simbench_synthetic_eu"],
+      "n_records": 144,
+      "positive_hit": 82,
+      "path_a_log_loss": 0.87388094,
+      "path_a_brier": 0.07997566,
+      "log_loss_wins_vs_all6_nulls": {"path_a": 12, "path_a_common_size_prior": 12, "path_b": 12, "path_b_capacity_size": 12},
+      "brier_wins_vs_all6_nulls": {"path_a": 12, "path_a_common_size_prior": 12, "path_b": 12, "path_b_capacity_size": 12},
+      "joint_wins_vs_all6_nulls": {"path_a": 12, "path_a_common_size_prior": 12, "path_b": 12, "path_b_capacity_size": 12}
+    },
+    "panel_webtris_all_active_L2": {
+      "families": ["webtris"],
+      "n_records": 36,
+      "positive_hit": 36,
+      "path_a_log_loss": 1.3559791,
+      "path_a_brier": 4.8e-07,
+      "log_loss_wins_vs_all6_nulls": {"path_a": 7, "path_a_common_size_prior": 11, "path_b": 9, "path_b_capacity_size": 9},
+      "brier_wins_vs_all6_nulls": {"path_a": 12, "path_a_common_size_prior": 12, "path_b": 12, "path_b_capacity_size": 12},
+      "joint_wins_vs_all6_nulls": {"path_a": 7, "path_a_common_size_prior": 11, "path_b": 9, "path_b_capacity_size": 9}
+    },
+    "lopo_minus_webtris_all_active_L2": {
+      "families": ["eea", "usgs", "tamu_synthetic_us", "simbench_synthetic_eu"],
+      "n_records": 144,
+      "positive_hit": 46,
+      "path_a_log_loss": 0.61478113,
+      "path_a_brier": 0.10800236,
+      "log_loss_wins_vs_all6_nulls": {"path_a": 12, "path_a_common_size_prior": 12, "path_b": 12, "path_b_capacity_size": 12},
+      "brier_wins_vs_all6_nulls": {"path_a": 12, "path_a_common_size_prior": 12, "path_b": 12, "path_b_capacity_size": 12},
+      "joint_wins_vs_all6_nulls": {"path_a": 12, "path_a_common_size_prior": 12, "path_b": 12, "path_b_capacity_size": 12}
+    },
+    "panel_usgs_conus_L2_q": {
+      "families": ["usgs"],
+      "n_records": 36,
+      "positive_hit": 10,
+      "path_a_log_loss": 1.0372727,
+      "path_a_brier": 0.22608636,
+      "log_loss_wins_vs_all6_nulls": {"path_a": 8, "path_a_common_size_prior": 9, "path_b": 9, "path_b_capacity_size": 9},
+      "brier_wins_vs_all6_nulls": {"path_a": 6, "path_a_common_size_prior": 7, "path_b": 7, "path_b_capacity_size": 7},
+      "joint_wins_vs_all6_nulls": {"path_a": 6, "path_a_common_size_prior": 7, "path_b": 7, "path_b_capacity_size": 7}
+    },
+    "lopo_minus_usgs_conus_L2_q": {
+      "families": ["eea", "webtris", "tamu_synthetic_us", "simbench_synthetic_eu"],
+      "n_records": 144,
+      "positive_hit": 72,
+      "path_a_log_loss": 0.69445773,
+      "path_a_brier": 0.05148089,
+      "log_loss_wins_vs_all6_nulls": {"path_a": 12, "path_a_common_size_prior": 12, "path_b": 12, "path_b_capacity_size": 12},
+      "brier_wins_vs_all6_nulls": {"path_a": 12, "path_a_common_size_prior": 12, "path_b": 12, "path_b_capacity_size": 12},
+      "joint_wins_vs_all6_nulls": {"path_a": 12, "path_a_common_size_prior": 12, "path_b": 12, "path_b_capacity_size": 12}
+    },
+    "panel_tamu_voltage_N10000": {
+      "families": ["tamu_synthetic_us"],
+      "n_records": 36,
+      "positive_hit": 0,
+      "path_a_log_loss": 0.24180301,
+      "path_a_brier": 0.0938158,
+      "log_loss_wins_vs_all6_nulls": {"path_a": 12, "path_a_common_size_prior": 12, "path_b": 12, "path_b_capacity_size": 12},
+      "brier_wins_vs_all6_nulls": {"path_a": 12, "path_a_common_size_prior": 12, "path_b": 12, "path_b_capacity_size": 12},
+      "joint_wins_vs_all6_nulls": {"path_a": 12, "path_a_common_size_prior": 12, "path_b": 12, "path_b_capacity_size": 12}
+    },
+    "lopo_minus_tamu_voltage_N10000": {
+      "families": ["eea", "webtris", "usgs", "simbench_synthetic_eu"],
+      "n_records": 144,
+      "positive_hit": 82,
+      "path_a_log_loss": 0.89332515,
+      "path_a_brier": 0.08454853,
+      "log_loss_wins_vs_all6_nulls": {"path_a": 12, "path_a_common_size_prior": 12, "path_b": 12, "path_b_capacity_size": 12},
+      "brier_wins_vs_all6_nulls": {"path_a": 12, "path_a_common_size_prior": 12, "path_b": 12, "path_b_capacity_size": 12},
+      "joint_wins_vs_all6_nulls": {"path_a": 12, "path_a_common_size_prior": 12, "path_b": 12, "path_b_capacity_size": 12}
+    },
+    "panel_simbench_L2": {
+      "families": ["simbench_synthetic_eu"],
+      "n_records": 36,
+      "positive_hit": 36,
+      "path_a_log_loss": 0.86046896,
+      "path_a_brier": 0.0,
+      "log_loss_wins_vs_all6_nulls": {"path_a": 12, "path_a_common_size_prior": 12, "path_b": 12, "path_b_capacity_size": 12},
+      "brier_wins_vs_all6_nulls": {"path_a": 12, "path_a_common_size_prior": 12, "path_b": 12, "path_b_capacity_size": 12},
+      "joint_wins_vs_all6_nulls": {"path_a": 12, "path_a_common_size_prior": 12, "path_b": 12, "path_b_capacity_size": 12}
+    },
+    "lopo_minus_simbench_L2": {
+      "families": ["eea", "webtris", "usgs", "tamu_synthetic_us"],
+      "n_records": 144,
+      "positive_hit": 46,
+      "path_a_log_loss": 0.73865867,
+      "path_a_brier": 0.10800248,
+      "log_loss_wins_vs_all6_nulls": {"path_a": 12, "path_a_common_size_prior": 12, "path_b": 12, "path_b_capacity_size": 12},
+      "brier_wins_vs_all6_nulls": {"path_a": 12, "path_a_common_size_prior": 12, "path_b": 12, "path_b_capacity_size": 12},
+      "joint_wins_vs_all6_nulls": {"path_a": 12, "path_a_common_size_prior": 12, "path_b": 12, "path_b_capacity_size": 12}
+    },
+    "retro_epa_l2": {
+      "families": ["epa"],
+      "n_records": 36,
+      "positive_hit": 0,
+      "path_a_log_loss": 0.22104456,
+      "path_a_brier": 0.08489024,
+      "log_loss_wins_vs_all6_nulls": {"path_a": 12, "path_a_common_size_prior": 12, "path_b": 12, "path_b_capacity_size": 12},
+      "brier_wins_vs_all6_nulls": {"path_a": 12, "path_a_common_size_prior": 12, "path_b": 12, "path_b_capacity_size": 12},
+      "joint_wins_vs_all6_nulls": {"path_a": 12, "path_a_common_size_prior": 12, "path_b": 12, "path_b_capacity_size": 12}
+    }
+  },
+  "path_a_decomposition": {
+    "log_loss": 0.7630207251352309,
+    "hit_nohit_log_loss": 0.24969653550351656,
+    "hits": 82,
+    "targets": 180,
+    "hit_weighted_conditional_mean": 1.1268091967525438,
+    "parent_macro_conditional_mean": 1.1573158013824254,
+    "rounded_identity": "0.763021 = 0.249697 + (82/180)*1.126809",
+    "aggregation": "Equal weight per hit in the identity. The separate parent macro averages hit-bearing parents within each slice and then the 12 slices equally."
+  },
+  "usgs": {
+    "service_log_loss": {
+      "physical": {"path_a": 1.3196, "null_const_frac": 1.314},
+      "equal_site_standardized": {"path_a": 0.755, "null_const_frac": 1.1649}
+    },
+    "losses_vs_null_const_frac": [
+      {
+        "metric": "physical",
+        "placement": "P2_phys",
+        "eps_ratio": 0.25,
+        "positive_hit": 1,
+        "mean_predicted_hit_rate": 0.92338,
+        "excess_log_loss": 0.717592
+      },
+      {
+        "metric": "equal_site_standardized",
+        "placement": "P2_std",
+        "eps_ratio": 0.5,
+        "positive_hit": 0,
+        "mean_predicted_hit_rate": 0.94221,
+        "excess_log_loss": 0.98388
+      },
+      {
+        "metric": "physical",
+        "placement": "MI",
+        "eps_ratio": 0.25,
+        "positive_hit": 0,
+        "mean_predicted_hit_rate": 0.669682,
+        "excess_log_loss": 0.182405
+      },
+      {
+        "metric": "physical",
+        "placement": "MI",
+        "eps_ratio": 0.5,
+        "positive_hit": 3,
+        "mean_predicted_hit_rate": 0.819554,
+        "excess_log_loss": 0.689136
+      }
+    ],
+    "placement": "P2_phys",
+    "budget": 350,
+    "layer_weights": [0.0, 0.0, 1.0, 0.0, 0.0],
+    "selected_layer": "screened_nonlinear_mi",
+    "drainage_area_q4_gain_pct": [98.33, 99.2],
+    "rotations": [
+      {
+        "rotation": "r0",
+        "held": 778,
+        "resolved": 772,
+        "drainage_area_q4_gain_share": 0.9887,
+        "top_5pct_sd_gain_share": 0.9429,
+        "top_5pct_sd_base_share": 0.9288,
+        "top_5pct_sd_frac_std_rmse_le_0p50": 0.9744,
+        "bottom_quartile_sd_frac_std_rmse_le_0p50": 0.3264
+      },
+      {
+        "rotation": "r1",
+        "held": 778,
+        "resolved": 772,
+        "drainage_area_q4_gain_share": 0.992,
+        "top_5pct_sd_gain_share": 0.9674,
+        "top_5pct_sd_base_share": 0.9591,
+        "top_5pct_sd_frac_std_rmse_le_0p50": 0.8462,
+        "bottom_quartile_sd_frac_std_rmse_le_0p50": 0.3316
+      },
+      {
+        "rotation": "r2",
+        "held": 778,
+        "resolved": 773,
+        "drainage_area_q4_gain_share": 0.9833,
+        "top_5pct_sd_gain_share": 0.9167,
+        "top_5pct_sd_base_share": 0.8933,
+        "top_5pct_sd_frac_std_rmse_le_0p50": 0.9487,
+        "bottom_quartile_sd_frac_std_rmse_le_0p50": 0.3814
+      }
+    ],
+    "interpretation": "Gain is the share of total physical SSE reduction. Physical neighbors enter MI screening. P2_phys targets physical error. These contrasts do not isolate a routing effect.",
+    "share_of_primary_log_loss_gain_vs_null_const_frac_pct": 3.451
+  },
+  "power": {
+    "tamu_censored": 36,
+    "simbench_hits": 36,
+    "observed_conditional_budget_ratio": null,
+    "tamu_std_r0_path_a_hit_probability_by_tolerance": {"eps=0.25": 0.005792423277869638, "eps=0.50": 7.387659418364652e-07},
+    "interpretation": "Censoring prevents a conditional budget ratio estimate. The lower hit probability at the looser TAMU tolerance exposes a coherence failure across tolerance-specific models."
+  },
+  "q3": {
+    "predictor": "mask_averaged_mismatched_risk",
+    "rotation": 0,
+    "legacy_layouts": 3,
+    "physical_thresholds": 12,
+    "primary": {
+      "option_a_partial_pool": {
+        "queries": 180,
+        "declarations": 81,
+        "achievable": 96,
+        "successes": 81,
+        "false_feasible": 0,
+        "false_abstain": 15,
+        "boundary_declarations": 3,
+        "boundary_queries": 11
+      },
+      "option_b_regime_envelope": {
+        "queries": 180,
+        "declarations": 87,
+        "achievable": 96,
+        "successes": 87,
+        "false_feasible": 0,
+        "false_abstain": 9,
+        "boundary_declarations": 4,
+        "boundary_queries": 11
+      },
+      "latest_three_max": {
+        "queries": 180,
+        "declarations": 83,
+        "achievable": 96,
+        "successes": 83,
+        "false_feasible": 0,
+        "false_abstain": 13,
+        "boundary_declarations": 3,
+        "boundary_queries": 11
+      },
+      "pooled_legacy": {
+        "queries": 180,
+        "declarations": 94,
+        "achievable": 96,
+        "successes": 89,
+        "false_feasible": 5,
+        "false_abstain": 6,
+        "boundary_declarations": 7,
+        "boundary_queries": 11
+      }
+    },
+    "option_b_newly_served_vs_a": 6,
+    "option_b_newly_served_by_panel": {"eea_europe_L2": 0, "webtris_all_active_L2": 0, "usgs_conus_L2_q": 6, "tamu_voltage_N10000": 0, "simbench_L2": 0},
+    "usgs_option_b": {
+      "queries": 36,
+      "declarations": 15,
+      "achievable": 24,
+      "successes": 15,
+      "false_feasible": 0,
+      "false_abstain": 9,
+      "boundary_declarations": 1,
+      "boundary_queries": 8,
+      "max_delete_one_ff": 5,
+      "horizon_matched": false
+    },
+    "retro_epa_option_b": {
+      "queries": 36,
+      "declarations": 0,
+      "achievable": 9,
+      "successes": 0,
+      "false_feasible": 0,
+      "false_abstain": 9,
+      "boundary_declarations": 0,
+      "boundary_queries": 3
+    },
+    "interpretation": "The 96 achievable queries are distinct from the 82 scaling hits. Option B serves two fewer than pooled legacy and avoids five false-feasible calls. The USGS horizon mismatch and deletion sensitivity limit risk claims."
+  },
+  "D4_signed_readout": {
+    "head": "Graph-biased softmax plus 0.25 times the centered affine row",
+    "weights": "softmax(n_retained * w + bias) + 0.25 * (w - row_mean(w))",
+    "retains_graph_bias": true,
+    "retains_configured_output_clipping": true,
+    "total_fits": 756,
+    "canary_repeats": 84,
+    "novel_fits": 672,
+    "verified_natural_rmse_means": 84,
+    "panel_budget_cells": 12,
+    "wins_vs_best_linear": {"D4_signed_readout": 5, "D4_full": 1},
+    "d3_wins_epa_feederbw": 6,
+    "d3_epa_feederbw_cells": 6,
+    "novel_pair_keys": ["panel", "rotation", "budget", "seed"],
+    "novel_paired_wins_vs_D4_full": {
+      "epa_ca_L0": {"wins": 12, "pairs": 27},
+      "feederbw_4ch_p_mean": {"wins": 11, "pairs": 21},
+      "lamah_ce_L0_q_aspub": {"wins": 17, "pairs": 21},
+      "pems_d4_fwy101_L0": {"wins": 27, "pairs": 27}
+    }
+  }
+}
