@@ -432,9 +432,7 @@ def haversine_km_matrix(coordinates):
     return 2 * SPEC["spatial_graph"]["earth_radius_km"] * np.arcsin(np.sqrt(np.clip(h, 0, 1)))
 
 
-def build_8nn_geodesic_graph(site_ids, coordinates, *, k=8):
-    """Undirected union of nearest-neighbour lists with a single physical bandwidth."""
-    distances = haversine_km_matrix(coordinates)
+def _geodesic_neighbor_mask(site_ids, distances, k):
     names = np.asarray(site_ids, dtype=str)
     n = len(distances)
     if (names.shape != (n,) or len(set(names)) != n or not isinstance(k, (int, np.integer))
@@ -444,13 +442,35 @@ def build_8nn_geodesic_graph(site_ids, coordinates, *, k=8):
     for i, row in enumerate(distances):
         order = np.lexsort((names, row))
         directed[i, order[order != i][:k]] = True
-    edges = np.triu(directed | directed.T, 1)
+    return directed | directed.T
+
+
+def build_8nn_geodesic_graph(site_ids, coordinates, *, k=8):
+    """Undirected union of nearest-neighbour lists with a single physical bandwidth."""
+    distances = haversine_km_matrix(coordinates)
+    edges = np.triu(_geodesic_neighbor_mask(site_ids, distances, k), 1)
     lengths = distances[edges]
     if not np.any(lengths > 0):
         raise ValueError("No positive edge distance for the Gaussian bandwidth")
     weights = np.zeros_like(distances)
     weights[edges] = np.exp(-np.square(lengths / np.median(lengths[lengths > 0])))
     return weights + weights.T
+
+
+def verify_graph_numerical_support(site_ids, lon_lat, adj, *, k=8):
+    """Compare positive Gaussian weights with the intended undirected neighbour graph."""
+    import networkx as nx
+
+    intended_mask = _geodesic_neighbor_mask(site_ids, haversine_km_matrix(lon_lat), k)
+    positive_mask = np.asarray(adj, float) > 0
+    degrees = positive_mask.sum(axis=1)
+    return dict(expected_edges=int(np.triu(intended_mask, 1).sum()),
+                positive_edges=int(np.triu(positive_mask, 1).sum()),
+                missing_numerical_edges=int(np.triu(intended_mask & ~positive_mask, 1).sum()),
+                support_matches_intended_mask=bool(np.array_equal(positive_mask, intended_mask)),
+                min_degree=int(degrees.min()),
+                n_components=int(nx.number_connected_components(nx.from_numpy_array(positive_mask))),
+                isolated_site_count=int((degrees == 0).sum()))
 
 
 def distance_constrained_rewire(adj, distances, seed, *, n_bins=5, min_changed_fraction=.50,

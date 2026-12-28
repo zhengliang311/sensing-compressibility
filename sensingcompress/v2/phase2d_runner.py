@@ -10,6 +10,7 @@ from concurrent.futures import ProcessPoolExecutor
 import csv
 from dataclasses import dataclass
 from datetime import datetime, timezone
+import errno
 from hashlib import sha256
 from io import BytesIO, StringIO
 import json
@@ -82,23 +83,113 @@ class Dispatch:
     out_dir: Path
     rehearsal_mode: bool = False
     recovery_of: str | None = None
+    custodian_authority_json: Path | None = None
+    stage_grant_json: Path | None = None
+    expected_stage_grant_sha256: str | None = None
 
-    def verify(self, role):
-        if self.unit_id != UNIT or self.role != role or not self.job_id or not self.attempt_id:
-            raise ValueError("Unregistered E1 unit, job or stage")
+    def verify(self, role, *, stage_dir=None, expected_stage3b_sha256=None):
         receipt = pins.check_e1_spec()
-        if not self.rehearsal_mode and receipt["access"] == "sealed":
+        if receipt.get("access") != "sealed":
+            raise ValueError("PHASE2D_DATA_ACCESS: SEALED (unapproved specification access state)")
+        supplied = (self.custodian_authority_json, self.stage_grant_json, self.expected_stage_grant_sha256)
+        needs_grant = not self.rehearsal_mode or any(value is not None for value in supplied)
+        if needs_grant and None in supplied:
             raise ValueError("PHASE2D_DATA_ACCESS: SEALED")
+        if (role not in ("train", "eval") or self.unit_id != UNIT or self.role != role
+                or not self.job_id or not self.attempt_id):
+            raise ValueError("Unregistered E1 unit, job or stage")
+        if self.rehearsal_mode and any(Path(p).resolve().is_relative_to(pins.ROOT)
+                                       for p in (self.out_dir, self.journal_path, self.inputs_manifest)):
+            raise ValueError("Rehearsal paths must be outside the repository")
         head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=pins.ROOT,
                                        encoding="utf-8").strip()
         if self.code_ref != head or self.environment != environment():
             raise ValueError("Unapproved code ref or environment")
+        commitments = dict(registry=pins.REGISTRY_SHA256, spec=pins.SPEC_SHA256,
+                           document=pins.DOCUMENT_SHA256, stage3b=STAGE3B_FREEZE_SHA256,
+                           code_ref=head, environment=self.environment, rehearsal=self.rehearsal_mode)
+        grant, evidence = {}, {}
+        if needs_grant:
+            grant, evidence = self._verify_stage_grant(
+                role, commitments, stage_dir=stage_dir, expected_stage3b_sha256=expected_stage3b_sha256)
         if not self.rehearsal_mode:
             subprocess.run(["git", "diff", "--exit-code", "--quiet", head, "--",
                             "sensingcompress/v2", "scripts/v2"], cwd=pins.ROOT, check=True)
-        return dict(registry=pins.REGISTRY_SHA256, spec=pins.SPEC_SHA256,
-                    document=pins.DOCUMENT_SHA256, stage3b=STAGE3B_FREEZE_SHA256,
-                    code_ref=head, environment=self.environment, rehearsal=self.rehearsal_mode)
+        return commitments, grant, evidence
+
+    def _verify_stage_grant(self, role, commitments, *, stage_dir=None, expected_stage3b_sha256=None):
+        """Check the custodian's active role before reading the grant or any stage inputs."""
+        # Reject paths inside the mount before even looking up the proposed files.
+        mount = Path(os.path.abspath(stage_dir)) if stage_dir is not None else None
+        output = self.out_dir.resolve()
+        for path in (self.custodian_authority_json, self.stage_grant_json):
+            if mount is not None and Path(os.path.abspath(path)).is_relative_to(mount):
+                raise ValueError("Custodian authority and grant must be outside stage and output")
+            resolved = path.resolve()
+            if (resolved.is_relative_to(output) or (mount is not None and resolved.is_relative_to(mount))
+                    or path.is_symlink() or not path.is_file()):
+                raise ValueError("Custodian authority and grant must be regular files outside stage and output")
+
+        authority_bytes = self.custodian_authority_json.read_bytes()
+        authority_sha = sha256(authority_bytes).hexdigest()
+        authority = json.loads(authority_bytes)
+        if (not isinstance(authority, dict)
+                or authority.get("authority_version") != "phase2d_custodian_authority_v1"
+                or authority.get("release_id") != RELEASE or authority.get("unit_id") != UNIT
+                or authority.get("synthetic") is not self.rehearsal_mode):
+            raise ValueError("Invalid custodian authority")
+        grants_map = authority.get("authorized_grants")
+        if not isinstance(grants_map, dict) or not set(grants_map) <= {"train", "eval"}:
+            raise ValueError("Invalid custodian grant roles")
+        anchored_sha = grants_map.get(role)
+        if anchored_sha is None:
+            raise ValueError(f"PHASE2D_DATA_ACCESS: SEALED (role {role!r} not authorized by custodian)")
+        for digest in grants_map.values():
+            if digest is not None:
+                e1._require_digest(digest, "Custodian grant")
+        if anchored_sha != self.expected_stage_grant_sha256:
+            raise ValueError("Stage grant SHA-256 not anchored by custodian")
+
+        grant_bytes = self.stage_grant_json.read_bytes()
+        grant_sha = sha256(grant_bytes).hexdigest()
+        grant = json.loads(grant_bytes)
+        if grant_sha != self.expected_stage_grant_sha256 or sc.canonical_sha256(grant) != grant_sha:
+            raise ValueError("Stage grant SHA-256 or canonical bytes mismatch")
+        stage = "tier1a_train_only" if role == "train" else "tier1c_eval_only"
+        if (not isinstance(grant, dict) or grant.get("grant_version") != "phase2d_stage_grant_v1"
+                or grant.get("status") != "authorized" or grant.get("release_id") != RELEASE
+                or grant.get("unit_id") != UNIT or grant.get("synthetic") is not self.rehearsal_mode
+                or grant.get("allowed_role") != role or grant.get("stage") != stage):
+            raise ValueError("Invalid custodian stage grant or role")
+        registry._required(grant, "issued_at", "expires_at")
+        issued, expires = e1._utc(grant["issued_at"]), e1._utc(grant["expires_at"])
+        if not issued <= e1._utc(_now()) <= expires:
+            raise ValueError("Stage grant outside its validity window")
+
+        expected = dict(code_ref=commitments["code_ref"], environment=commitments["environment"],
+                        registry_sha256=commitments["registry"], spec_sha256=commitments["spec"],
+                        document_sha256=commitments["document"], authorized_host=socket.gethostname(),
+                        authorized_job_id=self.job_id, expected_prior_journal_sha256=self.prior_journal_sha256,
+                        authorized_inputs_ref=self.inputs_ref)
+        if role == "train":
+            expected.update(source_years=[2018, 2019, 2020, 2021], prohibited_years=[2022, 2023, 2024])
+        else:
+            expected.update(source_years=[2022, 2023, 2024])
+            registry._required(grant, "train_attempt_id")
+            for key in ("forecast_sha256", "freeze_receipt_sha256", "train_journal_sha256"):
+                e1._require_digest(grant.get(key), key)
+        for key, value in expected.items():
+            if key not in grant or grant[key] != value:
+                raise ValueError(f"Stage grant mismatch for {key}")
+        stage3b = e1._require_digest(grant.get("stage3b_freeze_sha256"), "Stage 3B grant")
+        stage3b_pin = expected_stage3b_sha256 or commitments["stage3b"]
+        if ((not self.rehearsal_mode and stage3b != STAGE3B_FREEZE_SHA256)
+                or (expected_stage3b_sha256 is not None and stage3b != stage3b_pin)):
+            raise ValueError("Stage 3B grant digest mismatch")
+        evidence = dict(custodian_authority_sha256=authority_sha, stage_grant_sha256=grant_sha,
+                        stage=grant["stage"], allowed_role=grant["allowed_role"],
+                        issued_at=grant["issued_at"], expires_at=grant["expires_at"])
+        return grant, evidence
 
     def reserve(self, journal, inputs, *, can_read_outcomes, **links):
         attempt = dict(role=self.role, unit_id=UNIT, job_id=self.job_id, host=socket.gethostname(),
@@ -163,19 +254,48 @@ def _authorize_inputs(job, catalog=None):
     return m, catalog, indexed
 
 
+def _check_physical_columns(names, source):
+    if (not names or len(set(names)) != len(names)
+            or any(not name or name != name.strip() for name in names)):
+        raise ValueError(f"Duplicate or blank physical column name in GHCNh {source}")
+
+
+def _jsonl_record(pairs):
+    row = {}
+    for name, value in pairs:
+        if not name or name != name.strip() or name in row:
+            raise ValueError("Duplicate or blank key in GHCNh JSONL record")
+        row[name] = value
+    return row
+
+
 def _records(data, filename):
     if filename.endswith(".parquet"):
+        import pyarrow as pa
         import pyarrow.parquet as pq
-        for batch in pq.ParquetFile(BytesIO(data)).iter_batches(use_threads=False):
+        pf = pq.ParquetFile(BytesIO(data))
+        schema = pf.schema_arrow
+        _check_physical_columns(list(schema.names), "Parquet schema")
+        for field in schema:
+            if (pa.types.is_nested(field.type) or pa.types.is_binary(field.type)
+                    or pa.types.is_large_binary(field.type) or pa.types.is_fixed_size_binary(field.type)):
+                raise ValueError(f"Nested or binary GHCNh Parquet column: {field.name}")
+        for batch in pf.iter_batches(use_threads=False):
             for row in batch.to_pylist():
                 if isinstance(row.get("DATE"), datetime):
                     row["DATE"] = row["DATE"].isoformat()
                 yield row
     elif filename.endswith(".psv"):
-        yield from csv.DictReader(StringIO(data.decode("utf-8")), delimiter="|")
+        reader = csv.reader(StringIO(data.decode("utf-8")), delimiter="|")
+        header = next(reader, [])
+        _check_physical_columns(header, "PSV header")
+        for values in reader:
+            if len(values) != len(header):
+                raise ValueError("Malformed GHCNh PSV row width")
+            yield dict(zip(header, values))
     else:
         for line in data.splitlines():
-            yield json.loads(line)
+            yield json.loads(line, object_pairs_hook=_jsonl_record)
 
 
 def _reports(directory, key, entry, role, file_number, aliases, locations):
@@ -366,13 +486,23 @@ def _cube(design, observations, ticks):
     return np.stack([observations.get(s, missing) for s in design["physical_sites"]], axis=1)
 
 
-def _verify_train_physical_isolation(train_dir, verify_inaccessible_paths):
+def _verify_train_physical_isolation(train_dir, verify_inaccessible_paths,
+                                     require_strict_posix_isolation: bool = False):
     """Inspect mount names and probe outcome access under the training process's own permissions."""
+    if not verify_inaccessible_paths:
+        raise ValueError("Physical isolation requires explicit inaccessible outcome/sentinel path probes")
+    if require_strict_posix_isolation and (os.name != "posix" or os.geteuid() == 0):
+        raise ValueError("Strict isolation requires a non-root POSIX training process")
     train_dir = Path(train_dir).resolve()
+    readonly = (os.stat(train_dir).st_mode & 0o222) == 0 and not os.access(train_dir, os.W_OK)
+    if require_strict_posix_isolation and not readonly:
+        raise ValueError("Strict isolation requires a read-only training directory")
     # The input manifest lives outside the flat station-year mount.
     for entry in train_dir.iterdir():
+        if entry.is_symlink() or not entry.is_file():
+            raise ValueError("Training directory must be flat and contain only regular files")
         match = _STATION_YEAR.fullmatch(entry.name)
-        if not match or not e1.TRAIN_START.year <= int(match[2]) <= e1.TRAIN_END.year or entry.is_dir():
+        if not match or not e1.TRAIN_START.year <= int(match[2]) <= e1.TRAIN_END.year:
             raise ValueError(f"Training directory must contain only training station-year files: {entry}")
 
     probes = []
@@ -401,28 +531,35 @@ def _verify_train_physical_isolation(train_dir, verify_inaccessible_paths):
         except FileNotFoundError as exc:
             raise ValueError(f"Cannot verify denied access to forbidden outcome path: {p}") from exc
 
+    denied = any(p["status"] == "permission_denied" and p["errno"] == errno.EACCES for p in probes)
+    if require_strict_posix_isolation and not (denied and any(p["status"] == "absent" for p in probes)):
+        raise ValueError("Strict isolation requires an absent evaluation mount and a denied inert sentinel")
     return dict(can_read_outcomes=False, probed_at=_now(), host=socket.gethostname(), process_id=str(os.getpid()),
                 platform=sys.platform, uid=os.getuid() if hasattr(os, "getuid") else None,
                 euid=os.geteuid() if hasattr(os, "geteuid") else None,
                 gid=os.getgid() if hasattr(os, "getgid") else None,
                 train_dir_real_path=str(train_dir), inaccessible_path_probes=probes,
-                os_permission_denied_verified=any(p["status"] == "permission_denied" for p in probes),
+                train_dir_readonly_verified=readonly, os_permission_denied_verified=denied,
                 all_probed_paths_inaccessible=all(not p["readable"] for p in probes))
 
 
 def run_e1_train_stage(job, *, train_dir, frozen_suite_json, expected_stage3b_sha256=STAGE3B_FREEZE_SHA256,
                        verify_inaccessible_paths: tuple[Path, ...] = ()):
-    commitments = job.verify("train")
+    commitments, grant, grant_evidence = job.verify(
+        "train", stage_dir=train_dir, expected_stage3b_sha256=expected_stage3b_sha256)
     if expected_stage3b_sha256 != STAGE3B_FREEZE_SHA256 and not job.rehearsal_mode:
         raise ValueError("Synthetic coefficients require rehearsal mode")
     e1._require_digest(expected_stage3b_sha256, "Stage 3B")
-    isolation = _verify_train_physical_isolation(train_dir, verify_inaccessible_paths)
+    strict = (not job.rehearsal_mode and os.name == "posix") or grant.get("require_strict_posix_isolation") is True
+    isolation = _verify_train_physical_isolation(train_dir, verify_inaccessible_paths,
+                                                 require_strict_posix_isolation=strict)
     evidence = dict(physical_isolation=isolation, physical_isolation_receipt_sha256=sc.canonical_sha256(isolation))
     adapter = FrozenStage3BAdapter.from_frozen_suite(
         _read_json(frozen_suite_json), expected_freeze_sha256=expected_stage3b_sha256)
     journal = registry.CrossHostReleaseJournal(job.journal_path)
     identity = sc.canonical_sha256([commitments, job.inputs_ref, expected_stage3b_sha256])
-    job.reserve(journal, identity, can_read_outcomes=isolation["can_read_outcomes"], **evidence)
+    job.reserve(journal, identity, can_read_outcomes=isolation["can_read_outcomes"],
+                grant_evidence=grant_evidence, **evidence)
     try:
         job.out_dir.mkdir(parents=True, exist_ok=False)
         _write(job.out_dir / "physical_isolation_receipt.json", isolation)
@@ -457,7 +594,7 @@ def run_e1_train_stage(job, *, train_dir, frozen_suite_json, expected_stage3b_sh
     return dict(status="completed", eligible_count=design["eligible_count"], **links, **evidence)
 
 
-def _verify_frozen(job, journal, commitments, freeze_manifest, expected, attestation_json):
+def _verify_frozen(job, journal, commitments, freeze_manifest, expected, attestation_json, grant):
     attempts = journal.snapshot()["attempts"]
     trains = [a for a in attempts if a["unit_id"] == UNIT and a["role"] == "train"]
     if not trains or trains[-1]["status"] != "completed":
@@ -466,10 +603,17 @@ def _verify_frozen(job, journal, commitments, freeze_manifest, expected, attesta
     if expected != train["forecast_sha256"]:
         raise ValueError("External freeze manifest digest mismatch")
     path = Path(freeze_manifest)
-    receipt = _read_json(path.with_name("freeze_receipt.json"))
-    if (sc.canonical_sha256(receipt) != train["freeze_receipt_sha256"]
+    receipt_bytes = path.with_name("freeze_receipt.json").read_bytes()
+    receipt = json.loads(receipt_bytes)
+    if (sha256(receipt_bytes).hexdigest() != train["freeze_receipt_sha256"]
             or receipt["forecast_sha256"] != expected):
         raise ValueError("External freeze receipt mismatch")
+    if grant and (grant["forecast_sha256"] != expected
+                  or grant["freeze_receipt_sha256"] != train["freeze_receipt_sha256"]
+                  or grant["train_attempt_id"] != train["attempt_id"]
+                  or grant["train_journal_sha256"] != journal.completed_train_sha256(train["attempt_id"])
+                  or grant["stage3b_freeze_sha256"] != receipt["stage3b_sha256"]):
+        raise ValueError("Tier 1B freeze binding mismatch")
     raw = path.read_bytes()
     if sha256(raw).hexdigest() != expected:
         raise ValueError("Frozen manifest bytes changed")
@@ -486,15 +630,15 @@ def _verify_frozen(job, journal, commitments, freeze_manifest, expected, attesta
 
 
 def run_e1_eval_stage(job, *, eval_dir, freeze_manifest, expected_freeze_manifest_sha256, attestation_json):
-    commitments = job.verify("eval")
+    commitments, grant, grant_evidence = job.verify("eval", stage_dir=eval_dir)
     journal = registry.CrossHostReleaseJournal(job.journal_path)
     frozen, receipt, links = _verify_frozen(job, journal, commitments, freeze_manifest,
-                                            expected_freeze_manifest_sha256, attestation_json)
+                                            expected_freeze_manifest_sha256, attestation_json, grant)
     identity = sc.canonical_sha256([commitments, job.inputs_ref, receipt])
     # The journal grants the first outcome access. No evaluation mount listing,
     # input manifest or data object has been opened at this point.
-    grant = _now()
-    job.reserve(journal, identity, can_read_outcomes=True, first_outcome_access_at=grant, **links)
+    job.reserve(journal, identity, can_read_outcomes=True, first_outcome_access_at=_now(),
+                grant_evidence=grant_evidence, **links)
     try:
         job.out_dir.mkdir(parents=True, exist_ok=False)
         sites = set(frozen["design"]["physical_sites"])
@@ -502,6 +646,8 @@ def run_e1_eval_stage(job, *, eval_dir, freeze_manifest, expected_freeze_manifes
         inputs, _, indexed = _authorize_inputs(job, roster)
         evaluation, lineage = _extract(Path(eval_dir), "eval", roster, indexed)
         scoring_started_at = _now()
+        journal.record_scoring_start(job.attempt_id, score_start=scoring_started_at,
+                                     prior_journal_sha256=journal.snapshot()["journal_sha256"])
         result = _score(frozen, receipt, evaluation)
         result.update(release_id=RELEASE, unit_id=UNIT, inputs=inputs, lineage=lineage,
                       forecast_sha256=receipt["forecast_sha256"], scoring_started_at=scoring_started_at)
@@ -509,7 +655,7 @@ def run_e1_eval_stage(job, *, eval_dir, freeze_manifest, expected_freeze_manifes
     except BaseException as exc:
         job.failed(journal, exc)
         raise
-    job.finish(journal, "completed", score_start=scoring_started_at, ended_at=_now())
+    job.finish(journal, "completed", evaluation_sha256=report, ended_at=_now())
     return dict(status="completed", evaluation_sha256=report,
                 transfer_passed=result["level1"]["passed"], nominal=result["level1"]["nominal"])
 
@@ -534,6 +680,10 @@ def _geometry(sites, coords, k):
         raise ValueError("Unrecognized E1 spatial graph null_type")
     adj = e1.build_8nn_geodesic_graph(sites, coords, k=rule["k"])
     distances = e1.haversine_km_matrix(coords)
+    support_audit = e1.verify_graph_numerical_support(sites, coords, adj, k=rule["k"])
+    if not support_audit["support_matches_intended_mask"]:
+        return adj, distances, dict(status="unresolved_numerical_graph_underflow",
+                                    support_audit=support_audit, trials=[], bases=[])
     trials, bases = [], []
     for seed in rule["seeds"]:
         trial = e1.component_degree_nonspatial_rewire(
@@ -544,7 +694,9 @@ def _geometry(sites, coords, k):
         trials.append(dict(seed=seed, **trial))
         if rewired is not None:
             bases.append(_spectral_basis(rep._laplacian(rewired), k))
-    return adj, distances, dict(trials=trials, bases=bases if len(bases) == len(trials) else [])
+    mixed = len(bases) == len(trials)
+    return adj, distances, dict(status="ok" if mixed else "unresolved_insufficient_mixing",
+                                support_audit=support_audit, trials=trials, bases=bases if mixed else [])
 
 
 def _representation(train, fit, layers, selection, k):
@@ -875,6 +1027,7 @@ def _score(frozen, receipt, evaluation):
     x = _cube(design, evaluation, e1.EVAL_TICKS)
     pools = [_indices(sites, r) for r in design["rotations"]]
     result = dict(directions=_directions(frozen, x, pools), graph_trials=frozen["graph"]["trials"],
+                  graph_status=frozen["graph"]["status"], graph_support_audit=frozen["graph"]["support_audit"],
                   native_availability=np.isfinite(x).sum(axis=0), realized_mask=_mask(np.isfinite(x)))
     try:
         result["g1"] = e1.evaluate_g1_representation(_g1_rows(frozen, x), len(sites))

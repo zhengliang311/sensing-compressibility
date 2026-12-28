@@ -437,17 +437,18 @@ def _check_history(archived, attempt, tail):
                (later["role"] == archived["role"] or archived["role"] == "train")
                for later in tail):
             raise ValueError("Only the final prior attempt per unit and role may be ready")
-        if attempt["status"] != "ready":
-            additions = {"ended_at"}
-            if attempt["status"] == "failed":
-                additions.update(("failure_reason", "affected_outcomes"))
-            if attempt["role"] == "train" and attempt["status"] == "completed":
-                additions.update(_TRAIN_COMMIT)
-            if attempt["role"] == "eval" and attempt["status"] == "completed":
-                additions.add("score_start")
-            snapshot = dict(attempt, status="ready")
-            for key in additions - archived.keys():
-                snapshot.pop(key, None)
+        additions = set() if attempt["status"] == "ready" else {"ended_at"}
+        if attempt["status"] == "failed":
+            additions.update(("failure_reason", "affected_outcomes"))
+        elif attempt["role"] == "eval":
+            additions.add("score_start")
+            if attempt["status"] == "completed":
+                additions.add("evaluation_sha256")
+        elif attempt["status"] == "completed":
+            additions.update(_TRAIN_COMMIT)
+        snapshot = dict(attempt, status="ready")
+        for key in additions - archived.keys():
+            snapshot.pop(key, None)
     # Preserve the complete record, including distinctions such as true versus 1.
     if json.dumps(snapshot, sort_keys=True) != json.dumps(archived, sort_keys=True):
         raise ValueError("Attempt history must retain the entire prior ledger")
@@ -473,6 +474,8 @@ def _check_evaluation(attempt, train, previous):
     start = None
     if "score_start" in attempt or attempt["status"] == "completed":
         start = _moment(attempt, "score_start")
+    if attempt["status"] == "completed" and "evaluation_sha256" in attempt:
+        _sha(attempt, "evaluation_sha256")
     if previous is not None:
         anchor_key = "score_start" if "score_start" in previous else "first_outcome_access_at"
         anchor = _moment(previous, anchor_key)
@@ -489,7 +492,7 @@ def validate_release_namespace(release_manifest):
     """Check a single scheduleurm release against the previous archived ledger.
 
     Supply prior_attempts from the last retained snapshot (empty at inception).
-    Only the trailing ready attempt of each unit and role may be finalized in place.
+    Only a trailing ready attempt may record scoring start or be finalized in place.
     Each process records its execution environment and filesystem access to
     outcomes. An eval attempt must reference an already frozen train result.
     A technical recovery retains its predecessor, inputs, code and execution
@@ -563,7 +566,7 @@ def validate_release_namespace(release_manifest):
 class CrossHostReleaseJournal:
     """One shared file per release. Each transition commits the preceding head and new record.
 
-    Supply snapshot()["journal_sha256"] when reserving or finalizing (None at inception).
+    Supply snapshot()["journal_sha256"] for each transition (None at inception).
     A competing writer must reload the shared journal before making a new decision.
     """
 
@@ -606,12 +609,25 @@ class CrossHostReleaseJournal:
     def snapshot(self):
         return self._snapshot(self._load())
 
+    def completed_train_sha256(self, attempt_id):
+        """Look up the training completion in the validated journal, even after later attempts."""
+        for event in self._load():
+            attempt = event["attempt"]
+            if (attempt["attempt_id"] == attempt_id and attempt["role"] == "train"
+                    and attempt["status"] == "completed"):
+                return event["journal_sha256"]
+        raise ValueError("Missing completed training attempt in journal")
+
     def reserve_attempt(self, attempt, *, prior_journal_sha256):
         _required(attempt, "attempt_id", "job_id", "host")
         if attempt.get("status", "ready") != "ready":
             raise ValueError("Only ready attempts may be reserved")
         return self._commit(attempt["attempt_id"], dict(attempt, status="ready"),
                             prior_journal_sha256)
+
+    def record_scoring_start(self, attempt_id, *, score_start, prior_journal_sha256):
+        """Persist the start of scoring while the evaluation is still ready."""
+        return self._commit(attempt_id, dict(score_start=score_start), prior_journal_sha256)
 
     def finalize_attempt(self, attempt_id, *, status, prior_journal_sha256, **fields):
         if status == "ready":
@@ -634,7 +650,12 @@ class CrossHostReleaseJournal:
                 raise ValueError("Stale prior_journal_sha256")
             prior = next((e["attempt"] for e in reversed(events)
                           if e["attempt"]["attempt_id"] == attempt_id), None)
-            if fields["status"] == "ready":
+            if "status" not in fields:
+                if (prior is None or prior["status"] != "ready" or prior["role"] != "eval"
+                        or "score_start" in prior):
+                    raise ValueError("Scoring requires a ready eval attempt without a score_start")
+                record = dict(prior, score_start=fields["score_start"])
+            elif fields["status"] == "ready":
                 if prior is not None:
                     raise ValueError("Duplicate attempt")
                 record = fields

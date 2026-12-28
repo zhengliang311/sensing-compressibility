@@ -303,6 +303,18 @@ def test_archived_ready_can_stay_ready_or_complete(archived_ready):
     assert archived_ready["prior_attempts"][-1]["status"] == "ready"
 
 
+@pytest.mark.parametrize("change", [
+    dict(process_id="999"), dict(ended_at="2026-12-21T12:31:00Z"),
+    dict(evaluation_sha256="d" * 64),
+])
+def test_ready_scoring_transition_allows_only_score_start(archived_ready, change):
+    del archived_ready["prior_attempts"][-1]["score_start"]
+    assert validate_release_namespace(archived_ready)
+    archived_ready["attempts"][-1].update(change)
+    with pytest.raises(ValueError, match="history"):
+        validate_release_namespace(archived_ready)
+
+
 def test_eval_can_record_scoring_start_at_completion(archived_ready):
     current = archived_ready["attempts"][-1]
     start = current.pop("score_start")
@@ -605,6 +617,55 @@ def _reserve_train(journal, train):
         "ended_at", "forecast_sha256", "freeze_committed_at", "freeze_receipt_sha256")}
     head = journal.reserve_attempt(reservation, prior_journal_sha256=None)
     return head, terminal
+
+
+@pytest.mark.parametrize("status", ["completed", "failed"])
+def test_durable_scoring_transition(tmp_path, release, status):
+    path = tmp_path / "release.json"
+    journal = CrossHostReleaseJournal(path)
+    train, ev, _ = release["attempts"]
+    reservation, fields = _reserve_train(journal, train)
+    start = "2026-12-20T12:30:01Z"
+    for attempt_id in ("a", "unknown"):
+        with pytest.raises(ValueError, match="ready eval"):
+            journal.record_scoring_start(attempt_id, score_start=start,
+                                         prior_journal_sha256=reservation["journal_sha256"])
+    frozen = journal.finalize_attempt("a", status="completed",
+                                      prior_journal_sha256=reservation["journal_sha256"], **fields)
+    ev["status"] = "ready"
+    del ev["failure_reason"], ev["affected_outcomes"], ev["score_start"]
+    reserved = journal.reserve_attempt(ev, prior_journal_sha256=frozen["journal_sha256"])
+    head = reserved["journal_sha256"]
+    with pytest.raises(ValueError, match="Stale"):
+        journal.record_scoring_start("b", score_start=start,
+                                     prior_journal_sha256=frozen["journal_sha256"])
+    with pytest.raises(ValueError, match="precede outcome access"):
+        journal.record_scoring_start("b", score_start="2026-12-20T12:29:59Z",
+                                     prior_journal_sha256=head)
+    scoring = journal.record_scoring_start("b", score_start=start, prior_journal_sha256=head)
+    assert CrossHostReleaseJournal(path).snapshot() == scoring
+    assert scoring["prior_journal_sha256"] == head
+    assert scoring["prior_attempts"] == reserved["attempts"]
+    assert scoring["attempts"] == [train, dict(ev, score_start=start)]
+
+    head = scoring["journal_sha256"]
+    with pytest.raises(ValueError, match="ready eval"):
+        journal.record_scoring_start("b", score_start=start, prior_journal_sha256=head)
+    with pytest.raises(ValueError, match="evaluation_sha256"):
+        journal.finalize_attempt("b", status="completed", prior_journal_sha256=head,
+                                 evaluation_sha256="x" * 64)
+    fields = (dict(evaluation_sha256="d" * 64) if status == "completed" else
+              dict(failure_reason="technical", affected_outcomes=["pending-1"]))
+    end = "2026-12-20T12:30:02Z"
+    done = journal.finalize_attempt("b", status=status, ended_at=end,
+                                    prior_journal_sha256=head, **fields)
+    assert done["attempts"][-1] == dict(ev, status=status, score_start=start, ended_at=end, **fields)
+    assert journal.completed_train_sha256("a") == frozen["journal_sha256"]
+    with pytest.raises(ValueError, match="completed training"):
+        journal.completed_train_sha256("b")
+    with pytest.raises(ValueError, match="ready eval"):
+        journal.record_scoring_start("b", score_start=start,
+                                     prior_journal_sha256=done["journal_sha256"])
 
 
 def test_journal_chain_and_interleaved_finalization(tmp_path, release):

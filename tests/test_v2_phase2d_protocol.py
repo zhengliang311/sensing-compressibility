@@ -581,9 +581,47 @@ def test_physical_graph_haversine_ties_and_gaussian_bandwidth():
     w = e1.build_8nn_geodesic_graph(ids, points, k=1)
     assert w[0, 1] == 0 < w[0, 2] and np.array_equal(w, w.T)
     assert w[0, 2] == pytest.approx(np.exp(-(d[0, 2]/d[1, 3])**2), abs=1e-52)
+    assert e1.verify_graph_numerical_support(ids, points, w, k=1)["support_matches_intended_mask"]
     points = [(130+i, -25) for i in range(10)]
     w = e1.build_8nn_geodesic_graph(list(range(10)), points)
     assert np.min((w > 0).sum(axis=1)) >= 8 and not w.diagonal().any()
+
+
+def test_geodesic_support_on_rehearsal_layout():
+    locations = {f"p{i:04d}": (121 + 1.25*((i-1) % 20) + .025*np.sin(i),
+                                -30 + .5*((i-1)//20) + .025*np.cos(i))
+                 for i in range(1, 301)}
+    sites = e1._spatial_order(locations)
+    coords = [locations[s] for s in sites]
+    adj = e1.build_8nn_geodesic_graph(sites, coords)
+    audit = e1.verify_graph_numerical_support(sites, coords, adj)
+    assert audit["support_matches_intended_mask"] is True
+    assert audit["expected_edges"] == audit["positive_edges"] == np.count_nonzero(adj)//2
+    assert audit["missing_numerical_edges"] == audit["isolated_site_count"] == 0
+    assert audit["min_degree"] >= 8 and audit["n_components"] == 1
+
+
+def test_geodesic_underflow_leaves_spatial_contrast_unresolved(monkeypatch):
+    from sensingcompress.v2 import phase2d_runner as runner
+
+    sites = [f"p{i:04d}" for i in range(1, 301)]
+    coords = [(130 + .006*(i % 20), -25 + .005*(i//20)) for i in range(299)] + [(131., -25.)]
+    adj = e1.build_8nn_geodesic_graph(sites, coords)
+    assert not adj[-1].any()
+    audit = e1.verify_graph_numerical_support(sites, coords, adj)
+    assert audit["support_matches_intended_mask"] is False
+    assert audit["isolated_site_count"] == 1 and audit["min_degree"] == 0
+    assert audit["n_components"] == 2
+    assert audit["expected_edges"] - audit["positive_edges"] == audit["missing_numerical_edges"] >= 8
+
+    def unexpected_rewire(*args, **kwargs):
+        pytest.fail("Numerical loss of neighbour support must stop rewiring")
+
+    monkeypatch.setattr(e1, "component_degree_nonspatial_rewire", unexpected_rewire)
+    graph, _, null = runner._geometry(sites, coords, k=30)
+    assert np.array_equal(graph, adj)
+    assert null == dict(status="unresolved_numerical_graph_underflow", support_audit=audit,
+                        trials=[], bases=[])
 
 
 def test_tier_w_ring_cannot_mix_by_adding_long_chords():

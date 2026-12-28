@@ -32,6 +32,10 @@ def main(argv=None):
     parser.add_argument("--inputs-ref", required=True, type=_digest,
                         help="Canonical SHA-256 of the independent stage input manifest")
     parser.add_argument("--out-dir", type=Path, required=True)
+    parser.add_argument("--custodian-authority-json", type=Path,
+                        help="Independent custodian manifest of active grants by role")
+    parser.add_argument("--stage-grant-json", type=Path, help="Canonical grant for this stage")
+    parser.add_argument("--expected-stage-grant-sha256", type=_digest)
     parser.add_argument("--recovery-of")
     parser.add_argument("--rehearsal-mode", action="store_true",
                         help="Use offline synthetic station-years only")
@@ -71,9 +75,6 @@ def main(argv=None):
 
     job = runner.Dispatch(**args)
     if job.role == "train":
-        if (not job.rehearsal_mode and "expected_stage3b_sha256" in stage
-                and stage["expected_stage3b_sha256"] != runner.STAGE3B_FREEZE_SHA256):
-            raise ValueError("A synthetic Stage 3B freeze requires --rehearsal-mode")
         result = runner.run_e1_train_stage(job, **stage)
     else:
         result = runner.run_e1_eval_stage(job, **stage)
