@@ -1,0 +1,157 @@
+{
+  "audit_scope": "metadata_only_legacy_v1_reconciliation_closing_codex_r9_p1_01",
+  "val_files_opened": 0,
+  "frozen_predictions_or_scores_modified": false,
+  "eea_europe_L2": {
+    "legacy_source": "figures\\revision\\map_source\\eea_hourly_pm25_europe_L2_coords.csv",
+    "legacy_n_stations": 669,
+    "legacy_window": "train=2018-2022, val=2023, test=2024 (hourly dim-8 v1)",
+    "v2_window": "train=2018-2021, val=2022 (daily v2)",
+    "rotations": {
+      "r0": {
+        "n_frozen_held": 73,
+        "n_overlap_with_legacy_v1_eea_669": 62,
+        "overlap_frac": 0.8493,
+        "sample_overlap_ids": [
+          "AL0205A",
+          "AT0ENK1",
+          "AT31902",
+          "AT32301",
+          "AT4S125",
+          "AT4S217",
+          "AT4S407",
+          "AT60178",
+          "AT9KEND",
+          "CZ0BBDN"
+        ]
+      },
+      "r1": {
+        "n_frozen_held": 73,
+        "n_overlap_with_legacy_v1_eea_669": 60,
+        "overlap_frac": 0.8219,
+        "sample_overlap_ids": [
+          "AT4S173",
+          "CZ0ARIE",
+          "CZ0BBNI",
+          "CZ0CCBD",
+          "CZ0EPAU",
+          "CZ0KSOM",
+          "CZ0PPLA",
+          "CZ0THAR",
+          "CZ0UTUS",
+          "ES1096A"
+        ]
+      },
+      "r2": {
+        "n_frozen_held": 73,
+        "n_overlap_with_legacy_v1_eea_669": 60,
+        "overlap_frac": 0.8219,
+        "sample_overlap_ids": [
+          "AL0206A",
+          "AT2KA21",
+          "AT30104",
+          "AT30407",
+          "AT4S108",
+          "AT4S156",
+          "AT4S184",
+          "AT4S406",
+          "AT90A23",
+          "CZ0ALIB"
+        ]
+      }
+    },
+    "union_n_frozen_held": 219,
+    "union_n_overlap_with_legacy_v1_eea_669": 182,
+    "union_overlap_frac": 0.8311,
+    "v2_held_id_samples": [
+      "eea::AL0205A",
+      "eea::AT0ENK1",
+      "eea::AT31902"
+    ],
+    "v2_exposure_overlap": 0,
+    "legacy_v1_evaluated_cohorts": {
+      "eea_hourly_pm25_germany_L0": {
+        "n_sites": 167,
+        "window": "train=2018-2022,val=2023,test=2024",
+        "id_list_in_git": false
+      },
+      "eea_hourly_pm25_west_central_europe_L1": {
+        "n_sites": 359,
+        "window": "train=2018-2022,val=2023,test=2024",
+        "id_list_in_git": false
+      },
+      "eea_hourly_pm25_europe_L2": {
+        "n_sites": 669,
+        "window": "train=2018-2022,val=2023,test=2024",
+        "id_list_in_git": true,
+        "path": "figures\\revision\\map_source\\eea_hourly_pm25_europe_L2_coords.csv"
+      }
+    },
+    "revised_reporting_designation": "v2_novel_with_legacy_v1_overlap",
+    "phase2d_eligibility_note": "Legacy v1 hourly dim-8 pipeline previously evaluated EEA val=2023 and test=2024; EEA 2023-2024 must NOT be claimed untouched blind in Phase 2D (flag LEGACY_V1_EXPOSED)."
+  },
+  "webtris_all_active_L2": {
+    "n_frozen_held_union": 1824,
+    "v2_exposure_overlap": 0,
+    "legacy_v1_evaluated_cohorts": {
+      "webtris_m25_L0": {
+        "n_sites": 735,
+        "window": "train=w1-8,val=w9-10,test=w11-12",
+        "v2_reconciled_overlap": 0
+      },
+      "webtris_major_motorways_L1": {
+        "n_sites": 3229,
+        "window": "train=w1-8,val=w9-10,test=w11-12",
+        "id_list_in_git": false
+      },
+      "webtris_all_active_L2": {
+        "n_sites": 6521,
+        "window": "train=w1-8,val=w9-10,test=w11-12",
+        "id_list_in_git": false
+      }
+    },
+    "revised_reporting_designation": "v2_novel_with_legacy_v1_overlap"
+  },
+  "usgs_conus_L2_q": {
+    "n_frozen_held_union": 2334,
+    "v2_exposure_overlap": 0,
+    "legacy_v1_evaluated_cohorts": {},
+    "revised_reporting_designation": "strict_zero_v1_v2_novel",
+    "rationale": "Hydrology (USGS NWIS + NHDPlus) is a brand-new 4th physical domain introduced solely in v2; 0 legacy v1 history and 0 v2 exposure across all 2,334 frozen held sentinels."
+  },
+  "legacy_v1_full_phase2d_audit": {
+    "source_csv_dir": "figures/revision/stage2_masked_st_transformer/",
+    "domains_with_zero_v1_history": [
+      "hydrology (USGS HUC-05 L0, USGS Mississippi L1, USGS CONUS L2, Hub'Eau L1, LamaH-CE L0)",
+      "real_lv_power (FeederBW \u2014 permanently DEV_ONLY due to v2 audit)",
+      "meteorology_E1 (NOAA GHCNh Australia/East Asia \u2014 strictly unacquired, third continent)"
+    ],
+    "domains_with_legacy_v1_stage2_history": {
+      "eea_pm25": {
+        "legacy_csv": "stage2_masked_st_transformer_eea_hourly_dim8.csv",
+        "legacy_split": "train_years=2018-2022;val_year=2023;test_year=2024 (N=167/359/669)",
+        "phase2d_status": "V2_SEALED_WITH_LEGACY_V1_OVERLAP (2023-2024; robustness only, NOT zero-v1 blind)"
+      },
+      "epa_pm25": {
+        "legacy_csv": "stage2_masked_st_transformer_n2b_epa_us_2024_N807_none_seed0.csv",
+        "legacy_split": "epa_us_2024_N807 train=winter,spring;val=fall;test=summer",
+        "phase2d_status": "EPA 2023 = SEALED_ELIGIBLE (zero v1/v2); EPA 2024 = V2_SEALED_WITH_LEGACY_V1_OVERLAP"
+      },
+      "webtris_traffic": {
+        "legacy_csv": "stage2_masked_st_transformer_webtris_l2_dim8.csv",
+        "legacy_split": "train_weeks=1-8;val_weeks=9-10;test_weeks=11-12 (2024-01-01..2024-03-24, N=735/3229/6521)",
+        "phase2d_status": "2024-03-04..2024-03-24 = V2_SEALED_WITH_LEGACY_V1_OVERLAP; >= 2024-04-01 = STRICT_SEALED_ELIGIBLE"
+      },
+      "pems_traffic": {
+        "legacy_csv": "stage2_masked_st_transformer_pems_l1_none_seed0.csv",
+        "legacy_split": "train_weeks=1,2;val_weeks=3;test_weeks=4",
+        "phase2d_status": "PeMS >= 2026-05-04 = SEALED_AFTER_OVERLAP_AUDIT (verify zero overlap against 2026 v2 splits)"
+      },
+      "tamu_and_simbench_power": {
+        "legacy_csv": "stage2_masked_st_transformer_n2b_tamu_voltage_N10000_none_seed0.csv + simbench_l2_stage1_graph.csv",
+        "legacy_split": "2016 full year chronological train=0.60;val=0.10;test=0.30",
+        "phase2d_status": "Q4 2016 = V2_SEALED_WITH_LEGACY_V1_OVERLAP (synthetic robustness check only, NOT zero-v1 blind)"
+      }
+    }
+  }
+}
