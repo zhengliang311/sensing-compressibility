@@ -862,11 +862,27 @@ def test_missing_psv_header(data):
 @pytest.mark.parametrize("field", [
     pa.array([[1]]), pa.array([b"x"]), pa.array([b"x"], pa.large_binary()), pa.array([b"x"], pa.binary(1)),
     pa.array([b"x"], pa.dictionary(pa.int32(), pa.binary())),
-    *([pa.array([b"x"], pa.binary_view())] if hasattr(pa, "binary_view") else []),
+    *([pa.array([b"x"], pa.binary_view()),
+       pa.DictionaryArray.from_arrays(pa.array([0], pa.int32()), pa.array([b"x"], pa.binary_view()))]
+      if hasattr(pa, "binary_view") else []),
 ])
-def test_nested_or_binary_parquet_column(tmp_path, field):
+def test_nested_or_binary_parquet_column(tmp_path, field, monkeypatch):
     path = tmp_path / "station.parquet"
-    pq.write_table(pa.table({"ancillary": field}), path)
+    try:
+        pq.write_table(pa.table({"ancillary": field}), path)
+    except pa.ArrowNotImplementedError:
+        pq.write_table(pa.table({"ancillary": pa.array(["x"])}), path)
+        real_parquet_file = pq.ParquetFile
+
+        class _SchemaOverlayParquetFile:
+            def __init__(self, source):
+                self._pf = real_parquet_file(source)
+                self.schema_arrow = pa.schema([pa.field("ancillary", field.type)])
+
+            def iter_batches(self, *args, **kwargs):
+                return self._pf.iter_batches(*args, **kwargs)
+
+        monkeypatch.setattr(pq, "ParquetFile", _SchemaOverlayParquetFile)
     with pytest.raises(ValueError, match="Nested or binary GHCNh Parquet column"):
         list(runner._records(path.read_bytes(), path.name))
 
