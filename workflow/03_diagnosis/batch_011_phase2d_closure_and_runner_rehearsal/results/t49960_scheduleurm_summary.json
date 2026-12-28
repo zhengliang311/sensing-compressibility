@@ -1,0 +1,24 @@
+{
+  "task_id": "t49960",
+  "signature": "sensing-compressibility/r11-full-closure-rehearsal-gpu2-v2",
+  "status": "done",
+  "exit_code": 0,
+  "node": "gpu2",
+  "python_env": "csbapr-gpu-py310 (Linux Python 3.10)",
+  "git_head_verified": "864ca80f3a3154f91f986bc75d2458d59e22d5e9",
+  "duration_seconds": 621.9,
+  "pytest_duration_seconds": 616.78,
+  "pytest_passed": 461,
+  "pytest_failed": 0,
+  "peak_ram_mb": 972,
+  "peak_vram_mb": 0,
+  "cpu_cores": 1,
+  "single_thread_blas": true,
+  "data_access": "sealed",
+  "pulled_receipts": [
+    "check_registry_receipt.json",
+    "check_e1_spec_receipt.json",
+    "stage3b_primary_adapter_parity_receipt_r11.json",
+    "linux_py310_full_pytest.txt"
+  ]
+}
