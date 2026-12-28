@@ -1,0 +1,29 @@
+{
+  "task_id": "t49976",
+  "signature": "sensing-compressibility/r12-tier1a-gate-closure-gpu2",
+  "status": "done",
+  "exit_code": 0,
+  "node": "gpu2",
+  "python_env": "csbapr-gpu-py310 (Linux Python 3.10)",
+  "git_head_verified": "22cea1e60c60847fdbf8e40b478050bca3a67b71",
+  "duration_seconds": 665.0,
+  "pytest_duration_seconds": 651.66,
+  "pytest_passed": 564,
+  "pytest_failed": 0,
+  "peak_ram_mb": 976,
+  "peak_vram_mb": 0,
+  "cpu_cores": 1,
+  "single_thread_blas": true,
+  "tier1a_grant_denied_eval_before_journal": true,
+  "writable_train_dir_denied_under_strict_posix": true,
+  "train_dir_readonly_verified": true,
+  "posix_chmod_000_inert_sentinel_verified": true,
+  "data_access": "sealed",
+  "pulled_receipts": [
+    "check_registry_receipt.json",
+    "check_e1_spec_receipt.json",
+    "stage3b_primary_adapter_parity_receipt_r12.json",
+    "posix_strict_isolation_and_grant_receipt_r12.json",
+    "linux_py310_full_pytest_r12.txt"
+  ]
+}

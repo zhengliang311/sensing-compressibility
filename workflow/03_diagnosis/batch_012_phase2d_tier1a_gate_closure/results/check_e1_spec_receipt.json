@@ -1,0 +1,21 @@
+{
+  "status": "passed",
+  "spec_sha256": "7eb698637c2f44df810aa3b7824a396ba63672bbbbb01e6016864c7b746cccca",
+  "document_sha256": "0c878b555dce9751e6a77c4a80c51698ba6d69f8e8b5e8b0505b6e69d23d1903",
+  "access": "sealed",
+  "upstream_release": "NOAA GHCNh Version 1.1.0 (Updated March 10, 2026)",
+  "upstream_release_verified": true,
+  "upstream_documentation_sha256": "df5694efdc2d498f006a343165bae65701d14809174b9bed660149bd4fe591b7",
+  "companion_documentation_sha256": {
+    "ghcnh-columns.pdf": "2eb051a2919be41a57c5c49ae6aa0f077194fe1983417a2e8ba4fbbaf16ea7b5",
+    "ghcnh-source-list.pdf": "4f6a18c0b18825f28e72af04cc3a2ac8a26bd7015910798d1a0cee2a114f689d",
+    "ghcn-countries.txt": "dfc325c0f89cc6f95e03ed5d4155a78b644ad28b044017c76fcb709df104df7f"
+  },
+  "synthetic_eligible": 300,
+  "synthetic_infeasibility": {
+    "status": "infeasible_insufficient_common_sites",
+    "eligible_count": 0
+  },
+  "training_ticks": 11688,
+  "evaluation_ticks": 8768
+}

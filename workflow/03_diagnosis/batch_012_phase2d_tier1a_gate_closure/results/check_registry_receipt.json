@@ -1,0 +1,17 @@
+{
+  "status": "ok",
+  "entry_count": 15,
+  "registry_sha256": "cd94ff8c949961b12f79d5ce96d2390ce9200990d3810be117edb2c63f2ab977",
+  "rejected_strict_requests": [
+    "lamah_ce_L0_q_2016_2017",
+    "webtris_uk_2024_04_01_to_2024_06_30",
+    "webtris_uk_2024_03_04_to_2024_03_24",
+    "pems_d4_2026_05_11_to_2026_05_31",
+    "pems_d4_2026_05_04_to_2026_05_10",
+    "epa_us_2023_2024",
+    "epa_us_2022",
+    "eea_europe_2023_2024",
+    "tamu_and_simbench_q4_2016",
+    "feederbw_2024_11_to_2025_03"
+  ]
+}

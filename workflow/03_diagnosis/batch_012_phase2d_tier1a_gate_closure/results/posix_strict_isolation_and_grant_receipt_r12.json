@@ -1,0 +1,39 @@
+{
+  "custodian_authority_sha256": "a321ba17ab34ab4a37a03fc114fca7708473ed10f8f40982d88f90f50ceaa1f1",
+  "git_head": "22cea1e60c60847fdbf8e40b478050bca3a67b71",
+  "physical_isolation": {
+    "all_probed_paths_inaccessible": true,
+    "can_read_outcomes": false,
+    "euid": 1000,
+    "gid": 1000,
+    "host": "erzhu419-Super-Server",
+    "inaccessible_path_probes": [
+      {
+        "errno": 13,
+        "exists": true,
+        "mode_octal": "0o0",
+        "path": "/tmp/r12_strict_iso_0me1h2au/inert_sentinel",
+        "readable": false,
+        "status": "permission_denied"
+      },
+      {
+        "exists": false,
+        "path": "/tmp/r12_strict_iso_0me1h2au/absent_eval_mount",
+        "readable": false,
+        "status": "absent"
+      }
+    ],
+    "os_permission_denied_verified": true,
+    "platform": "linux",
+    "probed_at": "2026-12-28T06:54:42.743884+00:00",
+    "process_id": "225122",
+    "train_dir_readonly_verified": true,
+    "train_dir_real_path": "/tmp/r12_strict_iso_0me1h2au/train",
+    "uid": 1000
+  },
+  "physical_isolation_receipt_sha256": "db8d1f28b017364fe34db402c3a9d16403fe02dd1eb2231f654bfdee8e5fb9c0",
+  "stage3b_freeze_sha256": "80baa1883bcc53d81dc74f16ae1e1805aca3477667595f9db97d2fb1da6aecde",
+  "tier1a_grant_denied_eval_before_journal": true,
+  "train_grant_sha256": "0a46324cf657309c3292d0be479be9dc7efa29628d0860ecbb77d742b7b7cf57",
+  "writable_train_dir_denied_under_strict_posix": true
+}
