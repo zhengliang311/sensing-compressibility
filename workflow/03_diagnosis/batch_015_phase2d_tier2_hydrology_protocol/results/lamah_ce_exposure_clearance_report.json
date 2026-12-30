@@ -1,0 +1,85 @@
+{
+  "status": "passed",
+  "review_status": "pending_Tier-W",
+  "access": "sealed",
+  "release_id": "phase2d_tier2_hydrology_v1",
+  "entry_id": "lamah_ce_L0_q_2016_2017",
+  "archive_access": false,
+  "audit": {
+    "path": "scripts/v2/audit_phase2b_lamah_ce.py",
+    "sha256": "d53ef5d391416094009f3d9704df9d49daf2b66478a5232d448023fc86bdf503",
+    "function": "_read_daily",
+    "calendar_prefix_lines": [
+      92,
+      94
+    ],
+    "stream_start_line": 99,
+    "post_cutoff_lines": [
+      105,
+      112
+    ],
+    "post_cutoff_code": [
+      "        if day > cutoff:",
+      "            # Ordered daily files: after the cutoff only read the final date prefix.",
+      "            tail = line",
+      "            for remaining in stream:",
+      "                if remaining.strip():",
+      "                    tail = remaining",
+      "            end = calendar_day(tail)",
+      "            break"
+    ],
+    "dev_only_qc_and_flow_lines": [
+      117,
+      126
+    ],
+    "finding": "The first day beyond cutoff and final nonblank line supply YYYY, MM, DD. The stream consumes intervening raw bytes without decoding discharge, QC or missingness."
+  },
+  "materializer": {
+    "path": "scripts/v2/materialize_phase2b_canaries.py",
+    "sha256": "4ba6d1e607a9d5a7443caefcb2492661a71cdb9333c83c7b39e073ae4f00b3f3",
+    "function": "_lamah_days",
+    "calendar_line": 37,
+    "cutoff": "2015-12-31",
+    "call_line": 308,
+    "prefix_stop_lines": [
+      276,
+      280
+    ],
+    "end_stop_lines": [
+      290,
+      291
+    ],
+    "end_stop_code": [
+      "        if when == end:",
+      "            break"
+    ],
+    "passive_degimpact_lines": [
+      349,
+      351
+    ],
+    "meta_npz_write_lines": [
+      68,
+      69
+    ],
+    "finding": "The reader stops on the final development day or before decoding a later row. Passive degimpact in historical metadata is prohibited in staging."
+  },
+  "qc_audit": {
+    "path": "workflow/03_diagnosis/batch_005_phase2c_controls_and_scaleout_qualification/results/lamah_qc/lamah_qc_audit.json",
+    "dated_gap_members": 230,
+    "post_cutoff_payload_parsed_false": 230,
+    "inventory_only": 75,
+    "train_start": "2011-01-01",
+    "val_start": "2015-01-01",
+    "val_end": "2015-12-31",
+    "raw_gauges": 882,
+    "kept_gauges": 874
+  },
+  "conclusion": "The reviewed paths read calendar end-date metadata and decoded zero 2016–2017 discharge values, missingness counts or QC flags. Tier-W retains final clearance.",
+  "if_unresolved": {
+    "status": "excluded_unresolved_exposure",
+    "unaffected_primary": [
+      "usgs_conus_L2_q",
+      "hubeau_L1_q"
+    ]
+  }
+}
