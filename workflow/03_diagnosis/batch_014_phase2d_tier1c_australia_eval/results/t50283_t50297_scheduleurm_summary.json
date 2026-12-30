@@ -14,7 +14,7 @@
       "exit_code": 2,
       "no_auto_requeue": true,
       "stage": "step_1_pre_discovery_before_any_network_access",
-      "cause": "Round13_Tier1B_Checks.py --training-root verified all cryptographic hashes on gpu2 (authority, grant, receipt, isolation, journal, inputs_manifest, freeze_manifest 59.5 MB) and tripped line 406 because Round 13 compact extractor undercounted G3 escalated declarations (effective_b is not None & escalated=True) and line 424 hashed json.dumps(sites) with spaces vs canonical separators. Zero 2022-2024 access occurred; reconciled in tier1c_pre_discovery_rehash.json under t50283."
+      "cause": "Round13_Tier1B_Checks.py --training-root verified all cryptographic hashes on gpu2 (authority, grant, receipt, isolation, journal, inputs_manifest, freeze_manifest 59.5 MB) and tripped line 406 because Round 13 compact extractor undercounted G3 escalated declarations (effective_b is not None & escalated=True) and line 419 hashed json.dumps(sites) with spaces vs canonical separators. Zero 2022-2024 access occurred; reconciled in tier1c_pre_discovery_rehash.json under t50283."
     }
   },
   "stage2_singleshot_eval_task": {
