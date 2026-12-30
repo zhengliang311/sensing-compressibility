@@ -1,0 +1,295 @@
+{
+  "checked_non_eligible_4yr_stations": 178,
+  "final_production_eligible_count": 348,
+  "near_miss_exclusions_top15": [
+    {
+      "exclusion_reasons": [
+        "year_2018_joint_valid=0.667466<0.70"
+      ],
+      "joint_stds": {
+        "air_temperature": 4.378049399127138,
+        "sea_level_pressure": 7.715888406341179,
+        "sustained_wind_speed": 2.574196690348749
+      },
+      "overall_joint_valid": 0.9142710472279261,
+      "per_year_joint_valid": {
+        "2018": 0.6674657534246575,
+        "2019": 0.9945205479452055,
+        "2020": 0.9993169398907104,
+        "2021": 0.9955479452054794
+      },
+      "station_id": "ASU094830-1",
+      "station_name": "PORTFAIRYAWS"
+    },
+    {
+      "exclusion_reasons": [
+        "year_2020_joint_valid=0.647541<0.70"
+      ],
+      "joint_stds": {
+        "air_temperature": 7.011065827640087,
+        "sea_level_pressure": 5.085284051330046,
+        "sustained_wind_speed": 2.622539013385139
+      },
+      "overall_joint_valid": 0.9114476386036962,
+      "per_year_joint_valid": {
+        "2018": 0.9993150684931507,
+        "2019": 0.9996575342465753,
+        "2020": 0.6475409836065574,
+        "2021": 1.0
+      },
+      "station_id": "ASN00004090",
+      "station_name": "ROEBOURNE AERO"
+    },
+    {
+      "exclusion_reasons": [
+        "year_2020_joint_valid=0.647541<0.70"
+      ],
+      "joint_stds": {
+        "air_temperature": 4.901620633179318,
+        "sea_level_pressure": 9.05402254749478,
+        "sustained_wind_speed": 2.434916389055938
+      },
+      "overall_joint_valid": 0.9040896646132786,
+      "per_year_joint_valid": {
+        "2018": 0.9996575342465753,
+        "2019": 0.975,
+        "2020": 0.6475409836065574,
+        "2021": 0.9948630136986302
+      },
+      "station_id": "ASN00091291",
+      "station_name": "SHEFFIELD SCHOOL FARM"
+    },
+    {
+      "exclusion_reasons": [
+        "year_2018_joint_valid=0.607877<0.70"
+      ],
+      "joint_stds": {
+        "air_temperature": 3.032939874289386,
+        "sea_level_pressure": 3.452398374681294,
+        "sustained_wind_speed": 2.6502849238123516
+      },
+      "overall_joint_valid": 0.8907426420260096,
+      "per_year_joint_valid": {
+        "2018": 0.6078767123287672,
+        "2019": 0.9554794520547946,
+        "2020": 1.0,
+        "2021": 0.9993150684931507
+      },
+      "station_id": "ASN00028008",
+      "station_name": "LOCKHART RIVER AIRPORT"
+    },
+    {
+      "exclusion_reasons": [
+        "year_2018_joint_valid=0.493151<0.70"
+      ],
+      "joint_stds": {
+        "air_temperature": 4.840696321660253,
+        "sea_level_pressure": 5.842721941372148,
+        "sustained_wind_speed": 2.3095445908265457
+      },
+      "overall_joint_valid": 0.8728610540725531,
+      "per_year_joint_valid": {
+        "2018": 0.4931506849315068,
+        "2019": 0.9993150684931507,
+        "2020": 0.9996584699453552,
+        "2021": 0.998972602739726
+      },
+      "station_id": "ASM00095609",
+      "station_name": "LANCELIN (DEFENCE)"
+    },
+    {
+      "exclusion_reasons": [
+        "year_2021_joint_valid=0.548288<0.70"
+      ],
+      "joint_stds": {
+        "air_temperature": 8.046160146296083,
+        "sea_level_pressure": 7.566278925126213,
+        "sustained_wind_speed": 1.6784155273589545
+      },
+      "overall_joint_valid": 0.8680698151950719,
+      "per_year_joint_valid": {
+        "2018": 0.9996575342465753,
+        "2019": 0.9965753424657534,
+        "2020": 0.9275956284153005,
+        "2021": 0.5482876712328767
+      },
+      "station_id": "ASN00072060",
+      "station_name": "KHANCOBAN SMHEA"
+    },
+    {
+      "exclusion_reasons": [
+        "year_2018_joint_valid=0.438699<0.70"
+      ],
+      "joint_stds": {
+        "air_temperature": 6.740241604929539,
+        "sea_level_pressure": 4.764548585199508,
+        "sustained_wind_speed": 2.4219327006942075
+      },
+      "overall_joint_valid": 0.8584873374401095,
+      "per_year_joint_valid": {
+        "2018": 0.4386986301369863,
+        "2019": 0.9982876712328768,
+        "2020": 0.9976092896174863,
+        "2021": 0.998972602739726
+      },
+      "station_id": "ASN00005007",
+      "station_name": "LEARMONTH AIRPORT"
+    },
+    {
+      "exclusion_reasons": [
+        "year_2020_joint_valid=0.447404<0.70"
+      ],
+      "joint_stds": {
+        "air_temperature": 3.2760678542498516,
+        "sea_level_pressure": 3.39171186370535,
+        "sustained_wind_speed": 2.210091969667885
+      },
+      "overall_joint_valid": 0.8552361396303901,
+      "per_year_joint_valid": {
+        "2018": 0.9945205479452055,
+        "2019": 0.9873287671232877,
+        "2020": 0.4474043715846995,
+        "2021": 0.9928082191780822
+      },
+      "station_id": "ASN00014517",
+      "station_name": "NGAYAWILI"
+    },
+    {
+      "exclusion_reasons": [
+        "year_2020_joint_valid=0.649932<0.70"
+      ],
+      "joint_stds": {
+        "air_temperature": 5.739161945667244,
+        "sea_level_pressure": 4.489911186607371,
+        "sustained_wind_speed": 1.4648593230756684
+      },
+      "overall_joint_valid": 0.8514715947980835,
+      "per_year_joint_valid": {
+        "2018": 0.8123287671232877,
+        "2019": 0.9808219178082191,
+        "2020": 0.649931693989071,
+        "2021": 0.9633561643835616
+      },
+      "station_id": "ASI0000YARG",
+      "station_name": "ARGYLE"
+    },
+    {
+      "exclusion_reasons": [
+        "year_2020_joint_valid=0.553962<0.70"
+      ],
+      "joint_stds": {
+        "air_temperature": 4.306705592638083,
+        "sea_level_pressure": 4.881825280618714,
+        "sustained_wind_speed": 2.1047586506600573
+      },
+      "overall_joint_valid": 0.8495037645448323,
+      "per_year_joint_valid": {
+        "2018": 0.8794520547945206,
+        "2019": 0.9832191780821918,
+        "2020": 0.5539617486338798,
+        "2021": 0.9821917808219178
+      },
+      "station_id": "ASN00039123",
+      "station_name": "GLADSTONE RADAR"
+    },
+    {
+      "exclusion_reasons": [
+        "year_2018_joint_valid=0.621918<0.70"
+      ],
+      "joint_stds": {
+        "air_temperature": 6.395697844968734,
+        "sea_level_pressure": 8.15812413283706,
+        "sustained_wind_speed": 3.7073480984578557
+      },
+      "overall_joint_valid": 0.8474503764544832,
+      "per_year_joint_valid": {
+        "2018": 0.6219178082191781,
+        "2019": 0.815068493150685,
+        "2020": 0.9965846994535519,
+        "2021": 0.9558219178082191
+      },
+      "station_id": "ASN00083084",
+      "station_name": "FALLS CREEK"
+    },
+    {
+      "exclusion_reasons": [
+        "year_2018_joint_valid=0.440753<0.70"
+      ],
+      "joint_stds": {
+        "air_temperature": 7.784067216623753,
+        "sea_level_pressure": 6.683160673189518,
+        "sustained_wind_speed": 1.9669258967798444
+      },
+      "overall_joint_valid": 0.8472792607802875,
+      "per_year_joint_valid": {
+        "2018": 0.44075342465753425,
+        "2019": 0.9602739726027397,
+        "2020": 0.9887295081967213,
+        "2021": 0.998972602739726
+      },
+      "station_id": "ASN00012038",
+      "station_name": "KALGOORLIE-BOULDER AIRPORT"
+    },
+    {
+      "exclusion_reasons": [
+        "year_2018_joint_valid=0.341096<0.70"
+      ],
+      "joint_stds": {
+        "air_temperature": 8.224126205629453,
+        "sea_level_pressure": 6.188590288421108,
+        "sustained_wind_speed": 2.043168856337875
+      },
+      "overall_joint_valid": 0.8348733744010951,
+      "per_year_joint_valid": {
+        "2018": 0.3410958904109589,
+        "2019": 0.9993150684931507,
+        "2020": 0.9993169398907104,
+        "2021": 0.9993150684931507
+      },
+      "station_id": "ASN00043034",
+      "station_name": "ST GEORGE POST OFFICE"
+    },
+    {
+      "exclusion_reasons": [
+        "year_2021_joint_valid=0.413699<0.70"
+      ],
+      "joint_stds": {
+        "air_temperature": 7.746165888276917,
+        "sea_level_pressure": 5.80332411852012,
+        "sustained_wind_speed": 2.1421929253873992
+      },
+      "overall_joint_valid": 0.820927446954141,
+      "per_year_joint_valid": {
+        "2018": 0.9965753424657534,
+        "2019": 0.9931506849315068,
+        "2020": 0.8801229508196722,
+        "2021": 0.4136986301369863
+      },
+      "station_id": "ASI0000YBMA",
+      "station_name": "MOUNT ISA"
+    },
+    {
+      "exclusion_reasons": [
+        "year_2021_joint_valid=0.290411<0.70"
+      ],
+      "joint_stds": {
+        "air_temperature": 3.402718241673256,
+        "sea_level_pressure": 9.356624684105219,
+        "sustained_wind_speed": 3.8302359340412377
+      },
+      "overall_joint_valid": 0.8204140999315537,
+      "per_year_joint_valid": {
+        "2018": 0.9996575342465753,
+        "2019": 0.9996575342465753,
+        "2020": 0.9914617486338798,
+        "2021": 0.29041095890410956
+      },
+      "station_id": "ASN00097000",
+      "station_name": "CAPE SORELL"
+    }
+  ],
+  "net_difference": 6,
+  "note": "Preliminary census used approximate 3-hourly timestamp bucketing without exact <=30 min pre-tick alignment and report-priority deduplication; exact production align_reports + training_design evaluates strict 80% overall, >=70% each year, and positive variance across all 3 fields.",
+  "preliminary_census_projection": 354,
+  "scope": "training_only_2018_2021_reconciliation"
+}

@@ -1,0 +1,7 @@
+[1/6] Mandatory pre-discovery on-host rehash PASSED (ALL 13 cryptographic digests + G3/roster verified!)
+[2/6] Logged training-only 354->348 reconciliation (15 near-miss sites inspected)
+[3/6] Frozen-roster 2022-2024 acquisition complete: {'downloaded_ok': 1037, 'absent_404': 7}; mirror 6/6 exact match
+[4/6] Audited 1037 downloaded 2022-2024 files (9,119,229 rows): 0 format/schema/epoch errors!
+[5/6] Staged 1037 non-empty 2022-2024 files read-only (0444/0555), inputs_ref=b33058223589ef900893c311cd576dc97df1ebae6f3108d43bef47c6402b87e7
+[6/6] Issued separate eval-only authority (97efa9b5a12b), grant (d8b24d6ce4dd), attestation (837b5c261b08)
+TIER1C_STAGE1_CUSTODIAN_READY: {"staged_files_count": 1037, "absent_404_count": 7, "empty_files_count": 0, "total_audited_rows": 9119229, "inputs_ref": "b33058223589ef900893c311cd576dc97df1ebae6f3108d43bef47c6402b87e7", "tier1c_authority_sha256": "97efa9b5a12bfb1453397c223c5889b25db61ee27158c6338727bfba433d7546", "tier1c_eval_grant_sha256": "d8b24d6ce4dd39435f7adb056ef2c035a65643f47d2b7f401a3a59b9b53c8194", "attestation_sha256": "837b5c261b08ebe3d2ed61a931287e64f66424eeeceb3adf7addb9de21597db7", "approved_invocation_sha256": "343c8373ff4148deeee0b54f5e02edc19541661379a1308090c22d037731762c"}

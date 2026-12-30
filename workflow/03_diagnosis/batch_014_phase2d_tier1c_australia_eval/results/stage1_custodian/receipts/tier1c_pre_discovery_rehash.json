@@ -1,0 +1,377 @@
+{
+  "compact_checker_passed": true,
+  "g3_true_frozen_declaration_counts": [
+    {
+      "fields": {
+        "air_temperature": {
+          "all_six_max": {
+            "escalated_declared": 14,
+            "non_escalated_declared": 13,
+            "real_declared_effective_b_not_none": 27
+          },
+          "calibrated_lw": {
+            "escalated_declared": 11,
+            "non_escalated_declared": 16,
+            "real_declared_effective_b_not_none": 27
+          },
+          "historical_d1_replay": {
+            "escalated_declared": 0,
+            "non_escalated_declared": 27,
+            "real_declared_effective_b_not_none": 27
+          },
+          "latest_three_max": {
+            "escalated_declared": 11,
+            "non_escalated_declared": 16,
+            "real_declared_effective_b_not_none": 27
+          },
+          "option_a_partial_pool": {
+            "escalated_declared": 14,
+            "non_escalated_declared": 13,
+            "real_declared_effective_b_not_none": 27
+          },
+          "option_b_regime_envelope": {
+            "escalated_declared": 11,
+            "non_escalated_declared": 16,
+            "real_declared_effective_b_not_none": 27
+          },
+          "pooled_legacy": {
+            "escalated_declared": 0,
+            "non_escalated_declared": 27,
+            "real_declared_effective_b_not_none": 27
+          }
+        },
+        "sea_level_pressure": {
+          "all_six_max": {
+            "escalated_declared": 24,
+            "non_escalated_declared": 12,
+            "real_declared_effective_b_not_none": 36
+          },
+          "calibrated_lw": {
+            "escalated_declared": 4,
+            "non_escalated_declared": 32,
+            "real_declared_effective_b_not_none": 36
+          },
+          "historical_d1_replay": {
+            "escalated_declared": 0,
+            "non_escalated_declared": 36,
+            "real_declared_effective_b_not_none": 36
+          },
+          "latest_three_max": {
+            "escalated_declared": 10,
+            "non_escalated_declared": 26,
+            "real_declared_effective_b_not_none": 36
+          },
+          "option_a_partial_pool": {
+            "escalated_declared": 19,
+            "non_escalated_declared": 15,
+            "real_declared_effective_b_not_none": 34
+          },
+          "option_b_regime_envelope": {
+            "escalated_declared": 5,
+            "non_escalated_declared": 31,
+            "real_declared_effective_b_not_none": 36
+          },
+          "pooled_legacy": {
+            "escalated_declared": 0,
+            "non_escalated_declared": 36,
+            "real_declared_effective_b_not_none": 36
+          }
+        },
+        "sustained_wind_speed": {
+          "all_six_max": {
+            "escalated_declared": 6,
+            "non_escalated_declared": 0,
+            "real_declared_effective_b_not_none": 6
+          },
+          "calibrated_lw": {
+            "escalated_declared": 2,
+            "non_escalated_declared": 4,
+            "real_declared_effective_b_not_none": 6
+          },
+          "historical_d1_replay": {
+            "escalated_declared": 0,
+            "non_escalated_declared": 6,
+            "real_declared_effective_b_not_none": 6
+          },
+          "latest_three_max": {
+            "escalated_declared": 3,
+            "non_escalated_declared": 3,
+            "real_declared_effective_b_not_none": 6
+          },
+          "option_a_partial_pool": {
+            "escalated_declared": 6,
+            "non_escalated_declared": 0,
+            "real_declared_effective_b_not_none": 6
+          },
+          "option_b_regime_envelope": {
+            "escalated_declared": 3,
+            "non_escalated_declared": 3,
+            "real_declared_effective_b_not_none": 6
+          },
+          "pooled_legacy": {
+            "escalated_declared": 0,
+            "non_escalated_declared": 6,
+            "real_declared_effective_b_not_none": 6
+          }
+        }
+      },
+      "rotation": 0
+    },
+    {
+      "fields": {
+        "air_temperature": {
+          "all_six_max": {
+            "escalated_declared": 13,
+            "non_escalated_declared": 14,
+            "real_declared_effective_b_not_none": 27
+          },
+          "calibrated_lw": {
+            "escalated_declared": 10,
+            "non_escalated_declared": 17,
+            "real_declared_effective_b_not_none": 27
+          },
+          "historical_d1_replay": {
+            "escalated_declared": 0,
+            "non_escalated_declared": 27,
+            "real_declared_effective_b_not_none": 27
+          },
+          "latest_three_max": {
+            "escalated_declared": 10,
+            "non_escalated_declared": 17,
+            "real_declared_effective_b_not_none": 27
+          },
+          "option_a_partial_pool": {
+            "escalated_declared": 10,
+            "non_escalated_declared": 17,
+            "real_declared_effective_b_not_none": 27
+          },
+          "option_b_regime_envelope": {
+            "escalated_declared": 10,
+            "non_escalated_declared": 17,
+            "real_declared_effective_b_not_none": 27
+          },
+          "pooled_legacy": {
+            "escalated_declared": 0,
+            "non_escalated_declared": 27,
+            "real_declared_effective_b_not_none": 27
+          }
+        },
+        "sea_level_pressure": {
+          "all_six_max": {
+            "escalated_declared": 15,
+            "non_escalated_declared": 21,
+            "real_declared_effective_b_not_none": 36
+          },
+          "calibrated_lw": {
+            "escalated_declared": 10,
+            "non_escalated_declared": 26,
+            "real_declared_effective_b_not_none": 36
+          },
+          "historical_d1_replay": {
+            "escalated_declared": 0,
+            "non_escalated_declared": 36,
+            "real_declared_effective_b_not_none": 36
+          },
+          "latest_three_max": {
+            "escalated_declared": 10,
+            "non_escalated_declared": 26,
+            "real_declared_effective_b_not_none": 36
+          },
+          "option_a_partial_pool": {
+            "escalated_declared": 18,
+            "non_escalated_declared": 18,
+            "real_declared_effective_b_not_none": 36
+          },
+          "option_b_regime_envelope": {
+            "escalated_declared": 9,
+            "non_escalated_declared": 27,
+            "real_declared_effective_b_not_none": 36
+          },
+          "pooled_legacy": {
+            "escalated_declared": 0,
+            "non_escalated_declared": 36,
+            "real_declared_effective_b_not_none": 36
+          }
+        },
+        "sustained_wind_speed": {
+          "all_six_max": {
+            "escalated_declared": 3,
+            "non_escalated_declared": 3,
+            "real_declared_effective_b_not_none": 6
+          },
+          "calibrated_lw": {
+            "escalated_declared": 3,
+            "non_escalated_declared": 3,
+            "real_declared_effective_b_not_none": 6
+          },
+          "historical_d1_replay": {
+            "escalated_declared": 0,
+            "non_escalated_declared": 6,
+            "real_declared_effective_b_not_none": 6
+          },
+          "latest_three_max": {
+            "escalated_declared": 2,
+            "non_escalated_declared": 4,
+            "real_declared_effective_b_not_none": 6
+          },
+          "option_a_partial_pool": {
+            "escalated_declared": 6,
+            "non_escalated_declared": 0,
+            "real_declared_effective_b_not_none": 6
+          },
+          "option_b_regime_envelope": {
+            "escalated_declared": 3,
+            "non_escalated_declared": 3,
+            "real_declared_effective_b_not_none": 6
+          },
+          "pooled_legacy": {
+            "escalated_declared": 0,
+            "non_escalated_declared": 6,
+            "real_declared_effective_b_not_none": 6
+          }
+        }
+      },
+      "rotation": 1
+    },
+    {
+      "fields": {
+        "air_temperature": {
+          "all_six_max": {
+            "escalated_declared": 15,
+            "non_escalated_declared": 12,
+            "real_declared_effective_b_not_none": 27
+          },
+          "calibrated_lw": {
+            "escalated_declared": 10,
+            "non_escalated_declared": 17,
+            "real_declared_effective_b_not_none": 27
+          },
+          "historical_d1_replay": {
+            "escalated_declared": 0,
+            "non_escalated_declared": 27,
+            "real_declared_effective_b_not_none": 27
+          },
+          "latest_three_max": {
+            "escalated_declared": 7,
+            "non_escalated_declared": 20,
+            "real_declared_effective_b_not_none": 27
+          },
+          "option_a_partial_pool": {
+            "escalated_declared": 16,
+            "non_escalated_declared": 11,
+            "real_declared_effective_b_not_none": 27
+          },
+          "option_b_regime_envelope": {
+            "escalated_declared": 7,
+            "non_escalated_declared": 20,
+            "real_declared_effective_b_not_none": 27
+          },
+          "pooled_legacy": {
+            "escalated_declared": 0,
+            "non_escalated_declared": 27,
+            "real_declared_effective_b_not_none": 27
+          }
+        },
+        "sea_level_pressure": {
+          "all_six_max": {
+            "escalated_declared": 22,
+            "non_escalated_declared": 13,
+            "real_declared_effective_b_not_none": 35
+          },
+          "calibrated_lw": {
+            "escalated_declared": 5,
+            "non_escalated_declared": 30,
+            "real_declared_effective_b_not_none": 35
+          },
+          "historical_d1_replay": {
+            "escalated_declared": 0,
+            "non_escalated_declared": 36,
+            "real_declared_effective_b_not_none": 36
+          },
+          "latest_three_max": {
+            "escalated_declared": 9,
+            "non_escalated_declared": 26,
+            "real_declared_effective_b_not_none": 35
+          },
+          "option_a_partial_pool": {
+            "escalated_declared": 20,
+            "non_escalated_declared": 13,
+            "real_declared_effective_b_not_none": 33
+          },
+          "option_b_regime_envelope": {
+            "escalated_declared": 6,
+            "non_escalated_declared": 29,
+            "real_declared_effective_b_not_none": 35
+          },
+          "pooled_legacy": {
+            "escalated_declared": 0,
+            "non_escalated_declared": 34,
+            "real_declared_effective_b_not_none": 34
+          }
+        },
+        "sustained_wind_speed": {
+          "all_six_max": {
+            "escalated_declared": 6,
+            "non_escalated_declared": 0,
+            "real_declared_effective_b_not_none": 6
+          },
+          "calibrated_lw": {
+            "escalated_declared": 6,
+            "non_escalated_declared": 0,
+            "real_declared_effective_b_not_none": 6
+          },
+          "historical_d1_replay": {
+            "escalated_declared": 0,
+            "non_escalated_declared": 6,
+            "real_declared_effective_b_not_none": 6
+          },
+          "latest_three_max": {
+            "escalated_declared": 3,
+            "non_escalated_declared": 3,
+            "real_declared_effective_b_not_none": 6
+          },
+          "option_a_partial_pool": {
+            "escalated_declared": 6,
+            "non_escalated_declared": 0,
+            "real_declared_effective_b_not_none": 6
+          },
+          "option_b_regime_envelope": {
+            "escalated_declared": 6,
+            "non_escalated_declared": 0,
+            "real_declared_effective_b_not_none": 6
+          },
+          "pooled_legacy": {
+            "escalated_declared": 0,
+            "non_escalated_declared": 6,
+            "real_declared_effective_b_not_none": 6
+          }
+        }
+      },
+      "rotation": 2
+    }
+  ],
+  "reconciled_compact_extractor_differences": {
+    "g3_escalated_declarations_note": "Round 13 compact extractor counted only non-escalated declarations (not escalated and effective_b is not None), whereas production _sufficiency counts every effective_b is not None as declared (including escalated budgets). Verified exact match on both counts against immutable freeze_manifest.json; true rot-0 Option B declarations are 36 (pressure), 27 (temperature), 6 (wind), matching historical_d1_replay so G3 remains LIVE.",
+    "roster_hash_whitespace_note": "Round 13 compact extractor hashed default json.dumps(sites) (with ', ' spaces = c4a60d30...), whereas canonical separators=(',',':') yields 7779fbf5...; both verified on the exact same 348 ordered sites."
+  },
+  "status": "ON_HOST_TRAINING_ARTIFACTS_MATCH",
+  "verified_sha256": {
+    "authority": "0cc8ba8a5691656a27ae362a11ad3dd3d27bf41cc7153cf07a794d4591c561be",
+    "freeze_manifest": "2ec312fa284c2a84db2522c15fe5ca885a1f1bedca84deb03b0e617da26613b4",
+    "freeze_manifest_bytes": 59522329,
+    "freeze_receipt": "97b5a2f6b2469253824c57bb39d0c9b157999b15bfbe40749057dfcd8741fc24",
+    "g3_sha256": [
+      "17fd64b03d9ce0a8a85d70002727fba7c04465731a3bb8464e07d3ea3a3a9888",
+      "a678bc608ba6764575d06b98e6c0de059c0e2120dc46e5bffff9ce2f9303dea9",
+      "093339e5ce9c091fd3d0c4fb44683bce52ef02db2a63902429fc01b14c184923"
+    ],
+    "grant": "3a00b405958ae7e7f1ec9a2163266a8b2e41f403efefad9b4d5549f2303acf0e",
+    "inputs_manifest": "39fca57daf283884082ae28cf33fc1b81f539279a526a74d0163eecc06dc24fa",
+    "journal": "0d3701e3cbfc2e9050f8312d77be69abb2b02a97a2b60725792e4a86f51d60f5",
+    "level1": "5efa315be8b4efec72f0910848ec1749cd93495b28dee1169897671eea10df1d",
+    "physical_isolation": "3fb24f742e8960a6ddaa543503802f89fe44396bc3b1e0f629b26f2c02cc2970",
+    "roster_canonical_sha256": "7779fbf50b3297d23277e7b9de0799fbc904dc6b5704052f5a80c74137106dfe",
+    "roster_json_dumps_sha256": "c4a60d30f629e90cf337e5527d50935fa1287c96aef0dd366f334dce0fb38266",
+    "stage3b": "80baa1883bcc53d81dc74f16ae1e1805aca3477667595f9db97d2fb1da6aecde"
+  }
+}

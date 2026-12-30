@@ -1,0 +1,150 @@
+{
+  "absent_404_count": 7,
+  "absent_404_records": [
+    {
+      "filename": "GHCNh_ASU095296-1_2022.parquet",
+      "station_id": "ASU095296-1",
+      "year": 2022
+    },
+    {
+      "filename": "GHCNh_ASU095641-1_2022.parquet",
+      "station_id": "ASU095641-1",
+      "year": 2022
+    },
+    {
+      "filename": "GHCNh_ASU095296-1_2023.parquet",
+      "station_id": "ASU095296-1",
+      "year": 2023
+    },
+    {
+      "filename": "GHCNh_ASU095641-1_2023.parquet",
+      "station_id": "ASU095641-1",
+      "year": 2023
+    },
+    {
+      "filename": "GHCNh_ASN00014508_2024.parquet",
+      "station_id": "ASN00014508",
+      "year": 2024
+    },
+    {
+      "filename": "GHCNh_ASU095296-1_2024.parquet",
+      "station_id": "ASU095296-1",
+      "year": 2024
+    },
+    {
+      "filename": "GHCNh_ASU095641-1_2024.parquet",
+      "station_id": "ASU095641-1",
+      "year": 2024
+    }
+  ],
+  "audit_errors": [],
+  "audit_errors_count": 0,
+  "broad_inventory_discovery_performed": false,
+  "by_year_summary": {
+    "2022": {
+      "absent_404": 2,
+      "empty_0_rows": 0,
+      "non_empty": 346,
+      "present": 346,
+      "requested": 348,
+      "total_rows": 3280944
+    },
+    "2023": {
+      "absent_404": 2,
+      "empty_0_rows": 0,
+      "non_empty": 346,
+      "present": 346,
+      "requested": 348,
+      "total_rows": 3231338
+    },
+    "2024": {
+      "absent_404": 3,
+      "empty_0_rows": 0,
+      "non_empty": 345,
+      "present": 345,
+      "requested": 348,
+      "total_rows": 2606947
+    }
+  },
+  "date_style_counts": {
+    "iso_naive_utc_19char": 9119229
+  },
+  "empty_files": [],
+  "empty_files_count": 0,
+  "first_custodian_eval_access_at": "2026-12-28T12:02:19.639965+00:00",
+  "frozen_roster_count": 348,
+  "ncei_mirror_spot_checks": [
+    {
+      "bytes": 191969,
+      "filename": "GHCNh_ASA00944291_2022.parquet",
+      "match": true,
+      "ncei_sha256": "84d43c153994a0ee603402091dd4a099f7bd4a08fbabca081cc2839c711a51de",
+      "s3_sha256": "84d43c153994a0ee603402091dd4a099f7bd4a08fbabca081cc2839c711a51de",
+      "year": 2022
+    },
+    {
+      "bytes": 191626,
+      "filename": "GHCNh_ASU095988-1_2022.parquet",
+      "match": true,
+      "ncei_sha256": "d41b57866af838c95c38cc5d5df02ddded35a00be10416271db74db47b2a333e",
+      "s3_sha256": "d41b57866af838c95c38cc5d5df02ddded35a00be10416271db74db47b2a333e",
+      "year": 2022
+    },
+    {
+      "bytes": 192035,
+      "filename": "GHCNh_ASA00944291_2023.parquet",
+      "match": true,
+      "ncei_sha256": "a280960fa8e8d71dd94a037745ca8c17c15521c32a74fc9b31681fd4ea5086b6",
+      "s3_sha256": "a280960fa8e8d71dd94a037745ca8c17c15521c32a74fc9b31681fd4ea5086b6",
+      "year": 2023
+    },
+    {
+      "bytes": 193797,
+      "filename": "GHCNh_ASU095988-1_2023.parquet",
+      "match": true,
+      "ncei_sha256": "0899beb3b22d6c739558fffd70521c124fa7d45332ccb86575b9633922d860f4",
+      "s3_sha256": "0899beb3b22d6c739558fffd70521c124fa7d45332ccb86575b9633922d860f4",
+      "year": 2023
+    },
+    {
+      "bytes": 156877,
+      "filename": "GHCNh_ASA00944291_2024.parquet",
+      "match": true,
+      "ncei_sha256": "5fe6476f64ba030d09fcd98a9aec68a7566310926e1a9db8abe6c09d0d19566c",
+      "s3_sha256": "5fe6476f64ba030d09fcd98a9aec68a7566310926e1a9db8abe6c09d0d19566c",
+      "year": 2024
+    },
+    {
+      "bytes": 173785,
+      "filename": "GHCNh_ASU095988-1_2024.parquet",
+      "match": true,
+      "ncei_sha256": "a9f774f4780a9882c1ec61d2769123776b00a239391e765d4a7cb37c1044aaf8",
+      "s3_sha256": "a9f774f4780a9882c1ec61d2769123776b00a239391e765d4a7cb37c1044aaf8",
+      "year": 2024
+    }
+  ],
+  "qc_counts": {
+    "passed": 27357138,
+    "rejected": 549
+  },
+  "replacement_stations_added": 0,
+  "report_type_counts": {
+    "METAR": 19354,
+    "None": 3345,
+    "OTHER": 8768364,
+    "SPECI": 37971,
+    "SYNOP": 290195
+  },
+  "source_code_counts": {
+    "": 164897,
+    "220": 361518,
+    "223": 607439,
+    "401": 26223833
+  },
+  "status_counts": {
+    "absent_404": 7,
+    "downloaded_ok": 1037
+  },
+  "total_audited_rows": 9119229,
+  "total_physical_site_year_pairs": 1044
+}

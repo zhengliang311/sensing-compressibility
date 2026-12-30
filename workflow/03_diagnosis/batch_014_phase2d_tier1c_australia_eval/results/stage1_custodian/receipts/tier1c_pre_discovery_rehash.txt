@@ -1,0 +1,29 @@
+ready 942f25c6d0b627946f5ee37f5c492a4dfc48ecc071e9d51dc937fadc617dbc2a
+completed 0d3701e3cbfc2e9050f8312d77be69abb2b02a97a2b60725792e4a86f51d60f5
+Composite input identity 99b0d440cffc1ee1c14c69ffb29ab2b8349a390288418e9fbc65c3aa577a7b25
+Eligibility projections {'any_nonprohibited_rt_incl_coord_drift': 354, 'any_nonprohibited_rt_incl_null_rt': 354, 'any_rt_even_if_station_has_prohibited_rows': 354, 'minimum_sites_threshold': 300, 'strict_registered_rt_only': 8}
+Preliminary source count share 0.9763870102288424
+108 unique forecasts, 1080 models. Zero unseen steps in 99/108 targets, 11/12 cells.
+sea_level_pressure physical mean Pr(hit), tolerance .50 0.9995393
+sea_level_pressure equal_site_standardized mean Pr(hit), tolerance .50 0.99998653
+air_temperature physical mean Pr(hit), tolerance .50 0.9994551
+air_temperature equal_site_standardized mean Pr(hit), tolerance .50 0.99994869
+sustained_wind_speed physical mean Pr(hit), tolerance .50 0.94497158
+sustained_wind_speed equal_site_standardized mean Pr(hit), tolerance .50 0.01516599
+Rotation 0 G3 necessary bounds over 36 full blocks
+sea_level_pressure B declarations 1116 replay declarations 1296 required A >= 1232 and A <= 1395
+air_temperature B declarations 576 replay declarations 972 required A >= 924 and A <= 720
+sustained_wind_speed B declarations 108 replay declarations 216 required A >= 206 and A <= 135
+Rotation 1 G3 necessary bounds over 36 full blocks
+sea_level_pressure B declarations 972 replay declarations 1296 required A >= 1232 and A <= 1215
+air_temperature B declarations 612 replay declarations 972 required A >= 924 and A <= 765
+sustained_wind_speed B declarations 108 replay declarations 216 required A >= 206 and A <= 135
+Rotation 2 G3 necessary bounds over 36 full blocks
+sea_level_pressure B declarations 1044 replay declarations 1296 required A >= 1232 and A <= 1305
+air_temperature B declarations 720 replay declarations 972 required A >= 924 and A <= 900
+sustained_wind_speed B declarations 0 replay declarations 216 required A >= 206 and A <= 0
+G1, G3 and G4 cannot pass. No outcome estimates were used.
+ON_HOST_TRAINING_ARTIFACTS: NOT_CHECKED
+COMPACT_AUDIT: PASS
+
+ON_HOST_TRAINING_ARTIFACTS: MATCH (with reconciled compact-extractor G3/roster formatting)

@@ -1,0 +1,39 @@
+{
+  "stage1_custodian_task": {
+    "task_id": "t50283",
+    "status": "done",
+    "exit_code": 0,
+    "node": "gpu2",
+    "signature": "sensing-compressibility/phase2d-tier1c-australia-stage1-custodian-v2-47bedea2",
+    "no_auto_requeue": true,
+    "peak_ram_mb": 1480,
+    "peak_vram_mb": 0,
+    "lifetime_s": 8640,
+    "prior_aborted_pre_discovery_task": {
+      "task_id": "t50282",
+      "exit_code": 2,
+      "no_auto_requeue": true,
+      "stage": "step_1_pre_discovery_before_any_network_access",
+      "cause": "Round13_Tier1B_Checks.py --training-root verified all cryptographic hashes on gpu2 (authority, grant, receipt, isolation, journal, inputs_manifest, freeze_manifest 59.5 MB) and tripped line 406 because Round 13 compact extractor undercounted G3 escalated declarations (effective_b is not None & escalated=True) and line 424 hashed json.dumps(sites) with spaces vs canonical separators. Zero 2022-2024 access occurred; reconciled in tier1c_pre_discovery_rehash.json under t50283."
+    }
+  },
+  "stage2_singleshot_eval_task": {
+    "task_id": "t50297",
+    "status": "done",
+    "exit_code": 0,
+    "node": "gpu2",
+    "signature": "sensing-compressibility/phase2d-tier1c-australia-stage2-singleshot-eval-47bedea2",
+    "no_auto_requeue": true,
+    "peak_ram_mb": 1388,
+    "peak_vram_mb": 0,
+    "lifetime_s": 884,
+    "pinned_git_head": "47bedea2c0919fc038a555c153782bf8a5ce7a74",
+    "environment": "python=3.10.14,numpy=2.1.3,scipy=1.13.1,pyarrow=17.0.0",
+    "blas_threads": {
+      "MKL_NUM_THREADS": "1",
+      "OMP_NUM_THREADS": "1",
+      "OPENBLAS_NUM_THREADS": "1",
+      "PYTHONDONTWRITEBYTECODE": "1"
+    }
+  }
+}

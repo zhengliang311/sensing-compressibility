@@ -1,0 +1,4 @@
+[1/3] Pre-score custody verified; launching single-shot Tier 1C --role eval...
+[2/3] Single-shot eval COMPLETED: evaluation_sha256=a98a5e5090a94209f939cd474d419728ca87e0302c3b7e295c3984a0eabc1f87 (8,654,702 bytes), journal=465ae5cc29eecae90095609521165f213d7b66e7eb286841f19cde12bb8c6a2e
+[3/3] Extracted compact summary (168,529 bytes) + curves (100,336 bytes)
+TIER1C_SINGLE_SHOT_EVAL_COMPLETE: {"evaluation_sha256": "a98a5e5090a94209f939cd474d419728ca87e0302c3b7e295c3984a0eabc1f87", "journal_sha256": "465ae5cc29eecae90095609521165f213d7b66e7eb286841f19cde12bb8c6a2e", "level1_passed": false, "g1_passed": false, "g2_passed": false, "g3_rot0_passed": false, "g4_passed": false}

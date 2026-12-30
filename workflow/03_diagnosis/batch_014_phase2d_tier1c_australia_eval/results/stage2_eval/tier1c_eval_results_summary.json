@@ -1,0 +1,5811 @@
+{
+  "curves_count": 54,
+  "directions": {
+    "anomalies": {
+      "failed": [],
+      "passed": true,
+      "predictions": {
+        "d_eff_std_wind_vs_air_temperature": true,
+        "d_eff_std_wind_vs_sea_level_pressure": true,
+        "fixed_nrmse_wind_vs_air_temperature": true,
+        "fixed_nrmse_wind_vs_sea_level_pressure": true,
+        "spatial_coherence_excess_wind_vs_air_temperature": true,
+        "spatial_coherence_excess_wind_vs_sea_level_pressure": true
+      },
+      "unresolved": [],
+      "variables": {
+        "air_temperature": {
+          "d_eff_std": 33.443172490180054,
+          "fixed_nrmse": 0.5459806935565356,
+          "physical": 0.7281976453451986,
+          "rewired": 0.2800976374114413
+        },
+        "sea_level_pressure": {
+          "d_eff_std": 6.097022448221582,
+          "fixed_nrmse": 0.17420161730597447,
+          "physical": 0.9150672163922575,
+          "rewired": 0.5450918029309798
+        },
+        "sustained_wind_speed": {
+          "d_eff_std": 116.98852532019346,
+          "fixed_nrmse": 0.8301535505878609,
+          "physical": 0.4729106029273734,
+          "rewired": 0.17129473434023829
+        }
+      }
+    },
+    "raw": {
+      "failed": [
+        "spatial_coherence_excess_wind_vs_air_temperature"
+      ],
+      "passed": false,
+      "predictions": {
+        "d_eff_std_wind_vs_air_temperature": true,
+        "d_eff_std_wind_vs_sea_level_pressure": true,
+        "fixed_nrmse_wind_vs_air_temperature": true,
+        "fixed_nrmse_wind_vs_sea_level_pressure": true,
+        "spatial_coherence_excess_wind_vs_air_temperature": false,
+        "spatial_coherence_excess_wind_vs_sea_level_pressure": true
+      },
+      "unresolved": [],
+      "variables": {
+        "air_temperature": {
+          "d_eff_std": 5.175146782524456,
+          "fixed_nrmse": 0.2694796209401804,
+          "physical": 0.859752756945144,
+          "rewired": 0.7064037958218479
+        },
+        "sea_level_pressure": {
+          "d_eff_std": 4.038522511842042,
+          "fixed_nrmse": 0.13077283474250648,
+          "physical": 0.9190082793006962,
+          "rewired": 0.6325257726213241
+        },
+        "sustained_wind_speed": {
+          "d_eff_std": 68.52963693307653,
+          "fixed_nrmse": 0.7412958384282785,
+          "physical": 0.542936899415608,
+          "rewired": 0.28580239583186773
+        }
+      }
+    }
+  },
+  "ended_at": "2026-12-28T14:28:03.577507+00:00",
+  "environment": "python=3.10.14,numpy=2.1.3,scipy=1.13.1,pyarrow=17.0.0",
+  "eval_transition_count": 3,
+  "evaluation_bytes": 8654702,
+  "evaluation_sha256": "a98a5e5090a94209f939cd474d419728ca87e0302c3b7e295c3984a0eabc1f87",
+  "first_custodian_eval_access_at": "2026-12-28T12:02:19.639965+00:00",
+  "first_outcome_access_at": "2026-12-28T14:13:23.846454+00:00",
+  "forecast_sha256": "2ec312fa284c2a84db2522c15fe5ca885a1f1bedca84deb03b0e617da26613b4",
+  "g1": {
+    "k": 35,
+    "mean_gain": 0.0002413684158582378,
+    "passed": false,
+    "variables": {
+      "air_temperature": {
+        "fusion_selected": true,
+        "gain": 0.0007241052475747134,
+        "pca": 0.9277671673536954,
+        "pca_gap": -0.01669858241189015,
+        "physical": 0.866893330378759,
+        "physical_gap": 0.04417525456304616,
+        "rewired": 0.7121245090293208,
+        "rewired_gap": 0.19894407591248442,
+        "single": "stability"
+      },
+      "sea_level_pressure": {
+        "fusion_selected": false,
+        "gain": 0.0,
+        "pca": 0.9748688006479987,
+        "pca_gap": -0.008473112362086699,
+        "physical": 0.9260247454630418,
+        "physical_gap": 0.04037094282287024,
+        "rewired": 0.6372210602258255,
+        "rewired_gap": 0.32917462806008657,
+        "single": "stability"
+      },
+      "sustained_wind_speed": {
+        "fusion_selected": false,
+        "gain": 0.0,
+        "pca": 0.643312923720977,
+        "pca_gap": -0.04082290006302958,
+        "physical": 0.5456804523617896,
+        "physical_gap": 0.056809571296157824,
+        "rewired": 0.2867928714980983,
+        "rewired_gap": 0.31569715215984917,
+        "single": "stability"
+      }
+    }
+  },
+  "g2": {
+    "passed": false,
+    "rotation_weighting": "equal_across_rotations",
+    "rotations": [
+      {
+        "passed": false,
+        "services": {
+          "equal_site_standardized": {
+            "losses": {
+              "LW_only_P2": [
+                0.10502028301457282,
+                0.27809084334870154,
+                0.6810031234383018
+              ],
+              "MI": [
+                0.12345515449969968,
+                0.3023202373479239,
+                0.698582383758394
+              ],
+              "P2_std": [
+                0.10502028301457282,
+                0.2784907787355843,
+                0.6801441211759912
+              ],
+              "legacy_qr": [
+                0.14812099108501503,
+                0.2923344804262337,
+                0.7605587818050319
+              ],
+              "random": [
+                0.14604888008895475,
+                0.3132611606247931,
+                0.724867728495367
+              ],
+              "spatial_coverage": [
+                0.10236270476639486,
+                0.2752451507686268,
+                0.6878557553162542
+              ]
+            },
+            "passed": false,
+            "strongest": "LW_only_P2"
+          },
+          "physical": {
+            "losses": {
+              "LW_only_P2": [
+                0.09683536863576536,
+                0.24291642411062817,
+                0.6826634929324933
+              ],
+              "MI": [
+                0.11905453036221957,
+                0.268306888085231,
+                0.6956555059362827
+              ],
+              "P2_phys": [
+                0.09683536863576536,
+                0.2418596154951859,
+                0.6840467282571715
+              ],
+              "legacy_qr": [
+                0.13819991605967877,
+                0.2504859521834634,
+                0.7554084803365347
+              ],
+              "random": [
+                0.14433690703995333,
+                0.2807807583269392,
+                0.7235980259066169
+              ],
+              "spatial_coverage": [
+                0.10085773224918636,
+                0.24353914957072795,
+                0.6973960633841787
+              ]
+            },
+            "passed": false,
+            "strongest": "LW_only_P2"
+          }
+        }
+      },
+      {
+        "passed": false,
+        "services": {
+          "equal_site_standardized": {
+            "losses": {
+              "LW_only_P2": [
+                0.10565075137205115,
+                0.28312522471114604,
+                0.6844993854872948
+              ],
+              "MI": [
+                0.12985412107872404,
+                0.3088248413124793,
+                0.6995239277568928
+              ],
+              "P2_std": [
+                0.10565075137205115,
+                0.28125602834135305,
+                0.685741334395387
+              ],
+              "legacy_qr": [
+                0.17355353729844095,
+                0.28464750111973514,
+                0.7340785764010044
+              ],
+              "random": [
+                0.14600605136902126,
+                0.3122851397794639,
+                0.7157728252152756
+              ],
+              "spatial_coverage": [
+                0.10771294096040827,
+                0.28716796375072684,
+                0.692558734288809
+              ]
+            },
+            "passed": false,
+            "strongest": "LW_only_P2"
+          },
+          "physical": {
+            "losses": {
+              "LW_only_P2": [
+                0.09860754182040081,
+                0.24212435710730507,
+                0.7001351338374588
+              ],
+              "MI": [
+                0.11268075813256646,
+                0.2670006446502473,
+                0.7029877929841266
+              ],
+              "P2_phys": [
+                0.09860754182040081,
+                0.2435051684056628,
+                0.7058896955624904
+              ],
+              "legacy_qr": [
+                0.14038455989644247,
+                0.2535712299753524,
+                0.7343907015686253
+              ],
+              "random": [
+                0.1260272550016077,
+                0.27896736016995644,
+                0.720477334739933
+              ],
+              "spatial_coverage": [
+                0.09852037107173998,
+                0.25346317535185675,
+                0.700389789981401
+              ]
+            },
+            "passed": false,
+            "strongest": "LW_only_P2"
+          }
+        }
+      },
+      {
+        "passed": false,
+        "services": {
+          "equal_site_standardized": {
+            "losses": {
+              "LW_only_P2": [
+                0.12384964073182465,
+                0.28500192304926514,
+                0.6995418387220121
+              ],
+              "MI": [
+                0.13695492339090057,
+                0.3166547785472844,
+                0.7213184572009436
+              ],
+              "P2_std": [
+                0.12384964073182465,
+                0.2829014681014481,
+                0.6926399563012597
+              ],
+              "legacy_qr": [
+                0.1668174610190137,
+                0.29336585247051494,
+                0.7657642058389706
+              ],
+              "random": [
+                0.159136420156232,
+                0.3237440998267244,
+                0.7368002542770382
+              ],
+              "spatial_coverage": [
+                0.11254459536178758,
+                0.2840117811813617,
+                0.6973355489114571
+              ]
+            },
+            "passed": false,
+            "strongest": "spatial_coverage"
+          },
+          "physical": {
+            "losses": {
+              "LW_only_P2": [
+                0.11150744034471606,
+                0.25401300351909023,
+                0.7068563365018576
+              ],
+              "MI": [
+                0.13020516224209408,
+                0.277315251603567,
+                0.7137708591495592
+              ],
+              "P2_phys": [
+                0.11150744034471606,
+                0.25058156567029705,
+                0.7092780672748017
+              ],
+              "legacy_qr": [
+                0.14740922998367945,
+                0.26075361140543935,
+                0.7588054496656129
+              ],
+              "random": [
+                0.150135902962862,
+                0.29389850468905726,
+                0.7322424529744813
+              ],
+              "spatial_coverage": [
+                0.1082755453219754,
+                0.2530965200987417,
+                0.6918626429467357
+              ]
+            },
+            "passed": false,
+            "strongest": "spatial_coverage"
+          }
+        }
+      }
+    ],
+    "services": {
+      "equal_site_standardized": {
+        "losses": {
+          "LW_only_P2": [
+            0.11150689170614954,
+            0.2820726637030376,
+            0.6883481158825363
+          ],
+          "MI": [
+            0.1300880663231081,
+            0.3092666190692292,
+            0.70647492290541
+          ],
+          "P2_std": [
+            0.11150689170614954,
+            0.28088275839279514,
+            0.6861751372908792
+          ],
+          "legacy_qr": [
+            0.1628306631341566,
+            0.2901159446721613,
+            0.7534671880150023
+          ],
+          "random": [
+            0.150397117204736,
+            0.31643013341032716,
+            0.7258136026625603
+          ],
+          "spatial_coverage": [
+            0.10754008036286357,
+            0.28214163190023844,
+            0.6925833461721734
+          ]
+        },
+        "passed": false,
+        "strongest": "LW_only_P2"
+      },
+      "physical": {
+        "losses": {
+          "LW_only_P2": [
+            0.10231678360029407,
+            0.24635126157900786,
+            0.6965516544239366
+          ],
+          "MI": [
+            0.12064681691229336,
+            0.27087426144634846,
+            0.7041380526899895
+          ],
+          "P2_phys": [
+            0.10231678360029407,
+            0.2453154498570486,
+            0.6997381636981546
+          ],
+          "legacy_qr": [
+            0.14199790197993356,
+            0.2549369311880851,
+            0.7495348771902576
+          ],
+          "random": [
+            0.14016668833480767,
+            0.2845488743953177,
+            0.7254392712070103
+          ],
+          "spatial_coverage": [
+            0.10255121621430058,
+            0.25003294834044215,
+            0.6965494987707719
+          ]
+        },
+        "passed": false,
+        "strongest": "LW_only_P2"
+      }
+    }
+  },
+  "g3": [
+    {
+      "passed": false,
+      "primary": true,
+      "risk_coverage_frontier": [
+        {
+          "achievable": 2518,
+          "all_variables_feasible": false,
+          "declarations": 2484,
+          "fa_rate": 0.05188201087115224,
+          "ff_rate": 0.10553840877914951,
+          "method": "option_b_regime_envelope",
+          "success_coverage": 0.8611730826242608
+        },
+        {
+          "achievable": 2518,
+          "all_variables_feasible": false,
+          "declarations": 2412,
+          "fa_rate": 0.06938462320135078,
+          "ff_rate": 0.07439683692407002,
+          "method": "option_a_partial_pool",
+          "success_coverage": 0.8731551810817116
+        },
+        {
+          "achievable": 2518,
+          "all_variables_feasible": false,
+          "declarations": 2484,
+          "fa_rate": 0.05188201087115224,
+          "ff_rate": 0.09782235939643347,
+          "method": "latest_three_max",
+          "success_coverage": 0.8690100732198719
+        },
+        {
+          "achievable": 2518,
+          "all_variables_feasible": false,
+          "declarations": 2484,
+          "fa_rate": 0.05188201087115224,
+          "ff_rate": 0.07287379972565157,
+          "method": "all_six_max",
+          "success_coverage": 0.8927953943288117
+        },
+        {
+          "achievable": 2518,
+          "all_variables_feasible": false,
+          "declarations": 2484,
+          "fa_rate": 0.05188201087115224,
+          "ff_rate": 0.19204389574759947,
+          "method": "pooled_legacy",
+          "success_coverage": 0.7782184634477273
+        },
+        {
+          "achievable": 2518,
+          "all_variables_feasible": false,
+          "declarations": 2484,
+          "fa_rate": 0.05188201087115224,
+          "ff_rate": 0.10553840877914951,
+          "method": "calibrated_lw",
+          "success_coverage": 0.8611730826242608
+        },
+        {
+          "achievable": 2518,
+          "all_variables_feasible": false,
+          "declarations": 2484,
+          "fa_rate": 0.05188201087115224,
+          "ff_rate": 0.20036008230452676,
+          "method": "historical_d1_replay",
+          "success_coverage": 0.7710926355781359
+        }
+      ],
+      "rotation": 0,
+      "success_gains": {
+        "calibrated_lw": null,
+        "historical_d1_replay": null
+      },
+      "variables": {
+        "air_temperature": {
+          "by_lead_year": {
+            "2022": {
+              "achievable": 372,
+              "boundary_coverage": 0.9207547169811321,
+              "boundary_declarations": 244,
+              "boundary_queries": 265,
+              "declarations": 351,
+              "fa_rate": 0.056451612903225805,
+              "false_abstain": 21,
+              "false_feasible": 18,
+              "feasible": false,
+              "ff_rate": 0.05128205128205128,
+              "passed": false,
+              "queries": 468,
+              "success_coverage": 0.8951612903225806,
+              "successes": 333
+            },
+            "2023": {
+              "achievable": 333,
+              "boundary_coverage": 0.9535864978902954,
+              "boundary_declarations": 226,
+              "boundary_queries": 237,
+              "declarations": 324,
+              "fa_rate": 0.03303303303303303,
+              "false_abstain": 11,
+              "false_feasible": 21,
+              "feasible": false,
+              "ff_rate": 0.06481481481481481,
+              "passed": false,
+              "queries": 432,
+              "success_coverage": 0.9099099099099099,
+              "successes": 303
+            },
+            "2024": {
+              "achievable": 298,
+              "boundary_coverage": 0.9289099526066351,
+              "boundary_declarations": 196,
+              "boundary_queries": 211,
+              "declarations": 297,
+              "fa_rate": 0.050335570469798654,
+              "false_abstain": 15,
+              "false_feasible": 58,
+              "feasible": false,
+              "ff_rate": 0.19528619528619529,
+              "passed": false,
+              "queries": 396,
+              "success_coverage": 0.802013422818792,
+              "successes": 239
+            }
+          },
+          "delete_one_ff": [
+            0.11934156378600823,
+            0.11934156378600823,
+            0.11934156378600823,
+            0.11934156378600823,
+            0.09979423868312758,
+            0.16769547325102882
+          ],
+          "full": {
+            "all_six_max": {
+              "achievable": 1003,
+              "boundary_coverage": 0.9340813464235624,
+              "boundary_declarations": 666,
+              "boundary_queries": 713,
+              "declarations": 972,
+              "fa_rate": 0.04685942173479561,
+              "false_abstain": 47,
+              "false_feasible": 97,
+              "feasible": false,
+              "ff_rate": 0.09979423868312758,
+              "passed": false,
+              "queries": 1296,
+              "success_coverage": 0.872382851445663,
+              "successes": 875
+            },
+            "calibrated_lw": {
+              "achievable": 1003,
+              "boundary_coverage": 0.9340813464235624,
+              "boundary_declarations": 666,
+              "boundary_queries": 713,
+              "declarations": 972,
+              "fa_rate": 0.04685942173479561,
+              "false_abstain": 47,
+              "false_feasible": 97,
+              "feasible": false,
+              "ff_rate": 0.09979423868312758,
+              "passed": false,
+              "queries": 1296,
+              "success_coverage": 0.872382851445663,
+              "successes": 875
+            },
+            "historical_d1_replay": {
+              "achievable": 1003,
+              "boundary_coverage": 0.9340813464235624,
+              "boundary_declarations": 666,
+              "boundary_queries": 713,
+              "declarations": 972,
+              "fa_rate": 0.04685942173479561,
+              "false_abstain": 47,
+              "false_feasible": 249,
+              "feasible": false,
+              "ff_rate": 0.25617283950617287,
+              "passed": false,
+              "queries": 1296,
+              "success_coverage": 0.7208374875373879,
+              "successes": 723
+            },
+            "latest_three_max": {
+              "achievable": 1003,
+              "boundary_coverage": 0.9340813464235624,
+              "boundary_declarations": 666,
+              "boundary_queries": 713,
+              "declarations": 972,
+              "fa_rate": 0.04685942173479561,
+              "false_abstain": 47,
+              "false_feasible": 97,
+              "feasible": false,
+              "ff_rate": 0.09979423868312758,
+              "passed": false,
+              "queries": 1296,
+              "success_coverage": 0.872382851445663,
+              "successes": 875
+            },
+            "option_a_partial_pool": {
+              "achievable": 1003,
+              "boundary_coverage": 0.9340813464235624,
+              "boundary_declarations": 666,
+              "boundary_queries": 713,
+              "declarations": 972,
+              "fa_rate": 0.04685942173479561,
+              "false_abstain": 47,
+              "false_feasible": 110,
+              "feasible": false,
+              "ff_rate": 0.11316872427983539,
+              "passed": false,
+              "queries": 1296,
+              "success_coverage": 0.8594217347956131,
+              "successes": 862
+            },
+            "option_b_regime_envelope": {
+              "achievable": 1003,
+              "boundary_coverage": 0.9340813464235624,
+              "boundary_declarations": 666,
+              "boundary_queries": 713,
+              "declarations": 972,
+              "fa_rate": 0.04685942173479561,
+              "false_abstain": 47,
+              "false_feasible": 97,
+              "feasible": false,
+              "ff_rate": 0.09979423868312758,
+              "passed": false,
+              "queries": 1296,
+              "success_coverage": 0.872382851445663,
+              "successes": 875
+            },
+            "pooled_legacy": {
+              "achievable": 1003,
+              "boundary_coverage": 0.9340813464235624,
+              "boundary_declarations": 666,
+              "boundary_queries": 713,
+              "declarations": 972,
+              "fa_rate": 0.04685942173479561,
+              "false_abstain": 47,
+              "false_feasible": 242,
+              "feasible": false,
+              "ff_rate": 0.24897119341563786,
+              "passed": false,
+              "queries": 1296,
+              "success_coverage": 0.7278165503489531,
+              "successes": 730
+            }
+          },
+          "graph_credit": false,
+          "partial": {
+            "achievable": 21,
+            "boundary_coverage": 1.0,
+            "boundary_declarations": 18,
+            "boundary_queries": 18,
+            "declarations": 27,
+            "fa_rate": 0.0,
+            "false_abstain": 0,
+            "false_feasible": 24,
+            "feasible": false,
+            "ff_rate": 0.8888888888888888,
+            "passed": false,
+            "queries": 36,
+            "success_coverage": 0.14285714285714285,
+            "successes": 3
+          },
+          "risk_coverage_frontier": [
+            {
+              "achievable": 1003,
+              "boundary_coverage": 0.9340813464235624,
+              "declarations": 972,
+              "fa_rate": 0.04685942173479561,
+              "feasible": false,
+              "ff_rate": 0.09979423868312758,
+              "method": "option_b_regime_envelope",
+              "passed": false,
+              "success_coverage": 0.872382851445663
+            },
+            {
+              "achievable": 1003,
+              "boundary_coverage": 0.9340813464235624,
+              "declarations": 972,
+              "fa_rate": 0.04685942173479561,
+              "feasible": false,
+              "ff_rate": 0.11316872427983539,
+              "method": "option_a_partial_pool",
+              "passed": false,
+              "success_coverage": 0.8594217347956131
+            },
+            {
+              "achievable": 1003,
+              "boundary_coverage": 0.9340813464235624,
+              "declarations": 972,
+              "fa_rate": 0.04685942173479561,
+              "feasible": false,
+              "ff_rate": 0.09979423868312758,
+              "method": "latest_three_max",
+              "passed": false,
+              "success_coverage": 0.872382851445663
+            },
+            {
+              "achievable": 1003,
+              "boundary_coverage": 0.9340813464235624,
+              "declarations": 972,
+              "fa_rate": 0.04685942173479561,
+              "feasible": false,
+              "ff_rate": 0.09979423868312758,
+              "method": "all_six_max",
+              "passed": false,
+              "success_coverage": 0.872382851445663
+            },
+            {
+              "achievable": 1003,
+              "boundary_coverage": 0.9340813464235624,
+              "declarations": 972,
+              "fa_rate": 0.04685942173479561,
+              "feasible": false,
+              "ff_rate": 0.24897119341563786,
+              "method": "pooled_legacy",
+              "passed": false,
+              "success_coverage": 0.7278165503489531
+            },
+            {
+              "achievable": 1003,
+              "boundary_coverage": 0.9340813464235624,
+              "declarations": 972,
+              "fa_rate": 0.04685942173479561,
+              "feasible": false,
+              "ff_rate": 0.09979423868312758,
+              "method": "calibrated_lw",
+              "passed": false,
+              "success_coverage": 0.872382851445663
+            },
+            {
+              "achievable": 1003,
+              "boundary_coverage": 0.9340813464235624,
+              "declarations": 972,
+              "fa_rate": 0.04685942173479561,
+              "feasible": false,
+              "ff_rate": 0.25617283950617287,
+              "method": "historical_d1_replay",
+              "passed": false,
+              "success_coverage": 0.7208374875373879
+            }
+          ],
+          "shift": {
+            "achievable": 27,
+            "boundary_coverage": 1.0,
+            "boundary_declarations": 19,
+            "boundary_queries": 19,
+            "declarations": 27,
+            "fa_rate": 0.0,
+            "false_abstain": 0,
+            "false_feasible": 0,
+            "feasible": true,
+            "ff_rate": 0.0,
+            "passed": true,
+            "queries": 36,
+            "success_coverage": 1.0,
+            "successes": 27
+          },
+          "stable": false
+        },
+        "sea_level_pressure": {
+          "by_lead_year": {
+            "2022": {
+              "achievable": 468,
+              "boundary_coverage": 1.0,
+              "boundary_declarations": 410,
+              "boundary_queries": 410,
+              "declarations": 468,
+              "fa_rate": 0.0,
+              "false_abstain": 0,
+              "false_feasible": 33,
+              "feasible": false,
+              "ff_rate": 0.07051282051282051,
+              "passed": false,
+              "queries": 468,
+              "success_coverage": 0.9294871794871795,
+              "successes": 435
+            },
+            "2023": {
+              "achievable": 432,
+              "boundary_coverage": 1.0,
+              "boundary_declarations": 367,
+              "boundary_queries": 367,
+              "declarations": 432,
+              "fa_rate": 0.0,
+              "false_abstain": 0,
+              "false_feasible": 23,
+              "feasible": false,
+              "ff_rate": 0.05324074074074074,
+              "passed": false,
+              "queries": 432,
+              "success_coverage": 0.9467592592592593,
+              "successes": 409
+            },
+            "2024": {
+              "achievable": 376,
+              "boundary_coverage": 1.0,
+              "boundary_declarations": 323,
+              "boundary_queries": 323,
+              "declarations": 396,
+              "fa_rate": 0.0,
+              "false_abstain": 0,
+              "false_feasible": 87,
+              "feasible": false,
+              "ff_rate": 0.2196969696969697,
+              "passed": false,
+              "queries": 396,
+              "success_coverage": 0.8218085106382979,
+              "successes": 309
+            }
+          },
+          "delete_one_ff": [
+            0.11033950617283951,
+            0.08719135802469136,
+            0.11033950617283951,
+            0.11033950617283951,
+            0.06712962962962964,
+            0.06712962962962964
+          ],
+          "full": {
+            "all_six_max": {
+              "achievable": 1276,
+              "boundary_coverage": 1.0,
+              "boundary_declarations": 1100,
+              "boundary_queries": 1100,
+              "declarations": 1296,
+              "fa_rate": 0.0,
+              "false_abstain": 0,
+              "false_feasible": 70,
+              "feasible": false,
+              "ff_rate": 0.05401234567901234,
+              "passed": false,
+              "queries": 1296,
+              "success_coverage": 0.9608150470219435,
+              "successes": 1226
+            },
+            "calibrated_lw": {
+              "achievable": 1276,
+              "boundary_coverage": 1.0,
+              "boundary_declarations": 1100,
+              "boundary_queries": 1100,
+              "declarations": 1296,
+              "fa_rate": 0.0,
+              "false_abstain": 0,
+              "false_feasible": 143,
+              "feasible": false,
+              "ff_rate": 0.11033950617283951,
+              "passed": false,
+              "queries": 1296,
+              "success_coverage": 0.9036050156739812,
+              "successes": 1153
+            },
+            "historical_d1_replay": {
+              "achievable": 1276,
+              "boundary_coverage": 1.0,
+              "boundary_declarations": 1100,
+              "boundary_queries": 1100,
+              "declarations": 1296,
+              "fa_rate": 0.0,
+              "false_abstain": 0,
+              "false_feasible": 177,
+              "feasible": false,
+              "ff_rate": 0.13657407407407407,
+              "passed": false,
+              "queries": 1296,
+              "success_coverage": 0.8769592476489029,
+              "successes": 1119
+            },
+            "latest_three_max": {
+              "achievable": 1276,
+              "boundary_coverage": 1.0,
+              "boundary_declarations": 1100,
+              "boundary_queries": 1100,
+              "declarations": 1296,
+              "fa_rate": 0.0,
+              "false_abstain": 0,
+              "false_feasible": 113,
+              "feasible": false,
+              "ff_rate": 0.08719135802469136,
+              "passed": false,
+              "queries": 1296,
+              "success_coverage": 0.927115987460815,
+              "successes": 1183
+            },
+            "option_a_partial_pool": {
+              "achievable": 1276,
+              "boundary_coverage": 0.9390909090909091,
+              "boundary_declarations": 1033,
+              "boundary_queries": 1100,
+              "declarations": 1224,
+              "fa_rate": 0.052507836990595615,
+              "false_abstain": 67,
+              "false_feasible": 78,
+              "feasible": false,
+              "ff_rate": 0.06372549019607843,
+              "passed": false,
+              "queries": 1296,
+              "success_coverage": 0.8981191222570533,
+              "successes": 1146
+            },
+            "option_b_regime_envelope": {
+              "achievable": 1276,
+              "boundary_coverage": 1.0,
+              "boundary_declarations": 1100,
+              "boundary_queries": 1100,
+              "declarations": 1296,
+              "fa_rate": 0.0,
+              "false_abstain": 0,
+              "false_feasible": 143,
+              "feasible": false,
+              "ff_rate": 0.11033950617283951,
+              "passed": false,
+              "queries": 1296,
+              "success_coverage": 0.9036050156739812,
+              "successes": 1153
+            },
+            "pooled_legacy": {
+              "achievable": 1276,
+              "boundary_coverage": 1.0,
+              "boundary_declarations": 1100,
+              "boundary_queries": 1100,
+              "declarations": 1296,
+              "fa_rate": 0.0,
+              "false_abstain": 0,
+              "false_feasible": 196,
+              "feasible": false,
+              "ff_rate": 0.15123456790123457,
+              "passed": false,
+              "queries": 1296,
+              "success_coverage": 0.8620689655172413,
+              "successes": 1100
+            }
+          },
+          "graph_credit": false,
+          "partial": {
+            "achievable": 29,
+            "boundary_coverage": 1.0,
+            "boundary_declarations": 29,
+            "boundary_queries": 29,
+            "declarations": 36,
+            "fa_rate": 0.0,
+            "false_abstain": 0,
+            "false_feasible": 35,
+            "feasible": false,
+            "ff_rate": 0.9722222222222222,
+            "passed": false,
+            "queries": 36,
+            "success_coverage": 0.034482758620689655,
+            "successes": 1
+          },
+          "risk_coverage_frontier": [
+            {
+              "achievable": 1276,
+              "boundary_coverage": 1.0,
+              "declarations": 1296,
+              "fa_rate": 0.0,
+              "feasible": false,
+              "ff_rate": 0.11033950617283951,
+              "method": "option_b_regime_envelope",
+              "passed": false,
+              "success_coverage": 0.9036050156739812
+            },
+            {
+              "achievable": 1276,
+              "boundary_coverage": 0.9390909090909091,
+              "declarations": 1224,
+              "fa_rate": 0.052507836990595615,
+              "feasible": false,
+              "ff_rate": 0.06372549019607843,
+              "method": "option_a_partial_pool",
+              "passed": false,
+              "success_coverage": 0.8981191222570533
+            },
+            {
+              "achievable": 1276,
+              "boundary_coverage": 1.0,
+              "declarations": 1296,
+              "fa_rate": 0.0,
+              "feasible": false,
+              "ff_rate": 0.08719135802469136,
+              "method": "latest_three_max",
+              "passed": false,
+              "success_coverage": 0.927115987460815
+            },
+            {
+              "achievable": 1276,
+              "boundary_coverage": 1.0,
+              "declarations": 1296,
+              "fa_rate": 0.0,
+              "feasible": false,
+              "ff_rate": 0.05401234567901234,
+              "method": "all_six_max",
+              "passed": false,
+              "success_coverage": 0.9608150470219435
+            },
+            {
+              "achievable": 1276,
+              "boundary_coverage": 1.0,
+              "declarations": 1296,
+              "fa_rate": 0.0,
+              "feasible": false,
+              "ff_rate": 0.15123456790123457,
+              "method": "pooled_legacy",
+              "passed": false,
+              "success_coverage": 0.8620689655172413
+            },
+            {
+              "achievable": 1276,
+              "boundary_coverage": 1.0,
+              "declarations": 1296,
+              "fa_rate": 0.0,
+              "feasible": false,
+              "ff_rate": 0.11033950617283951,
+              "method": "calibrated_lw",
+              "passed": false,
+              "success_coverage": 0.9036050156739812
+            },
+            {
+              "achievable": 1276,
+              "boundary_coverage": 1.0,
+              "declarations": 1296,
+              "fa_rate": 0.0,
+              "feasible": false,
+              "ff_rate": 0.13657407407407407,
+              "method": "historical_d1_replay",
+              "passed": false,
+              "success_coverage": 0.8769592476489029
+            }
+          ],
+          "shift": {
+            "achievable": 36,
+            "boundary_coverage": 1.0,
+            "boundary_declarations": 31,
+            "boundary_queries": 31,
+            "declarations": 36,
+            "fa_rate": 0.0,
+            "false_abstain": 0,
+            "false_feasible": 1,
+            "feasible": true,
+            "ff_rate": 0.027777777777777776,
+            "passed": true,
+            "queries": 36,
+            "success_coverage": 0.9722222222222222,
+            "successes": 35
+          },
+          "stable": false
+        },
+        "sustained_wind_speed": {
+          "by_lead_year": {
+            "2022": {
+              "achievable": 86,
+              "boundary_coverage": 0.8518518518518519,
+              "boundary_declarations": 46,
+              "boundary_queries": 54,
+              "declarations": 78,
+              "fa_rate": 0.09302325581395349,
+              "false_abstain": 8,
+              "false_feasible": 11,
+              "feasible": false,
+              "ff_rate": 0.14102564102564102,
+              "passed": false,
+              "queries": 468,
+              "success_coverage": 0.7790697674418605,
+              "successes": 67
+            },
+            "2023": {
+              "achievable": 83,
+              "boundary_coverage": 0.7659574468085106,
+              "boundary_declarations": 36,
+              "boundary_queries": 47,
+              "declarations": 72,
+              "fa_rate": 0.13253012048192772,
+              "false_abstain": 11,
+              "false_feasible": 3,
+              "feasible": true,
+              "ff_rate": 0.041666666666666664,
+              "passed": true,
+              "queries": 432,
+              "success_coverage": 0.8313253012048193,
+              "successes": 69
+            },
+            "2024": {
+              "achievable": 70,
+              "boundary_coverage": 0.825,
+              "boundary_declarations": 33,
+              "boundary_queries": 40,
+              "declarations": 66,
+              "fa_rate": 0.1,
+              "false_abstain": 7,
+              "false_feasible": 9,
+              "feasible": false,
+              "ff_rate": 0.13636363636363635,
+              "passed": false,
+              "queries": 396,
+              "success_coverage": 0.8142857142857143,
+              "successes": 57
+            }
+          },
+          "delete_one_ff": [
+            0.10648148148148148,
+            0.10648148148148148,
+            0.10648148148148148,
+            0.1712962962962963,
+            0.10648148148148148,
+            0.10648148148148148
+          ],
+          "full": {
+            "all_six_max": {
+              "achievable": 239,
+              "boundary_coverage": 0.8156028368794326,
+              "boundary_declarations": 115,
+              "boundary_queries": 141,
+              "declarations": 216,
+              "fa_rate": 0.1087866108786611,
+              "false_abstain": 26,
+              "false_feasible": 14,
+              "feasible": false,
+              "ff_rate": 0.06481481481481481,
+              "passed": false,
+              "queries": 1296,
+              "success_coverage": 0.8451882845188284,
+              "successes": 202
+            },
+            "calibrated_lw": {
+              "achievable": 239,
+              "boundary_coverage": 0.8156028368794326,
+              "boundary_declarations": 115,
+              "boundary_queries": 141,
+              "declarations": 216,
+              "fa_rate": 0.1087866108786611,
+              "false_abstain": 26,
+              "false_feasible": 23,
+              "feasible": false,
+              "ff_rate": 0.10648148148148148,
+              "passed": false,
+              "queries": 1296,
+              "success_coverage": 0.8075313807531381,
+              "successes": 193
+            },
+            "historical_d1_replay": {
+              "achievable": 239,
+              "boundary_coverage": 0.8156028368794326,
+              "boundary_declarations": 115,
+              "boundary_queries": 141,
+              "declarations": 216,
+              "fa_rate": 0.1087866108786611,
+              "false_abstain": 26,
+              "false_feasible": 45,
+              "feasible": false,
+              "ff_rate": 0.20833333333333334,
+              "passed": false,
+              "queries": 1296,
+              "success_coverage": 0.7154811715481172,
+              "successes": 171
+            },
+            "latest_three_max": {
+              "achievable": 239,
+              "boundary_coverage": 0.8156028368794326,
+              "boundary_declarations": 115,
+              "boundary_queries": 141,
+              "declarations": 216,
+              "fa_rate": 0.1087866108786611,
+              "false_abstain": 26,
+              "false_feasible": 23,
+              "feasible": false,
+              "ff_rate": 0.10648148148148148,
+              "passed": false,
+              "queries": 1296,
+              "success_coverage": 0.8075313807531381,
+              "successes": 193
+            },
+            "option_a_partial_pool": {
+              "achievable": 239,
+              "boundary_coverage": 0.8156028368794326,
+              "boundary_declarations": 115,
+              "boundary_queries": 141,
+              "declarations": 216,
+              "fa_rate": 0.1087866108786611,
+              "false_abstain": 26,
+              "false_feasible": 10,
+              "feasible": true,
+              "ff_rate": 0.046296296296296294,
+              "passed": true,
+              "queries": 1296,
+              "success_coverage": 0.8619246861924686,
+              "successes": 206
+            },
+            "option_b_regime_envelope": {
+              "achievable": 239,
+              "boundary_coverage": 0.8156028368794326,
+              "boundary_declarations": 115,
+              "boundary_queries": 141,
+              "declarations": 216,
+              "fa_rate": 0.1087866108786611,
+              "false_abstain": 26,
+              "false_feasible": 23,
+              "feasible": false,
+              "ff_rate": 0.10648148148148148,
+              "passed": false,
+              "queries": 1296,
+              "success_coverage": 0.8075313807531381,
+              "successes": 193
+            },
+            "pooled_legacy": {
+              "achievable": 239,
+              "boundary_coverage": 0.8156028368794326,
+              "boundary_declarations": 115,
+              "boundary_queries": 141,
+              "declarations": 216,
+              "fa_rate": 0.1087866108786611,
+              "false_abstain": 26,
+              "false_feasible": 38,
+              "feasible": false,
+              "ff_rate": 0.17592592592592593,
+              "passed": false,
+              "queries": 1296,
+              "success_coverage": 0.7447698744769874,
+              "successes": 178
+            }
+          },
+          "graph_credit": false,
+          "partial": {
+            "achievable": 3,
+            "boundary_coverage": null,
+            "boundary_declarations": 0,
+            "boundary_queries": 0,
+            "declarations": 6,
+            "fa_rate": 0.0,
+            "false_abstain": 0,
+            "false_feasible": 3,
+            "feasible": false,
+            "ff_rate": 0.5,
+            "passed": false,
+            "queries": 36,
+            "success_coverage": 1.0,
+            "successes": 3
+          },
+          "risk_coverage_frontier": [
+            {
+              "achievable": 239,
+              "boundary_coverage": 0.8156028368794326,
+              "declarations": 216,
+              "fa_rate": 0.1087866108786611,
+              "feasible": false,
+              "ff_rate": 0.10648148148148148,
+              "method": "option_b_regime_envelope",
+              "passed": false,
+              "success_coverage": 0.8075313807531381
+            },
+            {
+              "achievable": 239,
+              "boundary_coverage": 0.8156028368794326,
+              "declarations": 216,
+              "fa_rate": 0.1087866108786611,
+              "feasible": true,
+              "ff_rate": 0.046296296296296294,
+              "method": "option_a_partial_pool",
+              "passed": true,
+              "success_coverage": 0.8619246861924686
+            },
+            {
+              "achievable": 239,
+              "boundary_coverage": 0.8156028368794326,
+              "declarations": 216,
+              "fa_rate": 0.1087866108786611,
+              "feasible": false,
+              "ff_rate": 0.10648148148148148,
+              "method": "latest_three_max",
+              "passed": false,
+              "success_coverage": 0.8075313807531381
+            },
+            {
+              "achievable": 239,
+              "boundary_coverage": 0.8156028368794326,
+              "declarations": 216,
+              "fa_rate": 0.1087866108786611,
+              "feasible": false,
+              "ff_rate": 0.06481481481481481,
+              "method": "all_six_max",
+              "passed": false,
+              "success_coverage": 0.8451882845188284
+            },
+            {
+              "achievable": 239,
+              "boundary_coverage": 0.8156028368794326,
+              "declarations": 216,
+              "fa_rate": 0.1087866108786611,
+              "feasible": false,
+              "ff_rate": 0.17592592592592593,
+              "method": "pooled_legacy",
+              "passed": false,
+              "success_coverage": 0.7447698744769874
+            },
+            {
+              "achievable": 239,
+              "boundary_coverage": 0.8156028368794326,
+              "declarations": 216,
+              "fa_rate": 0.1087866108786611,
+              "feasible": false,
+              "ff_rate": 0.10648148148148148,
+              "method": "calibrated_lw",
+              "passed": false,
+              "success_coverage": 0.8075313807531381
+            },
+            {
+              "achievable": 239,
+              "boundary_coverage": 0.8156028368794326,
+              "declarations": 216,
+              "fa_rate": 0.1087866108786611,
+              "feasible": false,
+              "ff_rate": 0.20833333333333334,
+              "method": "historical_d1_replay",
+              "passed": false,
+              "success_coverage": 0.7154811715481172
+            }
+          ],
+          "shift": {
+            "achievable": 6,
+            "boundary_coverage": 1.0,
+            "boundary_declarations": 3,
+            "boundary_queries": 3,
+            "declarations": 6,
+            "fa_rate": 0.0,
+            "false_abstain": 0,
+            "false_feasible": 0,
+            "feasible": true,
+            "ff_rate": 0.0,
+            "passed": false,
+            "queries": 36,
+            "success_coverage": 1.0,
+            "successes": 6
+          },
+          "stable": false
+        }
+      }
+    },
+    {
+      "passed": false,
+      "primary": false,
+      "risk_coverage_frontier": [
+        {
+          "achievable": 2540,
+          "all_variables_feasible": false,
+          "declarations": 2484,
+          "fa_rate": 0.06370178001406697,
+          "ff_rate": 0.10785322359396433,
+          "method": "option_b_regime_envelope",
+          "success_coverage": 0.8499611933760493
+        },
+        {
+          "achievable": 2540,
+          "all_variables_feasible": false,
+          "declarations": 2484,
+          "fa_rate": 0.06370178001406697,
+          "ff_rate": 0.10210905349794237,
+          "method": "option_a_partial_pool",
+          "success_coverage": 0.8554964046235081
+        },
+        {
+          "achievable": 2540,
+          "all_variables_feasible": false,
+          "declarations": 2484,
+          "fa_rate": 0.06370178001406697,
+          "ff_rate": 0.10399519890260632,
+          "method": "latest_three_max",
+          "success_coverage": 0.8538492182594085
+        },
+        {
+          "achievable": 2540,
+          "all_variables_feasible": false,
+          "declarations": 2484,
+          "fa_rate": 0.06370178001406697,
+          "ff_rate": 0.09833676268861453,
+          "method": "all_six_max",
+          "success_coverage": 0.859551654755002
+        },
+        {
+          "achievable": 2540,
+          "all_variables_feasible": false,
+          "declarations": 2484,
+          "fa_rate": 0.06370178001406697,
+          "ff_rate": 0.2088477366255144,
+          "method": "pooled_legacy",
+          "success_coverage": 0.7536313012276675
+        },
+        {
+          "achievable": 2540,
+          "all_variables_feasible": false,
+          "declarations": 2484,
+          "fa_rate": 0.06370178001406697,
+          "ff_rate": 0.10399519890260632,
+          "method": "calibrated_lw",
+          "success_coverage": 0.8537558030080855
+        },
+        {
+          "achievable": 2540,
+          "all_variables_feasible": false,
+          "declarations": 2484,
+          "fa_rate": 0.06370178001406697,
+          "ff_rate": 0.21553497942386834,
+          "method": "historical_d1_replay",
+          "success_coverage": 0.7486827624964776
+        }
+      ],
+      "rotation": 1,
+      "success_gains": {
+        "calibrated_lw": null,
+        "historical_d1_replay": null
+      },
+      "variables": {
+        "air_temperature": {
+          "by_lead_year": {
+            "2022": {
+              "achievable": 368,
+              "boundary_coverage": 0.9388489208633094,
+              "boundary_declarations": 261,
+              "boundary_queries": 278,
+              "declarations": 351,
+              "fa_rate": 0.04619565217391304,
+              "false_abstain": 17,
+              "false_feasible": 19,
+              "feasible": false,
+              "ff_rate": 0.05413105413105413,
+              "passed": false,
+              "queries": 468,
+              "success_coverage": 0.9021739130434783,
+              "successes": 332
+            },
+            "2023": {
+              "achievable": 336,
+              "boundary_coverage": 0.9525691699604744,
+              "boundary_declarations": 241,
+              "boundary_queries": 253,
+              "declarations": 324,
+              "fa_rate": 0.03571428571428571,
+              "false_abstain": 12,
+              "false_feasible": 21,
+              "feasible": false,
+              "ff_rate": 0.06481481481481481,
+              "passed": false,
+              "queries": 432,
+              "success_coverage": 0.9017857142857143,
+              "successes": 303
+            },
+            "2024": {
+              "achievable": 306,
+              "boundary_coverage": 0.9356223175965666,
+              "boundary_declarations": 218,
+              "boundary_queries": 233,
+              "declarations": 297,
+              "fa_rate": 0.049019607843137254,
+              "false_abstain": 15,
+              "false_feasible": 48,
+              "feasible": false,
+              "ff_rate": 0.16161616161616163,
+              "passed": false,
+              "queries": 396,
+              "success_coverage": 0.8137254901960784,
+              "successes": 249
+            }
+          },
+          "delete_one_ff": [
+            0.13991769547325103,
+            0.13991769547325103,
+            0.13991769547325103,
+            0.13991769547325103,
+            0.09053497942386832,
+            0.1111111111111111
+          ],
+          "full": {
+            "all_six_max": {
+              "achievable": 1010,
+              "boundary_coverage": 0.9424083769633508,
+              "boundary_declarations": 720,
+              "boundary_queries": 764,
+              "declarations": 972,
+              "fa_rate": 0.04356435643564356,
+              "false_abstain": 44,
+              "false_feasible": 88,
+              "feasible": false,
+              "ff_rate": 0.09053497942386832,
+              "passed": false,
+              "queries": 1296,
+              "success_coverage": 0.8752475247524752,
+              "successes": 884
+            },
+            "calibrated_lw": {
+              "achievable": 1010,
+              "boundary_coverage": 0.9424083769633508,
+              "boundary_declarations": 720,
+              "boundary_queries": 764,
+              "declarations": 972,
+              "fa_rate": 0.04356435643564356,
+              "false_abstain": 44,
+              "false_feasible": 82,
+              "feasible": false,
+              "ff_rate": 0.08436213991769548,
+              "passed": false,
+              "queries": 1296,
+              "success_coverage": 0.8811881188118812,
+              "successes": 890
+            },
+            "historical_d1_replay": {
+              "achievable": 1010,
+              "boundary_coverage": 0.9424083769633508,
+              "boundary_declarations": 720,
+              "boundary_queries": 764,
+              "declarations": 972,
+              "fa_rate": 0.04356435643564356,
+              "false_abstain": 44,
+              "false_feasible": 213,
+              "feasible": false,
+              "ff_rate": 0.2191358024691358,
+              "passed": false,
+              "queries": 1296,
+              "success_coverage": 0.7514851485148515,
+              "successes": 759
+            },
+            "latest_three_max": {
+              "achievable": 1010,
+              "boundary_coverage": 0.9424083769633508,
+              "boundary_declarations": 720,
+              "boundary_queries": 764,
+              "declarations": 972,
+              "fa_rate": 0.04356435643564356,
+              "false_abstain": 44,
+              "false_feasible": 88,
+              "feasible": false,
+              "ff_rate": 0.09053497942386832,
+              "passed": false,
+              "queries": 1296,
+              "success_coverage": 0.8752475247524752,
+              "successes": 884
+            },
+            "option_a_partial_pool": {
+              "achievable": 1010,
+              "boundary_coverage": 0.9424083769633508,
+              "boundary_declarations": 720,
+              "boundary_queries": 764,
+              "declarations": 972,
+              "fa_rate": 0.04356435643564356,
+              "false_abstain": 44,
+              "false_feasible": 96,
+              "feasible": false,
+              "ff_rate": 0.09876543209876543,
+              "passed": false,
+              "queries": 1296,
+              "success_coverage": 0.8673267326732673,
+              "successes": 876
+            },
+            "option_b_regime_envelope": {
+              "achievable": 1010,
+              "boundary_coverage": 0.9424083769633508,
+              "boundary_declarations": 720,
+              "boundary_queries": 764,
+              "declarations": 972,
+              "fa_rate": 0.04356435643564356,
+              "false_abstain": 44,
+              "false_feasible": 88,
+              "feasible": false,
+              "ff_rate": 0.09053497942386832,
+              "passed": false,
+              "queries": 1296,
+              "success_coverage": 0.8752475247524752,
+              "successes": 884
+            },
+            "pooled_legacy": {
+              "achievable": 1010,
+              "boundary_coverage": 0.9424083769633508,
+              "boundary_declarations": 720,
+              "boundary_queries": 764,
+              "declarations": 972,
+              "fa_rate": 0.04356435643564356,
+              "false_abstain": 44,
+              "false_feasible": 183,
+              "feasible": false,
+              "ff_rate": 0.1882716049382716,
+              "passed": false,
+              "queries": 1296,
+              "success_coverage": 0.7811881188118812,
+              "successes": 789
+            }
+          },
+          "graph_credit": false,
+          "partial": {
+            "achievable": 27,
+            "boundary_coverage": 1.0,
+            "boundary_declarations": 23,
+            "boundary_queries": 23,
+            "declarations": 27,
+            "fa_rate": 0.0,
+            "false_abstain": 0,
+            "false_feasible": 19,
+            "feasible": false,
+            "ff_rate": 0.7037037037037037,
+            "passed": false,
+            "queries": 36,
+            "success_coverage": 0.2962962962962963,
+            "successes": 8
+          },
+          "risk_coverage_frontier": [
+            {
+              "achievable": 1010,
+              "boundary_coverage": 0.9424083769633508,
+              "declarations": 972,
+              "fa_rate": 0.04356435643564356,
+              "feasible": false,
+              "ff_rate": 0.09053497942386832,
+              "method": "option_b_regime_envelope",
+              "passed": false,
+              "success_coverage": 0.8752475247524752
+            },
+            {
+              "achievable": 1010,
+              "boundary_coverage": 0.9424083769633508,
+              "declarations": 972,
+              "fa_rate": 0.04356435643564356,
+              "feasible": false,
+              "ff_rate": 0.09876543209876543,
+              "method": "option_a_partial_pool",
+              "passed": false,
+              "success_coverage": 0.8673267326732673
+            },
+            {
+              "achievable": 1010,
+              "boundary_coverage": 0.9424083769633508,
+              "declarations": 972,
+              "fa_rate": 0.04356435643564356,
+              "feasible": false,
+              "ff_rate": 0.09053497942386832,
+              "method": "latest_three_max",
+              "passed": false,
+              "success_coverage": 0.8752475247524752
+            },
+            {
+              "achievable": 1010,
+              "boundary_coverage": 0.9424083769633508,
+              "declarations": 972,
+              "fa_rate": 0.04356435643564356,
+              "feasible": false,
+              "ff_rate": 0.09053497942386832,
+              "method": "all_six_max",
+              "passed": false,
+              "success_coverage": 0.8752475247524752
+            },
+            {
+              "achievable": 1010,
+              "boundary_coverage": 0.9424083769633508,
+              "declarations": 972,
+              "fa_rate": 0.04356435643564356,
+              "feasible": false,
+              "ff_rate": 0.1882716049382716,
+              "method": "pooled_legacy",
+              "passed": false,
+              "success_coverage": 0.7811881188118812
+            },
+            {
+              "achievable": 1010,
+              "boundary_coverage": 0.9424083769633508,
+              "declarations": 972,
+              "fa_rate": 0.04356435643564356,
+              "feasible": false,
+              "ff_rate": 0.08436213991769548,
+              "method": "calibrated_lw",
+              "passed": false,
+              "success_coverage": 0.8811881188118812
+            },
+            {
+              "achievable": 1010,
+              "boundary_coverage": 0.9424083769633508,
+              "declarations": 972,
+              "fa_rate": 0.04356435643564356,
+              "feasible": false,
+              "ff_rate": 0.2191358024691358,
+              "method": "historical_d1_replay",
+              "passed": false,
+              "success_coverage": 0.7514851485148515
+            }
+          ],
+          "shift": {
+            "achievable": 27,
+            "boundary_coverage": 1.0,
+            "boundary_declarations": 20,
+            "boundary_queries": 20,
+            "declarations": 27,
+            "fa_rate": 0.0,
+            "false_abstain": 0,
+            "false_feasible": 0,
+            "feasible": true,
+            "ff_rate": 0.0,
+            "passed": true,
+            "queries": 36,
+            "success_coverage": 1.0,
+            "successes": 27
+          },
+          "stable": false
+        },
+        "sea_level_pressure": {
+          "by_lead_year": {
+            "2022": {
+              "achievable": 468,
+              "boundary_coverage": 1.0,
+              "boundary_declarations": 403,
+              "boundary_queries": 403,
+              "declarations": 468,
+              "fa_rate": 0.0,
+              "false_abstain": 0,
+              "false_feasible": 31,
+              "feasible": false,
+              "ff_rate": 0.06623931623931624,
+              "passed": false,
+              "queries": 468,
+              "success_coverage": 0.9337606837606838,
+              "successes": 437
+            },
+            "2023": {
+              "achievable": 431,
+              "boundary_coverage": 1.0,
+              "boundary_declarations": 362,
+              "boundary_queries": 362,
+              "declarations": 432,
+              "fa_rate": 0.0,
+              "false_abstain": 0,
+              "false_feasible": 19,
+              "feasible": true,
+              "ff_rate": 0.04398148148148148,
+              "passed": true,
+              "queries": 432,
+              "success_coverage": 0.9582366589327146,
+              "successes": 413
+            },
+            "2024": {
+              "achievable": 387,
+              "boundary_coverage": 1.0,
+              "boundary_declarations": 319,
+              "boundary_queries": 319,
+              "declarations": 396,
+              "fa_rate": 0.0,
+              "false_abstain": 0,
+              "false_feasible": 78,
+              "feasible": false,
+              "ff_rate": 0.19696969696969696,
+              "passed": false,
+              "queries": 396,
+              "success_coverage": 0.8217054263565892,
+              "successes": 318
+            }
+          },
+          "delete_one_ff": [
+            0.09876543209876543,
+            0.08719135802469136,
+            0.09876543209876543,
+            0.09876543209876543,
+            0.08333333333333333,
+            0.09799382716049383
+          ],
+          "full": {
+            "all_six_max": {
+              "achievable": 1286,
+              "boundary_coverage": 1.0,
+              "boundary_declarations": 1084,
+              "boundary_queries": 1084,
+              "declarations": 1296,
+              "fa_rate": 0.0,
+              "false_abstain": 0,
+              "false_feasible": 91,
+              "feasible": false,
+              "ff_rate": 0.07021604938271606,
+              "passed": false,
+              "queries": 1296,
+              "success_coverage": 0.9370139968895801,
+              "successes": 1205
+            },
+            "calibrated_lw": {
+              "achievable": 1286,
+              "boundary_coverage": 1.0,
+              "boundary_declarations": 1084,
+              "boundary_queries": 1084,
+              "declarations": 1296,
+              "fa_rate": 0.0,
+              "false_abstain": 0,
+              "false_feasible": 121,
+              "feasible": false,
+              "ff_rate": 0.0933641975308642,
+              "passed": false,
+              "queries": 1296,
+              "success_coverage": 0.9136858475894246,
+              "successes": 1175
+            },
+            "historical_d1_replay": {
+              "achievable": 1286,
+              "boundary_coverage": 1.0,
+              "boundary_declarations": 1084,
+              "boundary_queries": 1084,
+              "declarations": 1296,
+              "fa_rate": 0.0,
+              "false_abstain": 0,
+              "false_feasible": 212,
+              "feasible": false,
+              "ff_rate": 0.16358024691358025,
+              "passed": false,
+              "queries": 1296,
+              "success_coverage": 0.8429237947122862,
+              "successes": 1084
+            },
+            "latest_three_max": {
+              "achievable": 1286,
+              "boundary_coverage": 1.0,
+              "boundary_declarations": 1084,
+              "boundary_queries": 1084,
+              "declarations": 1296,
+              "fa_rate": 0.0,
+              "false_abstain": 0,
+              "false_feasible": 113,
+              "feasible": false,
+              "ff_rate": 0.08719135802469136,
+              "passed": false,
+              "queries": 1296,
+              "success_coverage": 0.9199066874027994,
+              "successes": 1183
+            },
+            "option_a_partial_pool": {
+              "achievable": 1286,
+              "boundary_coverage": 1.0,
+              "boundary_declarations": 1084,
+              "boundary_queries": 1084,
+              "declarations": 1296,
+              "fa_rate": 0.0,
+              "false_abstain": 0,
+              "false_feasible": 107,
+              "feasible": false,
+              "ff_rate": 0.08256172839506173,
+              "passed": false,
+              "queries": 1296,
+              "success_coverage": 0.9245723172628305,
+              "successes": 1189
+            },
+            "option_b_regime_envelope": {
+              "achievable": 1286,
+              "boundary_coverage": 1.0,
+              "boundary_declarations": 1084,
+              "boundary_queries": 1084,
+              "declarations": 1296,
+              "fa_rate": 0.0,
+              "false_abstain": 0,
+              "false_feasible": 128,
+              "feasible": false,
+              "ff_rate": 0.09876543209876543,
+              "passed": false,
+              "queries": 1296,
+              "success_coverage": 0.9082426127527217,
+              "successes": 1168
+            },
+            "pooled_legacy": {
+              "achievable": 1286,
+              "boundary_coverage": 1.0,
+              "boundary_declarations": 1084,
+              "boundary_queries": 1084,
+              "declarations": 1296,
+              "fa_rate": 0.0,
+              "false_abstain": 0,
+              "false_feasible": 268,
+              "feasible": false,
+              "ff_rate": 0.20679012345679013,
+              "passed": false,
+              "queries": 1296,
+              "success_coverage": 0.7993779160186625,
+              "successes": 1028
+            }
+          },
+          "graph_credit": false,
+          "partial": {
+            "achievable": 31,
+            "boundary_coverage": 1.0,
+            "boundary_declarations": 31,
+            "boundary_queries": 31,
+            "declarations": 36,
+            "fa_rate": 0.0,
+            "false_abstain": 0,
+            "false_feasible": 36,
+            "feasible": false,
+            "ff_rate": 1.0,
+            "passed": false,
+            "queries": 36,
+            "success_coverage": 0.0,
+            "successes": 0
+          },
+          "risk_coverage_frontier": [
+            {
+              "achievable": 1286,
+              "boundary_coverage": 1.0,
+              "declarations": 1296,
+              "fa_rate": 0.0,
+              "feasible": false,
+              "ff_rate": 0.09876543209876543,
+              "method": "option_b_regime_envelope",
+              "passed": false,
+              "success_coverage": 0.9082426127527217
+            },
+            {
+              "achievable": 1286,
+              "boundary_coverage": 1.0,
+              "declarations": 1296,
+              "fa_rate": 0.0,
+              "feasible": false,
+              "ff_rate": 0.08256172839506173,
+              "method": "option_a_partial_pool",
+              "passed": false,
+              "success_coverage": 0.9245723172628305
+            },
+            {
+              "achievable": 1286,
+              "boundary_coverage": 1.0,
+              "declarations": 1296,
+              "fa_rate": 0.0,
+              "feasible": false,
+              "ff_rate": 0.08719135802469136,
+              "method": "latest_three_max",
+              "passed": false,
+              "success_coverage": 0.9199066874027994
+            },
+            {
+              "achievable": 1286,
+              "boundary_coverage": 1.0,
+              "declarations": 1296,
+              "fa_rate": 0.0,
+              "feasible": false,
+              "ff_rate": 0.07021604938271606,
+              "method": "all_six_max",
+              "passed": false,
+              "success_coverage": 0.9370139968895801
+            },
+            {
+              "achievable": 1286,
+              "boundary_coverage": 1.0,
+              "declarations": 1296,
+              "fa_rate": 0.0,
+              "feasible": false,
+              "ff_rate": 0.20679012345679013,
+              "method": "pooled_legacy",
+              "passed": false,
+              "success_coverage": 0.7993779160186625
+            },
+            {
+              "achievable": 1286,
+              "boundary_coverage": 1.0,
+              "declarations": 1296,
+              "fa_rate": 0.0,
+              "feasible": false,
+              "ff_rate": 0.0933641975308642,
+              "method": "calibrated_lw",
+              "passed": false,
+              "success_coverage": 0.9136858475894246
+            },
+            {
+              "achievable": 1286,
+              "boundary_coverage": 1.0,
+              "declarations": 1296,
+              "fa_rate": 0.0,
+              "feasible": false,
+              "ff_rate": 0.16358024691358025,
+              "method": "historical_d1_replay",
+              "passed": false,
+              "success_coverage": 0.8429237947122862
+            }
+          ],
+          "shift": {
+            "achievable": 36,
+            "boundary_coverage": 1.0,
+            "boundary_declarations": 31,
+            "boundary_queries": 31,
+            "declarations": 36,
+            "fa_rate": 0.0,
+            "false_abstain": 0,
+            "false_feasible": 0,
+            "feasible": true,
+            "ff_rate": 0.0,
+            "passed": true,
+            "queries": 36,
+            "success_coverage": 1.0,
+            "successes": 36
+          },
+          "stable": false
+        },
+        "sustained_wind_speed": {
+          "by_lead_year": {
+            "2022": {
+              "achievable": 87,
+              "boundary_coverage": 0.8363636363636363,
+              "boundary_declarations": 46,
+              "boundary_queries": 55,
+              "declarations": 78,
+              "fa_rate": 0.10344827586206896,
+              "false_abstain": 9,
+              "false_feasible": 10,
+              "feasible": false,
+              "ff_rate": 0.1282051282051282,
+              "passed": false,
+              "queries": 468,
+              "success_coverage": 0.7816091954022989,
+              "successes": 68
+            },
+            "2023": {
+              "achievable": 90,
+              "boundary_coverage": 0.6842105263157895,
+              "boundary_declarations": 39,
+              "boundary_queries": 57,
+              "declarations": 72,
+              "fa_rate": 0.2,
+              "false_abstain": 18,
+              "false_feasible": 4,
+              "feasible": false,
+              "ff_rate": 0.05555555555555555,
+              "passed": false,
+              "queries": 432,
+              "success_coverage": 0.7555555555555555,
+              "successes": 68
+            },
+            "2024": {
+              "achievable": 67,
+              "boundary_coverage": 0.7906976744186046,
+              "boundary_declarations": 34,
+              "boundary_queries": 43,
+              "declarations": 66,
+              "fa_rate": 0.13432835820895522,
+              "false_abstain": 9,
+              "false_feasible": 15,
+              "feasible": false,
+              "ff_rate": 0.22727272727272727,
+              "passed": false,
+              "queries": 396,
+              "success_coverage": 0.7611940298507462,
+              "successes": 51
+            }
+          },
+          "delete_one_ff": [
+            0.13425925925925927,
+            0.13425925925925927,
+            0.13425925925925927,
+            0.19907407407407407,
+            0.13425925925925927,
+            0.13425925925925927
+          ],
+          "full": {
+            "all_six_max": {
+              "achievable": 244,
+              "boundary_coverage": 0.7677419354838709,
+              "boundary_declarations": 119,
+              "boundary_queries": 155,
+              "declarations": 216,
+              "fa_rate": 0.14754098360655737,
+              "false_abstain": 36,
+              "false_feasible": 29,
+              "feasible": false,
+              "ff_rate": 0.13425925925925927,
+              "passed": false,
+              "queries": 1296,
+              "success_coverage": 0.7663934426229508,
+              "successes": 187
+            },
+            "calibrated_lw": {
+              "achievable": 244,
+              "boundary_coverage": 0.7677419354838709,
+              "boundary_declarations": 119,
+              "boundary_queries": 155,
+              "declarations": 216,
+              "fa_rate": 0.14754098360655737,
+              "false_abstain": 36,
+              "false_feasible": 29,
+              "feasible": false,
+              "ff_rate": 0.13425925925925927,
+              "passed": false,
+              "queries": 1296,
+              "success_coverage": 0.7663934426229508,
+              "successes": 187
+            },
+            "historical_d1_replay": {
+              "achievable": 244,
+              "boundary_coverage": 0.7677419354838709,
+              "boundary_declarations": 119,
+              "boundary_queries": 155,
+              "declarations": 216,
+              "fa_rate": 0.14754098360655737,
+              "false_abstain": 36,
+              "false_feasible": 57,
+              "feasible": false,
+              "ff_rate": 0.2638888888888889,
+              "passed": false,
+              "queries": 1296,
+              "success_coverage": 0.6516393442622951,
+              "successes": 159
+            },
+            "latest_three_max": {
+              "achievable": 244,
+              "boundary_coverage": 0.7677419354838709,
+              "boundary_declarations": 119,
+              "boundary_queries": 155,
+              "declarations": 216,
+              "fa_rate": 0.14754098360655737,
+              "false_abstain": 36,
+              "false_feasible": 29,
+              "feasible": false,
+              "ff_rate": 0.13425925925925927,
+              "passed": false,
+              "queries": 1296,
+              "success_coverage": 0.7663934426229508,
+              "successes": 187
+            },
+            "option_a_partial_pool": {
+              "achievable": 244,
+              "boundary_coverage": 0.7677419354838709,
+              "boundary_declarations": 119,
+              "boundary_queries": 155,
+              "declarations": 216,
+              "fa_rate": 0.14754098360655737,
+              "false_abstain": 36,
+              "false_feasible": 27,
+              "feasible": false,
+              "ff_rate": 0.125,
+              "passed": false,
+              "queries": 1296,
+              "success_coverage": 0.7745901639344263,
+              "successes": 189
+            },
+            "option_b_regime_envelope": {
+              "achievable": 244,
+              "boundary_coverage": 0.7677419354838709,
+              "boundary_declarations": 119,
+              "boundary_queries": 155,
+              "declarations": 216,
+              "fa_rate": 0.14754098360655737,
+              "false_abstain": 36,
+              "false_feasible": 29,
+              "feasible": false,
+              "ff_rate": 0.13425925925925927,
+              "passed": false,
+              "queries": 1296,
+              "success_coverage": 0.7663934426229508,
+              "successes": 187
+            },
+            "pooled_legacy": {
+              "achievable": 244,
+              "boundary_coverage": 0.7677419354838709,
+              "boundary_declarations": 119,
+              "boundary_queries": 155,
+              "declarations": 216,
+              "fa_rate": 0.14754098360655737,
+              "false_abstain": 36,
+              "false_feasible": 50,
+              "feasible": false,
+              "ff_rate": 0.23148148148148148,
+              "passed": false,
+              "queries": 1296,
+              "success_coverage": 0.680327868852459,
+              "successes": 166
+            }
+          },
+          "graph_credit": false,
+          "partial": {
+            "achievable": 0,
+            "boundary_coverage": null,
+            "boundary_declarations": 0,
+            "boundary_queries": 0,
+            "declarations": 6,
+            "fa_rate": null,
+            "false_abstain": 0,
+            "false_feasible": 6,
+            "feasible": false,
+            "ff_rate": 1.0,
+            "passed": false,
+            "queries": 36,
+            "success_coverage": null,
+            "successes": 0
+          },
+          "risk_coverage_frontier": [
+            {
+              "achievable": 244,
+              "boundary_coverage": 0.7677419354838709,
+              "declarations": 216,
+              "fa_rate": 0.14754098360655737,
+              "feasible": false,
+              "ff_rate": 0.13425925925925927,
+              "method": "option_b_regime_envelope",
+              "passed": false,
+              "success_coverage": 0.7663934426229508
+            },
+            {
+              "achievable": 244,
+              "boundary_coverage": 0.7677419354838709,
+              "declarations": 216,
+              "fa_rate": 0.14754098360655737,
+              "feasible": false,
+              "ff_rate": 0.125,
+              "method": "option_a_partial_pool",
+              "passed": false,
+              "success_coverage": 0.7745901639344263
+            },
+            {
+              "achievable": 244,
+              "boundary_coverage": 0.7677419354838709,
+              "declarations": 216,
+              "fa_rate": 0.14754098360655737,
+              "feasible": false,
+              "ff_rate": 0.13425925925925927,
+              "method": "latest_three_max",
+              "passed": false,
+              "success_coverage": 0.7663934426229508
+            },
+            {
+              "achievable": 244,
+              "boundary_coverage": 0.7677419354838709,
+              "declarations": 216,
+              "fa_rate": 0.14754098360655737,
+              "feasible": false,
+              "ff_rate": 0.13425925925925927,
+              "method": "all_six_max",
+              "passed": false,
+              "success_coverage": 0.7663934426229508
+            },
+            {
+              "achievable": 244,
+              "boundary_coverage": 0.7677419354838709,
+              "declarations": 216,
+              "fa_rate": 0.14754098360655737,
+              "feasible": false,
+              "ff_rate": 0.23148148148148148,
+              "method": "pooled_legacy",
+              "passed": false,
+              "success_coverage": 0.680327868852459
+            },
+            {
+              "achievable": 244,
+              "boundary_coverage": 0.7677419354838709,
+              "declarations": 216,
+              "fa_rate": 0.14754098360655737,
+              "feasible": false,
+              "ff_rate": 0.13425925925925927,
+              "method": "calibrated_lw",
+              "passed": false,
+              "success_coverage": 0.7663934426229508
+            },
+            {
+              "achievable": 244,
+              "boundary_coverage": 0.7677419354838709,
+              "declarations": 216,
+              "fa_rate": 0.14754098360655737,
+              "feasible": false,
+              "ff_rate": 0.2638888888888889,
+              "method": "historical_d1_replay",
+              "passed": false,
+              "success_coverage": 0.6516393442622951
+            }
+          ],
+          "shift": {
+            "achievable": 6,
+            "boundary_coverage": 1.0,
+            "boundary_declarations": 3,
+            "boundary_queries": 3,
+            "declarations": 6,
+            "fa_rate": 0.0,
+            "false_abstain": 0,
+            "false_feasible": 0,
+            "feasible": true,
+            "ff_rate": 0.0,
+            "passed": false,
+            "queries": 36,
+            "success_coverage": 1.0,
+            "successes": 6
+          },
+          "stable": false
+        }
+      }
+    },
+    {
+      "passed": false,
+      "primary": false,
+      "risk_coverage_frontier": [
+        {
+          "achievable": 2486,
+          "all_variables_feasible": false,
+          "declarations": 2448,
+          "fa_rate": 0.06217021854366248,
+          "ff_rate": 0.09852537722908095,
+          "method": "option_b_regime_envelope",
+          "success_coverage": 0.8697863935957765
+        },
+        {
+          "achievable": 2486,
+          "all_variables_feasible": false,
+          "declarations": 2376,
+          "fa_rate": 0.0784303811452885,
+          "ff_rate": 0.0856871180945255,
+          "method": "option_a_partial_pool",
+          "success_coverage": 0.864208602813278
+        },
+        {
+          "achievable": 2486,
+          "all_variables_feasible": false,
+          "declarations": 2448,
+          "fa_rate": 0.06217021854366248,
+          "ff_rate": 0.08789927493631196,
+          "method": "latest_three_max",
+          "success_coverage": 0.8796740622745776
+        },
+        {
+          "achievable": 2486,
+          "all_variables_feasible": false,
+          "declarations": 2448,
+          "fa_rate": 0.06217021854366248,
+          "ff_rate": 0.08344601214971586,
+          "method": "all_six_max",
+          "success_coverage": 0.8839594900570202
+        },
+        {
+          "achievable": 2486,
+          "all_variables_feasible": false,
+          "declarations": 2412,
+          "fa_rate": 0.06977577847022949,
+          "ff_rate": 0.26668280480916645,
+          "method": "pooled_legacy",
+          "success_coverage": 0.7005465695616149
+        },
+        {
+          "achievable": 2486,
+          "all_variables_feasible": false,
+          "declarations": 2448,
+          "fa_rate": 0.06217021854366248,
+          "ff_rate": 0.09406721536351166,
+          "method": "calibrated_lw",
+          "success_coverage": 0.8742217398939681
+        },
+        {
+          "achievable": 2486,
+          "all_variables_feasible": false,
+          "declarations": 2484,
+          "fa_rate": 0.05508917999134147,
+          "ff_rate": 0.2267661179698217,
+          "method": "historical_d1_replay",
+          "success_coverage": 0.7554111159646659
+        }
+      ],
+      "rotation": 2,
+      "success_gains": {
+        "calibrated_lw": null,
+        "historical_d1_replay": null
+      },
+      "variables": {
+        "air_temperature": {
+          "by_lead_year": {
+            "2022": {
+              "achievable": 362,
+              "boundary_coverage": 0.9522058823529411,
+              "boundary_declarations": 259,
+              "boundary_queries": 272,
+              "declarations": 351,
+              "fa_rate": 0.03591160220994475,
+              "false_abstain": 13,
+              "false_feasible": 21,
+              "feasible": false,
+              "ff_rate": 0.05982905982905983,
+              "passed": false,
+              "queries": 468,
+              "success_coverage": 0.9116022099447514,
+              "successes": 330
+            },
+            "2023": {
+              "achievable": 326,
+              "boundary_coverage": 0.9752066115702479,
+              "boundary_declarations": 236,
+              "boundary_queries": 242,
+              "declarations": 324,
+              "fa_rate": 0.018404907975460124,
+              "false_abstain": 6,
+              "false_feasible": 20,
+              "feasible": false,
+              "ff_rate": 0.06172839506172839,
+              "passed": false,
+              "queries": 432,
+              "success_coverage": 0.9325153374233128,
+              "successes": 304
+            },
+            "2024": {
+              "achievable": 289,
+              "boundary_coverage": 0.9674418604651163,
+              "boundary_declarations": 208,
+              "boundary_queries": 215,
+              "declarations": 297,
+              "fa_rate": 0.02422145328719723,
+              "false_abstain": 7,
+              "false_feasible": 51,
+              "feasible": false,
+              "ff_rate": 0.1717171717171717,
+              "passed": false,
+              "queries": 396,
+              "success_coverage": 0.8512110726643599,
+              "successes": 246
+            }
+          },
+          "delete_one_ff": [
+            0.147119341563786,
+            0.147119341563786,
+            0.147119341563786,
+            0.147119341563786,
+            0.09465020576131687,
+            0.09670781893004116
+          ],
+          "full": {
+            "all_six_max": {
+              "achievable": 977,
+              "boundary_coverage": 0.9643347050754458,
+              "boundary_declarations": 703,
+              "boundary_queries": 729,
+              "declarations": 972,
+              "fa_rate": 0.02661207778915046,
+              "false_abstain": 26,
+              "false_feasible": 92,
+              "feasible": false,
+              "ff_rate": 0.09465020576131687,
+              "passed": false,
+              "queries": 1296,
+              "success_coverage": 0.9007164790174002,
+              "successes": 880
+            },
+            "calibrated_lw": {
+              "achievable": 977,
+              "boundary_coverage": 0.9643347050754458,
+              "boundary_declarations": 703,
+              "boundary_queries": 729,
+              "declarations": 972,
+              "fa_rate": 0.02661207778915046,
+              "false_abstain": 26,
+              "false_feasible": 79,
+              "feasible": false,
+              "ff_rate": 0.08127572016460906,
+              "passed": false,
+              "queries": 1296,
+              "success_coverage": 0.9140225179119754,
+              "successes": 893
+            },
+            "historical_d1_replay": {
+              "achievable": 977,
+              "boundary_coverage": 0.9643347050754458,
+              "boundary_declarations": 703,
+              "boundary_queries": 729,
+              "declarations": 972,
+              "fa_rate": 0.02661207778915046,
+              "false_abstain": 26,
+              "false_feasible": 200,
+              "feasible": false,
+              "ff_rate": 0.205761316872428,
+              "passed": false,
+              "queries": 1296,
+              "success_coverage": 0.7901740020470829,
+              "successes": 772
+            },
+            "latest_three_max": {
+              "achievable": 977,
+              "boundary_coverage": 0.9643347050754458,
+              "boundary_declarations": 703,
+              "boundary_queries": 729,
+              "declarations": 972,
+              "fa_rate": 0.02661207778915046,
+              "false_abstain": 26,
+              "false_feasible": 92,
+              "feasible": false,
+              "ff_rate": 0.09465020576131687,
+              "passed": false,
+              "queries": 1296,
+              "success_coverage": 0.9007164790174002,
+              "successes": 880
+            },
+            "option_a_partial_pool": {
+              "achievable": 977,
+              "boundary_coverage": 0.9643347050754458,
+              "boundary_declarations": 703,
+              "boundary_queries": 729,
+              "declarations": 972,
+              "fa_rate": 0.02661207778915046,
+              "false_abstain": 26,
+              "false_feasible": 103,
+              "feasible": false,
+              "ff_rate": 0.10596707818930041,
+              "passed": false,
+              "queries": 1296,
+              "success_coverage": 0.8894575230296827,
+              "successes": 869
+            },
+            "option_b_regime_envelope": {
+              "achievable": 977,
+              "boundary_coverage": 0.9643347050754458,
+              "boundary_declarations": 703,
+              "boundary_queries": 729,
+              "declarations": 972,
+              "fa_rate": 0.02661207778915046,
+              "false_abstain": 26,
+              "false_feasible": 92,
+              "feasible": false,
+              "ff_rate": 0.09465020576131687,
+              "passed": false,
+              "queries": 1296,
+              "success_coverage": 0.9007164790174002,
+              "successes": 880
+            },
+            "pooled_legacy": {
+              "achievable": 977,
+              "boundary_coverage": 0.9643347050754458,
+              "boundary_declarations": 703,
+              "boundary_queries": 729,
+              "declarations": 972,
+              "fa_rate": 0.02661207778915046,
+              "false_abstain": 26,
+              "false_feasible": 244,
+              "feasible": false,
+              "ff_rate": 0.25102880658436216,
+              "passed": false,
+              "queries": 1296,
+              "success_coverage": 0.7451381780962129,
+              "successes": 728
+            }
+          },
+          "graph_credit": false,
+          "partial": {
+            "achievable": 23,
+            "boundary_coverage": 1.0,
+            "boundary_declarations": 20,
+            "boundary_queries": 20,
+            "declarations": 27,
+            "fa_rate": 0.0,
+            "false_abstain": 0,
+            "false_feasible": 21,
+            "feasible": false,
+            "ff_rate": 0.7777777777777778,
+            "passed": false,
+            "queries": 36,
+            "success_coverage": 0.2608695652173913,
+            "successes": 6
+          },
+          "risk_coverage_frontier": [
+            {
+              "achievable": 977,
+              "boundary_coverage": 0.9643347050754458,
+              "declarations": 972,
+              "fa_rate": 0.02661207778915046,
+              "feasible": false,
+              "ff_rate": 0.09465020576131687,
+              "method": "option_b_regime_envelope",
+              "passed": false,
+              "success_coverage": 0.9007164790174002
+            },
+            {
+              "achievable": 977,
+              "boundary_coverage": 0.9643347050754458,
+              "declarations": 972,
+              "fa_rate": 0.02661207778915046,
+              "feasible": false,
+              "ff_rate": 0.10596707818930041,
+              "method": "option_a_partial_pool",
+              "passed": false,
+              "success_coverage": 0.8894575230296827
+            },
+            {
+              "achievable": 977,
+              "boundary_coverage": 0.9643347050754458,
+              "declarations": 972,
+              "fa_rate": 0.02661207778915046,
+              "feasible": false,
+              "ff_rate": 0.09465020576131687,
+              "method": "latest_three_max",
+              "passed": false,
+              "success_coverage": 0.9007164790174002
+            },
+            {
+              "achievable": 977,
+              "boundary_coverage": 0.9643347050754458,
+              "declarations": 972,
+              "fa_rate": 0.02661207778915046,
+              "feasible": false,
+              "ff_rate": 0.09465020576131687,
+              "method": "all_six_max",
+              "passed": false,
+              "success_coverage": 0.9007164790174002
+            },
+            {
+              "achievable": 977,
+              "boundary_coverage": 0.9643347050754458,
+              "declarations": 972,
+              "fa_rate": 0.02661207778915046,
+              "feasible": false,
+              "ff_rate": 0.25102880658436216,
+              "method": "pooled_legacy",
+              "passed": false,
+              "success_coverage": 0.7451381780962129
+            },
+            {
+              "achievable": 977,
+              "boundary_coverage": 0.9643347050754458,
+              "declarations": 972,
+              "fa_rate": 0.02661207778915046,
+              "feasible": false,
+              "ff_rate": 0.08127572016460906,
+              "method": "calibrated_lw",
+              "passed": false,
+              "success_coverage": 0.9140225179119754
+            },
+            {
+              "achievable": 977,
+              "boundary_coverage": 0.9643347050754458,
+              "declarations": 972,
+              "fa_rate": 0.02661207778915046,
+              "feasible": false,
+              "ff_rate": 0.205761316872428,
+              "method": "historical_d1_replay",
+              "passed": false,
+              "success_coverage": 0.7901740020470829
+            }
+          ],
+          "shift": {
+            "achievable": 27,
+            "boundary_coverage": 1.0,
+            "boundary_declarations": 19,
+            "boundary_queries": 19,
+            "declarations": 27,
+            "fa_rate": 0.0,
+            "false_abstain": 0,
+            "false_feasible": 0,
+            "feasible": true,
+            "ff_rate": 0.0,
+            "passed": true,
+            "queries": 36,
+            "success_coverage": 1.0,
+            "successes": 27
+          },
+          "stable": false
+        },
+        "sea_level_pressure": {
+          "by_lead_year": {
+            "2022": {
+              "achievable": 463,
+              "boundary_coverage": 0.9758454106280193,
+              "boundary_declarations": 404,
+              "boundary_queries": 414,
+              "declarations": 455,
+              "fa_rate": 0.02159827213822894,
+              "false_abstain": 10,
+              "false_feasible": 21,
+              "feasible": true,
+              "ff_rate": 0.046153846153846156,
+              "passed": true,
+              "queries": 468,
+              "success_coverage": 0.937365010799136,
+              "successes": 434
+            },
+            "2023": {
+              "achievable": 426,
+              "boundary_coverage": 0.976,
+              "boundary_declarations": 366,
+              "boundary_queries": 375,
+              "declarations": 420,
+              "fa_rate": 0.02112676056338028,
+              "false_abstain": 9,
+              "false_feasible": 21,
+              "feasible": true,
+              "ff_rate": 0.05,
+              "passed": true,
+              "queries": 432,
+              "success_coverage": 0.9366197183098591,
+              "successes": 399
+            },
+            "2024": {
+              "achievable": 382,
+              "boundary_coverage": 0.9759036144578314,
+              "boundary_declarations": 324,
+              "boundary_queries": 332,
+              "declarations": 385,
+              "fa_rate": 0.020942408376963352,
+              "false_abstain": 8,
+              "false_feasible": 77,
+              "feasible": false,
+              "ff_rate": 0.2,
+              "passed": false,
+              "queries": 396,
+              "success_coverage": 0.806282722513089,
+              "successes": 308
+            }
+          },
+          "delete_one_ff": [
+            0.09444444444444444,
+            0.08571428571428572,
+            0.09444444444444444,
+            0.09444444444444444,
+            0.09285714285714286,
+            0.09104938271604938
+          ],
+          "full": {
+            "all_six_max": {
+              "achievable": 1271,
+              "boundary_coverage": 0.975914362176628,
+              "boundary_declarations": 1094,
+              "boundary_queries": 1121,
+              "declarations": 1260,
+              "fa_rate": 0.021243115656963022,
+              "false_abstain": 27,
+              "false_feasible": 97,
+              "feasible": false,
+              "ff_rate": 0.07698412698412699,
+              "passed": false,
+              "queries": 1296,
+              "success_coverage": 0.9150275373721479,
+              "successes": 1163
+            },
+            "calibrated_lw": {
+              "achievable": 1271,
+              "boundary_coverage": 0.975914362176628,
+              "boundary_declarations": 1094,
+              "boundary_queries": 1121,
+              "declarations": 1260,
+              "fa_rate": 0.021243115656963022,
+              "false_abstain": 27,
+              "false_feasible": 119,
+              "feasible": false,
+              "ff_rate": 0.09444444444444444,
+              "passed": false,
+              "queries": 1296,
+              "success_coverage": 0.8977183320220299,
+              "successes": 1141
+            },
+            "historical_d1_replay": {
+              "achievable": 1271,
+              "boundary_coverage": 1.0,
+              "boundary_declarations": 1121,
+              "boundary_queries": 1121,
+              "declarations": 1296,
+              "fa_rate": 0.0,
+              "false_abstain": 0,
+              "false_feasible": 237,
+              "feasible": false,
+              "ff_rate": 0.18287037037037038,
+              "passed": false,
+              "queries": 1296,
+              "success_coverage": 0.8332022029897719,
+              "successes": 1059
+            },
+            "latest_three_max": {
+              "achievable": 1271,
+              "boundary_coverage": 0.975914362176628,
+              "boundary_declarations": 1094,
+              "boundary_queries": 1121,
+              "declarations": 1260,
+              "fa_rate": 0.021243115656963022,
+              "false_abstain": 27,
+              "false_feasible": 108,
+              "feasible": false,
+              "ff_rate": 0.08571428571428572,
+              "passed": false,
+              "queries": 1296,
+              "success_coverage": 0.9063729346970889,
+              "successes": 1152
+            },
+            "option_a_partial_pool": {
+              "achievable": 1271,
+              "boundary_coverage": 0.9206066012488849,
+              "boundary_declarations": 1032,
+              "boundary_queries": 1121,
+              "declarations": 1188,
+              "fa_rate": 0.07002360346184107,
+              "false_abstain": 89,
+              "false_feasible": 86,
+              "feasible": false,
+              "ff_rate": 0.0723905723905724,
+              "passed": false,
+              "queries": 1296,
+              "success_coverage": 0.8670338316286389,
+              "successes": 1102
+            },
+            "option_b_regime_envelope": {
+              "achievable": 1271,
+              "boundary_coverage": 0.975914362176628,
+              "boundary_declarations": 1094,
+              "boundary_queries": 1121,
+              "declarations": 1260,
+              "fa_rate": 0.021243115656963022,
+              "false_abstain": 27,
+              "false_feasible": 119,
+              "feasible": false,
+              "ff_rate": 0.09444444444444444,
+              "passed": false,
+              "queries": 1296,
+              "success_coverage": 0.8977183320220299,
+              "successes": 1141
+            },
+            "pooled_legacy": {
+              "achievable": 1271,
+              "boundary_coverage": 0.9500446030330062,
+              "boundary_declarations": 1065,
+              "boundary_queries": 1121,
+              "declarations": 1224,
+              "fa_rate": 0.044059795436664044,
+              "false_abstain": 56,
+              "false_feasible": 349,
+              "feasible": false,
+              "ff_rate": 0.28513071895424835,
+              "passed": false,
+              "queries": 1296,
+              "success_coverage": 0.6884343036978757,
+              "successes": 875
+            }
+          },
+          "graph_credit": false,
+          "partial": {
+            "achievable": 30,
+            "boundary_coverage": 1.0,
+            "boundary_declarations": 30,
+            "boundary_queries": 30,
+            "declarations": 35,
+            "fa_rate": 0.0,
+            "false_abstain": 0,
+            "false_feasible": 35,
+            "feasible": false,
+            "ff_rate": 1.0,
+            "passed": false,
+            "queries": 36,
+            "success_coverage": 0.0,
+            "successes": 0
+          },
+          "risk_coverage_frontier": [
+            {
+              "achievable": 1271,
+              "boundary_coverage": 0.975914362176628,
+              "declarations": 1260,
+              "fa_rate": 0.021243115656963022,
+              "feasible": false,
+              "ff_rate": 0.09444444444444444,
+              "method": "option_b_regime_envelope",
+              "passed": false,
+              "success_coverage": 0.8977183320220299
+            },
+            {
+              "achievable": 1271,
+              "boundary_coverage": 0.9206066012488849,
+              "declarations": 1188,
+              "fa_rate": 0.07002360346184107,
+              "feasible": false,
+              "ff_rate": 0.0723905723905724,
+              "method": "option_a_partial_pool",
+              "passed": false,
+              "success_coverage": 0.8670338316286389
+            },
+            {
+              "achievable": 1271,
+              "boundary_coverage": 0.975914362176628,
+              "declarations": 1260,
+              "fa_rate": 0.021243115656963022,
+              "feasible": false,
+              "ff_rate": 0.08571428571428572,
+              "method": "latest_three_max",
+              "passed": false,
+              "success_coverage": 0.9063729346970889
+            },
+            {
+              "achievable": 1271,
+              "boundary_coverage": 0.975914362176628,
+              "declarations": 1260,
+              "fa_rate": 0.021243115656963022,
+              "feasible": false,
+              "ff_rate": 0.07698412698412699,
+              "method": "all_six_max",
+              "passed": false,
+              "success_coverage": 0.9150275373721479
+            },
+            {
+              "achievable": 1271,
+              "boundary_coverage": 0.9500446030330062,
+              "declarations": 1224,
+              "fa_rate": 0.044059795436664044,
+              "feasible": false,
+              "ff_rate": 0.28513071895424835,
+              "method": "pooled_legacy",
+              "passed": false,
+              "success_coverage": 0.6884343036978757
+            },
+            {
+              "achievable": 1271,
+              "boundary_coverage": 0.975914362176628,
+              "declarations": 1260,
+              "fa_rate": 0.021243115656963022,
+              "feasible": false,
+              "ff_rate": 0.09444444444444444,
+              "method": "calibrated_lw",
+              "passed": false,
+              "success_coverage": 0.8977183320220299
+            },
+            {
+              "achievable": 1271,
+              "boundary_coverage": 1.0,
+              "declarations": 1296,
+              "fa_rate": 0.0,
+              "feasible": false,
+              "ff_rate": 0.18287037037037038,
+              "method": "historical_d1_replay",
+              "passed": false,
+              "success_coverage": 0.8332022029897719
+            }
+          ],
+          "shift": {
+            "achievable": 36,
+            "boundary_coverage": 0.96875,
+            "boundary_declarations": 31,
+            "boundary_queries": 32,
+            "declarations": 35,
+            "fa_rate": 0.027777777777777776,
+            "false_abstain": 1,
+            "false_feasible": 1,
+            "feasible": true,
+            "ff_rate": 0.02857142857142857,
+            "passed": true,
+            "queries": 36,
+            "success_coverage": 0.9444444444444444,
+            "successes": 34
+          },
+          "stable": false
+        },
+        "sustained_wind_speed": {
+          "by_lead_year": {
+            "2022": {
+              "achievable": 82,
+              "boundary_coverage": 0.8867924528301887,
+              "boundary_declarations": 47,
+              "boundary_queries": 53,
+              "declarations": 78,
+              "fa_rate": 0.07317073170731707,
+              "false_abstain": 6,
+              "false_feasible": 8,
+              "feasible": false,
+              "ff_rate": 0.10256410256410256,
+              "passed": false,
+              "queries": 468,
+              "success_coverage": 0.8536585365853658,
+              "successes": 70
+            },
+            "2023": {
+              "achievable": 85,
+              "boundary_coverage": 0.7090909090909091,
+              "boundary_declarations": 39,
+              "boundary_queries": 55,
+              "declarations": 72,
+              "fa_rate": 0.18823529411764706,
+              "false_abstain": 16,
+              "false_feasible": 6,
+              "feasible": false,
+              "ff_rate": 0.08333333333333333,
+              "passed": false,
+              "queries": 432,
+              "success_coverage": 0.7764705882352941,
+              "successes": 66
+            },
+            "2024": {
+              "achievable": 71,
+              "boundary_coverage": 0.75,
+              "boundary_declarations": 33,
+              "boundary_queries": 44,
+              "declarations": 66,
+              "fa_rate": 0.15492957746478872,
+              "false_abstain": 11,
+              "false_feasible": 9,
+              "feasible": false,
+              "ff_rate": 0.13636363636363635,
+              "passed": false,
+              "queries": 396,
+              "success_coverage": 0.8028169014084507,
+              "successes": 57
+            }
+          },
+          "delete_one_ff": [
+            0.10648148148148148,
+            0.10648148148148148,
+            0.10648148148148148,
+            0.25,
+            0.10648148148148148,
+            0.10648148148148148
+          ],
+          "full": {
+            "all_six_max": {
+              "achievable": 238,
+              "boundary_coverage": 0.7828947368421053,
+              "boundary_declarations": 119,
+              "boundary_queries": 152,
+              "declarations": 216,
+              "fa_rate": 0.13865546218487396,
+              "false_abstain": 33,
+              "false_feasible": 17,
+              "feasible": false,
+              "ff_rate": 0.0787037037037037,
+              "passed": false,
+              "queries": 1296,
+              "success_coverage": 0.8361344537815126,
+              "successes": 199
+            },
+            "calibrated_lw": {
+              "achievable": 238,
+              "boundary_coverage": 0.7828947368421053,
+              "boundary_declarations": 119,
+              "boundary_queries": 152,
+              "declarations": 216,
+              "fa_rate": 0.13865546218487396,
+              "false_abstain": 33,
+              "false_feasible": 23,
+              "feasible": false,
+              "ff_rate": 0.10648148148148148,
+              "passed": false,
+              "queries": 1296,
+              "success_coverage": 0.8109243697478992,
+              "successes": 193
+            },
+            "historical_d1_replay": {
+              "achievable": 238,
+              "boundary_coverage": 0.7828947368421053,
+              "boundary_declarations": 119,
+              "boundary_queries": 152,
+              "declarations": 216,
+              "fa_rate": 0.13865546218487396,
+              "false_abstain": 33,
+              "false_feasible": 63,
+              "feasible": false,
+              "ff_rate": 0.2916666666666667,
+              "passed": false,
+              "queries": 1296,
+              "success_coverage": 0.6428571428571429,
+              "successes": 153
+            },
+            "latest_three_max": {
+              "achievable": 238,
+              "boundary_coverage": 0.7828947368421053,
+              "boundary_declarations": 119,
+              "boundary_queries": 152,
+              "declarations": 216,
+              "fa_rate": 0.13865546218487396,
+              "false_abstain": 33,
+              "false_feasible": 18,
+              "feasible": false,
+              "ff_rate": 0.08333333333333333,
+              "passed": false,
+              "queries": 1296,
+              "success_coverage": 0.8319327731092437,
+              "successes": 198
+            },
+            "option_a_partial_pool": {
+              "achievable": 238,
+              "boundary_coverage": 0.7828947368421053,
+              "boundary_declarations": 119,
+              "boundary_queries": 152,
+              "declarations": 216,
+              "fa_rate": 0.13865546218487396,
+              "false_abstain": 33,
+              "false_feasible": 17,
+              "feasible": false,
+              "ff_rate": 0.0787037037037037,
+              "passed": false,
+              "queries": 1296,
+              "success_coverage": 0.8361344537815126,
+              "successes": 199
+            },
+            "option_b_regime_envelope": {
+              "achievable": 238,
+              "boundary_coverage": 0.7828947368421053,
+              "boundary_declarations": 119,
+              "boundary_queries": 152,
+              "declarations": 216,
+              "fa_rate": 0.13865546218487396,
+              "false_abstain": 33,
+              "false_feasible": 23,
+              "feasible": false,
+              "ff_rate": 0.10648148148148148,
+              "passed": false,
+              "queries": 1296,
+              "success_coverage": 0.8109243697478992,
+              "successes": 193
+            },
+            "pooled_legacy": {
+              "achievable": 238,
+              "boundary_coverage": 0.7828947368421053,
+              "boundary_declarations": 119,
+              "boundary_queries": 152,
+              "declarations": 216,
+              "fa_rate": 0.13865546218487396,
+              "false_abstain": 33,
+              "false_feasible": 57,
+              "feasible": false,
+              "ff_rate": 0.2638888888888889,
+              "passed": false,
+              "queries": 1296,
+              "success_coverage": 0.6680672268907563,
+              "successes": 159
+            }
+          },
+          "graph_credit": false,
+          "partial": {
+            "achievable": 3,
+            "boundary_coverage": null,
+            "boundary_declarations": 0,
+            "boundary_queries": 0,
+            "declarations": 6,
+            "fa_rate": 0.0,
+            "false_abstain": 0,
+            "false_feasible": 3,
+            "feasible": false,
+            "ff_rate": 0.5,
+            "passed": false,
+            "queries": 36,
+            "success_coverage": 1.0,
+            "successes": 3
+          },
+          "risk_coverage_frontier": [
+            {
+              "achievable": 238,
+              "boundary_coverage": 0.7828947368421053,
+              "declarations": 216,
+              "fa_rate": 0.13865546218487396,
+              "feasible": false,
+              "ff_rate": 0.10648148148148148,
+              "method": "option_b_regime_envelope",
+              "passed": false,
+              "success_coverage": 0.8109243697478992
+            },
+            {
+              "achievable": 238,
+              "boundary_coverage": 0.7828947368421053,
+              "declarations": 216,
+              "fa_rate": 0.13865546218487396,
+              "feasible": false,
+              "ff_rate": 0.0787037037037037,
+              "method": "option_a_partial_pool",
+              "passed": false,
+              "success_coverage": 0.8361344537815126
+            },
+            {
+              "achievable": 238,
+              "boundary_coverage": 0.7828947368421053,
+              "declarations": 216,
+              "fa_rate": 0.13865546218487396,
+              "feasible": false,
+              "ff_rate": 0.08333333333333333,
+              "method": "latest_three_max",
+              "passed": false,
+              "success_coverage": 0.8319327731092437
+            },
+            {
+              "achievable": 238,
+              "boundary_coverage": 0.7828947368421053,
+              "declarations": 216,
+              "fa_rate": 0.13865546218487396,
+              "feasible": false,
+              "ff_rate": 0.0787037037037037,
+              "method": "all_six_max",
+              "passed": false,
+              "success_coverage": 0.8361344537815126
+            },
+            {
+              "achievable": 238,
+              "boundary_coverage": 0.7828947368421053,
+              "declarations": 216,
+              "fa_rate": 0.13865546218487396,
+              "feasible": false,
+              "ff_rate": 0.2638888888888889,
+              "method": "pooled_legacy",
+              "passed": false,
+              "success_coverage": 0.6680672268907563
+            },
+            {
+              "achievable": 238,
+              "boundary_coverage": 0.7828947368421053,
+              "declarations": 216,
+              "fa_rate": 0.13865546218487396,
+              "feasible": false,
+              "ff_rate": 0.10648148148148148,
+              "method": "calibrated_lw",
+              "passed": false,
+              "success_coverage": 0.8109243697478992
+            },
+            {
+              "achievable": 238,
+              "boundary_coverage": 0.7828947368421053,
+              "declarations": 216,
+              "fa_rate": 0.13865546218487396,
+              "feasible": false,
+              "ff_rate": 0.2916666666666667,
+              "method": "historical_d1_replay",
+              "passed": false,
+              "success_coverage": 0.6428571428571429
+            }
+          ],
+          "shift": {
+            "achievable": 6,
+            "boundary_coverage": 1.0,
+            "boundary_declarations": 3,
+            "boundary_queries": 3,
+            "declarations": 6,
+            "fa_rate": 0.0,
+            "false_abstain": 0,
+            "false_feasible": 0,
+            "feasible": true,
+            "ff_rate": 0.0,
+            "passed": false,
+            "queries": 36,
+            "success_coverage": 1.0,
+            "successes": 6
+          },
+          "stable": false
+        }
+      }
+    }
+  ],
+  "g4": {
+    "family_gains": {
+      "geographic": 0.0007150205777385656,
+      "leverage": 0.0009480839772822845,
+      "random": 0.0009127894681369708
+    },
+    "mixed_gain": 0.0008586313410526069,
+    "normal_penalty": -0.0008729697919885007,
+    "passed": false,
+    "rotation_weighting": "equal_across_rotations",
+    "rotations": [
+      {
+        "family_gains": {
+          "geographic": 0.0009497177284547425,
+          "leverage": 0.0009451943632188945,
+          "random": 0.0012521210666855164
+        },
+        "mixed_gain": 0.0010490110527863843,
+        "normal_penalty": -0.0011687715123184967,
+        "passed": false,
+        "variables": {
+          "air_temperature": {
+            "distinct_positive": false,
+            "gains": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "mean_installed_losses": [
+              [
+                [
+                  6.03,
+                  6.03
+                ],
+                [
+                  11.84,
+                  11.84
+                ],
+                [
+                  18.38,
+                  18.38
+                ]
+              ],
+              [
+                [
+                  6.98,
+                  6.98
+                ],
+                [
+                  13.54,
+                  13.54
+                ],
+                [
+                  20.12,
+                  20.12
+                ]
+              ],
+              [
+                [
+                  5.69,
+                  5.69
+                ],
+                [
+                  12.56,
+                  12.56
+                ],
+                [
+                  18.77,
+                  18.77
+                ]
+              ]
+            ],
+            "normal_penalty": 0.0
+          },
+          "sea_level_pressure": {
+            "distinct_positive": false,
+            "gains": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "mean_installed_losses": [
+              [
+                [
+                  6.3,
+                  6.3
+                ],
+                [
+                  12.23,
+                  12.23
+                ],
+                [
+                  18.45,
+                  18.45
+                ]
+              ],
+              [
+                [
+                  6.41,
+                  6.41
+                ],
+                [
+                  12.72,
+                  12.72
+                ],
+                [
+                  18.95,
+                  18.95
+                ]
+              ],
+              [
+                [
+                  5.65,
+                  5.65
+                ],
+                [
+                  11.82,
+                  11.82
+                ],
+                [
+                  17.61,
+                  17.61
+                ]
+              ]
+            ],
+            "normal_penalty": 0.0
+          },
+          "sustained_wind_speed": {
+            "distinct_positive": true,
+            "gains": [
+              0.0037563632000565494,
+              0.0028355830896566836,
+              0.0028491531853642275
+            ],
+            "mean_installed_losses": [
+              [
+                [
+                  6.73,
+                  6.62
+                ],
+                [
+                  12.9,
+                  12.82
+                ],
+                [
+                  19.02,
+                  18.91
+                ]
+              ],
+              [
+                [
+                  8.11,
+                  8.28
+                ],
+                [
+                  16.23,
+                  16.29
+                ],
+                [
+                  23.44,
+                  23.47
+                ]
+              ],
+              [
+                [
+                  6.36,
+                  6.31
+                ],
+                [
+                  12.35,
+                  12.16
+                ],
+                [
+                  19.14,
+                  18.9
+                ]
+              ]
+            ],
+            "normal_penalty": -0.0035063145369554904
+          }
+        }
+      },
+      {
+        "family_gains": {
+          "geographic": 0.00046132933526162154,
+          "leverage": 0.0008762118305801055,
+          "random": 0.0006820899017193558
+        },
+        "mixed_gain": 0.0006732103558536942,
+        "normal_penalty": -0.000581559857478838,
+        "passed": false,
+        "variables": {
+          "air_temperature": {
+            "distinct_positive": false,
+            "gains": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "mean_installed_losses": [
+              [
+                [
+                  5.93,
+                  5.93
+                ],
+                [
+                  12.07,
+                  12.07
+                ],
+                [
+                  18.74,
+                  18.74
+                ]
+              ],
+              [
+                [
+                  6.96,
+                  6.96
+                ],
+                [
+                  13.47,
+                  13.47
+                ],
+                [
+                  19.93,
+                  19.93
+                ]
+              ],
+              [
+                [
+                  5.53,
+                  5.53
+                ],
+                [
+                  12.73,
+                  12.73
+                ],
+                [
+                  18.92,
+                  18.92
+                ]
+              ]
+            ],
+            "normal_penalty": 0.0
+          },
+          "sea_level_pressure": {
+            "distinct_positive": false,
+            "gains": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "mean_installed_losses": [
+              [
+                [
+                  6.41,
+                  6.41
+                ],
+                [
+                  12.82,
+                  12.82
+                ],
+                [
+                  18.86,
+                  18.86
+                ]
+              ],
+              [
+                [
+                  6.35,
+                  6.35
+                ],
+                [
+                  12.77,
+                  12.77
+                ],
+                [
+                  19.3,
+                  19.3
+                ]
+              ],
+              [
+                [
+                  5.67,
+                  5.67
+                ],
+                [
+                  12.17,
+                  12.17
+                ],
+                [
+                  17.61,
+                  17.61
+                ]
+              ]
+            ],
+            "normal_penalty": 0.0
+          },
+          "sustained_wind_speed": {
+            "distinct_positive": true,
+            "gains": [
+              0.0020462697051580677,
+              0.0026286354917403163,
+              0.0013839880057848646
+            ],
+            "mean_installed_losses": [
+              [
+                [
+                  6.72,
+                  6.74
+                ],
+                [
+                  12.87,
+                  12.82
+                ],
+                [
+                  19.09,
+                  18.98
+                ]
+              ],
+              [
+                [
+                  7.84,
+                  8.01
+                ],
+                [
+                  15.82,
+                  16.04
+                ],
+                [
+                  22.73,
+                  23.08
+                ]
+              ],
+              [
+                [
+                  6.15,
+                  6.13
+                ],
+                [
+                  12.15,
+                  12.08
+                ],
+                [
+                  18.8,
+                  18.77
+                ]
+              ]
+            ],
+            "normal_penalty": -0.0017446795724365138
+          }
+        }
+      },
+      {
+        "family_gains": {
+          "geographic": 0.0007340146694993327,
+          "leverage": 0.0010228457380478532,
+          "random": 0.0008041574360060401
+        },
+        "mixed_gain": 0.000853672614517742,
+        "normal_penalty": -0.0008685780061681673,
+        "passed": false,
+        "variables": {
+          "air_temperature": {
+            "distinct_positive": false,
+            "gains": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "mean_installed_losses": [
+              [
+                [
+                  6.13,
+                  6.13
+                ],
+                [
+                  12.05,
+                  12.05
+                ],
+                [
+                  18.61,
+                  18.61
+                ]
+              ],
+              [
+                [
+                  6.72,
+                  6.72
+                ],
+                [
+                  13.42,
+                  13.42
+                ],
+                [
+                  19.48,
+                  19.48
+                ]
+              ],
+              [
+                [
+                  5.49,
+                  5.49
+                ],
+                [
+                  12.6,
+                  12.6
+                ],
+                [
+                  19.15,
+                  19.15
+                ]
+              ]
+            ],
+            "normal_penalty": 0.0
+          },
+          "sea_level_pressure": {
+            "distinct_positive": false,
+            "gains": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "mean_installed_losses": [
+              [
+                [
+                  6.34,
+                  6.34
+                ],
+                [
+                  12.65,
+                  12.65
+                ],
+                [
+                  18.92,
+                  18.92
+                ]
+              ],
+              [
+                [
+                  6.54,
+                  6.54
+                ],
+                [
+                  12.86,
+                  12.86
+                ],
+                [
+                  18.92,
+                  18.92
+                ]
+              ],
+              [
+                [
+                  5.5,
+                  5.5
+                ],
+                [
+                  11.73,
+                  11.73
+                ],
+                [
+                  16.89,
+                  16.89
+                ]
+              ]
+            ],
+            "normal_penalty": 0.0
+          },
+          "sustained_wind_speed": {
+            "distinct_positive": true,
+            "gains": [
+              0.0024124723080181203,
+              0.0030685372141435593,
+              0.002202044008497998
+            ],
+            "mean_installed_losses": [
+              [
+                [
+                  6.61,
+                  6.54
+                ],
+                [
+                  12.88,
+                  12.78
+                ],
+                [
+                  19.11,
+                  19.02
+                ]
+              ],
+              [
+                [
+                  7.6,
+                  7.79
+                ],
+                [
+                  15.64,
+                  15.85
+                ],
+                [
+                  22.48,
+                  22.78
+                ]
+              ],
+              [
+                [
+                  6.18,
+                  6.12
+                ],
+                [
+                  12.11,
+                  11.92
+                ],
+                [
+                  18.66,
+                  18.4
+                ]
+              ]
+            ],
+            "normal_penalty": -0.002605734018504502
+          }
+        }
+      }
+    ],
+    "variables": {
+      "air_temperature": {
+        "distinct_positive": false,
+        "gains": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "mean_installed_losses": [
+          [
+            [
+              6.03,
+              6.03
+            ],
+            [
+              11.986666666666666,
+              11.986666666666666
+            ],
+            [
+              18.576666666666664,
+              18.576666666666664
+            ]
+          ],
+          [
+            [
+              6.886666666666667,
+              6.886666666666667
+            ],
+            [
+              13.476666666666667,
+              13.476666666666667
+            ],
+            [
+              19.843333333333334,
+              19.843333333333334
+            ]
+          ],
+          [
+            [
+              5.57,
+              5.57
+            ],
+            [
+              12.63,
+              12.63
+            ],
+            [
+              18.946666666666665,
+              18.946666666666665
+            ]
+          ]
+        ],
+        "normal_penalty": 0.0
+      },
+      "sea_level_pressure": {
+        "distinct_positive": false,
+        "gains": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "mean_installed_losses": [
+          [
+            [
+              6.3500000000000005,
+              6.3500000000000005
+            ],
+            [
+              12.566666666666668,
+              12.566666666666668
+            ],
+            [
+              18.743333333333336,
+              18.743333333333336
+            ]
+          ],
+          [
+            [
+              6.433333333333334,
+              6.433333333333334
+            ],
+            [
+              12.783333333333333,
+              12.783333333333333
+            ],
+            [
+              19.05666666666667,
+              19.05666666666667
+            ]
+          ],
+          [
+            [
+              5.6066666666666665,
+              5.6066666666666665
+            ],
+            [
+              11.906666666666666,
+              11.906666666666666
+            ],
+            [
+              17.37,
+              17.37
+            ]
+          ]
+        ],
+        "normal_penalty": 0.0
+      },
+      "sustained_wind_speed": {
+        "distinct_positive": true,
+        "gains": [
+          0.0027383684044109124,
+          0.0028442519318468535,
+          0.0021450617332156967
+        ],
+        "mean_installed_losses": [
+          [
+            [
+              6.6866666666666665,
+              6.633333333333333
+            ],
+            [
+              12.883333333333333,
+              12.806666666666667
+            ],
+            [
+              19.073333333333334,
+              18.97
+            ]
+          ],
+          [
+            [
+              7.849999999999999,
+              8.026666666666666
+            ],
+            [
+              15.896666666666667,
+              16.06
+            ],
+            [
+              22.883333333333336,
+              23.11
+            ]
+          ],
+          [
+            [
+              6.23,
+              6.1866666666666665
+            ],
+            [
+              12.203333333333333,
+              12.053333333333335
+            ],
+            [
+              18.866666666666664,
+              18.69
+            ]
+          ]
+        ],
+        "normal_penalty": -0.002618909375965502
+      }
+    }
+  },
+  "git_head": "47bedea2c0919fc038a555c153782bf8a5ce7a74",
+  "graph_status": "ok",
+  "graph_support_audit": {
+    "expected_edges": 1735,
+    "isolated_site_count": 0,
+    "min_degree": 8,
+    "missing_numerical_edges": 0,
+    "n_components": 1,
+    "positive_edges": 1735,
+    "support_matches_intended_mask": true
+  },
+  "journal_sha256": "465ae5cc29eecae90095609521165f213d7b66e7eb286841f19cde12bb8c6a2e",
+  "level1": {
+    "adequate": true,
+    "cells": [
+      [
+        "physical",
+        "P2_phys",
+        0.25
+      ],
+      [
+        "physical",
+        "P2_phys",
+        0.5
+      ],
+      [
+        "physical",
+        "P2_std",
+        0.25
+      ],
+      [
+        "physical",
+        "P2_std",
+        0.5
+      ],
+      [
+        "physical",
+        "MI",
+        0.25
+      ],
+      [
+        "physical",
+        "MI",
+        0.5
+      ],
+      [
+        "equal_site_standardized",
+        "P2_phys",
+        0.25
+      ],
+      [
+        "equal_site_standardized",
+        "P2_phys",
+        0.5
+      ],
+      [
+        "equal_site_standardized",
+        "P2_std",
+        0.25
+      ],
+      [
+        "equal_site_standardized",
+        "P2_std",
+        0.5
+      ],
+      [
+        "equal_site_standardized",
+        "MI",
+        0.25
+      ],
+      [
+        "equal_site_standardized",
+        "MI",
+        0.5
+      ]
+    ],
+    "level2_prior_descriptive": {
+      "macro": {
+        "achievability_brier": 0.23186777191283384,
+        "first_hit_log_loss": 2.456949888363545,
+        "interval_coverage": 0.9814814814814815,
+        "mean_finite_width": null,
+        "open_intervals": 36.0,
+        "scored": 36.0
+      },
+      "variables": {
+        "air_temperature": {
+          "achievability_brier": 0.11156069397634519,
+          "first_hit_log_loss": 2.794150499262564,
+          "interval_coverage": 0.9722222222222222,
+          "mean_finite_width": null,
+          "open_intervals": 36,
+          "scored": 36
+        },
+        "sea_level_pressure": {
+          "achievability_brier": 0.11156069397634519,
+          "first_hit_log_loss": 3.387236762127164,
+          "interval_coverage": 0.9722222222222222,
+          "mean_finite_width": null,
+          "open_intervals": 36,
+          "scored": 36
+        },
+        "sustained_wind_speed": {
+          "achievability_brier": 0.4724819277858112,
+          "first_hit_log_loss": 1.1894624037009072,
+          "interval_coverage": 1.0,
+          "mean_finite_width": null,
+          "open_intervals": 36,
+          "scored": 36
+        }
+      }
+    },
+    "loss_order": [
+      "first_hit_log_loss",
+      "achievability_brier"
+    ],
+    "macro": {
+      "null_const_frac": [
+        2.389582683675899,
+        0.25913176955975686
+      ],
+      "null_size_only_hazard_matched_reg": [
+        2.3753986135729743,
+        0.31898988720021415
+      ],
+      "path_a": [
+        2.486138930215039,
+        0.3092933339339561
+      ]
+    },
+    "nominal": 108,
+    "passed": false,
+    "variables": {
+      "air_temperature": {
+        "adequate": true,
+        "censored": 0,
+        "interval_coverage": 0.9166666666666666,
+        "losses": {
+          "null_const_frac": [
+            2.83953607660675,
+            0.12044094614687754
+          ],
+          "null_size_only_hazard_matched_reg": [
+            2.774217169056967,
+            0.27047186476748686
+          ],
+          "path_a": [
+            2.5486795324832796,
+            0.3390121855495531
+          ]
+        },
+        "mean_finite_width": 9.833333333333334,
+        "nominal": 36,
+        "one_class": true,
+        "open_intervals": 18,
+        "positive_hits": 36,
+        "scored": 36,
+        "scored_per_cell": [
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3
+        ],
+        "support": [
+          {
+            "adequate": true,
+            "nominal": 35,
+            "resolved": 34
+          },
+          {
+            "adequate": true,
+            "nominal": 35,
+            "resolved": 35
+          },
+          {
+            "adequate": true,
+            "nominal": 35,
+            "resolved": 35
+          }
+        ],
+        "unscorable": 0,
+        "zero_anchor_hits": 0
+      },
+      "sea_level_pressure": {
+        "adequate": true,
+        "censored": 0,
+        "interval_coverage": 0.5,
+        "losses": {
+          "null_const_frac": [
+            2.8008955100938717,
+            0.12044094614687754
+          ],
+          "null_size_only_hazard_matched_reg": [
+            3.1317754291459474,
+            0.27047186476748686
+          ],
+          "path_a": [
+            4.172335367507632,
+            0.3655105031481574
+          ]
+        },
+        "mean_finite_width": 6.5,
+        "nominal": 36,
+        "one_class": true,
+        "open_intervals": 18,
+        "positive_hits": 36,
+        "scored": 36,
+        "scored_per_cell": [
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3
+        ],
+        "support": [
+          {
+            "adequate": true,
+            "nominal": 35,
+            "resolved": 34
+          },
+          {
+            "adequate": true,
+            "nominal": 35,
+            "resolved": 35
+          },
+          {
+            "adequate": true,
+            "nominal": 35,
+            "resolved": 35
+          }
+        ],
+        "unscorable": 0,
+        "zero_anchor_hits": 0
+      },
+      "sustained_wind_speed": {
+        "adequate": true,
+        "censored": 36,
+        "interval_coverage": 0.9166666666666666,
+        "losses": {
+          "null_const_frac": [
+            1.5283164643270752,
+            0.5365134163855155
+          ],
+          "null_size_only_hazard_matched_reg": [
+            1.2202032425160092,
+            0.41602593206566874
+          ],
+          "path_a": [
+            0.7374018906542057,
+            0.2233573131041578
+          ]
+        },
+        "mean_finite_width": 214.0,
+        "nominal": 36,
+        "one_class": true,
+        "open_intervals": 33,
+        "positive_hits": 0,
+        "scored": 36,
+        "scored_per_cell": [
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3
+        ],
+        "support": [
+          {
+            "adequate": true,
+            "nominal": 35,
+            "resolved": 34
+          },
+          {
+            "adequate": true,
+            "nominal": 35,
+            "resolved": 35
+          },
+          {
+            "adequate": true,
+            "nominal": 35,
+            "resolved": 35
+          }
+        ],
+        "unscorable": 0,
+        "zero_anchor_hits": 0
+      }
+    },
+    "wins": {
+      "null_const_frac": 2,
+      "null_size_only_hazard_matched_reg": 2
+    }
+  },
+  "native_availability_summary": {
+    "air_temperature": {
+      "ge_50pct_sites": 345,
+      "ge_80pct_sites": 342,
+      "max_frac": 0.9992016423357665,
+      "mean_frac": 0.9184285594429062,
+      "median_frac": 0.9222171532846716,
+      "min_frac": 0.0,
+      "n_sites": 348,
+      "p10_frac": 0.9044251824817519,
+      "zero_obs_sites": 2
+    },
+    "sea_level_pressure": {
+      "ge_50pct_sites": 345,
+      "ge_80pct_sites": 342,
+      "max_frac": 0.9995437956204379,
+      "mean_frac": 0.9182751803842603,
+      "median_frac": 0.9224452554744526,
+      "min_frac": 0.0,
+      "n_sites": 348,
+      "p10_frac": 0.9011291058394161,
+      "zero_obs_sites": 2
+    },
+    "sustained_wind_speed": {
+      "ge_50pct_sites": 345,
+      "ge_80pct_sites": 336,
+      "max_frac": 0.999315693430657,
+      "mean_frac": 0.9138635660500041,
+      "median_frac": 0.9222171532846716,
+      "min_frac": 0.0,
+      "n_sites": 348,
+      "p10_frac": 0.894183394160584,
+      "zero_obs_sites": 2
+    }
+  },
+  "release_id": "phase2d_e1_australia_v1",
+  "runner_stdout": {
+    "evaluation_sha256": "a98a5e5090a94209f939cd474d419728ca87e0302c3b7e295c3984a0eabc1f87",
+    "nominal": 108,
+    "status": "completed",
+    "transfer_passed": false
+  },
+  "scoring_started_at": "2026-12-28T14:24:36.657051+00:00",
+  "status": "completed",
+  "uncertainty": {
+    "bootstrap": {
+      "count_intervals": {
+        "censored": [
+          36.0,
+          38.0
+        ],
+        "positive_hits": [
+          70.0,
+          72.0
+        ],
+        "unscorable": [
+          0.0,
+          0.0
+        ],
+        "zero_anchor_hits": [
+          0.0,
+          0.0
+        ]
+      },
+      "intervals": {
+        "null_const_frac": [
+          [
+            2.3352995402200913,
+            0.25718500421908475
+          ],
+          [
+            2.393259660928408,
+            0.259131769559757
+          ]
+        ],
+        "null_size_only_hazard_matched_reg": [
+          [
+            2.3079493916855576,
+            0.3071445052790607
+          ],
+          [
+            2.383856268916909,
+            0.3189898872002141
+          ]
+        ],
+        "path_a": [
+          [
+            2.4170647508142773,
+            0.29613649844458584
+          ],
+          [
+            2.5264145742463024,
+            0.3092933339339561
+          ]
+        ]
+      },
+      "loss_order": [
+        "first_hit_log_loss",
+        "achievability_brier"
+      ],
+      "path_a_minus_null": {
+        "null_const_frac": [
+          [
+            0.07175379381035067,
+            0.03895149422550109
+          ],
+          [
+            0.1677298324049823,
+            0.05016156437419911
+          ]
+        ],
+        "null_size_only_hazard_matched_reg": [
+          [
+            0.09174481066091256,
+            -0.011008006834474837
+          ],
+          [
+            0.1616798947145955,
+            -0.009696553266258012
+          ]
+        ]
+      },
+      "percentiles": [
+        5,
+        95
+      ],
+      "unresolved": 0,
+      "usable": 1000
+    },
+    "spatial_deletion_summary": {
+      "effective_deletion_cells": 41,
+      "total_cells": 42,
+      "unchanged_cells": 1
+    },
+    "spatial_deletions": [
+      {
+        "cell": [
+          22,
+          -6
+        ],
+        "counts": {
+          "censored": 36,
+          "positive_hits": 72,
+          "unscorable": 0,
+          "zero_anchor_hits": 0
+        },
+        "effective_deletion": true,
+        "macro": {
+          "null_const_frac": [
+            2.3819365833419783,
+            0.259131769559757
+          ],
+          "null_size_only_hazard_matched_reg": [
+            2.3717944599858813,
+            0.3189898872002141
+          ],
+          "path_a": [
+            2.4782925297853526,
+            0.3092933339339561
+          ]
+        },
+        "removed_held_targets_by_rotation": [
+          0,
+          1,
+          1
+        ],
+        "removed_unique_held_sites": 2,
+        "usable": true
+      },
+      {
+        "cell": [
+          23,
+          -7
+        ],
+        "counts": {
+          "censored": 38,
+          "positive_hits": 70,
+          "unscorable": 0,
+          "zero_anchor_hits": 0
+        },
+        "effective_deletion": true,
+        "macro": {
+          "null_const_frac": [
+            2.33019014955997,
+            0.25718500421908475
+          ],
+          "null_size_only_hazard_matched_reg": [
+            2.3116878476591367,
+            0.3071445052790607
+          ],
+          "path_a": [
+            2.4155807353678314,
+            0.29613649844458584
+          ]
+        },
+        "removed_held_targets_by_rotation": [
+          2,
+          1,
+          2
+        ],
+        "removed_unique_held_sites": 5,
+        "usable": true
+      },
+      {
+        "cell": [
+          23,
+          -6
+        ],
+        "counts": {
+          "censored": 38,
+          "positive_hits": 70,
+          "unscorable": 0,
+          "zero_anchor_hits": 0
+        },
+        "effective_deletion": true,
+        "macro": {
+          "null_const_frac": [
+            2.3337292979839748,
+            0.25718500421908475
+          ],
+          "null_size_only_hazard_matched_reg": [
+            2.307139066698448,
+            0.3071445052790607
+          ],
+          "path_a": [
+            2.423875031893678,
+            0.29613649844458584
+          ]
+        },
+        "removed_held_targets_by_rotation": [
+          1,
+          0,
+          1
+        ],
+        "removed_unique_held_sites": 2,
+        "usable": true
+      },
+      {
+        "cell": [
+          23,
+          -5
+        ],
+        "counts": {
+          "censored": 36,
+          "positive_hits": 72,
+          "unscorable": 0,
+          "zero_anchor_hits": 0
+        },
+        "effective_deletion": true,
+        "macro": {
+          "null_const_frac": [
+            2.3907970562374077,
+            0.259131769559757
+          ],
+          "null_size_only_hazard_matched_reg": [
+            2.379434497900887,
+            0.3189898872002141
+          ],
+          "path_a": [
+            2.488610792144987,
+            0.3092933339339561
+          ]
+        },
+        "removed_held_targets_by_rotation": [
+          1,
+          2,
+          2
+        ],
+        "removed_unique_held_sites": 5,
+        "usable": true
+      },
+      {
+        "cell": [
+          24,
+          -7
+        ],
+        "counts": {
+          "censored": 36,
+          "positive_hits": 72,
+          "unscorable": 0,
+          "zero_anchor_hits": 0
+        },
+        "effective_deletion": true,
+        "macro": {
+          "null_const_frac": [
+            2.3856101398511007,
+            0.259131769559757
+          ],
+          "null_size_only_hazard_matched_reg": [
+            2.3728562714010413,
+            0.3189898872002141
+          ],
+          "path_a": [
+            2.487812488830326,
+            0.3092933339339561
+          ]
+        },
+        "removed_held_targets_by_rotation": [
+          2,
+          0,
+          0
+        ],
+        "removed_unique_held_sites": 2,
+        "usable": true
+      },
+      {
+        "cell": [
+          24,
+          -6
+        ],
+        "counts": {
+          "censored": 38,
+          "positive_hits": 70,
+          "unscorable": 0,
+          "zero_anchor_hits": 0
+        },
+        "effective_deletion": true,
+        "macro": {
+          "null_const_frac": [
+            2.3359493277240726,
+            0.25718500421908475
+          ],
+          "null_size_only_hazard_matched_reg": [
+            2.3107875521314893,
+            0.3071445052790607
+          ],
+          "path_a": [
+            2.43250317089468,
+            0.29613649844458584
+          ]
+        },
+        "removed_held_targets_by_rotation": [
+          1,
+          0,
+          1
+        ],
+        "removed_unique_held_sites": 2,
+        "usable": true
+      },
+      {
+        "cell": [
+          24,
+          -5
+        ],
+        "counts": {
+          "censored": 36,
+          "positive_hits": 72,
+          "unscorable": 0,
+          "zero_anchor_hits": 0
+        },
+        "effective_deletion": true,
+        "macro": {
+          "null_const_frac": [
+            2.3856101398511007,
+            0.259131769559757
+          ],
+          "null_size_only_hazard_matched_reg": [
+            2.3728562714010413,
+            0.3189898872002141
+          ],
+          "path_a": [
+            2.487812488830326,
+            0.3092933339339561
+          ]
+        },
+        "removed_held_targets_by_rotation": [
+          1,
+          0,
+          0
+        ],
+        "removed_unique_held_sites": 1,
+        "usable": true
+      },
+      {
+        "cell": [
+          24,
+          -4
+        ],
+        "counts": {
+          "censored": 36,
+          "positive_hits": 72,
+          "unscorable": 0,
+          "zero_anchor_hits": 0
+        },
+        "effective_deletion": true,
+        "macro": {
+          "null_const_frac": [
+            2.3870089492885764,
+            0.259131769559757
+          ],
+          "null_size_only_hazard_matched_reg": [
+            2.3738352238061675,
+            0.3189898872002141
+          ],
+          "path_a": [
+            2.473355573018851,
+            0.3092933339339561
+          ]
+        },
+        "removed_held_targets_by_rotation": [
+          0,
+          1,
+          1
+        ],
+        "removed_unique_held_sites": 2,
+        "usable": true
+      },
+      {
+        "cell": [
+          25,
+          -7
+        ],
+        "counts": {
+          "censored": 36,
+          "positive_hits": 72,
+          "unscorable": 0,
+          "zero_anchor_hits": 0
+        },
+        "effective_deletion": true,
+        "macro": {
+          "null_const_frac": [
+            2.3856101398511007,
+            0.259131769559757
+          ],
+          "null_size_only_hazard_matched_reg": [
+            2.3728562714010413,
+            0.3189898872002141
+          ],
+          "path_a": [
+            2.487812488830326,
+            0.3092933339339561
+          ]
+        },
+        "removed_held_targets_by_rotation": [
+          1,
+          0,
+          0
+        ],
+        "removed_unique_held_sites": 1,
+        "usable": true
+      },
+      {
+        "cell": [
+          25,
+          -6
+        ],
+        "counts": {
+          "censored": 36,
+          "positive_hits": 72,
+          "unscorable": 0,
+          "zero_anchor_hits": 0
+        },
+        "effective_deletion": true,
+        "macro": {
+          "null_const_frac": [
+            2.388921718678781,
+            0.259131769559757
+          ],
+          "null_size_only_hazard_matched_reg": [
+            2.3760108601779035,
+            0.3189898872002141
+          ],
+          "path_a": [
+            2.4905696635578938,
+            0.3092933339339561
+          ]
+        },
+        "removed_held_targets_by_rotation": [
+          0,
+          0,
+          1
+        ],
+        "removed_unique_held_sites": 1,
+        "usable": true
+      },
+      {
+        "cell": [
+          25,
+          -5
+        ],
+        "counts": {
+          "censored": 36,
+          "positive_hits": 72,
+          "unscorable": 0,
+          "zero_anchor_hits": 0
+        },
+        "effective_deletion": true,
+        "macro": {
+          "null_const_frac": [
+            2.388921718678781,
+            0.259131769559757
+          ],
+          "null_size_only_hazard_matched_reg": [
+            2.3760108601779035,
+            0.3189898872002141
+          ],
+          "path_a": [
+            2.4905696635578938,
+            0.3092933339339561
+          ]
+        },
+        "removed_held_targets_by_rotation": [
+          0,
+          0,
+          1
+        ],
+        "removed_unique_held_sites": 1,
+        "usable": true
+      },
+      {
+        "cell": [
+          25,
+          -4
+        ],
+        "counts": {
+          "censored": 36,
+          "positive_hits": 72,
+          "unscorable": 0,
+          "zero_anchor_hits": 0
+        },
+        "effective_deletion": true,
+        "macro": {
+          "null_const_frac": [
+            2.391458021234526,
+            0.259131769559757
+          ],
+          "null_size_only_hazard_matched_reg": [
+            2.3788222512959574,
+            0.3189898872002141
+          ],
+          "path_a": [
+            2.484180058802132,
+            0.3092933339339561
+          ]
+        },
+        "removed_held_targets_by_rotation": [
+          1,
+          2,
+          0
+        ],
+        "removed_unique_held_sites": 3,
+        "usable": true
+      },
+      {
+        "cell": [
+          25,
+          -3
+        ],
+        "counts": {
+          "censored": 36,
+          "positive_hits": 72,
+          "unscorable": 0,
+          "zero_anchor_hits": 0
+        },
+        "effective_deletion": true,
+        "macro": {
+          "null_const_frac": [
+            2.379589442646312,
+            0.259131769559757
+          ],
+          "null_size_only_hazard_matched_reg": [
+            2.373467139839912,
+            0.3189898872002141
+          ],
+          "path_a": [
+            2.492969513900586,
+            0.3092933339339561
+          ]
+        },
+        "removed_held_targets_by_rotation": [
+          0,
+          2,
+          0
+        ],
+        "removed_unique_held_sites": 2,
+        "usable": true
+      },
+      {
+        "cell": [
+          26,
+          -7
+        ],
+        "counts": {
+          "censored": 37,
+          "positive_hits": 71,
+          "unscorable": 0,
+          "zero_anchor_hits": 0
+        },
+        "effective_deletion": true,
+        "macro": {
+          "null_const_frac": [
+            2.362749849992101,
+            0.25814079143896473
+          ],
+          "null_size_only_hazard_matched_reg": [
+            2.342939092567694,
+            0.31298727934328513
+          ],
+          "path_a": [
+            2.4587003257278224,
+            0.3025921740386837
+          ]
+        },
+        "removed_held_targets_by_rotation": [
+          0,
+          1,
+          2
+        ],
+        "removed_unique_held_sites": 3,
+        "usable": true
+      },
+      {
+        "cell": [
+          26,
+          -6
+        ],
+        "counts": {
+          "censored": 36,
+          "positive_hits": 72,
+          "unscorable": 0,
+          "zero_anchor_hits": 0
+        },
+        "effective_deletion": true,
+        "macro": {
+          "null_const_frac": [
+            2.393615219409041,
+            0.259131769559757
+          ],
+          "null_size_only_hazard_matched_reg": [
+            2.377566534233021,
+            0.3189898872002141
+          ],
+          "path_a": [
+            2.4834512254708554,
+            0.3092933339339561
+          ]
+        },
+        "removed_held_targets_by_rotation": [
+          2,
+          1,
+          0
+        ],
+        "removed_unique_held_sites": 3,
+        "usable": true
+      },
+      {
+        "cell": [
+          26,
+          -5
+        ],
+        "counts": {
+          "censored": 37,
+          "positive_hits": 71,
+          "unscorable": 0,
+          "zero_anchor_hits": 0
+        },
+        "effective_deletion": true,
+        "macro": {
+          "null_const_frac": [
+            2.362749849992101,
+            0.25814079143896473
+          ],
+          "null_size_only_hazard_matched_reg": [
+            2.342939092567694,
+            0.31298727934328513
+          ],
+          "path_a": [
+            2.4587003257278224,
+            0.3025921740386837
+          ]
+        },
+        "removed_held_targets_by_rotation": [
+          1,
+          1,
+          0
+        ],
+        "removed_unique_held_sites": 2,
+        "usable": true
+      },
+      {
+        "cell": [
+          26,
+          -4
+        ],
+        "counts": {
+          "censored": 38,
+          "positive_hits": 70,
+          "unscorable": 0,
+          "zero_anchor_hits": 0
+        },
+        "effective_deletion": true,
+        "macro": {
+          "null_const_frac": [
+            2.334589965898257,
+            0.25718500421908475
+          ],
+          "null_size_only_hazard_matched_reg": [
+            2.3132600466925948,
+            0.3071445052790607
+          ],
+          "path_a": [
+            2.4221916756284405,
+            0.29613649844458584
+          ]
+        },
+        "removed_held_targets_by_rotation": [
+          0,
+          2,
+          1
+        ],
+        "removed_unique_held_sites": 3,
+        "usable": true
+      },
+      {
+        "cell": [
+          26,
+          -3
+        ],
+        "counts": {
+          "censored": 36,
+          "positive_hits": 72,
+          "unscorable": 0,
+          "zero_anchor_hits": 0
+        },
+        "effective_deletion": true,
+        "macro": {
+          "null_const_frac": [
+            2.378635194324342,
+            0.259131769559757
+          ],
+          "null_size_only_hazard_matched_reg": [
+            2.3689740688598406,
+            0.3189898872002141
+          ],
+          "path_a": [
+            2.4374767349901187,
+            0.3092933339339561
+          ]
+        },
+        "removed_held_targets_by_rotation": [
+          0,
+          1,
+          4
+        ],
+        "removed_unique_held_sites": 5,
+        "usable": true
+      },
+      {
+        "cell": [
+          27,
+          -8
+        ],
+        "counts": {
+          "censored": 36,
+          "positive_hits": 72,
+          "unscorable": 0,
+          "zero_anchor_hits": 0
+        },
+        "effective_deletion": true,
+        "macro": {
+          "null_const_frac": [
+            2.3895826836758993,
+            0.259131769559757
+          ],
+          "null_size_only_hazard_matched_reg": [
+            2.3753986135729743,
+            0.3189898872002141
+          ],
+          "path_a": [
+            2.4861389302150383,
+            0.3092933339339561
+          ]
+        },
+        "removed_held_targets_by_rotation": [
+          0,
+          1,
+          0
+        ],
+        "removed_unique_held_sites": 1,
+        "usable": true
+      },
+      {
+        "cell": [
+          27,
+          -7
+        ],
+        "counts": {
+          "censored": 39,
+          "positive_hits": 69,
+          "unscorable": 0,
+          "zero_anchor_hits": 0
+        },
+        "effective_deletion": true,
+        "macro": {
+          "null_const_frac": [
+            2.3127032688225997,
+            0.25619402609829245
+          ],
+          "null_size_only_hazard_matched_reg": [
+            2.279344178478174,
+            0.3011418974221317
+          ],
+          "path_a": [
+            2.4119183830408404,
+            0.28943533854931347
+          ]
+        },
+        "removed_held_targets_by_rotation": [
+          2,
+          3,
+          1
+        ],
+        "removed_unique_held_sites": 6,
+        "usable": true
+      },
+      {
+        "cell": [
+          27,
+          -6
+        ],
+        "counts": {
+          "censored": 38,
+          "positive_hits": 70,
+          "unscorable": 0,
+          "zero_anchor_hits": 0
+        },
+        "effective_deletion": true,
+        "macro": {
+          "null_const_frac": [
+            2.335288362726954,
+            0.25718500421908475
+          ],
+          "null_size_only_hazard_matched_reg": [
+            2.3113997987364185,
+            0.3071445052790607
+          ],
+          "path_a": [
+            2.436933904237535,
+            0.29613649844458584
+          ]
+        },
+        "removed_held_targets_by_rotation": [
+          0,
+          0,
+          1
+        ],
+        "removed_unique_held_sites": 1,
+        "usable": true
+      },
+      {
+        "cell": [
+          27,
+          -5
+        ],
+        "counts": {
+          "censored": 36,
+          "positive_hits": 72,
+          "unscorable": 0,
+          "zero_anchor_hits": 0
+        },
+        "effective_deletion": true,
+        "macro": {
+          "null_const_frac": [
+            2.3895826836758993,
+            0.259131769559757
+          ],
+          "null_size_only_hazard_matched_reg": [
+            2.3753986135729743,
+            0.3189898872002141
+          ],
+          "path_a": [
+            2.4861389302150383,
+            0.3092933339339561
+          ]
+        },
+        "removed_held_targets_by_rotation": [
+          1,
+          1,
+          0
+        ],
+        "removed_unique_held_sites": 2,
+        "usable": true
+      },
+      {
+        "cell": [
+          27,
+          -4
+        ],
+        "counts": {
+          "censored": 36,
+          "positive_hits": 72,
+          "unscorable": 0,
+          "zero_anchor_hits": 0
+        },
+        "effective_deletion": true,
+        "macro": {
+          "null_const_frac": [
+            2.393615219409041,
+            0.259131769559757
+          ],
+          "null_size_only_hazard_matched_reg": [
+            2.377566534233021,
+            0.3189898872002141
+          ],
+          "path_a": [
+            2.4834512254708554,
+            0.3092933339339561
+          ]
+        },
+        "removed_held_targets_by_rotation": [
+          2,
+          0,
+          0
+        ],
+        "removed_unique_held_sites": 2,
+        "usable": true
+      },
+      {
+        "cell": [
+          27,
+          -3
+        ],
+        "counts": {
+          "censored": 36,
+          "positive_hits": 72,
+          "unscorable": 0,
+          "zero_anchor_hits": 0
+        },
+        "effective_deletion": true,
+        "macro": {
+          "null_const_frac": [
+            2.391275891490779,
+            0.259131769559757
+          ],
+          "null_size_only_hazard_matched_reg": [
+            2.3809639868566053,
+            0.3189898872002141
+          ],
+          "path_a": [
+            2.488897819260784,
+            0.3092933339339561
+          ]
+        },
+        "removed_held_targets_by_rotation": [
+          1,
+          1,
+          0
+        ],
+        "removed_unique_held_sites": 2,
+        "usable": true
+      },
+      {
+        "cell": [
+          28,
+          -9
+        ],
+        "counts": {
+          "censored": 36,
+          "positive_hits": 72,
+          "unscorable": 0,
+          "zero_anchor_hits": 0
+        },
+        "effective_deletion": true,
+        "macro": {
+          "null_const_frac": [
+            2.3858808750852045,
+            0.259131769559757
+          ],
+          "null_size_only_hazard_matched_reg": [
+            2.3729758414462885,
+            0.3189898872002141
+          ],
+          "path_a": [
+            2.4863697164514065,
+            0.3092933339339561
+          ]
+        },
+        "removed_held_targets_by_rotation": [
+          1,
+          0,
+          0
+        ],
+        "removed_unique_held_sites": 1,
+        "usable": true
+      },
+      {
+        "cell": [
+          28,
+          -8
+        ],
+        "counts": {
+          "censored": 38,
+          "positive_hits": 70,
+          "unscorable": 0,
+          "zero_anchor_hits": 0
+        },
+        "effective_deletion": true,
+        "macro": {
+          "null_const_frac": [
+            2.335541803977019,
+            0.25718500421908475
+          ],
+          "null_size_only_hazard_matched_reg": [
+            2.305658501925453,
+            0.3071445052790607
+          ],
+          "path_a": [
+            2.4125591881484936,
+            0.29613649844458584
+          ]
+        },
+        "removed_held_targets_by_rotation": [
+          2,
+          1,
+          1
+        ],
+        "removed_unique_held_sites": 4,
+        "usable": true
+      },
+      {
+        "cell": [
+          28,
+          -7
+        ],
+        "counts": {
+          "censored": 38,
+          "positive_hits": 70,
+          "unscorable": 0,
+          "zero_anchor_hits": 0
+        },
+        "effective_deletion": true,
+        "macro": {
+          "null_const_frac": [
+            2.3337292979839748,
+            0.25718500421908475
+          ],
+          "null_size_only_hazard_matched_reg": [
+            2.307139066698448,
+            0.3071445052790607
+          ],
+          "path_a": [
+            2.423875031893678,
+            0.29613649844458584
+          ]
+        },
+        "removed_held_targets_by_rotation": [
+          2,
+          1,
+          1
+        ],
+        "removed_unique_held_sites": 4,
+        "usable": true
+      },
+      {
+        "cell": [
+          28,
+          -6
+        ],
+        "counts": {
+          "censored": 38,
+          "positive_hits": 70,
+          "unscorable": 0,
+          "zero_anchor_hits": 0
+        },
+        "effective_deletion": true,
+        "macro": {
+          "null_const_frac": [
+            2.335288362726954,
+            0.25718500421908475
+          ],
+          "null_size_only_hazard_matched_reg": [
+            2.3113997987364185,
+            0.3071445052790607
+          ],
+          "path_a": [
+            2.436933904237535,
+            0.29613649844458584
+          ]
+        },
+        "removed_held_targets_by_rotation": [
+          2,
+          1,
+          1
+        ],
+        "removed_unique_held_sites": 4,
+        "usable": true
+      },
+      {
+        "cell": [
+          28,
+          -5
+        ],
+        "counts": {
+          "censored": 38,
+          "positive_hits": 70,
+          "unscorable": 0,
+          "zero_anchor_hits": 0
+        },
+        "effective_deletion": true,
+        "macro": {
+          "null_const_frac": [
+            2.3359493277240726,
+            0.25718500421908475
+          ],
+          "null_size_only_hazard_matched_reg": [
+            2.3107875521314893,
+            0.3071445052790607
+          ],
+          "path_a": [
+            2.43250317089468,
+            0.29613649844458584
+          ]
+        },
+        "removed_held_targets_by_rotation": [
+          1,
+          0,
+          2
+        ],
+        "removed_unique_held_sites": 3,
+        "usable": true
+      },
+      {
+        "cell": [
+          28,
+          -4
+        ],
+        "counts": {
+          "censored": 36,
+          "positive_hits": 72,
+          "unscorable": 0,
+          "zero_anchor_hits": 0
+        },
+        "effective_deletion": true,
+        "macro": {
+          "null_const_frac": [
+            2.3870089492885764,
+            0.259131769559757
+          ],
+          "null_size_only_hazard_matched_reg": [
+            2.3738352238061675,
+            0.3189898872002141
+          ],
+          "path_a": [
+            2.473355573018851,
+            0.3092933339339561
+          ]
+        },
+        "removed_held_targets_by_rotation": [
+          0,
+          0,
+          2
+        ],
+        "removed_unique_held_sites": 2,
+        "usable": true
+      },
+      {
+        "cell": [
+          28,
+          -3
+        ],
+        "counts": {
+          "censored": 36,
+          "positive_hits": 72,
+          "unscorable": 0,
+          "zero_anchor_hits": 0
+        },
+        "effective_deletion": true,
+        "macro": {
+          "null_const_frac": [
+            2.384761160598432,
+            0.259131769559757
+          ],
+          "null_size_only_hazard_matched_reg": [
+            2.37450093126025,
+            0.3189898872002141
+          ],
+          "path_a": [
+            2.4822156426397317,
+            0.3092933339339561
+          ]
+        },
+        "removed_held_targets_by_rotation": [
+          0,
+          2,
+          0
+        ],
+        "removed_unique_held_sites": 2,
+        "usable": true
+      },
+      {
+        "cell": [
+          29,
+          -9
+        ],
+        "counts": {
+          "censored": 36,
+          "positive_hits": 72,
+          "unscorable": 0,
+          "zero_anchor_hits": 0
+        },
+        "effective_deletion": true,
+        "macro": {
+          "null_const_frac": [
+            2.389568718636875,
+            0.259131769559757
+          ],
+          "null_size_only_hazard_matched_reg": [
+            2.374918914396277,
+            0.3189898872002141
+          ],
+          "path_a": [
+            2.472404512025711,
+            0.3092933339339561
+          ]
+        },
+        "removed_held_targets_by_rotation": [
+          2,
+          0,
+          0
+        ],
+        "removed_unique_held_sites": 2,
+        "usable": true
+      },
+      {
+        "cell": [
+          29,
+          -8
+        ],
+        "counts": {
+          "censored": 39,
+          "positive_hits": 69,
+          "unscorable": 0,
+          "zero_anchor_hits": 0
+        },
+        "effective_deletion": true,
+        "macro": {
+          "null_const_frac": [
+            2.3118618852248383,
+            0.25619402609829245
+          ],
+          "null_size_only_hazard_matched_reg": [
+            2.2798934219475293,
+            0.3011418974221317
+          ],
+          "path_a": [
+            2.417164503811502,
+            0.28943533854931347
+          ]
+        },
+        "removed_held_targets_by_rotation": [
+          0,
+          3,
+          1
+        ],
+        "removed_unique_held_sites": 4,
+        "usable": true
+      },
+      {
+        "cell": [
+          29,
+          -7
+        ],
+        "counts": {
+          "censored": 39,
+          "positive_hits": 69,
+          "unscorable": 0,
+          "zero_anchor_hits": 0
+        },
+        "effective_deletion": true,
+        "macro": {
+          "null_const_frac": [
+            2.3118618852248383,
+            0.25619402609829245
+          ],
+          "null_size_only_hazard_matched_reg": [
+            2.2798934219475293,
+            0.3011418974221317
+          ],
+          "path_a": [
+            2.417164503811502,
+            0.28943533854931347
+          ]
+        },
+        "removed_held_targets_by_rotation": [
+          1,
+          2,
+          1
+        ],
+        "removed_unique_held_sites": 4,
+        "usable": true
+      },
+      {
+        "cell": [
+          29,
+          -6
+        ],
+        "counts": {
+          "censored": 36,
+          "positive_hits": 72,
+          "unscorable": 0,
+          "zero_anchor_hits": 0
+        },
+        "effective_deletion": true,
+        "macro": {
+          "null_const_frac": [
+            2.3895826836758993,
+            0.259131769559757
+          ],
+          "null_size_only_hazard_matched_reg": [
+            2.3753986135729743,
+            0.3189898872002141
+          ],
+          "path_a": [
+            2.4861389302150383,
+            0.3092933339339561
+          ]
+        },
+        "removed_held_targets_by_rotation": [
+          2,
+          0,
+          0
+        ],
+        "removed_unique_held_sites": 2,
+        "usable": true
+      },
+      {
+        "cell": [
+          29,
+          -5
+        ],
+        "counts": {
+          "censored": 38,
+          "positive_hits": 70,
+          "unscorable": 0,
+          "zero_anchor_hits": 0
+        },
+        "effective_deletion": true,
+        "macro": {
+          "null_const_frac": [
+            2.3337292979839748,
+            0.25718500421908475
+          ],
+          "null_size_only_hazard_matched_reg": [
+            2.307139066698448,
+            0.3071445052790607
+          ],
+          "path_a": [
+            2.423875031893678,
+            0.29613649844458584
+          ]
+        },
+        "removed_held_targets_by_rotation": [
+          1,
+          0,
+          3
+        ],
+        "removed_unique_held_sites": 4,
+        "usable": true
+      },
+      {
+        "cell": [
+          29,
+          -4
+        ],
+        "counts": {
+          "censored": 36,
+          "positive_hits": 72,
+          "unscorable": 0,
+          "zero_anchor_hits": 0
+        },
+        "effective_deletion": true,
+        "macro": {
+          "null_const_frac": [
+            2.381087110957784,
+            0.259131769559757
+          ],
+          "null_size_only_hazard_matched_reg": [
+            2.3677639662464407,
+            0.3189898872002141
+          ],
+          "path_a": [
+            2.4649582202542173,
+            0.3092933339339561
+          ]
+        },
+        "removed_held_targets_by_rotation": [
+          1,
+          0,
+          1
+        ],
+        "removed_unique_held_sites": 2,
+        "usable": true
+      },
+      {
+        "cell": [
+          29,
+          -3
+        ],
+        "counts": {
+          "censored": 36,
+          "positive_hits": 72,
+          "unscorable": 0,
+          "zero_anchor_hits": 0
+        },
+        "effective_deletion": true,
+        "macro": {
+          "null_const_frac": [
+            2.381087110957784,
+            0.259131769559757
+          ],
+          "null_size_only_hazard_matched_reg": [
+            2.3677639662464407,
+            0.3189898872002141
+          ],
+          "path_a": [
+            2.4649582202542173,
+            0.3092933339339561
+          ]
+        },
+        "removed_held_targets_by_rotation": [
+          0,
+          0,
+          1
+        ],
+        "removed_unique_held_sites": 1,
+        "usable": true
+      },
+      {
+        "cell": [
+          30,
+          -8
+        ],
+        "counts": {
+          "censored": 36,
+          "positive_hits": 72,
+          "unscorable": 0,
+          "zero_anchor_hits": 0
+        },
+        "effective_deletion": false,
+        "macro": {
+          "null_const_frac": [
+            2.389582683675899,
+            0.25913176955975686
+          ],
+          "null_size_only_hazard_matched_reg": [
+            2.3753986135729743,
+            0.31898988720021415
+          ],
+          "path_a": [
+            2.486138930215039,
+            0.3092933339339561
+          ]
+        },
+        "removed_held_targets_by_rotation": [
+          0,
+          0,
+          0
+        ],
+        "removed_unique_held_sites": 0,
+        "usable": true
+      },
+      {
+        "cell": [
+          30,
+          -7
+        ],
+        "counts": {
+          "censored": 38,
+          "positive_hits": 70,
+          "unscorable": 0,
+          "zero_anchor_hits": 0
+        },
+        "effective_deletion": true,
+        "macro": {
+          "null_const_frac": [
+            2.3337292979839748,
+            0.25718500421908475
+          ],
+          "null_size_only_hazard_matched_reg": [
+            2.307139066698448,
+            0.3071445052790607
+          ],
+          "path_a": [
+            2.423875031893678,
+            0.29613649844458584
+          ]
+        },
+        "removed_held_targets_by_rotation": [
+          0,
+          1,
+          2
+        ],
+        "removed_unique_held_sites": 3,
+        "usable": true
+      },
+      {
+        "cell": [
+          30,
+          -6
+        ],
+        "counts": {
+          "censored": 36,
+          "positive_hits": 72,
+          "unscorable": 0,
+          "zero_anchor_hits": 0
+        },
+        "effective_deletion": true,
+        "macro": {
+          "null_const_frac": [
+            2.3924331328628066,
+            0.259131769559757
+          ],
+          "null_size_only_hazard_matched_reg": [
+            2.3794649625175364,
+            0.3189898872002141
+          ],
+          "path_a": [
+            2.480486912807915,
+            0.3092933339339561
+          ]
+        },
+        "removed_held_targets_by_rotation": [
+          1,
+          2,
+          0
+        ],
+        "removed_unique_held_sites": 3,
+        "usable": true
+      },
+      {
+        "cell": [
+          30,
+          -5
+        ],
+        "counts": {
+          "censored": 36,
+          "positive_hits": 72,
+          "unscorable": 0,
+          "zero_anchor_hits": 0
+        },
+        "effective_deletion": true,
+        "macro": {
+          "null_const_frac": [
+            2.3924331328628066,
+            0.259131769559757
+          ],
+          "null_size_only_hazard_matched_reg": [
+            2.3794649625175364,
+            0.3189898872002141
+          ],
+          "path_a": [
+            2.480486912807915,
+            0.3092933339339561
+          ]
+        },
+        "removed_held_targets_by_rotation": [
+          0,
+          1,
+          0
+        ],
+        "removed_unique_held_sites": 1,
+        "usable": true
+      }
+    ]
+  },
+  "unit_id": "noaa_ghcnh_australia_e1"
+}
