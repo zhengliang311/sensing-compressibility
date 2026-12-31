@@ -1,0 +1,40 @@
+{
+  "freeze_manifest_sha256": "2cb47b7c98051a9bdd7f160056577d943576eb98c844f2032f9c0508397a2521",
+  "panel_level1_commitments": {
+    "hubeau_L1_q": {
+      "freeze_sha256": "eb51139bef539e5704b642040bf4bcec3d1072dbe273cfd61a261660bb812fdd",
+      "n_predictions": 36,
+      "provenance_tag": "level1_train_informed_transfer",
+      "source_freeze_sha256": "80baa1883bcc53d81dc74f16ae1e1805aca3477667595f9db97d2fb1da6aecde",
+      "verified_by_scaling_protocol": true
+    },
+    "lamah_ce_L0_q": {
+      "freeze_sha256": "07e88cabaccb5c28ca39327ee16f41c14408f7ce0dd95e6a6fc664bf2c9a5a1a",
+      "n_predictions": 36,
+      "provenance_tag": "level1_train_informed_transfer",
+      "source_freeze_sha256": "80baa1883bcc53d81dc74f16ae1e1805aca3477667595f9db97d2fb1da6aecde",
+      "verified_by_scaling_protocol": true
+    },
+    "usgs_conus_L2_q": {
+      "freeze_sha256": "106e1debfecd6f732a6a6a1ef5f979a54267a6481ca46fea087c1b6009cdfe68",
+      "n_predictions": 36,
+      "provenance_tag": "level1_train_informed_transfer",
+      "source_freeze_sha256": "80baa1883bcc53d81dc74f16ae1e1805aca3477667595f9db97d2fb1da6aecde",
+      "verified_by_scaling_protocol": true
+    },
+    "usgs_huc05_L0_q": {
+      "freeze_sha256": "31d9f1a524fc2ebb46ceb4d8057fb9eca0ce6b2b628f6431bff6099b0a337725",
+      "n_predictions": 36,
+      "provenance_tag": "level1_train_informed_transfer",
+      "source_freeze_sha256": "80baa1883bcc53d81dc74f16ae1e1805aca3477667595f9db97d2fb1da6aecde",
+      "verified_by_scaling_protocol": true
+    },
+    "usgs_mississippi_L1_q": {
+      "freeze_sha256": "ea753268b48dbff97135c30126258dc89671de9cd3e0d4358bcecf972224569e",
+      "n_predictions": 36,
+      "provenance_tag": "level1_train_informed_transfer",
+      "source_freeze_sha256": "80baa1883bcc53d81dc74f16ae1e1805aca3477667595f9db97d2fb1da6aecde",
+      "verified_by_scaling_protocol": true
+    }
+  }
+}

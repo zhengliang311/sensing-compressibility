@@ -1,0 +1,2025 @@
+{
+  "summary_version": "tier2a_freeze_executive_summary_v1",
+  "custody": {
+    "all_checks_passed": true,
+    "git_head": "5d82fe94de7c81acf116ad42f5f8cefedb46af5f",
+    "git_dirty": false,
+    "euid": 1000,
+    "environment": "python=3.10.14,numpy=2.1.3,scipy=1.13.1,networkx=3.4.2",
+    "release_id": "phase2d_tier2_hydrology_v1",
+    "spec_access": "sealed",
+    "spec_sha256": "76ce96a8e1fd190cbb8244fe0e11a1cd62778e528c4eac98a5fce8a2061690d1",
+    "document_sha256": "e84d1a098d10554566c79336d9b5d84a3ace412e2d6f3c8c7b07e4dc89445f3a",
+    "registry_sha256": "cd94ff8c949961b12f79d5ce96d2390ce9200990d3810be117edb2c63f2ab977",
+    "stage3b_freeze_sha256": "80baa1883bcc53d81dc74f16ae1e1805aca3477667595f9db97d2fb1da6aecde",
+    "stage3b_archive_sha256": "26388a28c938c82a4a6ffb9af866bcf02bfd8e45a8485b7de642dffb89f2ade2",
+    "eval_grant_strictly_null": true,
+    "tier2_or_3_data_accessed": false,
+    "val_npz_staged_or_opened": 0,
+    "freeze_attempt_id": "tier2a_freeze_attempt_001",
+    "freeze_job_id": "tier2a_hydrology_freeze_5d82fe94_job1",
+    "freeze_started_at": "2026-12-31T04:56:20.950974+00:00",
+    "freeze_ended_at": "2026-12-31T15:58:27.587657+00:00",
+    "freeze_committed_at": "2026-12-31T15:58:27.587657+00:00",
+    "grant_issued_at": "2026-12-31T04:48:07.981776+00:00",
+    "grant_expires_at": "2027-01-02T04:48:07.981776+00:00",
+    "journal_transition_events": [
+      "ready",
+      "completed"
+    ],
+    "journal_sha256": "68ee15925d0c45cc8a8bd848d7a6f45b05eb2963a144a08898911bbb06efb60c",
+    "custodian_authority_sha256": "5a2876fb1d6f3218820d1f0ae05c3a61eba3048322ceaef7bd24be2098bcd680",
+    "stage_grant_sha256": "3be3a0bea4780247345a76b427560767fcce9f1288434679449e8d329b2893fa",
+    "inputs_ref": "a922a6c31bd28843a9fcaec3ee0d0241b9eedbae83766eec5d59e5994a78f1f9",
+    "physical_isolation_receipt_sha256": "f736b9b48b76ca07fd9771745caf64cb2cf897b2f2c6698c2cb76579616eca9e",
+    "freeze_manifest_sha256": "2cb47b7c98051a9bdd7f160056577d943576eb98c844f2032f9c0508397a2521",
+    "freeze_manifest_bytes": 33791012,
+    "freeze_receipt_sha256": "531da2d384f94838d5ccdb7ad462a839d6931b00e02b435002a6bbeca02e422b",
+    "file_modes": {
+      "authority.json": "0o444",
+      "tier2a_freeze_grant.json": "0o444",
+      "freeze_inputs_manifest.json": "0o444",
+      "physical_isolation_receipt.json": "0o444",
+      "freeze_manifest.json": "0o444",
+      "freeze_receipt.json": "0o444",
+      "stage_freeze": "0o555"
+    },
+    "excluded_panels": {},
+    "allowed_panels": [
+      "hubeau_L1_q",
+      "lamah_ce_L0_q",
+      "usgs_conus_L2_q",
+      "usgs_huc05_L0_q",
+      "usgs_mississippi_L1_q"
+    ],
+    "allow_conditional_panels": true,
+    "lamah_redaction_receipt": {
+      "original_meta_sha256": "49843743e9f6092b2d8a00f5d87e02a1ed8cda2cb289e302198203ba04c2ae91",
+      "preserved_member_sha256": {
+        "W_phys_data": "6ffde6c4b888eb20204c9c52a5b20e65a45d3d34d1ec84c90636e1c3b2d17816",
+        "W_phys_directed_data": "d5617fbfc470e80992debd781542aac2dabca32c9a8b9fe97d076b81df082750",
+        "W_phys_directed_indices": "3e7e6a90c1b52f30234a3fbefdda95901ef19a86af419bf58f38930561247f2f",
+        "W_phys_directed_indptr": "552352e0d41810ab8e6dfb3732f4b75211598c8cbdfe4e1ab291e313c83026cf",
+        "W_phys_directed_shape": "34d0c3f92ffca08fd389330e23b4b8d6cf2d202698f3b2a43ce0dac3ae2cdedd",
+        "W_phys_indices": "a3d07d8934ac7454de622f8e78a5a381a33652224c9baac6fde0f98a74d70a48",
+        "W_phys_indptr": "45923bcb738743954d09a2f0b361399e917fa1d314167b2a2262838265b239e7",
+        "W_phys_shape": "34d0c3f92ffca08fd389330e23b4b8d6cf2d202698f3b2a43ce0dac3ae2cdedd",
+        "W_phys_sym_data": "6ffde6c4b888eb20204c9c52a5b20e65a45d3d34d1ec84c90636e1c3b2d17816",
+        "W_phys_sym_indices": "a3d07d8934ac7454de622f8e78a5a381a33652224c9baac6fde0f98a74d70a48",
+        "W_phys_sym_indptr": "45923bcb738743954d09a2f0b361399e917fa1d314167b2a2262838265b239e7",
+        "W_phys_sym_shape": "34d0c3f92ffca08fd389330e23b4b8d6cf2d202698f3b2a43ce0dac3ae2cdedd",
+        "coords": "cbeb456b743ebc12a6a0f594192aaeaaab96d105a7a7514a744c9a1f6ec72f59",
+        "domain": "0d33ce61f68e33ac9ecb3ab1d03a33b8d199bcc486296b9809a7f3931510f365",
+        "n_test_locked": "4ec391b90a01a36f8dbebee3587bcbaf217c0825c2b81f26ad036e5c87beed6d",
+        "nonnegative": "93771288ec45b06fba72b165c461df5b4359f7fbd51b016d47b2dd32c4355296",
+        "site_ids": "1848babbc62efe673682a20049ff3047cd81ed89ce2f19e5231e31cefba47714",
+        "unit": "406e4b25e88500107e6bb6e0884562fee85344a5e5b2cdff524fac644058d8a9"
+      },
+      "preserved_metadata_sha256": "d8a5a3132d595da463a9e98e6283b707e7f67521f5234d8ed517ccc67ee01604",
+      "redacted_meta_sha256": "ff7a41c43f08845a4d2a9a1426a64ccdef8edd80575af132e0fe7258cdfe9d64",
+      "removed_keys": [
+        "degimpact",
+        "degimpact_policy"
+      ]
+    },
+    "conus_huc2_crosswalk_sha256": "b33fb8e8007f46899b07dc7482d6a2c7ef3098946d7694fc90edbb040bd1f1a3"
+  },
+  "nested_roster": {
+    "duplicate_gauge_dates": 2284375,
+    "nominal_gauge_dates": 7971555,
+    "pairwise": [
+      {
+        "panels": [
+          "usgs_conus_L2_q",
+          "usgs_huc05_L0_q"
+        ],
+        "shared_gauge_dates": 451027,
+        "shared_gauges": 617
+      },
+      {
+        "panels": [
+          "usgs_conus_L2_q",
+          "usgs_mississippi_L1_q"
+        ],
+        "shared_gauge_dates": 1833348,
+        "shared_gauges": 2508
+      },
+      {
+        "panels": [
+          "usgs_huc05_L0_q",
+          "usgs_mississippi_L1_q"
+        ],
+        "shared_gauge_dates": 451027,
+        "shared_gauges": 617
+      }
+    ],
+    "panels": {
+      "usgs_conus_L2_q": {
+        "duplicate_gauge_dates": 0,
+        "gauge_dates": 5687180,
+        "gauges": 7780,
+        "unique_contribution": 5687180
+      },
+      "usgs_huc05_L0_q": {
+        "duplicate_gauge_dates": 451027,
+        "gauge_dates": 451027,
+        "gauges": 617,
+        "unique_contribution": 0
+      },
+      "usgs_mississippi_L1_q": {
+        "duplicate_gauge_dates": 1833348,
+        "gauge_dates": 1833348,
+        "gauges": 2508,
+        "unique_contribution": 0
+      }
+    },
+    "primary_gauge_dates": 5687180,
+    "unique_gauge_dates": 5687180,
+    "unique_gauges": 7780
+  },
+  "totals": {
+    "n_panels": 5,
+    "n_primary_level1_predictions": 72,
+    "n_total_level1_predictions": 180,
+    "n_total_g3_action_rows": 3780,
+    "total_npz_bytes": 1522877367
+  },
+  "panels": {
+    "hubeau_L1_q": {
+      "panel_id": "hubeau_L1_q",
+      "analysis_role": "primary",
+      "n_sites": 2273,
+      "station_roster_sha256": "66253388929908756466157c2affc00c48ae16055d9d36de53590f50e56b281c",
+      "n_basin_groups": 38,
+      "basin_group_counts": {
+        "n_groups": 38,
+        "min_group_size": 1,
+        "max_group_size": 243
+      },
+      "npz_filename": "hubeau_L1_q.npz",
+      "npz_bytes": 41626621,
+      "npz_mode": "0o444",
+      "arrays_sha256": "5d8d46568530bed5de582a14c04e5859489af68dfc3f11bf1c3d5e6f440304f0",
+      "scales": [
+        79.68264603994207,
+        49.198216893299055,
+        88.46162014618825
+      ],
+      "selection": {
+        "decoder_covariance": {
+          "beta": 0.01,
+          "fusion": "precision_raw",
+          "weight": 0.15
+        },
+        "placement_covariance": {
+          "beta": 0.01,
+          "fusion": "covariance",
+          "weight": 0.5
+        },
+        "selection_stops": [
+          274,
+          365,
+          456,
+          548
+        ]
+      },
+      "level1_summary": {
+        "source_freeze_sha256": "80baa1883bcc53d81dc74f16ae1e1805aca3477667595f9db97d2fb1da6aecde",
+        "provenance_tag": "level1_train_informed_transfer",
+        "freeze_digest": null,
+        "n_predictions": 36,
+        "unseen_hazard_steps_min_max": [
+          0,
+          5
+        ],
+        "path_a_no_hit_prob_min_max": [
+          7.2e-05,
+          0.974226
+        ]
+      },
+      "g3_rotations": [
+        {
+          "rotation": 0,
+          "training_scale": 79.68264603994207,
+          "graph_weight": 0.15,
+          "budgets": [
+            1,
+            2,
+            5,
+            10,
+            20,
+            40,
+            102,
+            204,
+            409,
+            613,
+            1022,
+            1431
+          ],
+          "n_candidates": 2045,
+          "n_held": 228,
+          "action_counts": {
+            "all_six_max": {
+              "abstained": 34,
+              "escalated_declared": 1,
+              "non_escalated_declared": 1,
+              "queries": 36,
+              "total_declared": 2
+            },
+            "calibrated_lw": {
+              "abstained": 29,
+              "escalated_declared": 7,
+              "non_escalated_declared": 0,
+              "queries": 36,
+              "total_declared": 7
+            },
+            "historical_d1_replay": {
+              "abstained": 29,
+              "escalated_declared": 0,
+              "non_escalated_declared": 7,
+              "queries": 36,
+              "total_declared": 7
+            },
+            "latest_three_max": {
+              "abstained": 34,
+              "escalated_declared": 1,
+              "non_escalated_declared": 1,
+              "queries": 36,
+              "total_declared": 2
+            },
+            "option_a_partial_pool": {
+              "abstained": 28,
+              "escalated_declared": 8,
+              "non_escalated_declared": 0,
+              "queries": 36,
+              "total_declared": 8
+            },
+            "option_b_regime_envelope": {
+              "abstained": 29,
+              "escalated_declared": 7,
+              "non_escalated_declared": 0,
+              "queries": 36,
+              "total_declared": 7
+            },
+            "pooled_legacy": {
+              "abstained": 24,
+              "escalated_declared": 0,
+              "non_escalated_declared": 12,
+              "queries": 36,
+              "total_declared": 12
+            }
+          },
+          "action_vector_comparison": {
+            "calibrated_lw": {
+              "identical_effective_budget_vector": true,
+              "n_differing_queries": 0,
+              "n_queries": 36,
+              "positive_success_gain_structurally_impossible": true
+            },
+            "historical_d1_replay": {
+              "identical_effective_budget_vector": false,
+              "n_differing_queries": 3,
+              "n_queries": 36,
+              "positive_success_gain_structurally_impossible": false
+            }
+          }
+        },
+        {
+          "rotation": 1,
+          "training_scale": 49.198216893299055,
+          "graph_weight": 0.15,
+          "budgets": [
+            1,
+            2,
+            5,
+            10,
+            20,
+            40,
+            102,
+            204,
+            409,
+            613,
+            1022,
+            1431
+          ],
+          "n_candidates": 2045,
+          "n_held": 228,
+          "action_counts": {
+            "all_six_max": {
+              "abstained": 23,
+              "escalated_declared": 13,
+              "non_escalated_declared": 0,
+              "queries": 36,
+              "total_declared": 13
+            },
+            "calibrated_lw": {
+              "abstained": 19,
+              "escalated_declared": 8,
+              "non_escalated_declared": 9,
+              "queries": 36,
+              "total_declared": 17
+            },
+            "historical_d1_replay": {
+              "abstained": 12,
+              "escalated_declared": 0,
+              "non_escalated_declared": 24,
+              "queries": 36,
+              "total_declared": 24
+            },
+            "latest_three_max": {
+              "abstained": 22,
+              "escalated_declared": 14,
+              "non_escalated_declared": 0,
+              "queries": 36,
+              "total_declared": 14
+            },
+            "option_a_partial_pool": {
+              "abstained": 15,
+              "escalated_declared": 21,
+              "non_escalated_declared": 0,
+              "queries": 36,
+              "total_declared": 21
+            },
+            "option_b_regime_envelope": {
+              "abstained": 18,
+              "escalated_declared": 5,
+              "non_escalated_declared": 13,
+              "queries": 36,
+              "total_declared": 18
+            },
+            "pooled_legacy": {
+              "abstained": 9,
+              "escalated_declared": 0,
+              "non_escalated_declared": 27,
+              "queries": 36,
+              "total_declared": 27
+            }
+          },
+          "action_vector_comparison": {
+            "calibrated_lw": {
+              "identical_effective_budget_vector": false,
+              "n_differing_queries": 5,
+              "n_queries": 36,
+              "positive_success_gain_structurally_impossible": false
+            },
+            "historical_d1_replay": {
+              "identical_effective_budget_vector": false,
+              "n_differing_queries": 15,
+              "n_queries": 36,
+              "positive_success_gain_structurally_impossible": false
+            }
+          }
+        },
+        {
+          "rotation": 2,
+          "training_scale": 88.46162014618825,
+          "graph_weight": 0.15,
+          "budgets": [
+            1,
+            2,
+            5,
+            10,
+            20,
+            40,
+            102,
+            204,
+            409,
+            613,
+            1022,
+            1431
+          ],
+          "n_candidates": 2045,
+          "n_held": 228,
+          "action_counts": {
+            "all_six_max": {
+              "abstained": 20,
+              "escalated_declared": 14,
+              "non_escalated_declared": 2,
+              "queries": 36,
+              "total_declared": 16
+            },
+            "calibrated_lw": {
+              "abstained": 19,
+              "escalated_declared": 14,
+              "non_escalated_declared": 3,
+              "queries": 36,
+              "total_declared": 17
+            },
+            "historical_d1_replay": {
+              "abstained": 11,
+              "escalated_declared": 0,
+              "non_escalated_declared": 25,
+              "queries": 36,
+              "total_declared": 25
+            },
+            "latest_three_max": {
+              "abstained": 16,
+              "escalated_declared": 16,
+              "non_escalated_declared": 4,
+              "queries": 36,
+              "total_declared": 20
+            },
+            "option_a_partial_pool": {
+              "abstained": 12,
+              "escalated_declared": 24,
+              "non_escalated_declared": 0,
+              "queries": 36,
+              "total_declared": 24
+            },
+            "option_b_regime_envelope": {
+              "abstained": 19,
+              "escalated_declared": 14,
+              "non_escalated_declared": 3,
+              "queries": 36,
+              "total_declared": 17
+            },
+            "pooled_legacy": {
+              "abstained": 8,
+              "escalated_declared": 0,
+              "non_escalated_declared": 28,
+              "queries": 36,
+              "total_declared": 28
+            }
+          },
+          "action_vector_comparison": {
+            "calibrated_lw": {
+              "identical_effective_budget_vector": false,
+              "n_differing_queries": 3,
+              "n_queries": 36,
+              "positive_success_gain_structurally_impossible": false
+            },
+            "historical_d1_replay": {
+              "identical_effective_budget_vector": false,
+              "n_differing_queries": 19,
+              "n_queries": 36,
+              "positive_success_gain_structurally_impossible": false
+            }
+          }
+        }
+      ],
+      "directed": {
+        "routed": false,
+        "status": "unavailable_no_routing",
+        "directed_controls_eligible": false,
+        "strata_regulation_kind": null,
+        "strata_area_groups": []
+      }
+    },
+    "lamah_ce_L0_q": {
+      "panel_id": "lamah_ce_L0_q",
+      "analysis_role": "conditional_secondary",
+      "n_sites": 874,
+      "station_roster_sha256": "28407125ea9b6ee66d392c5550fc5b8d8255548cc1904c24123b9d65f86a35ab",
+      "n_basin_groups": 47,
+      "basin_group_counts": {
+        "n_groups": 47,
+        "min_group_size": 1,
+        "max_group_size": 604
+      },
+      "npz_filename": "lamah_ce_L0_q.npz",
+      "npz_bytes": 17498395,
+      "npz_mode": "0o444",
+      "arrays_sha256": "ca3d0fb09c58fd53be5be7837bfbe28c3409e8cfc399a92e322c55ee3dd2955f",
+      "scales": [
+        41.95296481651713,
+        108.73951785901413,
+        34.5966560125775
+      ],
+      "selection": {
+        "decoder_covariance": {
+          "beta": 0.0,
+          "fusion": "lw",
+          "weight": 0.0
+        },
+        "placement_covariance": {
+          "beta": 0.01,
+          "fusion": "precision_raw",
+          "weight": 0.4
+        },
+        "selection_stops": [
+          365,
+          487,
+          608,
+          730
+        ]
+      },
+      "level1_summary": {
+        "source_freeze_sha256": "80baa1883bcc53d81dc74f16ae1e1805aca3477667595f9db97d2fb1da6aecde",
+        "provenance_tag": "level1_train_informed_transfer",
+        "freeze_digest": null,
+        "n_predictions": 36,
+        "unseen_hazard_steps_min_max": [
+          0,
+          4
+        ],
+        "path_a_no_hit_prob_min_max": [
+          0.000226,
+          0.885876
+        ]
+      },
+      "g3_rotations": [
+        {
+          "rotation": 0,
+          "training_scale": 41.95296481651713,
+          "graph_weight": 0.0,
+          "budgets": [
+            1,
+            2,
+            5,
+            10,
+            20,
+            39,
+            40,
+            78,
+            157,
+            235,
+            393,
+            550
+          ],
+          "n_candidates": 786,
+          "n_held": 88,
+          "action_counts": {
+            "all_six_max": {
+              "abstained": 7,
+              "escalated_declared": 28,
+              "non_escalated_declared": 1,
+              "queries": 36,
+              "total_declared": 29
+            },
+            "calibrated_lw": {
+              "abstained": 6,
+              "escalated_declared": 29,
+              "non_escalated_declared": 1,
+              "queries": 36,
+              "total_declared": 30
+            },
+            "historical_d1_replay": {
+              "abstained": 4,
+              "escalated_declared": 0,
+              "non_escalated_declared": 32,
+              "queries": 36,
+              "total_declared": 32
+            },
+            "latest_three_max": {
+              "abstained": 2,
+              "escalated_declared": 22,
+              "non_escalated_declared": 12,
+              "queries": 36,
+              "total_declared": 34
+            },
+            "option_a_partial_pool": {
+              "abstained": 12,
+              "escalated_declared": 22,
+              "non_escalated_declared": 2,
+              "queries": 36,
+              "total_declared": 24
+            },
+            "option_b_regime_envelope": {
+              "abstained": 6,
+              "escalated_declared": 29,
+              "non_escalated_declared": 1,
+              "queries": 36,
+              "total_declared": 30
+            },
+            "pooled_legacy": {
+              "abstained": 6,
+              "escalated_declared": 0,
+              "non_escalated_declared": 30,
+              "queries": 36,
+              "total_declared": 30
+            }
+          },
+          "action_vector_comparison": {
+            "calibrated_lw": {
+              "identical_effective_budget_vector": true,
+              "n_differing_queries": 0,
+              "n_queries": 36,
+              "positive_success_gain_structurally_impossible": true
+            },
+            "historical_d1_replay": {
+              "identical_effective_budget_vector": false,
+              "n_differing_queries": 29,
+              "n_queries": 36,
+              "positive_success_gain_structurally_impossible": false
+            }
+          }
+        },
+        {
+          "rotation": 1,
+          "training_scale": 108.73951785901413,
+          "graph_weight": 0.0,
+          "budgets": [
+            1,
+            2,
+            5,
+            10,
+            20,
+            39,
+            40,
+            78,
+            157,
+            235,
+            393,
+            550
+          ],
+          "n_candidates": 786,
+          "n_held": 88,
+          "action_counts": {
+            "all_six_max": {
+              "abstained": 7,
+              "escalated_declared": 25,
+              "non_escalated_declared": 4,
+              "queries": 36,
+              "total_declared": 29
+            },
+            "calibrated_lw": {
+              "abstained": 7,
+              "escalated_declared": 25,
+              "non_escalated_declared": 4,
+              "queries": 36,
+              "total_declared": 29
+            },
+            "historical_d1_replay": {
+              "abstained": 2,
+              "escalated_declared": 0,
+              "non_escalated_declared": 34,
+              "queries": 36,
+              "total_declared": 34
+            },
+            "latest_three_max": {
+              "abstained": 0,
+              "escalated_declared": 23,
+              "non_escalated_declared": 13,
+              "queries": 36,
+              "total_declared": 36
+            },
+            "option_a_partial_pool": {
+              "abstained": 11,
+              "escalated_declared": 19,
+              "non_escalated_declared": 6,
+              "queries": 36,
+              "total_declared": 25
+            },
+            "option_b_regime_envelope": {
+              "abstained": 7,
+              "escalated_declared": 25,
+              "non_escalated_declared": 4,
+              "queries": 36,
+              "total_declared": 29
+            },
+            "pooled_legacy": {
+              "abstained": 6,
+              "escalated_declared": 0,
+              "non_escalated_declared": 30,
+              "queries": 36,
+              "total_declared": 30
+            }
+          },
+          "action_vector_comparison": {
+            "calibrated_lw": {
+              "identical_effective_budget_vector": false,
+              "n_differing_queries": 1,
+              "n_queries": 36,
+              "positive_success_gain_structurally_impossible": false
+            },
+            "historical_d1_replay": {
+              "identical_effective_budget_vector": false,
+              "n_differing_queries": 27,
+              "n_queries": 36,
+              "positive_success_gain_structurally_impossible": false
+            }
+          }
+        },
+        {
+          "rotation": 2,
+          "training_scale": 34.5966560125775,
+          "graph_weight": 0.0,
+          "budgets": [
+            1,
+            2,
+            5,
+            10,
+            20,
+            39,
+            40,
+            78,
+            157,
+            235,
+            393,
+            550
+          ],
+          "n_candidates": 786,
+          "n_held": 88,
+          "action_counts": {
+            "all_six_max": {
+              "abstained": 11,
+              "escalated_declared": 23,
+              "non_escalated_declared": 2,
+              "queries": 36,
+              "total_declared": 25
+            },
+            "calibrated_lw": {
+              "abstained": 11,
+              "escalated_declared": 21,
+              "non_escalated_declared": 4,
+              "queries": 36,
+              "total_declared": 25
+            },
+            "historical_d1_replay": {
+              "abstained": 8,
+              "escalated_declared": 0,
+              "non_escalated_declared": 28,
+              "queries": 36,
+              "total_declared": 28
+            },
+            "latest_three_max": {
+              "abstained": 11,
+              "escalated_declared": 21,
+              "non_escalated_declared": 4,
+              "queries": 36,
+              "total_declared": 25
+            },
+            "option_a_partial_pool": {
+              "abstained": 16,
+              "escalated_declared": 20,
+              "non_escalated_declared": 0,
+              "queries": 36,
+              "total_declared": 20
+            },
+            "option_b_regime_envelope": {
+              "abstained": 11,
+              "escalated_declared": 21,
+              "non_escalated_declared": 4,
+              "queries": 36,
+              "total_declared": 25
+            },
+            "pooled_legacy": {
+              "abstained": 9,
+              "escalated_declared": 0,
+              "non_escalated_declared": 27,
+              "queries": 36,
+              "total_declared": 27
+            }
+          },
+          "action_vector_comparison": {
+            "calibrated_lw": {
+              "identical_effective_budget_vector": true,
+              "n_differing_queries": 0,
+              "n_queries": 36,
+              "positive_success_gain_structurally_impossible": true
+            },
+            "historical_d1_replay": {
+              "identical_effective_budget_vector": false,
+              "n_differing_queries": 21,
+              "n_queries": 36,
+              "positive_success_gain_structurally_impossible": false
+            }
+          }
+        }
+      ],
+      "directed": {
+        "routed": true,
+        "status": "ready",
+        "is_dag": true,
+        "n_cells": 24,
+        "r1_passes_ge_80pct": 25,
+        "r1_all_invariants_verified": true,
+        "r1_turnover_min_median_mean_max": [
+          0.931076,
+          0.945586,
+          0.945683,
+          0.964933
+        ],
+        "r1_seed_adjacency_sha256": {
+          "20261231": "35eb766596e8ab780774cc4d14c93468e98b0fb54544ac5888d94148d8cc2836",
+          "20261232": "491abc960cdb090cae841611b2c011124e241b4189acf5ca0b7eb7dc9aab1084",
+          "20261233": "db9390bb13f877af4964e2981953e020ecc8b59eaa825508a36ca668c036fa83",
+          "20261234": "663bf69afacf43295f8db195df87da05b84f239515530c3c1f392066d400bdbf",
+          "20261235": "1b721d602f31fd082dd460af6d4666f69a1039e643ee1c997273b8265f3277c3",
+          "20261236": "3e88f0dde33f4f35e6e36596ac26c4973762054b7b1f286c0983d0fb97ab9582",
+          "20261237": "47c0dc689b436393e804a771afc90ab482f6cd9b711d6a198fe7716d79fc5294",
+          "20261238": "d4944347316fbd3f3bbe27d69917c4a3fa2daa39330bd1e9bf88495ba86d1335",
+          "20261239": "71662e8661098aa74d6f9323fb986145ebb8df288087c89136eb98c2c835924b",
+          "20261240": "00584b26b7155711bef7be5a4a03cef7d2980ceaa16a71cc364f98f6135010f8",
+          "20261241": "e253edec5d5d143f803f60220bfbf52aa79c5a5b36fae68ecf165e4c6e522482",
+          "20261242": "922419e721e767c3f88607307599af726038e6e6df12da1681e43722927baf15",
+          "20261243": "ff3758bcc9034876ed3373a4f61a97477060c6934f0dcd5fb6e564acfae2aaa6",
+          "20261244": "62af40fda018b1947a5e7914ceee276b14678c7e998be537e21f60bffcd37fea",
+          "20261245": "e9d932ab3ab907d735f4fe397318a7f415203e1a7c10a1fe39fa9baa7f7e52dc",
+          "20261246": "13f617116aed73a222972ea76b2678e92c3f0db8b95385ae9773fdefd1d062f2",
+          "20261247": "fb17fc4c6d4cdc24580d6b594e8f2856c89afec865517fcde4a6a225bedec0a4",
+          "20261248": "aec70768bccb4d0ed293d31db3958c6a6af73d38ee1a06aaaf16b2e6efbd3604",
+          "20261249": "64148e183e366492a3f184feed9403087055ea2bb55e9b5bc89b64a14a85fd65",
+          "20261250": "92a2b94d32e41252fa7f38dee351590007c508e2507932f47186daad6d821f21",
+          "20261251": "5bde05749645a3088bb46fa993221770b905ab9b5cf420943b9eb56cc5e8aed3",
+          "20261252": "02739fb448cc9d0ef37dab0f0b40edef821585c3fe4fc82e5291c68f63d0b2cc",
+          "20261253": "15508830091c9b0fa6c89758d5db3cfa1b0306b8a9bb5720369b1fd152a94652",
+          "20261254": "40a63ab651f1eaf85bfcc9815c0694eec7d723f48927cc70acb7b47f3eb18da6",
+          "20261255": "d9a5878112a2cf371c57cca854223041797d4c9b26041d0e448b3c2ee23d1283"
+        },
+        "rewiring_summary": {
+          "between_seed_overlap": {
+            "max": 0.0761789600967352,
+            "mean": 0.05292220878677953,
+            "median": 0.053204353083434096,
+            "min": 0.03143893591293833,
+            "n_pairs": 300
+          },
+          "prufer_tree_benchmark": {
+            "all_components_are_trees": true,
+            "empirical_mean_changed_fraction": 0.9456831922611849,
+            "empirical_minus_expected_changed_fraction": -0.0006311957588638339,
+            "expected_changed_fraction": 0.9463143880200487,
+            "expected_retained_edges": 44.39800110741972,
+            "tree_edges": 827
+          }
+        },
+        "distance_2bin_sensitivity": {
+          "passes_ge_50pct": 0,
+          "stored_companion_graphs": 0,
+          "min_max_turnover": [
+            0.37243,
+            0.428053
+          ]
+        },
+        "strata_regulation_kind": null,
+        "strata_area_groups": [
+          "large_basin_q4_area",
+          "small_basin_q1_area"
+        ]
+      }
+    },
+    "usgs_conus_L2_q": {
+      "panel_id": "usgs_conus_L2_q",
+      "analysis_role": "primary",
+      "n_sites": 7780,
+      "station_roster_sha256": "fd7640e14387a0e92598e2483055925bf83bb450bfc297b8d0117c829b117dd2",
+      "n_basin_groups": 18,
+      "basin_group_counts": {
+        "01": 308,
+        "02": 775,
+        "03": 1071,
+        "04": 463,
+        "05": 617,
+        "06": 128,
+        "07": 516,
+        "08": 119,
+        "09": 84,
+        "10": 671,
+        "11": 457,
+        "12": 430,
+        "13": 119,
+        "14": 221,
+        "15": 228,
+        "16": 196,
+        "17": 685,
+        "18": 692
+      },
+      "npz_filename": "usgs_conus_L2_q.npz",
+      "npz_bytes": 1315662093,
+      "npz_mode": "0o444",
+      "arrays_sha256": "0c442b0b387d95608e1e0e301292addec0b762b31e4c9bd9fd3683d99914679a",
+      "scales": [
+        174.2977463113315,
+        394.9844319413369,
+        112.37078398012213
+      ],
+      "selection": {
+        "decoder_covariance": {
+          "beta": 0.01,
+          "fusion": "covariance",
+          "weight": 0.5
+        },
+        "placement_covariance": {
+          "beta": 0.01,
+          "fusion": "covariance",
+          "weight": 0.5
+        },
+        "selection_stops": [
+          365,
+          487,
+          608,
+          730
+        ]
+      },
+      "level1_summary": {
+        "source_freeze_sha256": "80baa1883bcc53d81dc74f16ae1e1805aca3477667595f9db97d2fb1da6aecde",
+        "provenance_tag": "level1_train_informed_transfer",
+        "freeze_digest": null,
+        "n_predictions": 36,
+        "unseen_hazard_steps_min_max": [
+          3,
+          6
+        ],
+        "path_a_no_hit_prob_min_max": [
+          0.001816,
+          0.945098
+        ]
+      },
+      "g3_rotations": [
+        {
+          "rotation": 0,
+          "training_scale": 174.2977463113315,
+          "graph_weight": 0.5,
+          "budgets": [
+            1,
+            2,
+            5,
+            10,
+            20,
+            40,
+            350,
+            700,
+            1400,
+            2100,
+            3501,
+            4901
+          ],
+          "n_candidates": 7002,
+          "n_held": 778,
+          "action_counts": {
+            "all_six_max": {
+              "abstained": 8,
+              "escalated_declared": 7,
+              "non_escalated_declared": 21,
+              "queries": 36,
+              "total_declared": 28
+            },
+            "calibrated_lw": {
+              "abstained": 9,
+              "escalated_declared": 7,
+              "non_escalated_declared": 20,
+              "queries": 36,
+              "total_declared": 27
+            },
+            "historical_d1_replay": {
+              "abstained": 10,
+              "escalated_declared": 0,
+              "non_escalated_declared": 26,
+              "queries": 36,
+              "total_declared": 26
+            },
+            "latest_three_max": {
+              "abstained": 6,
+              "escalated_declared": 10,
+              "non_escalated_declared": 20,
+              "queries": 36,
+              "total_declared": 30
+            },
+            "option_a_partial_pool": {
+              "abstained": 8,
+              "escalated_declared": 15,
+              "non_escalated_declared": 13,
+              "queries": 36,
+              "total_declared": 28
+            },
+            "option_b_regime_envelope": {
+              "abstained": 8,
+              "escalated_declared": 9,
+              "non_escalated_declared": 19,
+              "queries": 36,
+              "total_declared": 28
+            },
+            "pooled_legacy": {
+              "abstained": 15,
+              "escalated_declared": 0,
+              "non_escalated_declared": 21,
+              "queries": 36,
+              "total_declared": 21
+            }
+          },
+          "action_vector_comparison": {
+            "calibrated_lw": {
+              "identical_effective_budget_vector": false,
+              "n_differing_queries": 2,
+              "n_queries": 36,
+              "positive_success_gain_structurally_impossible": false
+            },
+            "historical_d1_replay": {
+              "identical_effective_budget_vector": false,
+              "n_differing_queries": 9,
+              "n_queries": 36,
+              "positive_success_gain_structurally_impossible": false
+            }
+          }
+        },
+        {
+          "rotation": 1,
+          "training_scale": 394.9844319413369,
+          "graph_weight": 0.5,
+          "budgets": [
+            1,
+            2,
+            5,
+            10,
+            20,
+            40,
+            350,
+            700,
+            1400,
+            2100,
+            3501,
+            4901
+          ],
+          "n_candidates": 7002,
+          "n_held": 778,
+          "action_counts": {
+            "all_six_max": {
+              "abstained": 8,
+              "escalated_declared": 15,
+              "non_escalated_declared": 13,
+              "queries": 36,
+              "total_declared": 28
+            },
+            "calibrated_lw": {
+              "abstained": 8,
+              "escalated_declared": 14,
+              "non_escalated_declared": 14,
+              "queries": 36,
+              "total_declared": 28
+            },
+            "historical_d1_replay": {
+              "abstained": 7,
+              "escalated_declared": 0,
+              "non_escalated_declared": 29,
+              "queries": 36,
+              "total_declared": 29
+            },
+            "latest_three_max": {
+              "abstained": 5,
+              "escalated_declared": 14,
+              "non_escalated_declared": 17,
+              "queries": 36,
+              "total_declared": 31
+            },
+            "option_a_partial_pool": {
+              "abstained": 9,
+              "escalated_declared": 19,
+              "non_escalated_declared": 8,
+              "queries": 36,
+              "total_declared": 27
+            },
+            "option_b_regime_envelope": {
+              "abstained": 8,
+              "escalated_declared": 14,
+              "non_escalated_declared": 14,
+              "queries": 36,
+              "total_declared": 28
+            },
+            "pooled_legacy": {
+              "abstained": 9,
+              "escalated_declared": 0,
+              "non_escalated_declared": 27,
+              "queries": 36,
+              "total_declared": 27
+            }
+          },
+          "action_vector_comparison": {
+            "calibrated_lw": {
+              "identical_effective_budget_vector": true,
+              "n_differing_queries": 0,
+              "n_queries": 36,
+              "positive_success_gain_structurally_impossible": true
+            },
+            "historical_d1_replay": {
+              "identical_effective_budget_vector": false,
+              "n_differing_queries": 12,
+              "n_queries": 36,
+              "positive_success_gain_structurally_impossible": false
+            }
+          }
+        },
+        {
+          "rotation": 2,
+          "training_scale": 112.37078398012213,
+          "graph_weight": 0.5,
+          "budgets": [
+            1,
+            2,
+            5,
+            10,
+            20,
+            40,
+            350,
+            700,
+            1400,
+            2100,
+            3501,
+            4901
+          ],
+          "n_candidates": 7002,
+          "n_held": 778,
+          "action_counts": {
+            "all_six_max": {
+              "abstained": 12,
+              "escalated_declared": 11,
+              "non_escalated_declared": 13,
+              "queries": 36,
+              "total_declared": 24
+            },
+            "calibrated_lw": {
+              "abstained": 12,
+              "escalated_declared": 7,
+              "non_escalated_declared": 17,
+              "queries": 36,
+              "total_declared": 24
+            },
+            "historical_d1_replay": {
+              "abstained": 10,
+              "escalated_declared": 0,
+              "non_escalated_declared": 26,
+              "queries": 36,
+              "total_declared": 26
+            },
+            "latest_three_max": {
+              "abstained": 7,
+              "escalated_declared": 19,
+              "non_escalated_declared": 10,
+              "queries": 36,
+              "total_declared": 29
+            },
+            "option_a_partial_pool": {
+              "abstained": 8,
+              "escalated_declared": 17,
+              "non_escalated_declared": 11,
+              "queries": 36,
+              "total_declared": 28
+            },
+            "option_b_regime_envelope": {
+              "abstained": 12,
+              "escalated_declared": 8,
+              "non_escalated_declared": 16,
+              "queries": 36,
+              "total_declared": 24
+            },
+            "pooled_legacy": {
+              "abstained": 9,
+              "escalated_declared": 0,
+              "non_escalated_declared": 27,
+              "queries": 36,
+              "total_declared": 27
+            }
+          },
+          "action_vector_comparison": {
+            "calibrated_lw": {
+              "identical_effective_budget_vector": false,
+              "n_differing_queries": 1,
+              "n_queries": 36,
+              "positive_success_gain_structurally_impossible": false
+            },
+            "historical_d1_replay": {
+              "identical_effective_budget_vector": false,
+              "n_differing_queries": 6,
+              "n_queries": 36,
+              "positive_success_gain_structurally_impossible": false
+            }
+          }
+        }
+      ],
+      "directed": {
+        "routed": true,
+        "status": "ready",
+        "is_dag": true,
+        "n_cells": 24,
+        "r1_passes_ge_80pct": 25,
+        "r1_all_invariants_verified": true,
+        "r1_turnover_min_median_mean_max": [
+          0.876146,
+          0.883662,
+          0.88309,
+          0.887119
+        ],
+        "r1_seed_adjacency_sha256": {
+          "20261231": "1bd6ab4d134f01b04755f6c28087af84c6f69e14c0f103c6f6b64ec1e3be41a3",
+          "20261232": "34bbf27af312080c89fc93f96f4e7defbeb0bc0a60438a385ed75e0260c69b8d",
+          "20261233": "b94cdb2d15d53d8b486d7d79035cc7f1e2a298068b333a6e85b61efc151211f8",
+          "20261234": "5e9be7163bcdbf425c46caf39711158bc731b3a3e629e96d605e57bbc720c9e2",
+          "20261235": "0d28629759d4ddd5023fbe734c8446b768b77771a63282a3d885ef243ad706a5",
+          "20261236": "a56032140323567f2751bfec86513da4c9d9e34c66c3adcd9db17bccfe70cc31",
+          "20261237": "48e9d577f5b422f9edd9db8e76d9aa1638bfe7006715532d2ede1f4f350367be",
+          "20261238": "5cdd1b367d6c3c5e2bc9bb06c99c61a551555aa4d0b9e9cf5ae40955d82e338c",
+          "20261239": "c9e39243925d1c64de272bb3b0206dd36c82798d7ce12bff9f8245eb14b6132c",
+          "20261240": "9421ebe28a6472189b21b9b4a57b31ea778722531d2dc64661140827b1f595e8",
+          "20261241": "7549a342b138e1777bb1d3c5ea8c60f87dc9f7e33e153a3b8d8a1c1a57b1638d",
+          "20261242": "76e9f4bd84085da5fdfadee734ee7c2036ea95d307bd3e566b6405a8827f068e",
+          "20261243": "1b6134fa93578023ea04fcac0e92b0dc4c7656557d77b52624b2c263e055bcde",
+          "20261244": "6a431b0f00484acc3adea0af6a17daba74ca72d1e9bf4297a3f7d557b98a083d",
+          "20261245": "98c17ffd88205d2d4dd07369dacad6e0a0c4da575056971096295524a64d7326",
+          "20261246": "649af84aec98bd3671141a29408dc586b1c27517ca0810cc9e44e63a84ff4fee",
+          "20261247": "dafdf052cf7a6b44e067ebf4fc2f688808c002a41e511b532efc6d68b3056b5b",
+          "20261248": "b4153b97a193cef706268d813922e3a54dce800504f8e18ed3a5e0783ee7ead3",
+          "20261249": "6b85d0d2ea24167693cbf4f3ebb6a4feb91074622d8304d685bb29f233c82d73",
+          "20261250": "d21534d07d85faee3bf61390920f1650fa50c0950dc48350914695aba0db5dad",
+          "20261251": "d4a25ca101e96693afc6f442fc4911b0c9a4e17e4e5f82e9eea3a6671af6b3c2",
+          "20261252": "c809f2a2583d3c5dcdbc8cea7957e49e29ff761a39edfa33dafd18baf77834df",
+          "20261253": "7fbd356e84dfa7299083113b5068bae8c89f698854c0595bcac313bea019fd51",
+          "20261254": "b68c3cd715fe0843e9400c3ee4f4400e3f917b491fbd5f4eab7bbcc2c2e15a0d",
+          "20261255": "fbb59c073e8acfea70f5e719d5c636596b6962c70ce818ba4cec805d8b49525e"
+        },
+        "rewiring_summary": {
+          "between_seed_overlap": {
+            "max": 0.12445513302269653,
+            "mean": 0.11689162783706597,
+            "median": 0.11678941830753044,
+            "min": 0.11092740117240343,
+            "n_pairs": 300
+          },
+          "prufer_tree_benchmark": {
+            "all_components_are_trees": true,
+            "empirical_mean_changed_fraction": 0.8830903351871338,
+            "empirical_minus_expected_changed_fraction": -1.1547391276289787e-05,
+            "expected_changed_fraction": 0.88310188257841,
+            "expected_retained_edges": 777.7231752058376,
+            "tree_edges": 6653
+          }
+        },
+        "distance_2bin_sensitivity": {
+          "passes_ge_50pct": 0,
+          "stored_companion_graphs": 0,
+          "min_max_turnover": [
+            0.237787,
+            0.25372
+          ]
+        },
+        "strata_regulation_kind": "geographic_huc2_grouping_no_regulation_class",
+        "strata_area_groups": [
+          "large_basin_q4_area",
+          "small_basin_q1_area"
+        ]
+      }
+    },
+    "usgs_huc05_L0_q": {
+      "panel_id": "usgs_huc05_L0_q",
+      "analysis_role": "nested_sensitivity",
+      "n_sites": 617,
+      "station_roster_sha256": "1b0c57826affd2cc38c3cb0272b504c703fe9192301ae8f8cd3fcf83a086c6a6",
+      "n_basin_groups": 8,
+      "basin_group_counts": {
+        "0": 610,
+        "1": 1,
+        "2": 1,
+        "3": 1,
+        "4": 1,
+        "5": 1,
+        "6": 1,
+        "7": 1
+      },
+      "npz_filename": "usgs_huc05_L0_q.npz",
+      "npz_bytes": 9477855,
+      "npz_mode": "0o444",
+      "arrays_sha256": "c7f352f6aa96a0ccbbb27f0ad82a8983f403f52da409b63a223fb474e0cbcc53",
+      "scales": [
+        495.98532316420557,
+        584.3422281484538,
+        463.93093678943814
+      ],
+      "selection": {
+        "decoder_covariance": {
+          "beta": 0.01,
+          "fusion": "covariance",
+          "weight": 0.15
+        },
+        "placement_covariance": {
+          "beta": 0.0,
+          "fusion": "lw",
+          "weight": 0.0
+        },
+        "selection_stops": [
+          365,
+          487,
+          608,
+          730
+        ]
+      },
+      "level1_summary": {
+        "source_freeze_sha256": "80baa1883bcc53d81dc74f16ae1e1805aca3477667595f9db97d2fb1da6aecde",
+        "provenance_tag": "level1_train_informed_transfer",
+        "freeze_digest": null,
+        "n_predictions": 36,
+        "unseen_hazard_steps_min_max": [
+          0,
+          4
+        ],
+        "path_a_no_hit_prob_min_max": [
+          0.000365,
+          0.981263
+        ]
+      },
+      "g3_rotations": [
+        {
+          "rotation": 0,
+          "training_scale": 495.98532316420557,
+          "graph_weight": 0.15,
+          "budgets": [
+            1,
+            2,
+            5,
+            10,
+            20,
+            27,
+            40,
+            55,
+            111,
+            166,
+            277,
+            388
+          ],
+          "n_candidates": 555,
+          "n_held": 62,
+          "action_counts": {
+            "all_six_max": {
+              "abstained": 2,
+              "escalated_declared": 16,
+              "non_escalated_declared": 18,
+              "queries": 36,
+              "total_declared": 34
+            },
+            "calibrated_lw": {
+              "abstained": 2,
+              "escalated_declared": 12,
+              "non_escalated_declared": 22,
+              "queries": 36,
+              "total_declared": 34
+            },
+            "historical_d1_replay": {
+              "abstained": 2,
+              "escalated_declared": 0,
+              "non_escalated_declared": 34,
+              "queries": 36,
+              "total_declared": 34
+            },
+            "latest_three_max": {
+              "abstained": 1,
+              "escalated_declared": 16,
+              "non_escalated_declared": 19,
+              "queries": 36,
+              "total_declared": 35
+            },
+            "option_a_partial_pool": {
+              "abstained": 6,
+              "escalated_declared": 18,
+              "non_escalated_declared": 12,
+              "queries": 36,
+              "total_declared": 30
+            },
+            "option_b_regime_envelope": {
+              "abstained": 2,
+              "escalated_declared": 11,
+              "non_escalated_declared": 23,
+              "queries": 36,
+              "total_declared": 34
+            },
+            "pooled_legacy": {
+              "abstained": 3,
+              "escalated_declared": 0,
+              "non_escalated_declared": 33,
+              "queries": 36,
+              "total_declared": 33
+            }
+          },
+          "action_vector_comparison": {
+            "calibrated_lw": {
+              "identical_effective_budget_vector": true,
+              "n_differing_queries": 0,
+              "n_queries": 36,
+              "positive_success_gain_structurally_impossible": true
+            },
+            "historical_d1_replay": {
+              "identical_effective_budget_vector": false,
+              "n_differing_queries": 11,
+              "n_queries": 36,
+              "positive_success_gain_structurally_impossible": false
+            }
+          }
+        },
+        {
+          "rotation": 1,
+          "training_scale": 584.3422281484538,
+          "graph_weight": 0.15,
+          "budgets": [
+            1,
+            2,
+            5,
+            10,
+            20,
+            27,
+            40,
+            55,
+            111,
+            166,
+            277,
+            388
+          ],
+          "n_candidates": 555,
+          "n_held": 62,
+          "action_counts": {
+            "all_six_max": {
+              "abstained": 2,
+              "escalated_declared": 15,
+              "non_escalated_declared": 19,
+              "queries": 36,
+              "total_declared": 34
+            },
+            "calibrated_lw": {
+              "abstained": 2,
+              "escalated_declared": 8,
+              "non_escalated_declared": 26,
+              "queries": 36,
+              "total_declared": 34
+            },
+            "historical_d1_replay": {
+              "abstained": 0,
+              "escalated_declared": 0,
+              "non_escalated_declared": 36,
+              "queries": 36,
+              "total_declared": 36
+            },
+            "latest_three_max": {
+              "abstained": 2,
+              "escalated_declared": 13,
+              "non_escalated_declared": 21,
+              "queries": 36,
+              "total_declared": 34
+            },
+            "option_a_partial_pool": {
+              "abstained": 4,
+              "escalated_declared": 20,
+              "non_escalated_declared": 12,
+              "queries": 36,
+              "total_declared": 32
+            },
+            "option_b_regime_envelope": {
+              "abstained": 2,
+              "escalated_declared": 8,
+              "non_escalated_declared": 26,
+              "queries": 36,
+              "total_declared": 34
+            },
+            "pooled_legacy": {
+              "abstained": 2,
+              "escalated_declared": 0,
+              "non_escalated_declared": 34,
+              "queries": 36,
+              "total_declared": 34
+            }
+          },
+          "action_vector_comparison": {
+            "calibrated_lw": {
+              "identical_effective_budget_vector": true,
+              "n_differing_queries": 0,
+              "n_queries": 36,
+              "positive_success_gain_structurally_impossible": true
+            },
+            "historical_d1_replay": {
+              "identical_effective_budget_vector": false,
+              "n_differing_queries": 9,
+              "n_queries": 36,
+              "positive_success_gain_structurally_impossible": false
+            }
+          }
+        },
+        {
+          "rotation": 2,
+          "training_scale": 463.93093678943814,
+          "graph_weight": 0.15,
+          "budgets": [
+            1,
+            2,
+            5,
+            10,
+            20,
+            27,
+            40,
+            55,
+            111,
+            166,
+            277,
+            388
+          ],
+          "n_candidates": 555,
+          "n_held": 62,
+          "action_counts": {
+            "all_six_max": {
+              "abstained": 3,
+              "escalated_declared": 17,
+              "non_escalated_declared": 16,
+              "queries": 36,
+              "total_declared": 33
+            },
+            "calibrated_lw": {
+              "abstained": 3,
+              "escalated_declared": 9,
+              "non_escalated_declared": 24,
+              "queries": 36,
+              "total_declared": 33
+            },
+            "historical_d1_replay": {
+              "abstained": 3,
+              "escalated_declared": 0,
+              "non_escalated_declared": 33,
+              "queries": 36,
+              "total_declared": 33
+            },
+            "latest_three_max": {
+              "abstained": 2,
+              "escalated_declared": 13,
+              "non_escalated_declared": 21,
+              "queries": 36,
+              "total_declared": 34
+            },
+            "option_a_partial_pool": {
+              "abstained": 4,
+              "escalated_declared": 21,
+              "non_escalated_declared": 11,
+              "queries": 36,
+              "total_declared": 32
+            },
+            "option_b_regime_envelope": {
+              "abstained": 3,
+              "escalated_declared": 8,
+              "non_escalated_declared": 25,
+              "queries": 36,
+              "total_declared": 33
+            },
+            "pooled_legacy": {
+              "abstained": 3,
+              "escalated_declared": 0,
+              "non_escalated_declared": 33,
+              "queries": 36,
+              "total_declared": 33
+            }
+          },
+          "action_vector_comparison": {
+            "calibrated_lw": {
+              "identical_effective_budget_vector": false,
+              "n_differing_queries": 1,
+              "n_queries": 36,
+              "positive_success_gain_structurally_impossible": false
+            },
+            "historical_d1_replay": {
+              "identical_effective_budget_vector": false,
+              "n_differing_queries": 7,
+              "n_queries": 36,
+              "positive_success_gain_structurally_impossible": false
+            }
+          }
+        }
+      ],
+      "directed": {
+        "routed": true,
+        "status": "ready",
+        "is_dag": true,
+        "n_cells": 24,
+        "r1_passes_ge_80pct": 25,
+        "r1_all_invariants_verified": true,
+        "r1_turnover_min_median_mean_max": [
+          0.98358,
+          0.99179,
+          0.990345,
+          0.995074
+        ],
+        "r1_seed_adjacency_sha256": {
+          "20261231": "cccf15a7ac165bd55b823d39ce86715afadf5434843ca6ba07b92a2f7cb4aad7",
+          "20261232": "d249d8184256d4057b69f52430436c4fa73d554be980cc7a10f8846e27686823",
+          "20261233": "7e938bb8a15a95ae66d1c95e409a0e9dee08fb69a3f7bbff24b0ebab4ca676c2",
+          "20261234": "09bbb39e0dd347248ce6b65adbf0039791a41772467d4a170e572f4111116b56",
+          "20261235": "fee3835bb21b041d469442dee118881d5353975f6e4f4990efd1480be4acb5c4",
+          "20261236": "9d59fb393c6c4f2824c812f67dbca2f040fcc3cddb88b05c99a68f7b2c4c62a9",
+          "20261237": "68f1ddfff6b57e23bc823881c82d56ddbcb2fb9ee5776a895b9321c0df980f01",
+          "20261238": "bdd129d1f5eac4fb552450b40510992b4a18d4e15388a5be7da9a4603a13be85",
+          "20261239": "eef26737f0165862275bd64fff16d7b2a0d11fae8edf33911320d632b26edbf6",
+          "20261240": "5d8ebb328311d44374bad7803d0523b5d42f264f9937e8318b0a22bd209057a2",
+          "20261241": "5708457d4bde3cc43dee15bcff4068f512540ba9ac236b1f99ef34437a3378c5",
+          "20261242": "3242499d76c8976f57e4a95910a593a9ac498199798cb555ddafe23330db806d",
+          "20261243": "dada8c2f02bf98d88b79724cdfba042dbb2a73cee4e260f5915cae083ef0aff2",
+          "20261244": "3269fdb751b1586a7c40a10cc36f3731ff6a16d64552e588ab17cff4f12ed984",
+          "20261245": "39ebb202b193a9f52f62e13eb75a3aad6d7cb9a4432e02872c01ca4bf1496e0b",
+          "20261246": "b98a6889d325a1ad6d97843a5b47db179c7183ece951c00a3f8f3c1e99d9420f",
+          "20261247": "b6bb66ede2d882262cabdf988091a686b295289e1fc321ff5d9274094d4ebbfd",
+          "20261248": "578d66663d7c7b020f6ca0f2a4fd2ed3780c7d1e3d4807d4441b1f7c5911e261",
+          "20261249": "b3c1203b209742c4329c98989514618ea5f18672141a56b455af26c2065fbcbb",
+          "20261250": "455a9a0662f6ed9bff46ce5823b4ef69eb077071952c6cabd69653cfafca0793",
+          "20261251": "4c8fd59c0da51464f758adae67666fa449800dec34b89152e8916ce259cf0612",
+          "20261252": "e84083c47abafbb622218b0989e27b5aa8e20a64d0510b7bd40fcd3e27df180f",
+          "20261253": "a164c3e04138086743c4360187776ddb57d0316032baf9ee82790d0af6919cda",
+          "20261254": "a4a774d7c9af1270cf0e9321f0b7f6513da29a773e008b23ce272a73b6afeafd",
+          "20261255": "0a9c5d5717f3ed5d0a374450568aa74744e91db2f1dd1089e12c71e5086f7134"
+        },
+        "rewiring_summary": {
+          "between_seed_overlap": {
+            "max": 0.019704433497536946,
+            "mean": 0.009655172413793104,
+            "median": 0.009852216748768473,
+            "min": 0.0,
+            "n_pairs": 300
+          },
+          "prufer_tree_benchmark": {
+            "all_components_are_trees": true,
+            "empirical_mean_changed_fraction": 0.990344827586207,
+            "empirical_minus_expected_changed_fraction": -9.463313456037348e-05,
+            "expected_changed_fraction": 0.9904394607207674,
+            "expected_retained_edges": 5.822368421052632,
+            "tree_edges": 609
+          }
+        },
+        "distance_2bin_sensitivity": {
+          "passes_ge_50pct": 25,
+          "stored_companion_graphs": 25,
+          "min_max_turnover": [
+            0.517241,
+            0.558292
+          ]
+        },
+        "strata_regulation_kind": "geographic_huc2_grouping_no_regulation_class",
+        "strata_area_groups": [
+          "large_basin_q4_area",
+          "small_basin_q1_area"
+        ]
+      }
+    },
+    "usgs_mississippi_L1_q": {
+      "panel_id": "usgs_mississippi_L1_q",
+      "analysis_role": "nested_sensitivity",
+      "n_sites": 2508,
+      "station_roster_sha256": "7befe0f43a7a5b11c3c92e6805fdd1a6eec7c0075ffb66e534c54dd8758fc954",
+      "n_basin_groups": 79,
+      "basin_group_counts": {
+        "n_groups": 79,
+        "min_group_size": 1,
+        "max_group_size": 2252
+      },
+      "npz_filename": "usgs_mississippi_L1_q.npz",
+      "npz_bytes": 138612403,
+      "npz_mode": "0o444",
+      "arrays_sha256": "f9047221bba9b290d7872958b4570bb95f53e6c860b4d00ab5db3020e44e26dd",
+      "scales": [
+        265.0847339878641,
+        692.634741458512,
+        403.4143548932984
+      ],
+      "selection": {
+        "decoder_covariance": {
+          "beta": 0.01,
+          "fusion": "precision_raw",
+          "weight": 0.15
+        },
+        "placement_covariance": {
+          "beta": 0.01,
+          "fusion": "covariance",
+          "weight": 0.4
+        },
+        "selection_stops": [
+          365,
+          487,
+          608,
+          730
+        ]
+      },
+      "level1_summary": {
+        "source_freeze_sha256": "80baa1883bcc53d81dc74f16ae1e1805aca3477667595f9db97d2fb1da6aecde",
+        "provenance_tag": "level1_train_informed_transfer",
+        "freeze_digest": null,
+        "n_predictions": 36,
+        "unseen_hazard_steps_min_max": [
+          0,
+          6
+        ],
+        "path_a_no_hit_prob_min_max": [
+          0.001724,
+          0.977646
+        ]
+      },
+      "g3_rotations": [
+        {
+          "rotation": 0,
+          "training_scale": 265.0847339878641,
+          "graph_weight": 0.15,
+          "budgets": [
+            1,
+            2,
+            5,
+            10,
+            20,
+            40,
+            112,
+            225,
+            451,
+            677,
+            1128,
+            1579
+          ],
+          "n_candidates": 2257,
+          "n_held": 251,
+          "action_counts": {
+            "all_six_max": {
+              "abstained": 10,
+              "escalated_declared": 16,
+              "non_escalated_declared": 10,
+              "queries": 36,
+              "total_declared": 26
+            },
+            "calibrated_lw": {
+              "abstained": 9,
+              "escalated_declared": 15,
+              "non_escalated_declared": 12,
+              "queries": 36,
+              "total_declared": 27
+            },
+            "historical_d1_replay": {
+              "abstained": 13,
+              "escalated_declared": 0,
+              "non_escalated_declared": 23,
+              "queries": 36,
+              "total_declared": 23
+            },
+            "latest_three_max": {
+              "abstained": 10,
+              "escalated_declared": 9,
+              "non_escalated_declared": 17,
+              "queries": 36,
+              "total_declared": 26
+            },
+            "option_a_partial_pool": {
+              "abstained": 11,
+              "escalated_declared": 22,
+              "non_escalated_declared": 3,
+              "queries": 36,
+              "total_declared": 25
+            },
+            "option_b_regime_envelope": {
+              "abstained": 9,
+              "escalated_declared": 13,
+              "non_escalated_declared": 14,
+              "queries": 36,
+              "total_declared": 27
+            },
+            "pooled_legacy": {
+              "abstained": 8,
+              "escalated_declared": 0,
+              "non_escalated_declared": 28,
+              "queries": 36,
+              "total_declared": 28
+            }
+          },
+          "action_vector_comparison": {
+            "calibrated_lw": {
+              "identical_effective_budget_vector": false,
+              "n_differing_queries": 3,
+              "n_queries": 36,
+              "positive_success_gain_structurally_impossible": false
+            },
+            "historical_d1_replay": {
+              "identical_effective_budget_vector": false,
+              "n_differing_queries": 13,
+              "n_queries": 36,
+              "positive_success_gain_structurally_impossible": false
+            }
+          }
+        },
+        {
+          "rotation": 1,
+          "training_scale": 692.634741458512,
+          "graph_weight": 0.15,
+          "budgets": [
+            1,
+            2,
+            5,
+            10,
+            20,
+            40,
+            112,
+            225,
+            451,
+            677,
+            1128,
+            1579
+          ],
+          "n_candidates": 2257,
+          "n_held": 251,
+          "action_counts": {
+            "all_six_max": {
+              "abstained": 7,
+              "escalated_declared": 17,
+              "non_escalated_declared": 12,
+              "queries": 36,
+              "total_declared": 29
+            },
+            "calibrated_lw": {
+              "abstained": 7,
+              "escalated_declared": 16,
+              "non_escalated_declared": 13,
+              "queries": 36,
+              "total_declared": 29
+            },
+            "historical_d1_replay": {
+              "abstained": 7,
+              "escalated_declared": 0,
+              "non_escalated_declared": 29,
+              "queries": 36,
+              "total_declared": 29
+            },
+            "latest_three_max": {
+              "abstained": 6,
+              "escalated_declared": 15,
+              "non_escalated_declared": 15,
+              "queries": 36,
+              "total_declared": 30
+            },
+            "option_a_partial_pool": {
+              "abstained": 11,
+              "escalated_declared": 24,
+              "non_escalated_declared": 1,
+              "queries": 36,
+              "total_declared": 25
+            },
+            "option_b_regime_envelope": {
+              "abstained": 7,
+              "escalated_declared": 18,
+              "non_escalated_declared": 11,
+              "queries": 36,
+              "total_declared": 29
+            },
+            "pooled_legacy": {
+              "abstained": 6,
+              "escalated_declared": 0,
+              "non_escalated_declared": 30,
+              "queries": 36,
+              "total_declared": 30
+            }
+          },
+          "action_vector_comparison": {
+            "calibrated_lw": {
+              "identical_effective_budget_vector": false,
+              "n_differing_queries": 2,
+              "n_queries": 36,
+              "positive_success_gain_structurally_impossible": false
+            },
+            "historical_d1_replay": {
+              "identical_effective_budget_vector": false,
+              "n_differing_queries": 13,
+              "n_queries": 36,
+              "positive_success_gain_structurally_impossible": false
+            }
+          }
+        },
+        {
+          "rotation": 2,
+          "training_scale": 403.4143548932984,
+          "graph_weight": 0.15,
+          "budgets": [
+            1,
+            2,
+            5,
+            10,
+            20,
+            40,
+            112,
+            225,
+            451,
+            677,
+            1128,
+            1579
+          ],
+          "n_candidates": 2257,
+          "n_held": 251,
+          "action_counts": {
+            "all_six_max": {
+              "abstained": 5,
+              "escalated_declared": 10,
+              "non_escalated_declared": 21,
+              "queries": 36,
+              "total_declared": 31
+            },
+            "calibrated_lw": {
+              "abstained": 5,
+              "escalated_declared": 10,
+              "non_escalated_declared": 21,
+              "queries": 36,
+              "total_declared": 31
+            },
+            "historical_d1_replay": {
+              "abstained": 5,
+              "escalated_declared": 0,
+              "non_escalated_declared": 31,
+              "queries": 36,
+              "total_declared": 31
+            },
+            "latest_three_max": {
+              "abstained": 5,
+              "escalated_declared": 8,
+              "non_escalated_declared": 23,
+              "queries": 36,
+              "total_declared": 31
+            },
+            "option_a_partial_pool": {
+              "abstained": 9,
+              "escalated_declared": 24,
+              "non_escalated_declared": 3,
+              "queries": 36,
+              "total_declared": 27
+            },
+            "option_b_regime_envelope": {
+              "abstained": 5,
+              "escalated_declared": 11,
+              "non_escalated_declared": 20,
+              "queries": 36,
+              "total_declared": 31
+            },
+            "pooled_legacy": {
+              "abstained": 6,
+              "escalated_declared": 0,
+              "non_escalated_declared": 30,
+              "queries": 36,
+              "total_declared": 30
+            }
+          },
+          "action_vector_comparison": {
+            "calibrated_lw": {
+              "identical_effective_budget_vector": false,
+              "n_differing_queries": 1,
+              "n_queries": 36,
+              "positive_success_gain_structurally_impossible": false
+            },
+            "historical_d1_replay": {
+              "identical_effective_budget_vector": false,
+              "n_differing_queries": 9,
+              "n_queries": 36,
+              "positive_success_gain_structurally_impossible": false
+            }
+          }
+        }
+      ],
+      "directed": {
+        "routed": true,
+        "status": "ready",
+        "is_dag": true,
+        "n_cells": 24,
+        "r1_passes_ge_80pct": 25,
+        "r1_all_invariants_verified": true,
+        "r1_turnover_min_median_mean_max": [
+          0.974063,
+          0.976534,
+          0.976501,
+          0.979415
+        ],
+        "r1_seed_adjacency_sha256": {
+          "20261231": "c18f4f064e4911efc633227fca380bafb8f304fdc3d9823c631cc0c3ef2d407f",
+          "20261232": "83e6eece4e78c4efa71ca1fa8e40d68595022b6cd47af657a931e1123385ec1a",
+          "20261233": "e2c0e5dcf3a5d3abd97d0406e402a433af507b564f1dadb164d33540acc23efd",
+          "20261234": "405f3c72eb47e8975a7ea3f13b36a95b43f77d435096b206d117deb14b42185d",
+          "20261235": "b4c91d876c492fc45631dd2aeb953c5624e852fb85f4da5d8dab1a35c5b32c15",
+          "20261236": "faa7849c0a29c27415605fabba4e450dc12169d144c782ae19d3a24ecf7f66fa",
+          "20261237": "60137563f7b1c8bbbdcc7c06a3318d199a3266113e8698bb64faa8ac3566be70",
+          "20261238": "2b804051ccb3e63c4d00113dfa0ab92121d74d4dce65d1b3dfd23e122330068d",
+          "20261239": "5f6c8aaa1764fc82d6ec8617a14268f2f652186ec0823bda448c33b15f761092",
+          "20261240": "527aef34c4eb78aa1f114d04201f211097992f58cf9a8fcaae86a82fa481cf39",
+          "20261241": "cf0fba77a3ef8657cf1d3fcbb294d0bd162bb70e2d68b8cb065310d556e99117",
+          "20261242": "4ddca7ba4147bab55a7fef29528769aab69234b1b76ddd45fb23871607a5c928",
+          "20261243": "e71e0e7d71ad9a7b918d441e882c64c7b0a61d7d15b7cfa5a296c1c70a8aba2e",
+          "20261244": "d39339bd42be2fa0c9cecbd3a89e297074d8e7318ac483c8174eadd40fbada9d",
+          "20261245": "34c4c89038396967b00ffb1a87b43e8b68d782a668346f4874dbc690bf5f461d",
+          "20261246": "5b046841d8ee7805ea4d98cbf7a60f66e01fca60a92854057c46efa88cd85c2f",
+          "20261247": "cdcf1023d353dc1e572e8c03143fc49269bdb4f013f1bd2aff08a62f4bab5255",
+          "20261248": "aa97c9f544107d9894ec607758a6d1429907d80e26385eec0871344e207df75f",
+          "20261249": "960d0cfe10d02c19766d5c88732128aea3dd74d7725fa415b63f162c99d3a248",
+          "20261250": "4c81628a5a27e1ad6f7d02ea9a5f387dbdee755172fc21611385a2bc499f2b0f",
+          "20261251": "85f87f3923e175676bb3417ad06a38fe34f8ca90e25ea8f97e8e2ea3fbbe0311",
+          "20261252": "2b3a7ffe2223a8955a28946b624f13468350660e057c8336fab8f6f1571816ff",
+          "20261253": "64db7066c9777f621ebd4e703cebb423a1aa5167245cd8b86b5ad01097da05ce",
+          "20261254": "d18e7d2fa345a2f231fbc5ad4d163b0e026f914f4f20e455c0fccebfd8d31afb",
+          "20261255": "6f03d32c367774d4174774220b7c6da989c39629675c734c5120c5a2ef57eb14"
+        },
+        "rewiring_summary": {
+          "between_seed_overlap": {
+            "max": 0.029230135858377932,
+            "mean": 0.023090435021270755,
+            "median": 0.023054755043227664,
+            "min": 0.018526142445450804,
+            "n_pairs": 300
+          },
+          "prufer_tree_benchmark": {
+            "all_components_are_trees": true,
+            "empirical_mean_changed_fraction": 0.9765006175380815,
+            "empirical_minus_expected_changed_fraction": -0.00047789582906920813,
+            "expected_changed_fraction": 0.9769785133671507,
+            "expected_retained_edges": 55.91919103119103,
+            "tree_edges": 2429
+          }
+        },
+        "distance_2bin_sensitivity": {
+          "passes_ge_50pct": 0,
+          "stored_companion_graphs": 0,
+          "min_max_turnover": [
+            0.459448,
+            0.488678
+          ]
+        },
+        "strata_regulation_kind": null,
+        "strata_area_groups": [
+          "large_basin_q4_area",
+          "small_basin_q1_area"
+        ]
+      }
+    }
+  }
+}

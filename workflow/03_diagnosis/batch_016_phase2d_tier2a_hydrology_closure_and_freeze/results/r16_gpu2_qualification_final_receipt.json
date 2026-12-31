@@ -1,0 +1,970 @@
+{
+  "qualification_version": "r16_gpu2_qualification_final_v1",
+  "git_head": "5d82fe94de7c81acf116ad42f5f8cefedb46af5f",
+  "git_dirty": false,
+  "host": "erzhu419-Super-Server",
+  "os": "Linux-6.17.0-40-generic-x86_64-with-glibc2.39",
+  "euid": 1000,
+  "environment": "python=3.10.14,numpy=2.1.3,scipy=1.13.1,networkx=3.4.2",
+  "tier2_or_3_data_accessed": false,
+  "val_npz_opened": 0,
+  "total_seconds": 6814.34,
+  "peak_rss_mb": 1092.83,
+  "cli_checks": {
+    "check_spec": {
+      "cmd": [
+        "/home/erzhu419/scheduleurm_work/conda_envs/csbapr-gpu-py310/bin/python",
+        "scripts/v2/verify_phase2d_tier2_hydrology.py",
+        "check-spec"
+      ],
+      "returncode": 0,
+      "seconds": 1.508,
+      "stdout_tail": "{\n  \"status\": \"passed\",\n  \"release_id\": \"phase2d_tier2_hydrology_v1\",\n  \"access\": \"sealed\",\n  \"registry_sha256\": \"cd94ff8c949961b12f79d5ce96d2390ce9200990d3810be117edb2c63f2ab977\",\n  \"stage3b_freeze_sha256\": \"80baa1883bcc53d81dc74f16ae1e1805aca3477667595f9db97d2fb1da6aecde\",\n  \"stage3b_archive_sha256\": \"26388a28c938c82a4a6ffb9af866bcf02bfd8e45a8485b7de642dffb89f2ade2\",\n  \"panels\": [\n    \"usgs_conus_L2_q\",\n    \"usgs_huc05_L0_q\",\n    \"usgs_mississippi_L1_q\",\n    \"hubeau_L1_q\",\n    \"lamah_ce_L0_q\"\n  ],\n  \"primary_panels\": [\n    \"usgs_conus_L2_q\",\n    \"hubeau_L1_q\"\n  ],\n  \"dev_receipts_checked\": 5,\n  \"spec_sha256\": \"76ce96a8e1fd190cbb8244fe0e11a1cd62778e528c4eac98a5fce8a2061690d1\",\n  \"document_sha256\": \"e84d1a098d10554566c79336d9b5d84a3ace412e2d6f3c8c7b07e4dc89445f3a\",\n  \"primary_targets\": 72\n}\n",
+      "stderr_tail": ""
+    },
+    "check_registry_bindings": {
+      "cmd": [
+        "/home/erzhu419/scheduleurm_work/conda_envs/csbapr-gpu-py310/bin/python",
+        "scripts/v2/verify_phase2d_tier2_hydrology.py",
+        "check-registry-bindings"
+      ],
+      "returncode": 0,
+      "seconds": 1.469,
+      "stdout_tail": "{\n  \"status\": \"passed\",\n  \"release_id\": \"phase2d_tier2_hydrology_v1\",\n  \"access\": \"sealed\",\n  \"registry_sha256\": \"cd94ff8c949961b12f79d5ce96d2390ce9200990d3810be117edb2c63f2ab977\",\n  \"stage3b_freeze_sha256\": \"80baa1883bcc53d81dc74f16ae1e1805aca3477667595f9db97d2fb1da6aecde\",\n  \"stage3b_archive_sha256\": \"26388a28c938c82a4a6ffb9af866bcf02bfd8e45a8485b7de642dffb89f2ade2\",\n  \"panels\": [\n    \"usgs_conus_L2_q\",\n    \"usgs_huc05_L0_q\",\n    \"usgs_mississippi_L1_q\",\n    \"hubeau_L1_q\",\n    \"lamah_ce_L0_q\"\n  ],\n  \"primary_panels\": [\n    \"usgs_conus_L2_q\",\n    \"hubeau_L1_q\"\n  ],\n  \"dev_receipts_checked\": 5\n}\n",
+      "stderr_tail": ""
+    },
+    "check_lamah_clearance": {
+      "cmd": [
+        "/home/erzhu419/scheduleurm_work/conda_envs/csbapr-gpu-py310/bin/python",
+        "scripts/v2/verify_phase2d_tier2_hydrology.py",
+        "check-lamah-clearance",
+        "--out-json",
+        "workflow/03_diagnosis/batch_015_phase2d_tier2_hydrology_protocol/results/lamah_ce_exposure_clearance_report.json"
+      ],
+      "returncode": 0,
+      "seconds": 1.502,
+      "stdout_tail": "{\n  \"status\": \"passed\",\n  \"review_status\": \"pending_Tier-W\",\n  \"access\": \"sealed\",\n  \"release_id\": \"phase2d_tier2_hydrology_v1\",\n  \"entry_id\": \"lamah_ce_L0_q_2016_2017\",\n  \"archive_access\": false,\n  \"audit\": {\n    \"path\": \"scripts/v2/audit_phase2b_lamah_ce.py\",\n    \"sha256\": \"d53ef5d391416094009f3d9704df9d49daf2b66478a5232d448023fc86bdf503\",\n    \"function\": \"_read_daily\",\n    \"calendar_prefix_lines\": [\n      92,\n      94\n    ],\n    \"stream_start_line\": 99,\n    \"post_cutoff_lines\": [\n      105,\n      112\n    ],\n    \"post_cutoff_code\": [\n      \"        if day > cutoff:\",\n      \"            # Ordered daily files: after the cutoff only read the final date prefix.\",\n      \"            tail = line\",\n      \"            for remaining in stream:\",\n      \"                if remaining.strip():\",\n      \"                    tail = remaining\",\n      \"            end = calendar_day(tail)\",\n      \"            break\"\n    ],\n    \"dev_only_qc_and_flow_lines\": [\n      117,\n      126\n    ],\n    \"finding\": \"The first day beyond cutoff and final nonblank line supply YYYY, MM, DD. The stream consumes intervening raw bytes without decoding discharge, QC or missingness.\"\n  },\n  \"materializer\": {\n    \"path\": \"scripts/v2/materialize_phase2b_canaries.py\",\n    \"sha256\": \"4ba6d1e607a9d5a7443caefcb2492661a71cdb9333c83c7b39e073ae4f00b3f3\",\n    \"function\": \"_lamah_days\",\n    \"calendar_line\": 37,\n    \"cutoff\": \"2015-12-31\",\n    \"call_line\": 308,\n    \"prefix_stop_lines\": [\n      276,\n      280\n    ],\n    \"end_stop_lines\": [\n      290,\n      291\n    ],\n    \"end_stop_code\": [\n      \"        if when == end:\",\n      \"            break\"\n    ],\n    \"passive_degimpact_lines\": [\n      349,\n      351\n    ],\n    \"meta_npz_write_lines\": [\n      68,\n      69\n    ],\n    \"finding\": \"The reader stops on the final development day or before decoding a later row. Passive degimpact in historical metadata is prohibited in staging.\"\n  },\n  \"qc_audit\": {\n    \"path\": \"workflow/03_diagnosis/batch_005_phase2c_controls_and_scaleout_qualification/results/lamah_qc/lamah_qc_audit.json\",\n    \"dated_gap_members\": 230,\n    \"post_cutoff_payload_parsed_false\": 230,\n    \"inventory_only\": 75,\n    \"train_start\": \"2011-01-01\",\n    \"val_start\": \"2015-01-01\",\n    \"val_end\": \"2015-12-31\",\n    \"raw_gauges\": 882,\n    \"kept_gauges\": 874\n  },\n  \"conclusion\": \"The reviewed paths read calendar end-date metadata and decoded zero 2016\\u20132017 discharge values, missingness counts or QC flags. Tier-W retains final clearance.\",\n  \"if_unresolved\": {\n    \"status\": \"excluded_unresolved_exposure\",\n    \"unaffected_primary\": [\n      \"usgs_conus_L2_q\",\n      \"hubeau_L1_q\"\n    ]\n  }\n}\n",
+      "stderr_tail": ""
+    },
+    "run_synthetic_rehearsal": {
+      "cmd": [
+        "/home/erzhu419/scheduleurm_work/conda_envs/csbapr-gpu-py310/bin/python",
+        "scripts/v2/verify_phase2d_tier2_hydrology.py",
+        "run-synthetic-rehearsal"
+      ],
+      "returncode": 0,
+      "seconds": 69.441,
+      "stdout_tail": "{\n  \"status\": \"passed\",\n  \"synthetic\": true,\n  \"access\": \"sealed\",\n  \"panels\": 5,\n  \"primary_targets\": 72,\n  \"primary_scored\": 72,\n  \"secondary_targets\": 108,\n  \"g3_action_rows\": 3780,\n  \"escalated_declarations\": 229,\n  \"g3_complete_block_queries\": 90720,\n  \"matched_seeds\": 25,\n  \"bootstrap_usable\": 1000,\n  \"bootstrap_unresolved\": 0,\n  \"directed_mechanism\": {\n    \"endpoint_name\": \"directed_spatial_prior_predictive_advantage\",\n    \"causal_propagation\": \"not_identified\",\n    \"topology_retention_passed\": false,\n    \"predictive_advantage_passed\": false,\n    \"directed_spatial_prior_predictive_advantage\": false,\n    \"passed\": false\n  },\n  \"consistency_verified\": true,\n  \"journal\": [\n    \"ready\",\n    \"completed\",\n    \"ready\",\n    \"score_start\",\n    \"completed\"\n  ]\n}\n",
+      "stderr_tail": ""
+    },
+    "pytest_tier2_hydrology": {
+      "cmd": [
+        "/home/erzhu419/scheduleurm_work/conda_envs/csbapr-gpu-py310/bin/python",
+        "-m",
+        "pytest",
+        "-p",
+        "no:cacheprovider",
+        "-q",
+        "tests/test_v2_phase2d_tier2_hydrology.py"
+      ],
+      "returncode": 0,
+      "seconds": 730.06,
+      "stdout_tail": "........................................................................ [ 48%]\n........................................................................ [ 96%]\n.....                                                                    [100%]\n149 passed in 728.90s (0:12:08)\n",
+      "stderr_tail": ""
+    }
+  },
+  "conus_huc2_crosswalk_verification": {
+    "status": "verified",
+    "n_sites": 7780,
+    "meta_npz_sha256": "87dc70f77d556609b37a1d5e92053399f74c6fcd61c404aa237436282f544cf6",
+    "crosswalk_file_sha256": "22ff678a30618d944ebb10d8323bf928c882502ade8dc1c710c3508e9849a66d",
+    "huc2_crosswalk_sha256": "b33fb8e8007f46899b07dc7482d6a2c7ef3098946d7694fc90edbb040bd1f1a3",
+    "huc2_counts": {
+      "01": 308,
+      "02": 775,
+      "03": 1071,
+      "04": 463,
+      "05": 617,
+      "06": 128,
+      "07": 516,
+      "08": 119,
+      "09": 84,
+      "10": 671,
+      "11": 457,
+      "12": 430,
+      "13": 119,
+      "14": 221,
+      "15": 228,
+      "16": 196,
+      "17": 685,
+      "18": 692
+    },
+    "source_huc_files_verified": 18
+  },
+  "dev_r1_geometry_qualification": {
+    "usgs_conus_L2_q": {
+      "meta_sha256": "87dc70f77d556609b37a1d5e92053399f74c6fcd61c404aa237436282f544cf6",
+      "n_sites": 7780,
+      "routed": true,
+      "directed_nnz": 6653,
+      "sym_undirected_edges": 6653,
+      "n_components": 1127,
+      "has_huc2": false,
+      "has_huc8": false,
+      "r1_25_seeds": {
+        "elapsed_seconds": 1664.14,
+        "n_seeds": 25,
+        "passes_ge_80pct": 25,
+        "all_invariants_verified": true,
+        "min_changed_fraction": 0.876146,
+        "median_changed_fraction": 0.883662,
+        "mean_changed_fraction": 0.88309,
+        "max_changed_fraction": 0.887119,
+        "total_edges": 6653,
+        "immutable_edges": 112,
+        "multi_edge_component_edges": 6541,
+        "attempted_swaps_per_seed": 261640,
+        "accepted_swaps_min_max": [
+          114530,
+          115612
+        ],
+        "l1_strength_change_ratio_min_max": [
+          0.300165,
+          0.311545
+        ],
+        "mean_edge_distance_km_before": 35.958,
+        "mean_edge_distance_km_after_min_max": [
+          392.814,
+          407.429
+        ],
+        "rewiring_summary": {
+          "between_seed_overlap": {
+            "n_pairs": 300,
+            "min": 0.11092740117240343,
+            "median": 0.11678941830753044,
+            "mean": 0.11689162783706597,
+            "max": 0.12445513302269653
+          },
+          "prufer_tree_benchmark": {
+            "all_components_are_trees": true,
+            "tree_edges": 6653,
+            "expected_retained_edges": 777.7231752058376,
+            "expected_changed_fraction": 0.88310188257841,
+            "empirical_mean_changed_fraction": 0.8830903351871338,
+            "empirical_minus_expected_changed_fraction": -1.1547391276289787e-05
+          }
+        },
+        "seed_hashes": {
+          "20261231": {
+            "adjacency_sha256": "1bd6ab4d134f01b04755f6c28087af84c6f69e14c0f103c6f6b64ec1e3be41a3",
+            "changed_edge_fraction": 0.88155719
+          },
+          "20261232": {
+            "adjacency_sha256": "34bbf27af312080c89fc93f96f4e7defbeb0bc0a60438a385ed75e0260c69b8d",
+            "changed_edge_fraction": 0.88576582
+          },
+          "20261233": {
+            "adjacency_sha256": "b94cdb2d15d53d8b486d7d79035cc7f1e2a298068b333a6e85b61efc151211f8",
+            "changed_edge_fraction": 0.88426274
+          },
+          "20261234": {
+            "adjacency_sha256": "5e9be7163bcdbf425c46caf39711158bc731b3a3e629e96d605e57bbc720c9e2",
+            "changed_edge_fraction": 0.88561551
+          },
+          "20261235": {
+            "adjacency_sha256": "0d28629759d4ddd5023fbe734c8446b768b77771a63282a3d885ef243ad706a5",
+            "changed_edge_fraction": 0.88711859
+          },
+          "20261236": {
+            "adjacency_sha256": "a56032140323567f2751bfec86513da4c9d9e34c66c3adcd9db17bccfe70cc31",
+            "changed_edge_fraction": 0.88050504
+          },
+          "20261237": {
+            "adjacency_sha256": "48e9d577f5b422f9edd9db8e76d9aa1638bfe7006715532d2ede1f4f350367be",
+            "changed_edge_fraction": 0.88696828
+          },
+          "20261238": {
+            "adjacency_sha256": "5cdd1b367d6c3c5e2bc9bb06c99c61a551555aa4d0b9e9cf5ae40955d82e338c",
+            "changed_edge_fraction": 0.88185781
+          },
+          "20261239": {
+            "adjacency_sha256": "c9e39243925d1c64de272bb3b0206dd36c82798d7ce12bff9f8245eb14b6132c",
+            "changed_edge_fraction": 0.88306027
+          },
+          "20261240": {
+            "adjacency_sha256": "9421ebe28a6472189b21b9b4a57b31ea778722531d2dc64661140827b1f595e8",
+            "changed_edge_fraction": 0.88321058
+          },
+          "20261241": {
+            "adjacency_sha256": "7549a342b138e1777bb1d3c5ea8c60f87dc9f7e33e153a3b8d8a1c1a57b1638d",
+            "changed_edge_fraction": 0.88155719
+          },
+          "20261242": {
+            "adjacency_sha256": "76e9f4bd84085da5fdfadee734ee7c2036ea95d307bd3e566b6405a8827f068e",
+            "changed_edge_fraction": 0.88336089
+          },
+          "20261243": {
+            "adjacency_sha256": "1b6134fa93578023ea04fcac0e92b0dc4c7656557d77b52624b2c263e055bcde",
+            "changed_edge_fraction": 0.8779498
+          },
+          "20261244": {
+            "adjacency_sha256": "6a431b0f00484acc3adea0af6a17daba74ca72d1e9bf4297a3f7d557b98a083d",
+            "changed_edge_fraction": 0.88366151
+          },
+          "20261245": {
+            "adjacency_sha256": "98c17ffd88205d2d4dd07369dacad6e0a0c4da575056971096295524a64d7326",
+            "changed_edge_fraction": 0.8835112
+          },
+          "20261246": {
+            "adjacency_sha256": "649af84aec98bd3671141a29408dc586b1c27517ca0810cc9e44e63a84ff4fee",
+            "changed_edge_fraction": 0.87825041
+          },
+          "20261247": {
+            "adjacency_sha256": "dafdf052cf7a6b44e067ebf4fc2f688808c002a41e511b532efc6d68b3056b5b",
+            "changed_edge_fraction": 0.88471366
+          },
+          "20261248": {
+            "adjacency_sha256": "b4153b97a193cef706268d813922e3a54dce800504f8e18ed3a5e0783ee7ead3",
+            "changed_edge_fraction": 0.88411243
+          },
+          "20261249": {
+            "adjacency_sha256": "6b85d0d2ea24167693cbf4f3ebb6a4feb91074622d8304d685bb29f233c82d73",
+            "changed_edge_fraction": 0.88516459
+          },
+          "20261250": {
+            "adjacency_sha256": "d21534d07d85faee3bf61390920f1650fa50c0950dc48350914695aba0db5dad",
+            "changed_edge_fraction": 0.8761461
+          },
+          "20261251": {
+            "adjacency_sha256": "d4a25ca101e96693afc6f442fc4911b0c9a4e17e4e5f82e9eea3a6671af6b3c2",
+            "changed_edge_fraction": 0.88486397
+          },
+          "20261252": {
+            "adjacency_sha256": "c809f2a2583d3c5dcdbc8cea7957e49e29ff761a39edfa33dafd18baf77834df",
+            "changed_edge_fraction": 0.88501428
+          },
+          "20261253": {
+            "adjacency_sha256": "7fbd356e84dfa7299083113b5068bae8c89f698854c0595bcac313bea019fd51",
+            "changed_edge_fraction": 0.88396212
+          },
+          "20261254": {
+            "adjacency_sha256": "b68c3cd715fe0843e9400c3ee4f4400e3f917b491fbd5f4eab7bbcc2c2e15a0d",
+            "changed_edge_fraction": 0.88411243
+          },
+          "20261255": {
+            "adjacency_sha256": "fbb59c073e8acfea70f5e719d5c636596b6962c70ce818ba4cec805d8b49525e",
+            "changed_edge_fraction": 0.88095596
+          }
+        }
+      },
+      "distance_2bin_sensitivity_25_seeds": {
+        "passes_ge_50pct": 0,
+        "min_changed_fraction": 0.237787,
+        "max_changed_fraction": 0.25372,
+        "status": "unresolved_insufficient_mixing"
+      }
+    },
+    "usgs_mississippi_L1_q": {
+      "meta_sha256": "28bfb7b9b60c9a15417d2134375131f601594cdb5fdd3b21ead39cc9e2f16646",
+      "n_sites": 2508,
+      "routed": true,
+      "directed_nnz": 2429,
+      "sym_undirected_edges": 2429,
+      "n_components": 79,
+      "has_huc2": false,
+      "has_huc8": false,
+      "r1_25_seeds": {
+        "elapsed_seconds": 1091.843,
+        "n_seeds": 25,
+        "passes_ge_80pct": 25,
+        "all_invariants_verified": true,
+        "min_changed_fraction": 0.974063,
+        "median_changed_fraction": 0.976534,
+        "mean_changed_fraction": 0.976501,
+        "max_changed_fraction": 0.979415,
+        "total_edges": 2429,
+        "immutable_edges": 13,
+        "multi_edge_component_edges": 2416,
+        "attempted_swaps_per_seed": 96640,
+        "accepted_swaps_min_max": [
+          47151,
+          47651
+        ],
+        "l1_strength_change_ratio_min_max": [
+          0.44551,
+          0.469249
+        ],
+        "mean_edge_distance_km_before": 51.89,
+        "mean_edge_distance_km_after_min_max": [
+          828.196,
+          854.951
+        ],
+        "rewiring_summary": {
+          "between_seed_overlap": {
+            "n_pairs": 300,
+            "min": 0.018526142445450804,
+            "median": 0.023054755043227664,
+            "mean": 0.023090435021270755,
+            "max": 0.029230135858377932
+          },
+          "prufer_tree_benchmark": {
+            "all_components_are_trees": true,
+            "tree_edges": 2429,
+            "expected_retained_edges": 55.91919103119103,
+            "expected_changed_fraction": 0.9769785133671507,
+            "empirical_mean_changed_fraction": 0.9765006175380815,
+            "empirical_minus_expected_changed_fraction": -0.00047789582906920813
+          }
+        },
+        "seed_hashes": {
+          "20261231": {
+            "adjacency_sha256": "c18f4f064e4911efc633227fca380bafb8f304fdc3d9823c631cc0c3ef2d407f",
+            "changed_edge_fraction": 0.9740634
+          },
+          "20261232": {
+            "adjacency_sha256": "83e6eece4e78c4efa71ca1fa8e40d68595022b6cd47af657a931e1123385ec1a",
+            "changed_edge_fraction": 0.97653355
+          },
+          "20261233": {
+            "adjacency_sha256": "e2c0e5dcf3a5d3abd97d0406e402a433af507b564f1dadb164d33540acc23efd",
+            "changed_edge_fraction": 0.97571017
+          },
+          "20261234": {
+            "adjacency_sha256": "405f3c72eb47e8975a7ea3f13b36a95b43f77d435096b206d117deb14b42185d",
+            "changed_edge_fraction": 0.97776863
+          },
+          "20261235": {
+            "adjacency_sha256": "b4c91d876c492fc45631dd2aeb953c5624e852fb85f4da5d8dab1a35c5b32c15",
+            "changed_edge_fraction": 0.97653355
+          },
+          "20261236": {
+            "adjacency_sha256": "faa7849c0a29c27415605fabba4e450dc12169d144c782ae19d3a24ecf7f66fa",
+            "changed_edge_fraction": 0.97735694
+          },
+          "20261237": {
+            "adjacency_sha256": "60137563f7b1c8bbbdcc7c06a3318d199a3266113e8698bb64faa8ac3566be70",
+            "changed_edge_fraction": 0.97529848
+          },
+          "20261238": {
+            "adjacency_sha256": "2b804051ccb3e63c4d00113dfa0ab92121d74d4dce65d1b3dfd23e122330068d",
+            "changed_edge_fraction": 0.97859201
+          },
+          "20261239": {
+            "adjacency_sha256": "5f6c8aaa1764fc82d6ec8617a14268f2f652186ec0823bda448c33b15f761092",
+            "changed_edge_fraction": 0.97859201
+          },
+          "20261240": {
+            "adjacency_sha256": "527aef34c4eb78aa1f114d04201f211097992f58cf9a8fcaae86a82fa481cf39",
+            "changed_edge_fraction": 0.97859201
+          },
+          "20261241": {
+            "adjacency_sha256": "cf0fba77a3ef8657cf1d3fcbb294d0bd162bb70e2d68b8cb065310d556e99117",
+            "changed_edge_fraction": 0.97612186
+          },
+          "20261242": {
+            "adjacency_sha256": "4ddca7ba4147bab55a7fef29528769aab69234b1b76ddd45fb23871607a5c928",
+            "changed_edge_fraction": 0.9740634
+          },
+          "20261243": {
+            "adjacency_sha256": "e71e0e7d71ad9a7b918d441e882c64c7b0a61d7d15b7cfa5a296c1c70a8aba2e",
+            "changed_edge_fraction": 0.97571017
+          },
+          "20261244": {
+            "adjacency_sha256": "d39339bd42be2fa0c9cecbd3a89e297074d8e7318ac483c8174eadd40fbada9d",
+            "changed_edge_fraction": 0.97653355
+          },
+          "20261245": {
+            "adjacency_sha256": "34c4c89038396967b00ffb1a87b43e8b68d782a668346f4874dbc690bf5f461d",
+            "changed_edge_fraction": 0.97529848
+          },
+          "20261246": {
+            "adjacency_sha256": "5b046841d8ee7805ea4d98cbf7a60f66e01fca60a92854057c46efa88cd85c2f",
+            "changed_edge_fraction": 0.97529848
+          },
+          "20261247": {
+            "adjacency_sha256": "cdcf1023d353dc1e572e8c03143fc49269bdb4f013f1bd2aff08a62f4bab5255",
+            "changed_edge_fraction": 0.97571017
+          },
+          "20261248": {
+            "adjacency_sha256": "aa97c9f544107d9894ec607758a6d1429907d80e26385eec0871344e207df75f",
+            "changed_edge_fraction": 0.97735694
+          },
+          "20261249": {
+            "adjacency_sha256": "960d0cfe10d02c19766d5c88732128aea3dd74d7725fa415b63f162c99d3a248",
+            "changed_edge_fraction": 0.9740634
+          },
+          "20261250": {
+            "adjacency_sha256": "4c81628a5a27e1ad6f7d02ea9a5f387dbdee755172fc21611385a2bc499f2b0f",
+            "changed_edge_fraction": 0.97900371
+          },
+          "20261251": {
+            "adjacency_sha256": "85f87f3923e175676bb3417ad06a38fe34f8ca90e25ea8f97e8e2ea3fbbe0311",
+            "changed_edge_fraction": 0.97818032
+          },
+          "20261252": {
+            "adjacency_sha256": "2b3a7ffe2223a8955a28946b624f13468350660e057c8336fab8f6f1571816ff",
+            "changed_edge_fraction": 0.97447509
+          },
+          "20261253": {
+            "adjacency_sha256": "64db7066c9777f621ebd4e703cebb423a1aa5167245cd8b86b5ad01097da05ce",
+            "changed_edge_fraction": 0.97694524
+          },
+          "20261254": {
+            "adjacency_sha256": "d18e7d2fa345a2f231fbc5ad4d163b0e026f914f4f20e455c0fccebfd8d31afb",
+            "changed_edge_fraction": 0.97529848
+          },
+          "20261255": {
+            "adjacency_sha256": "6f03d32c367774d4174774220b7c6da989c39629675c734c5120c5a2ef57eb14",
+            "changed_edge_fraction": 0.9794154
+          }
+        }
+      },
+      "distance_2bin_sensitivity_25_seeds": {
+        "passes_ge_50pct": 0,
+        "min_changed_fraction": 0.459448,
+        "max_changed_fraction": 0.488678,
+        "status": "unresolved_insufficient_mixing"
+      }
+    },
+    "usgs_huc05_L0_q": {
+      "meta_sha256": "b00004714082d7c9eda521281eca7e7e856d7fb37e2fc431e660e5e759da3036",
+      "n_sites": 617,
+      "routed": true,
+      "directed_nnz": 609,
+      "sym_undirected_edges": 609,
+      "n_components": 8,
+      "has_huc2": false,
+      "has_huc8": true,
+      "r1_25_seeds": {
+        "elapsed_seconds": 45.909,
+        "n_seeds": 25,
+        "passes_ge_80pct": 25,
+        "all_invariants_verified": true,
+        "min_changed_fraction": 0.98358,
+        "median_changed_fraction": 0.99179,
+        "mean_changed_fraction": 0.990345,
+        "max_changed_fraction": 0.995074,
+        "total_edges": 609,
+        "immutable_edges": 0,
+        "multi_edge_component_edges": 609,
+        "attempted_swaps_per_seed": 24360,
+        "accepted_swaps_min_max": [
+          11922,
+          12223
+        ],
+        "l1_strength_change_ratio_min_max": [
+          0.366591,
+          0.420101
+        ],
+        "mean_edge_distance_km_before": 39.208,
+        "mean_edge_distance_km_after_min_max": [
+          341.958,
+          367.111
+        ],
+        "rewiring_summary": {
+          "between_seed_overlap": {
+            "n_pairs": 300,
+            "min": 0.0,
+            "median": 0.009852216748768473,
+            "mean": 0.009655172413793104,
+            "max": 0.019704433497536946
+          },
+          "prufer_tree_benchmark": {
+            "all_components_are_trees": true,
+            "tree_edges": 609,
+            "expected_retained_edges": 5.822368421052632,
+            "expected_changed_fraction": 0.9904394607207674,
+            "empirical_mean_changed_fraction": 0.990344827586207,
+            "empirical_minus_expected_changed_fraction": -9.463313456037348e-05
+          }
+        },
+        "seed_hashes": {
+          "20261231": {
+            "adjacency_sha256": "cccf15a7ac165bd55b823d39ce86715afadf5434843ca6ba07b92a2f7cb4aad7",
+            "changed_edge_fraction": 0.99178982
+          },
+          "20261232": {
+            "adjacency_sha256": "d249d8184256d4057b69f52430436c4fa73d554be980cc7a10f8846e27686823",
+            "changed_edge_fraction": 0.99178982
+          },
+          "20261233": {
+            "adjacency_sha256": "7e938bb8a15a95ae66d1c95e409a0e9dee08fb69a3f7bbff24b0ebab4ca676c2",
+            "changed_edge_fraction": 0.99178982
+          },
+          "20261234": {
+            "adjacency_sha256": "09bbb39e0dd347248ce6b65adbf0039791a41772467d4a170e572f4111116b56",
+            "changed_edge_fraction": 0.99178982
+          },
+          "20261235": {
+            "adjacency_sha256": "fee3835bb21b041d469442dee118881d5353975f6e4f4990efd1480be4acb5c4",
+            "changed_edge_fraction": 0.99178982
+          },
+          "20261236": {
+            "adjacency_sha256": "9d59fb393c6c4f2824c812f67dbca2f040fcc3cddb88b05c99a68f7b2c4c62a9",
+            "changed_edge_fraction": 0.98850575
+          },
+          "20261237": {
+            "adjacency_sha256": "68f1ddfff6b57e23bc823881c82d56ddbcb2fb9ee5776a895b9321c0df980f01",
+            "changed_edge_fraction": 0.99343186
+          },
+          "20261238": {
+            "adjacency_sha256": "bdd129d1f5eac4fb552450b40510992b4a18d4e15388a5be7da9a4603a13be85",
+            "changed_edge_fraction": 0.98522167
+          },
+          "20261239": {
+            "adjacency_sha256": "eef26737f0165862275bd64fff16d7b2a0d11fae8edf33911320d632b26edbf6",
+            "changed_edge_fraction": 0.99507389
+          },
+          "20261240": {
+            "adjacency_sha256": "5d8ebb328311d44374bad7803d0523b5d42f264f9937e8318b0a22bd209057a2",
+            "changed_edge_fraction": 0.99014778
+          },
+          "20261241": {
+            "adjacency_sha256": "5708457d4bde3cc43dee15bcff4068f512540ba9ac236b1f99ef34437a3378c5",
+            "changed_edge_fraction": 0.98686371
+          },
+          "20261242": {
+            "adjacency_sha256": "3242499d76c8976f57e4a95910a593a9ac498199798cb555ddafe23330db806d",
+            "changed_edge_fraction": 0.99178982
+          },
+          "20261243": {
+            "adjacency_sha256": "dada8c2f02bf98d88b79724cdfba042dbb2a73cee4e260f5915cae083ef0aff2",
+            "changed_edge_fraction": 0.98686371
+          },
+          "20261244": {
+            "adjacency_sha256": "3269fdb751b1586a7c40a10cc36f3731ff6a16d64552e588ab17cff4f12ed984",
+            "changed_edge_fraction": 0.98357964
+          },
+          "20261245": {
+            "adjacency_sha256": "39ebb202b193a9f52f62e13eb75a3aad6d7cb9a4432e02872c01ca4bf1496e0b",
+            "changed_edge_fraction": 0.99343186
+          },
+          "20261246": {
+            "adjacency_sha256": "b98a6889d325a1ad6d97843a5b47db179c7183ece951c00a3f8f3c1e99d9420f",
+            "changed_edge_fraction": 0.99343186
+          },
+          "20261247": {
+            "adjacency_sha256": "b6bb66ede2d882262cabdf988091a686b295289e1fc321ff5d9274094d4ebbfd",
+            "changed_edge_fraction": 0.99014778
+          },
+          "20261248": {
+            "adjacency_sha256": "578d66663d7c7b020f6ca0f2a4fd2ed3780c7d1e3d4807d4441b1f7c5911e261",
+            "changed_edge_fraction": 0.98686371
+          },
+          "20261249": {
+            "adjacency_sha256": "b3c1203b209742c4329c98989514618ea5f18672141a56b455af26c2065fbcbb",
+            "changed_edge_fraction": 0.98522167
+          },
+          "20261250": {
+            "adjacency_sha256": "455a9a0662f6ed9bff46ce5823b4ef69eb077071952c6cabd69653cfafca0793",
+            "changed_edge_fraction": 0.99343186
+          },
+          "20261251": {
+            "adjacency_sha256": "4c8fd59c0da51464f758adae67666fa449800dec34b89152e8916ce259cf0612",
+            "changed_edge_fraction": 0.98850575
+          },
+          "20261252": {
+            "adjacency_sha256": "e84083c47abafbb622218b0989e27b5aa8e20a64d0510b7bd40fcd3e27df180f",
+            "changed_edge_fraction": 0.99343186
+          },
+          "20261253": {
+            "adjacency_sha256": "a164c3e04138086743c4360187776ddb57d0316032baf9ee82790d0af6919cda",
+            "changed_edge_fraction": 0.99178982
+          },
+          "20261254": {
+            "adjacency_sha256": "a4a774d7c9af1270cf0e9321f0b7f6513da29a773e008b23ce272a73b6afeafd",
+            "changed_edge_fraction": 0.99507389
+          },
+          "20261255": {
+            "adjacency_sha256": "0a9c5d5717f3ed5d0a374450568aa74744e91db2f1dd1089e12c71e5086f7134",
+            "changed_edge_fraction": 0.98686371
+          }
+        }
+      },
+      "distance_2bin_sensitivity_25_seeds": {
+        "passes_ge_50pct": 25,
+        "min_changed_fraction": 0.517241,
+        "max_changed_fraction": 0.558292,
+        "status": "ok"
+      }
+    },
+    "hubeau_L1_q": {
+      "meta_sha256": "090113862292beba58df6ef8eac09927f1f7fe48e5bcb559b3cbb124bd948c1f",
+      "n_sites": 2273,
+      "routed": false,
+      "directed_nnz": 0,
+      "sym_undirected_edges": 0,
+      "n_components": 2273,
+      "has_huc2": false,
+      "has_huc8": false
+    },
+    "lamah_ce_L0_q": {
+      "meta_sha256": "49843743e9f6092b2d8a00f5d87e02a1ed8cda2cb289e302198203ba04c2ae91",
+      "n_sites": 874,
+      "routed": true,
+      "directed_nnz": 827,
+      "sym_undirected_edges": 827,
+      "n_components": 47,
+      "has_huc2": false,
+      "has_huc8": false,
+      "r1_25_seeds": {
+        "elapsed_seconds": 62.868,
+        "n_seeds": 25,
+        "passes_ge_80pct": 25,
+        "all_invariants_verified": true,
+        "min_changed_fraction": 0.931076,
+        "median_changed_fraction": 0.945586,
+        "mean_changed_fraction": 0.945683,
+        "max_changed_fraction": 0.964933,
+        "total_edges": 827,
+        "immutable_edges": 2,
+        "multi_edge_component_edges": 825,
+        "attempted_swaps_per_seed": 33000,
+        "accepted_swaps_min_max": [
+          15282,
+          15602
+        ],
+        "l1_strength_change_ratio_min_max": [
+          0.179801,
+          0.1931
+        ],
+        "mean_edge_distance_km_before": 18.408,
+        "mean_edge_distance_km_after_min_max": [
+          167.296,
+          183.428
+        ],
+        "rewiring_summary": {
+          "between_seed_overlap": {
+            "n_pairs": 300,
+            "min": 0.03143893591293833,
+            "median": 0.053204353083434096,
+            "mean": 0.05292220878677953,
+            "max": 0.0761789600967352
+          },
+          "prufer_tree_benchmark": {
+            "all_components_are_trees": true,
+            "tree_edges": 827,
+            "expected_retained_edges": 44.39800110741972,
+            "expected_changed_fraction": 0.9463143880200487,
+            "empirical_mean_changed_fraction": 0.9456831922611849,
+            "empirical_minus_expected_changed_fraction": -0.0006311957588638339
+          }
+        },
+        "seed_hashes": {
+          "20261231": {
+            "adjacency_sha256": "35eb766596e8ab780774cc4d14c93468e98b0fb54544ac5888d94148d8cc2836",
+            "changed_edge_fraction": 0.9407497
+          },
+          "20261232": {
+            "adjacency_sha256": "491abc960cdb090cae841611b2c011124e241b4189acf5ca0b7eb7dc9aab1084",
+            "changed_edge_fraction": 0.96493349
+          },
+          "20261233": {
+            "adjacency_sha256": "db9390bb13f877af4964e2981953e020ecc8b59eaa825508a36ca668c036fa83",
+            "changed_edge_fraction": 0.95163241
+          },
+          "20261234": {
+            "adjacency_sha256": "663bf69afacf43295f8db195df87da05b84f239515530c3c1f392066d400bdbf",
+            "changed_edge_fraction": 0.9407497
+          },
+          "20261235": {
+            "adjacency_sha256": "1b721d602f31fd082dd460af6d4666f69a1039e643ee1c997273b8265f3277c3",
+            "changed_edge_fraction": 0.95042322
+          },
+          "20261236": {
+            "adjacency_sha256": "3e88f0dde33f4f35e6e36596ac26c4973762054b7b1f286c0983d0fb97ab9582",
+            "changed_edge_fraction": 0.93591294
+          },
+          "20261237": {
+            "adjacency_sha256": "47c0dc689b436393e804a771afc90ab482f6cd9b711d6a198fe7716d79fc5294",
+            "changed_edge_fraction": 0.9407497
+          },
+          "20261238": {
+            "adjacency_sha256": "d4944347316fbd3f3bbe27d69917c4a3fa2daa39330bd1e9bf88495ba86d1335",
+            "changed_edge_fraction": 0.94800484
+          },
+          "20261239": {
+            "adjacency_sha256": "71662e8661098aa74d6f9323fb986145ebb8df288087c89136eb98c2c835924b",
+            "changed_edge_fraction": 0.94558646
+          },
+          "20261240": {
+            "adjacency_sha256": "00584b26b7155711bef7be5a4a03cef7d2980ceaa16a71cc364f98f6135010f8",
+            "changed_edge_fraction": 0.94558646
+          },
+          "20261241": {
+            "adjacency_sha256": "e253edec5d5d143f803f60220bfbf52aa79c5a5b36fae68ecf165e4c6e522482",
+            "changed_edge_fraction": 0.94316808
+          },
+          "20261242": {
+            "adjacency_sha256": "922419e721e767c3f88607307599af726038e6e6df12da1681e43722927baf15",
+            "changed_edge_fraction": 0.93470375
+          },
+          "20261243": {
+            "adjacency_sha256": "ff3758bcc9034876ed3373a4f61a97477060c6934f0dcd5fb6e564acfae2aaa6",
+            "changed_edge_fraction": 0.94316808
+          },
+          "20261244": {
+            "adjacency_sha256": "62af40fda018b1947a5e7914ceee276b14678c7e998be537e21f60bffcd37fea",
+            "changed_edge_fraction": 0.95163241
+          },
+          "20261245": {
+            "adjacency_sha256": "e9d932ab3ab907d735f4fe397318a7f415203e1a7c10a1fe39fa9baa7f7e52dc",
+            "changed_edge_fraction": 0.93107618
+          },
+          "20261246": {
+            "adjacency_sha256": "13f617116aed73a222972ea76b2678e92c3f0db8b95385ae9773fdefd1d062f2",
+            "changed_edge_fraction": 0.9407497
+          },
+          "20261247": {
+            "adjacency_sha256": "fb17fc4c6d4cdc24580d6b594e8f2856c89afec865517fcde4a6a225bedec0a4",
+            "changed_edge_fraction": 0.95042322
+          },
+          "20261248": {
+            "adjacency_sha256": "aec70768bccb4d0ed293d31db3958c6a6af73d38ee1a06aaaf16b2e6efbd3604",
+            "changed_edge_fraction": 0.94679565
+          },
+          "20261249": {
+            "adjacency_sha256": "64148e183e366492a3f184feed9403087055ea2bb55e9b5bc89b64a14a85fd65",
+            "changed_edge_fraction": 0.94437727
+          },
+          "20261250": {
+            "adjacency_sha256": "92a2b94d32e41252fa7f38dee351590007c508e2507932f47186daad6d821f21",
+            "changed_edge_fraction": 0.94558646
+          },
+          "20261251": {
+            "adjacency_sha256": "5bde05749645a3088bb46fa993221770b905ab9b5cf420943b9eb56cc5e8aed3",
+            "changed_edge_fraction": 0.9528416
+          },
+          "20261252": {
+            "adjacency_sha256": "02739fb448cc9d0ef37dab0f0b40edef821585c3fe4fc82e5291c68f63d0b2cc",
+            "changed_edge_fraction": 0.95163241
+          },
+          "20261253": {
+            "adjacency_sha256": "15508830091c9b0fa6c89758d5db3cfa1b0306b8a9bb5720369b1fd152a94652",
+            "changed_edge_fraction": 0.93954051
+          },
+          "20261254": {
+            "adjacency_sha256": "40a63ab651f1eaf85bfcc9815c0694eec7d723f48927cc70acb7b47f3eb18da6",
+            "changed_edge_fraction": 0.94800484
+          },
+          "20261255": {
+            "adjacency_sha256": "d9a5878112a2cf371c57cca854223041797d4c9b26041d0e448b3c2ee23d1283",
+            "changed_edge_fraction": 0.95405079
+          }
+        }
+      },
+      "distance_2bin_sensitivity_25_seeds": {
+        "passes_ge_50pct": 0,
+        "min_changed_fraction": 0.37243,
+        "max_changed_fraction": 0.428053,
+        "status": "unresolved_insufficient_mixing"
+      }
+    }
+  },
+  "r1_fresh_process_reproducibility": {
+    "fresh_process_matches": {
+      "usgs_conus_L2_q": 25,
+      "usgs_mississippi_L1_q": 25,
+      "usgs_huc05_L0_q": 25,
+      "lamah_ce_L0_q": 25
+    },
+    "seconds": 1665.431
+  },
+  "real_dev_lamah_projection_proof": {
+    "status": "verified",
+    "original_meta_sha256": "49843743e9f6092b2d8a00f5d87e02a1ed8cda2cb289e302198203ba04c2ae91",
+    "original_train_sha256": "1413d634f9634df897e6df59ead27e8c1fa35f376b6ab222d46dc8df3f317bd0",
+    "redacted_meta_path": "/home/erzhu419/scheduleurm_work/sensing-compressibility-v2/output/r16_qualification_final/lamah_redacted_dev/meta.npz",
+    "redacted_meta_sha256": "ff7a41c43f08845a4d2a9a1426a64ccdef8edd80575af132e0fe7258cdfe9d64",
+    "redaction_receipt_path": "/home/erzhu419/scheduleurm_work/sensing-compressibility-v2/output/r16_qualification_final/lamah_redacted_dev/lamah_redaction_receipt.json",
+    "redaction_receipt_sha256": "cebe3588e7b4c1151d01c12762e689d8ef2fa8eef8df028d90836454ae093933",
+    "n_sites": 874,
+    "is_dag": true,
+    "removed_keys": [
+      "degimpact",
+      "degimpact_policy"
+    ],
+    "preserved_member_count": 18,
+    "member_audit": {
+      "W_phys_data": {
+        "shape": [
+          1654
+        ],
+        "dtype": "float64",
+        "sha256": "6ffde6c4b888eb20204c9c52a5b20e65a45d3d34d1ec84c90636e1c3b2d17816"
+      },
+      "W_phys_directed_data": {
+        "shape": [
+          827
+        ],
+        "dtype": "float64",
+        "sha256": "d5617fbfc470e80992debd781542aac2dabca32c9a8b9fe97d076b81df082750"
+      },
+      "W_phys_directed_indices": {
+        "shape": [
+          827
+        ],
+        "dtype": "int32",
+        "sha256": "3e7e6a90c1b52f30234a3fbefdda95901ef19a86af419bf58f38930561247f2f"
+      },
+      "W_phys_directed_indptr": {
+        "shape": [
+          875
+        ],
+        "dtype": "int32",
+        "sha256": "552352e0d41810ab8e6dfb3732f4b75211598c8cbdfe4e1ab291e313c83026cf"
+      },
+      "W_phys_directed_shape": {
+        "shape": [
+          2
+        ],
+        "dtype": "int64",
+        "sha256": "34d0c3f92ffca08fd389330e23b4b8d6cf2d202698f3b2a43ce0dac3ae2cdedd"
+      },
+      "W_phys_indices": {
+        "shape": [
+          1654
+        ],
+        "dtype": "int32",
+        "sha256": "a3d07d8934ac7454de622f8e78a5a381a33652224c9baac6fde0f98a74d70a48"
+      },
+      "W_phys_indptr": {
+        "shape": [
+          875
+        ],
+        "dtype": "int32",
+        "sha256": "45923bcb738743954d09a2f0b361399e917fa1d314167b2a2262838265b239e7"
+      },
+      "W_phys_shape": {
+        "shape": [
+          2
+        ],
+        "dtype": "int64",
+        "sha256": "34d0c3f92ffca08fd389330e23b4b8d6cf2d202698f3b2a43ce0dac3ae2cdedd"
+      },
+      "W_phys_sym_data": {
+        "shape": [
+          1654
+        ],
+        "dtype": "float64",
+        "sha256": "6ffde6c4b888eb20204c9c52a5b20e65a45d3d34d1ec84c90636e1c3b2d17816"
+      },
+      "W_phys_sym_indices": {
+        "shape": [
+          1654
+        ],
+        "dtype": "int32",
+        "sha256": "a3d07d8934ac7454de622f8e78a5a381a33652224c9baac6fde0f98a74d70a48"
+      },
+      "W_phys_sym_indptr": {
+        "shape": [
+          875
+        ],
+        "dtype": "int32",
+        "sha256": "45923bcb738743954d09a2f0b361399e917fa1d314167b2a2262838265b239e7"
+      },
+      "W_phys_sym_shape": {
+        "shape": [
+          2
+        ],
+        "dtype": "int64",
+        "sha256": "34d0c3f92ffca08fd389330e23b4b8d6cf2d202698f3b2a43ce0dac3ae2cdedd"
+      },
+      "coords": {
+        "shape": [
+          874,
+          2
+        ],
+        "dtype": "float64",
+        "sha256": "cbeb456b743ebc12a6a0f594192aaeaaab96d105a7a7514a744c9a1f6ec72f59"
+      },
+      "domain": {
+        "shape": [],
+        "dtype": "<U9",
+        "sha256": "0d33ce61f68e33ac9ecb3ab1d03a33b8d199bcc486296b9809a7f3931510f365"
+      },
+      "metadata_json": {
+        "removed_keys": [
+          "degimpact",
+          "degimpact_policy"
+        ],
+        "preserved_key_count": 18,
+        "has_drainage_area_km2": true,
+        "is_dag": true,
+        "graph": "B_basins_intermediate_all/1_attributes/Gauge_hierarchy.csv NEXTDOWNID, exp(-km/50)",
+        "preserved_metadata_sha256": "d8a5a3132d595da463a9e98e6283b707e7f67521f5234d8ed517ccc67ee01604"
+      },
+      "n_test_locked": {
+        "shape": [],
+        "dtype": "int64",
+        "sha256": "4ec391b90a01a36f8dbebee3587bcbaf217c0825c2b81f26ad036e5c87beed6d"
+      },
+      "nonnegative": {
+        "shape": [],
+        "dtype": "bool",
+        "sha256": "93771288ec45b06fba72b165c461df5b4359f7fbd51b016d47b2dd32c4355296"
+      },
+      "site_ids": {
+        "shape": [
+          874
+        ],
+        "dtype": "<U3",
+        "sha256": "1848babbc62efe673682a20049ff3047cd81ed89ce2f19e5231e31cefba47714"
+      },
+      "unit": {
+        "shape": [],
+        "dtype": "<U5",
+        "sha256": "406e4b25e88500107e6bb6e0884562fee85344a5e5b2cdff524fac644058d8a9"
+      }
+    },
+    "lamah_redaction_receipt": {
+      "original_meta_sha256": "49843743e9f6092b2d8a00f5d87e02a1ed8cda2cb289e302198203ba04c2ae91",
+      "redacted_meta_sha256": "ff7a41c43f08845a4d2a9a1426a64ccdef8edd80575af132e0fe7258cdfe9d64",
+      "removed_keys": [
+        "degimpact",
+        "degimpact_policy"
+      ],
+      "preserved_member_sha256": {
+        "coords": "cbeb456b743ebc12a6a0f594192aaeaaab96d105a7a7514a744c9a1f6ec72f59",
+        "W_phys_data": "6ffde6c4b888eb20204c9c52a5b20e65a45d3d34d1ec84c90636e1c3b2d17816",
+        "W_phys_indices": "a3d07d8934ac7454de622f8e78a5a381a33652224c9baac6fde0f98a74d70a48",
+        "W_phys_indptr": "45923bcb738743954d09a2f0b361399e917fa1d314167b2a2262838265b239e7",
+        "W_phys_shape": "34d0c3f92ffca08fd389330e23b4b8d6cf2d202698f3b2a43ce0dac3ae2cdedd",
+        "W_phys_sym_data": "6ffde6c4b888eb20204c9c52a5b20e65a45d3d34d1ec84c90636e1c3b2d17816",
+        "W_phys_sym_indices": "a3d07d8934ac7454de622f8e78a5a381a33652224c9baac6fde0f98a74d70a48",
+        "W_phys_sym_indptr": "45923bcb738743954d09a2f0b361399e917fa1d314167b2a2262838265b239e7",
+        "W_phys_sym_shape": "34d0c3f92ffca08fd389330e23b4b8d6cf2d202698f3b2a43ce0dac3ae2cdedd",
+        "W_phys_directed_data": "d5617fbfc470e80992debd781542aac2dabca32c9a8b9fe97d076b81df082750",
+        "W_phys_directed_indices": "3e7e6a90c1b52f30234a3fbefdda95901ef19a86af419bf58f38930561247f2f",
+        "W_phys_directed_indptr": "552352e0d41810ab8e6dfb3732f4b75211598c8cbdfe4e1ab291e313c83026cf",
+        "W_phys_directed_shape": "34d0c3f92ffca08fd389330e23b4b8d6cf2d202698f3b2a43ce0dac3ae2cdedd",
+        "site_ids": "1848babbc62efe673682a20049ff3047cd81ed89ce2f19e5231e31cefba47714",
+        "domain": "0d33ce61f68e33ac9ecb3ab1d03a33b8d199bcc486296b9809a7f3931510f365",
+        "unit": "406e4b25e88500107e6bb6e0884562fee85344a5e5b2cdff524fac644058d8a9",
+        "nonnegative": "93771288ec45b06fba72b165c461df5b4359f7fbd51b016d47b2dd32c4355296",
+        "n_test_locked": "4ec391b90a01a36f8dbebee3587bcbaf217c0825c2b81f26ad036e5c87beed6d"
+      },
+      "preserved_metadata_sha256": "d8a5a3132d595da463a9e98e6283b707e7f67521f5234d8ed517ccc67ee01604"
+    }
+  },
+  "synthetic_end_to_end_freeze_headroom": {
+    "synthetic_L0_N617": {
+      "n_sites": 617,
+      "n_days": 1461,
+      "full_freeze_plus_archive_seconds": 52.36,
+      "archive_npz_mb": 9.04,
+      "peak_rss_mb": 284.62,
+      "directed_status": "ready",
+      "g3_rotations": 3
+    },
+    "synthetic_L1_N2508": {
+      "n_sites": 2508,
+      "n_days": 1461,
+      "full_freeze_plus_archive_seconds": 1426.98,
+      "archive_npz_mb": 134.19,
+      "peak_rss_mb": 1092.83,
+      "directed_status": "ready",
+      "g3_rotations": 3
+    }
+  }
+}
