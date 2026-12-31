@@ -1,7 +1,7 @@
 """Offline Tier 2 hydrology contracts and DEV metadata projection."""
 
 from collections import Counter
-from datetime import date, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from hashlib import sha256
 from io import BytesIO
 from itertools import combinations
@@ -19,12 +19,25 @@ from .receipts import digest
 from .scaling_protocol import _canonical_json, canonical_sha256
 
 
+def loads_strict_json(raw):
+    """Reject duplicate names at every depth before interpreting any field."""
+    def unique_fields(pairs):
+        fields = {}
+        for key, value in pairs:
+            if key in fields:
+                raise ValueError(f"Duplicate JSON field name: {key}")
+            fields[key] = value
+        return fields
+
+    return json.loads(raw, object_pairs_hook=unique_fields)
+
+
 TIER2_RELEASE_ID = "phase2d_tier2_hydrology_v1"
 REGISTRY_SHA256 = "cd94ff8c949961b12f79d5ce96d2390ce9200990d3810be117edb2c63f2ab977"
 STAGE3B_ARCHIVE_SHA256 = "26388a28c938c82a4a6ffb9af866bcf02bfd8e45a8485b7de642dffb89f2ade2"
 ROOT = Path(__file__).resolve().parents[2]
 SPEC_PATH = ROOT / "configs/phase2d_tier2_hydrology_spec.json"
-SPEC = json.loads(SPEC_PATH.read_text(encoding="utf-8"))
+SPEC = loads_strict_json(SPEC_PATH.read_bytes())
 PANELS = {p["panel_id"]: p for p in SPEC["panels"]}
 PRIMARY = ("usgs_conus_L2_q", "hubeau_L1_q")
 LAMAH = "lamah_ce_L0_q"
@@ -36,7 +49,7 @@ _DEV8 = Path("workflow/03_diagnosis/batch_008_phase2c_stage3b_fixes_and_blind_fr
 
 
 def _read(path):
-    return json.loads(path.read_text(encoding="utf-8"))
+    return loads_strict_json(path.read_bytes())
 
 
 def calendar(panel_id, role="eval"):
@@ -161,7 +174,7 @@ def _lamah_members(path):
     """Keep the exact .npy bytes, including each array's shape and dtype."""
     with ZipFile(path) as archive:
         members = {name.removesuffix(".npy"): archive.read(name) for name in archive.namelist()}
-    metadata = json.loads(np.load(BytesIO(members.pop("metadata_json")), allow_pickle=False).item())
+    metadata = loads_strict_json(np.load(BytesIO(members.pop("metadata_json")), allow_pickle=False).item())
     for name, raw in members.items():
         assert_no_degimpact_anywhere((name, np.load(BytesIO(raw), allow_pickle=False)))
     return members, metadata
@@ -352,6 +365,13 @@ def reconcile_usgs_nested_gauge_dates(panel_masks, alias_pairs=()):
                 primary_gauge_dates=counts.get(PRIMARY[0], {}).get("gauge_dates", 0))
 
 
+def _site_states(site_status, find):
+    states = {find(k): v for k, v in site_status.items()}
+    if len(states) != len(site_status):
+        raise ValueError("Duplicate physical site status")
+    return states
+
+
 def _site_outcomes(states, index):
     if states.keys() != index.keys():
         raise ValueError("Site status must cover the exact frozen roster")
@@ -371,11 +391,49 @@ def _site_outcomes(states, index):
                 genuine_site_absence=absent, genuine_absence_fraction=fraction)
 
 
+def _parse_revision_label(label):
+    """One portable grammar for both vintage enforcement and revision ordering."""
+    error = "Unsupported or ambiguous revision label"
+    if isinstance(label, bool) or not isinstance(label, (str, int)):
+        raise ValueError(error)
+    text = str(label)
+    try:
+        day = re.fullmatch(r"(\d{4})-(\d{2})-(\d{2})", text, re.ASCII)
+        if day:
+            d = date(*map(int, day.groups()))
+            return "iso", datetime(d.year, d.month, d.day, tzinfo=timezone.utc)
+        stamp = re.fullmatch(
+            r"(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.(\d{1,6}))?"
+            r"(Z|([+-])(\d{2}):(\d{2}))", text, re.ASCII)
+        if stamp:
+            zone = timezone.utc
+            if stamp[8] != "Z":
+                hours, minutes = int(stamp[10]), int(stamp[11])
+                if hours > 23 or minutes > 59:
+                    raise ValueError(error)
+                offset = timedelta(hours=hours, minutes=minutes)
+                zone = timezone(-offset if stamp[9] == "-" else offset)
+            micros = int((stamp[7] or "").ljust(6, "0"))
+            instant = datetime(*map(int, stamp.groups()[:6]), microsecond=micros, tzinfo=zone)
+            return "iso", instant.astimezone(timezone.utc)
+        version = (re.fullmatch(r"(?:rev|v|r)(\d+(?:\.\d+)*)", text, re.IGNORECASE | re.ASCII)
+                   or re.fullmatch(r"(\d+\.\d+(?:\.\d+)*)", text, re.ASCII)
+                   or re.fullmatch(r"(\d{1,7})", text, re.ASCII))
+        if version:
+            return "version", tuple(map(int, version[1].split(".")))
+    except (ValueError, OverflowError) as exc:
+        raise ValueError(error) from exc
+    raise ValueError(error)
+
+
 def _snapshot_moment(value):
-    instant = registry._parse_iso(value) if isinstance(value, str) else None
-    if instant is None or instant.utcoffset() != timedelta(0):
-        raise ValueError("Provider snapshot_utc requires an explicit UTC timestamp")
-    return instant
+    error = "Provider snapshot_utc requires an explicit UTC timestamp"
+    if not isinstance(value, str) or not value.endswith(("Z", "+00:00", "-00:00")):
+        raise ValueError(error)
+    try:
+        return _parse_revision_label(value)[1]
+    except ValueError as exc:
+        raise ValueError(error) from exc
 
 
 def verify_provider_snapshots(snapshot_utc_by_provider, panel_ids):
@@ -385,26 +443,24 @@ def verify_provider_snapshots(snapshot_utc_by_provider, panel_ids):
     return {provider: _snapshot_moment(value) for provider, value in snapshot_utc_by_provider.items()}
 
 
-def _revision_key(label):
-    match = re.fullmatch(r"(?:rev|v|r)?(\d+(?:\.\d+)*)", label, re.IGNORECASE)
-    if match:
-        return "version", tuple(map(int, match[1].split(".")))
-    instant = registry._parse_iso(label)
-    return "iso", instant if instant.tzinfo else instant.replace(tzinfo=timezone.utc)
-
-
 def _latest_revision(rows):
     """Resolve only the final winning quality tier, independent of row order."""
-    labels = {label for label, _, _ in rows}
-    if len(labels) == 1:
+    labels = {row[0] for row in rows}
+    if labels == {None}:
         return rows
     if None in labels:
         raise ValueError("Mixed revisioned and unrevisioned duplicates")
-    keys = {label: _revision_key(label) for label in labels}
+    keys = {label: _parse_revision_label(label) for label in labels}
     if len({kind for kind, _ in keys.values()}) != 1:
         raise ValueError("Incomparable revision labels")
     latest = max(keys.values())
     return [row for row in rows if keys[row[0]] == latest]
+
+
+def _source_unit(provider, unit):
+    if provider == "usgs" and isinstance(unit, str):
+        return unit.strip().lower().replace("³", "3")
+    return unit
 
 
 def normalize_hydrology_observations(panel_id, records, station_ids, *, site_status=None, alias_pairs=(),
@@ -415,28 +471,58 @@ def normalize_hydrology_observations(panel_id, records, station_ids, *, site_sta
     the status map to exercise empty-series accounting. Only valid tied rows need
     extra storage for exact medians.
     """
-    assert_no_degimpact_anywhere((station_ids, site_status, alias_pairs))
+    statuses = None if site_status is None else {panel_id: site_status}
+    return _normalize_calendars(records, {panel_id: station_ids}, statuses, alias_pairs, snapshot_utc)[panel_id]
+
+
+def _nested_violation(reason):
+    return ValueError(f"USGS nested panel consistency violation: {reason}")
+
+
+def project_canonical_usgs_panels(records, panel_rosters, *, site_status_by_panel, alias_pairs=(),
+                                  snapshot_utc=None):
+    """Normalize one USGS extraction and project the results in each frozen roster's order."""
+    if (not panel_rosters or not set(panel_rosters) <= set(USGS)
+            or panel_rosters.keys() != site_status_by_panel.keys()):
+        raise ValueError("Expected matching registered USGS rosters and site statuses")
+    ordered = {pid: panel_rosters[pid] for pid in USGS if pid in panel_rosters}
+    return _normalize_calendars(records, ordered, site_status_by_panel, alias_pairs, snapshot_utc)
+
+
+def _normalize_calendars(records, panel_rosters, site_status_by_panel, alias_pairs, snapshot_utc):
+    """Select each physical gauge-day once. Apply absence limits and diagnostics per registered roster."""
+    assert_no_degimpact_anywhere((panel_rosters, site_status_by_panel, alias_pairs))
+    panel_id = next(iter(panel_rosters))
     panel = PANELS[panel_id]
     provider = panel["provider"]
     snapshot = _snapshot_moment(snapshot_utc) if snapshot_utc is not None else None
     contract = _INPUT[provider]
     find = _physical_id(provider, alias_pairs)
-    index = _roster(station_ids, find)
-    if site_status is not None:
-        states = {find(k): v for k, v in site_status.items()}
-        if len(states) != len(site_status):
-            raise ValueError("Duplicate physical site status")
-        diagnostics = _site_outcomes(states, index)
+    rosters = {pid: _roster(ids, find) for pid, ids in panel_rosters.items()}
+    members, states, diagnostics, counts = {}, {}, {}, {}
+    for pid, roster in rosters.items():
+        counts[pid] = Counter(), Counter(), Counter()
+        if site_status_by_panel is not None:
+            local = states[pid] = _site_states(site_status_by_panel[pid], find)
+            diagnostics[pid] = _site_outcomes(local, roster)
+        for gauge in roster:
+            group = members.setdefault(gauge, [])
+            if group and states[group[0]][gauge] != states[pid][gauge]:
+                raise _nested_violation(f"site status differs for {gauge}")
+            group.append(pid)
+    index = rosters[panel_id] if len(rosters) == 1 else {g: i for i, g in enumerate(sorted(members))}
     dates = calendar(panel_id)
     offsets = {day: i for i, day in enumerate(dates)}
     y = np.full((len(dates), len(index)), np.nan)
     clean = np.zeros(y.shape, dtype=bool)
     returned = np.zeros_like(clean)
     tier = np.full(y.shape, -1, dtype=np.int8)
-    # Intern labels per panel, avoiding a distinct Python string for every gauge-day.
-    labels, revision_at = {}, None
-    ties, duplicates = {}, 0
-    revisions, flags, quality = Counter(), Counter(), Counter()
+    # Canonical vocabularies keep provenance at eleven bytes per gauge-day.
+    revision_at = np.full(y.shape, -1, dtype=np.int32)
+    qualifiers_at = np.full(y.shape, -1, dtype=np.int32)
+    revision_ids, qualifier_ids = {}, {}
+    ties, duplicates = {}, Counter()
+    latest_dated_revision = None
     for row in records:
         assert_no_degimpact_anywhere(row)
         if row.get("product_version", panel["product_version"]) != panel["product_version"]:
@@ -445,31 +531,39 @@ def normalize_hydrology_observations(panel_id, records, station_ids, *, site_sta
             if snapshot_utc is None:
                 snapshot_utc = row["snapshot_utc"]
                 snapshot = _snapshot_moment(snapshot_utc)
+                if latest_dated_revision is not None and latest_dated_revision > snapshot:
+                    raise ValueError("Revision newer than registered provider snapshot")
             elif row["snapshot_utc"] != snapshot_utc:
                 raise ValueError("Mismatched provider snapshot_utc")
+        revision = row.get("revision")
+        revision_id = -1
+        if revision is not None:
+            kind, parsed = _parse_revision_label(revision)
+            if kind == "iso":
+                if snapshot is not None and parsed > snapshot:
+                    raise ValueError("Revision newer than registered provider snapshot")
+                if latest_dated_revision is None or parsed > latest_dated_revision:
+                    latest_dated_revision = parsed
+                canonical = parsed.isoformat()
+            else:
+                canonical = "v" + ".".join(map(str, parsed))
+            revision_id = revision_ids.setdefault(canonical, len(revision_ids))
         day = row.get("date")
         if not isinstance(day, str) or day not in offsets:
             raise ValueError("Malformed or out-of-window provider date")
         site = find(row["station_id"])
         if site not in index:
             raise ValueError("Station outside frozen roster")
-        if row.get("unit") not in contract["units"]:
+        if _source_unit(provider, row.get("unit")) not in contract["units"]:
             raise ValueError(f"Invalid {provider} source unit")
         key = offsets[day], index[site]
         if returned[key]:
             if provider == "lamah":
                 raise ValueError("Duplicate LamaH daily observation")
-            duplicates += 1
+            duplicates.update(members[site])
         returned[key] = True
-        revision = row.get("revision")
-        if revision is not None:
-            revision = str(revision).strip() or None
-        if revision is not None:
-            revisions[revision] += 1
-            revision = labels.setdefault(revision, revision)
-            if revision_at is None:
-                revision_at = np.empty(y.shape, dtype=object)
         rank = 0
+        status, qualifiers = None, set()
         if provider == "usgs":
             if (row.get("parameter") != contract["parameter"]
                     or row.get("statistic") != contract["statistic"]):
@@ -477,9 +571,7 @@ def normalize_hydrology_observations(panel_id, records, station_ids, *, site_sta
             status = row.get("status")
             if status not in ("Approved", "Provisional") or not isinstance(row.get("qualifiers"), list):
                 raise ValueError("Missing or invalid USGS status or qualifiers")
-            qualifiers = {str(q).upper() for q in row["qualifiers"]}
-            quality[status] += 1
-            flags.update(qualifiers)
+            qualifiers = {str(q).strip().upper() for q in row["qualifiers"]}
             approved = status == "Approved"
             good = approved and qualifiers.isdisjoint(contract["clean_exclusions"])
             rank = 2 if good and "BACKWATER" not in qualifiers else int(approved)
@@ -487,55 +579,125 @@ def normalize_hydrology_observations(panel_id, records, station_ids, *, site_sta
             if row.get("grandeur_hydro_elab") != contract["grandeur_hydro_elab"]:
                 raise ValueError("Hub'Eau requires QmnJ")
             qualification = row["qualification_obs_elab"]
-            quality[str(qualification)] += 1
+            status = str(qualification)
             good = qualification == contract["qualification_obs_elab"]
         else:
             if row.get("variable", "qobs") != "qobs":
                 raise ValueError("LamaH requires qobs")
             if any(row.get(q) not in (0, 1) for q in contract["exclude_flags"]):
                 raise ValueError("LamaH requires qceq and qcol flags")
-            flagged = [q for q in contract["exclude_flags"] if row[q]]
-            flags.update(flagged)
-            good = not flagged
-        value = float(row["value"]) if row["value"] is not None else np.nan
+            qualifiers = {q for q in contract["exclude_flags"] if row[q]}
+            good = not qualifiers
+        for pid in members[site]:
+            quality, flags, revisions = counts[pid]
+            if status is not None:
+                quality[status] += 1
+            flags.update(qualifiers)
+            if revision is not None:
+                revisions[str(revision)] += 1
+        value = float(row["value"]) if row.get("value") is not None else np.nan
         if not isfinite(value) or value < 0:
             continue
+        selected_flags = tuple(sorted(q.upper() for q in qualifiers))
+        qid = qualifier_ids.setdefault(selected_flags, len(qualifier_ids))
         if rank > tier[key]:
             tier[key], y[key], clean[key] = rank, value, good
-            if revision_at is not None:
-                revision_at[key] = revision
+            revision_at[key], qualifiers_at[key] = revision_id, qid
             ties.pop(key, None)
         elif rank == tier[key]:
-            previous = None if revision_at is None else revision_at[key]
-            ties.setdefault(key, [(previous, y[key], clean[key])]).append((revision, value, good))
-    # Each distinct label from every row, including singletons and discarded quality tiers.
-    if snapshot is not None:
-        for label in revisions:
-            if re.match(r"\d{4}-\d{2}-\d{2}", label) and _revision_key(label)[1] > snapshot:
-                raise ValueError("Revision newer than registered provider snapshot")
+            first = (revision_at[key], y[key], clean[key], qualifiers_at[key])
+            ties.setdefault(key, [first]).append((revision_id, value, good, qid))
+    revision_vocab, qualifier_vocab = list(revision_ids), list(qualifier_ids)
     for key, rows in ties.items():
-        selected = _latest_revision(rows)
-        y[key] = np.median([value for _, value, _ in selected])
-        clean[key] = all(good for _, _, good in selected)
+        selected = _latest_revision([(revision_vocab[r] if r >= 0 else None, val, ok, q)
+                                     for r, val, ok, q in rows])
+        y[key] = np.median([val for _, val, _, _ in selected])
+        clean[key] = all(ok for _, _, ok, _ in selected)
+        revision_at[key] = revision_ids.get(selected[0][0], -1)
+        winning_flags = tuple(sorted({f for _, _, _, q in selected for f in qualifier_vocab[q]}))
+        qualifiers_at[key] = qualifier_ids.setdefault(winning_flags, len(qualifier_ids))
     if provider == "hubeau":
         y /= 1000.0
     else:
         y *= contract["factor"]
     present = returned.any(axis=0)
-    if site_status is None:
-        diagnostics = _site_outcomes({g: "ok" if present[i] else "empty_series" for g, i in index.items()}, index)
-    elif any((states[g] == "ok") != present[j] for g, j in index.items()):
-        raise ValueError("Site status disagrees with returned rows")
-    diagnostics.update(duplicate_rows=duplicates, returned_site_days=int(returned.sum()),
-                       valid_site_days=int(np.isfinite(y).sum()), quality_counts=dict(quality),
-                       flag_counts=dict(flags), revision_counts=dict(revisions))
-    if provider == "hubeau":
-        diagnostics["qualification_obs_elab"] = dict(quality)
-    result = dict(y=y, mask=np.isfinite(y), clean_mask=clean, dates=dates, diagnostics=diagnostics)
-    result[contract["clean_mask"]] = clean
-    if provider == "lamah":
-        result["aspub"] = result["mask"]
-    return result
+    arrays = dict(y=y, mask=np.isfinite(y), clean_mask=clean, returned=returned, selected_tier=tier,
+                  selected_status_code=np.minimum(tier, 1), selected_revision_id=revision_at,
+                  selected_qualifiers_id=qualifiers_at)
+    panels = {}
+    for pid, roster in rosters.items():
+        if site_status_by_panel is None:
+            states[pid] = {g: "ok" if present[index[g]] else "empty_series" for g in roster}
+            diagnostics[pid] = _site_outcomes(states[pid], roster)
+        elif any((states[pid][g] == "ok") != present[index[g]] for g in roster):
+            raise ValueError("Site status disagrees with returned rows")
+        if len(rosters) == 1:
+            obs = arrays
+        else:
+            columns = [index[g] for g in roster]
+            obs = {key: array[:, columns] for key, array in arrays.items()}
+        quality, flags, revisions = counts[pid]
+        diagnostics[pid].update(duplicate_rows=duplicates[pid], returned_site_days=int(obs["returned"].sum()),
+                                valid_site_days=int(obs["mask"].sum()), quality_counts=dict(quality),
+                                flag_counts=dict(flags), revision_counts=dict(revisions))
+        obs.update(dates=dates.copy(), diagnostics=diagnostics[pid], site_status_by_physical_id=states[pid],
+                   revision_vocab=revision_vocab.copy(), qualifier_vocab=list(qualifier_ids))
+        obs[contract["clean_mask"]] = obs["clean_mask"]
+        if provider == "hubeau":
+            diagnostics[pid]["qualification_obs_elab"] = dict(quality)
+        elif provider == "lamah":
+            obs["aspub"] = obs["mask"]
+        panels[pid] = obs
+    return panels
+
+
+def verify_usgs_nested_consistency(panel_observations, alias_pairs=()):
+    """Require one measurement and one selected provenance per shared physical gauge-day."""
+    masks = {pid: (ids, obs["mask"]) for pid, (ids, obs) in panel_observations.items()}
+    try:
+        summary = reconcile_usgs_nested_gauge_dates(masks, alias_pairs)
+    except ValueError as exc:
+        raise _nested_violation(str(exc)) from exc
+    find = _physical_id("usgs", alias_pairs)
+    rosters, states, codes = {}, {}, {}
+    vocabularies = {"selected_revision_id": "revision_vocab", "selected_qualifiers_id": "qualifier_vocab"}
+    shared_codes = {key: {} for key in vocabularies}
+    for pid, (ids, obs) in panel_observations.items():
+        if list(obs["dates"]) != calendar(pid):
+            raise _nested_violation(f"dates differ for {pid}")
+        rosters[pid] = _roster(ids, find)
+        states[pid] = _site_states(obs.get("site_status_by_physical_id", {}), find)
+        if not np.array_equal(obs["clean_mask"], obs["approved_clean_mask"]):
+            raise _nested_violation(f"clean_mask differs from approved_clean_mask for {pid}")
+        # A local integer code is comparable only after aligning the panel vocabularies.
+        # The last entry maps the -1 sentinel back to itself.
+        codes[pid] = {}
+        for field, vocab in vocabularies.items():
+            common = shared_codes[field]
+            codes[pid][field] = np.array([common.setdefault(v, len(common)) for v in obs[vocab]] + [-1])
+
+    shared = set()
+    for a, b in combinations(rosters, 2):
+        left, right = panel_observations[a][1], panel_observations[b][1]
+        for gauge in sorted(rosters[a].keys() & rosters[b].keys()):
+            shared.add(gauge)
+            where = f"for {gauge} in {a} and {b}"
+            i, j = rosters[a][gauge], rosters[b][gauge]
+            if states[a].get(gauge) != states[b].get(gauge):
+                raise _nested_violation(f"site status differs {where}")
+            for field in ("returned", "mask", "clean_mask"):
+                if not np.array_equal(left[field][:, i], right[field][:, j]):
+                    raise _nested_violation(f"{field} differs {where}")
+            valid = left["mask"][:, i]
+            if not np.allclose(left["y"][valid, i], right["y"][valid, j], rtol=0.0, atol=1e-12):
+                raise _nested_violation(f"physical values differ {where}")
+            for field in ("selected_tier", "selected_status_code", *vocabularies):
+                x, y = left[field][valid, i], right[field][valid, j]
+                if field in vocabularies:
+                    x, y = codes[a][field][x], codes[b][field][y]
+                if not np.array_equal(x, y):
+                    raise _nested_violation(f"{field} differs {where}")
+    return dict(summary, consistency_verified=True, shared_gauges_verified=len(shared))
 
 
 def availability_report(panel_id, mask, rotations):

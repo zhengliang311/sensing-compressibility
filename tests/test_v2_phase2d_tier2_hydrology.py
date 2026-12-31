@@ -382,7 +382,14 @@ def artificial_stages(tmp_path, monkeypatch, request):
                 row = (dict(unit="L/s", grandeur_hydro_elab="QmnJ", qualification_obs_elab="Bonne",
                             value=10000 + (i % 4)*1000) if pid == FR else _us(400 + i%20))
                 for station in ids:
-                    stream.write(json.dumps(dict(row, station_id=station, date=day))+"\n")
+                    record = dict(row, station_id=station, date=day)
+                    if pid == spec.USGS[1] and i == 0 and station == ids[0]:
+                        if getattr(request, "param", None) == "nested_conflict":
+                            record["value"] = 1000
+                        if getattr(request, "param", None) == "duplicate_field":
+                            stream.write(json.dumps(record)[:-1] + ', "value": 400}\n')
+                            continue
+                    stream.write(json.dumps(record)+"\n")
         future["panels"][pid] = dict(station_ids=ids, dates=spec.PANELS[pid]["eval"],
                                      product_version=entry["product_version"], site_status=dict.fromkeys(ids, "ok"),
                                      sha256={"observations.jsonl": run._digest(path)})
@@ -426,9 +433,30 @@ def test_external_stages_with_artificial_archive(artificial_stages):
     scores = json.loads(output.read_bytes())
     assert scores["level1"]["nominal"] == 72 and scores["level1"]["conditional_secondary"] == {}
     assert scores["directed_mechanism"]["panels"][FR] == hydro.NO_ROUTING
+    primary = scores["directed_mechanism"]
+    for key in hydro._endpoint_fields():
+        assert primary[key] == primary["panels"][US][key]
+    assert primary["causal_propagation"] == "not_identified"
+    assert scores["usgs_nested_overlap"]["consistency_verified"] is True
     assert scores["usgs_nested_overlap"]["unique_gauge_dates"] == 731 * len(us["station_ids"])
     assert all(len(x) == 3 for x in scores["g3"]["panels"].values())
+    assert scores["g3"]["panels"][US][0]["action_vector_comparison"] == us["g3"][0]["action_vector_comparison"]
     assert scores["custodian_acquisition_receipt_sha256"] == run._digest(files["acquisition_receipt_json"])
+    assert not (ev.out_dir / "evaluation.json.tmp").exists()
+
+
+@pytest.mark.parametrize("artificial_stages, message", [
+    ("nested_conflict", "USGS nested panel consistency violation"),
+    ("duplicate_field", "Duplicate JSON field name: value"),
+], indirect=["artificial_stages"])
+def test_abort_inconsistent_observations_before_score_start(artificial_stages, message, monkeypatch):
+    invoke, ev, stage, files, journal = artificial_stages
+    monkeypatch.setattr(cust.Tier2Dispatch, "score_start", lambda *a: pytest.fail("Premature scoring marker"))
+    monkeypatch.setattr(run, "_score", lambda *a: pytest.fail("Invalid observations reached scoring"))
+    with pytest.raises(ValueError, match=message):
+        invoke(ev, stage, **files)
+    last = journal.snapshot()["attempts"][-1]
+    assert last["status"] == "failed" and "score_start" not in last
     assert not (ev.out_dir / "evaluation.json.tmp").exists()
 
 
@@ -504,6 +532,11 @@ def test_recover_completed_evaluation_after_publication_failure(artificial_stage
     final = ev.out_dir / "evaluation.json"
     pending = ev.out_dir / "evaluation.json.tmp"
     original_replace, original_fsync = os.replace, os.fsync
+    score, calls = run._score, []
+
+    def score_once(*args):
+        calls.append(1)
+        return score(*args)
 
     def fail_publication(src, dst):
         if dst == final:
@@ -516,6 +549,7 @@ def test_recover_completed_evaluation_after_publication_failure(artificial_stage
         original_fsync(fd)
 
     with monkeypatch.context() as patch:
+        patch.setattr(run, "_score", score_once)
         patch.setattr(os, "replace", fail_publication)
         patch.setattr(os, "fsync", sync_file_only)
         with pytest.raises(OSError, match="evaluation publication failed"):
@@ -531,12 +565,168 @@ def test_recover_completed_evaluation_after_publication_failure(artificial_stage
     cust.write_json(wrong_dir / pending.name, {})
     with pytest.raises(ValueError, match="SHA-256 mismatch"):
         cust.publish_committed_evaluation(wrong_dir, journal.path)
+    os.replace(wrong_dir / pending.name, wrong_dir / final.name)
+    with pytest.raises(ValueError, match="SHA-256 mismatch"):
+        cust.publish_committed_evaluation(wrong_dir, journal.path)
+    monkeypatch.setattr(os, "fsync", sync_file_only)
     cust.publish_committed_evaluation(ev.out_dir, journal.path)
-    assert not pending.exists() and not final.stat().st_mode & 0o222
+    assert calls == [1] and not pending.exists() and not final.stat().st_mode & 0o222
     assert run._digest(final) == last["evaluation_sha256"] and journal.snapshot() == state
 
 
 US, FR = spec.PRIMARY
+
+
+@pytest.mark.parametrize("lock_error", [False, True])
+def test_precommit_cleanup_preserves_primary_error(tmp_path, monkeypatch, lock_error):
+    journal = cust.Tier2ReleaseJournal(tmp_path / "release_journal.json")
+    journal.reserve_attempt(_cust_ready(), prior_journal_sha256=None)
+    lock = tmp_path / "release_journal.json.lock"
+    before = journal.path.read_bytes()
+    unlink = cust.Path.unlink
+
+    def faulty_cleanup(path, *args, **kwargs):
+        if path.suffix == ".tmp" or (lock_error and path == lock):
+            raise OSError("cleanup fault")
+        unlink(path, *args, **kwargs)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(cust.Path, "unlink", faulty_cleanup)
+        with pytest.raises(ValueError, match="Stale prior"):
+            journal.reserve_attempt(_cust_ready(), prior_journal_sha256=None)
+    assert lock.exists() == lock_error and journal.path.read_bytes() == before
+    if lock_error:
+        with pytest.raises(ValueError, match="terminal journal"):
+            cust.clear_stale_journal_lock(journal.path)
+        journal.path.write_bytes(before.replace(b'"role":"freeze"', b'"role":"other"'))
+        with pytest.raises(ValueError, match="chain"):
+            cust.clear_stale_journal_lock(journal.path)
+        assert lock.exists()
+
+
+def _fail_terminal_unlink(patch, journal, suffix):
+    target = journal.path.with_name(journal.path.name + suffix)
+    unlink, calls = cust.Path.unlink, []
+
+    def cleanup(path, *args, **kwargs):
+        if path == target and journal.snapshot()["attempts"][-1]["status"] == "completed":
+            calls.append(path)
+            raise OSError("post-replacement cleanup")
+        unlink(path, *args, **kwargs)
+
+    patch.setattr(cust.Path, "unlink", cleanup)
+    return calls
+
+
+@pytest.mark.parametrize("mixed", [False, True])
+def test_joint_freeze_withheld_or_durably_completed(tmp_path, monkeypatch, mixed):
+    journal = cust.Tier2ReleaseJournal(tmp_path / "release_journal.json")
+    stage = tmp_path / "train"
+    stage.mkdir()
+    digest = cust.write_json(stage / "stage3b.json", {"synthetic": True})
+    entries = {pid: {"station_ids": ["0001"]} for pid in spec.PANELS if pid != spec.LAMAH}
+    source = dict(panels=entries, stage3b_archive_sha256=digest)
+    job = _cust_job(tmp_path, journal, "freeze", payload=source)
+    monkeypatch.setattr(cust.subprocess, "check_output", lambda args, **kw: "fixture" if args[1] == "rev-parse" else b"")
+    monkeypatch.setattr(cust, "_nonroot", lambda: None)
+    monkeypatch.setattr(cust, "_readonly", lambda path, directory=False: None)
+    monkeypatch.setattr(run, "STAGE3B_ARCHIVE_SHA256", digest)
+    monkeypatch.setattr(run.FrozenStage3BAdapter, "from_frozen_suite", lambda obj: None)
+    monkeypatch.setattr(run, "_stage", lambda *args: (source, {}, None))
+    monkeypatch.setattr(run, "_training_input", lambda *args, **kwargs: None)
+    status = "ready" if mixed else hydro.NO_MIXING
+    monkeypatch.setattr(run, "_freeze_panel", lambda *args: dict(directed=dict(status=status)))
+    if not mixed:
+        with pytest.raises(ValueError, match="R1 rewiring"):
+            run.run_freeze_stage(job, stage_dir=stage)
+        assert journal.snapshot()["attempts"][-1]["status"] == "failed"
+        assert not (job.out_dir / "freeze_manifest.json").exists()
+        before = journal.path.read_bytes()
+        lock = tmp_path / "release_journal.json.lock"
+        lock.touch()
+        cust.clear_stale_journal_lock(journal.path)
+        assert not lock.exists() and journal.path.read_bytes() == before
+        return
+    with monkeypatch.context() as patch:
+        calls = _fail_terminal_unlink(patch, journal, ".lock")
+        patch.setattr(cust.Tier2Dispatch, "failed", lambda *args: pytest.fail("Committed freeze failed"))
+        with pytest.raises(OSError, match="post-replacement cleanup"):
+            run.run_freeze_stage(job, stage_dir=stage)
+    state = journal.snapshot()
+    assert len(calls) == 1 and state["attempts"][-1]["status"] == "completed"
+    for name in ("freeze_manifest", "freeze_receipt"):
+        path = job.out_dir / (name + ".json")
+        assert run._digest(path) == state["freeze"][name + "_sha256"]
+        assert stat.S_IMODE(path.stat().st_mode) == 0o444
+    cust.clear_stale_journal_lock(journal.path)
+    assert not calls[0].exists() and journal.snapshot() == state
+
+
+@pytest.mark.parametrize("fault", ["lock", "tmp", "unreadable", "ambiguous", "directory_sync"])
+def test_terminal_evaluation_only_permits_publication(artificial_stages, monkeypatch, fault):
+    invoke, job, stage, files, journal = artificial_stages
+    pending, final = (job.out_dir / name for name in ("evaluation.json.tmp", "evaluation.json"))
+    lock = journal.path.with_name(journal.path.name + ".lock")
+    scores = []
+
+    def score(*args):
+        scores.append(1)
+        return {key: {"passed": False} for key in ("level1", "directed_mechanism", "g3")}
+
+    monkeypatch.setattr(run, "_score", score)
+    monkeypatch.setattr(cust.Tier2Dispatch, "failed", lambda *args: pytest.fail("Committed evaluation failed"))
+    with monkeypatch.context() as patch:
+        if fault in {"lock", "tmp"}:
+            calls = _fail_terminal_unlink(patch, journal, "." + fault)
+            if fault == "tmp":
+                assert invoke(job, stage, **files)["status"] == "completed"
+            else:
+                with pytest.raises(OSError, match="post-replacement cleanup"):
+                    invoke(job, stage, **files)
+            assert len(calls) == 1
+        elif fault == "directory_sync":
+            sync = cust._sync_directory
+
+            def interrupt(directory):
+                if directory == job.out_dir:
+                    raise KeyboardInterrupt("publication directory sync")
+                sync(directory)
+
+            patch.setattr(cust, "_sync_directory", interrupt)
+            with pytest.raises(KeyboardInterrupt, match="directory sync"):
+                invoke(job, stage, **files)
+        else:
+            finish = cust.Tier2Dispatch.finish
+
+            def replay(self):
+                if fault == "unreadable":
+                    raise OSError("unreadable journal")
+                return {"attempts": []}
+
+            def interrupted_finish(*args, **kwargs):
+                finish(*args, **kwargs)
+                patch.setattr(cust.Tier2ReleaseJournal, "snapshot", replay)
+                raise OSError("interrupted finish")
+
+            patch.setattr(cust.Tier2Dispatch, "finish", interrupted_finish)
+            with pytest.raises((ValueError, OSError), match="Ambiguous journal|unreadable journal"):
+                invoke(job, stage, **files)
+    row = journal.snapshot()["attempts"][-1]
+    before = journal.path.read_bytes()
+    assert row["status"] == "completed" and "score_start" in row
+    published = fault in {"tmp", "directory_sync"}
+    assert final.exists() == published and pending.exists() != published
+    result = final if published else pending
+    assert stat.S_IMODE(result.stat().st_mode) == 0o444 and run._digest(result) == row["evaluation_sha256"]
+    assert lock.exists() == (fault == "lock")
+    assert cust.publish_committed_evaluation(job.out_dir, journal.path) == final
+    assert cust.publish_committed_evaluation(job.out_dir, journal.path) == final
+    assert not pending.exists() and stat.S_IMODE(final.stat().st_mode) == 0o444
+    assert run._digest(final) == row["evaluation_sha256"] and scores == [1]
+    if fault == "lock":
+        assert lock.exists()
+        cust.clear_stale_journal_lock(journal.path)
+    assert not lock.exists() and journal.path.read_bytes() == before
 
 
 def test_preregistration_and_conditional_clearance(monkeypatch, tmp_path):
@@ -545,6 +735,10 @@ def test_preregistration_and_conditional_clearance(monkeypatch, tmp_path):
     assert receipt["dev_receipts_checked"] == 5
     assert spec.SPEC["stopping_rule"]["next"] == "paper-writing-relay"
     audit = spec.audit_lamah_ce_clearance(spec.ROOT)
+    archive = (spec.ROOT / "workflow/03_diagnosis/batch_015_phase2d_tier2_hydrology_protocol"
+               / "results/lamah_ce_exposure_clearance_report.json")
+    assert audit == spec.loads_strict_json(archive.read_bytes())
+    assert spec.SPEC["lamah_clearance"]["decision"] == "CLEARED_CONDITIONAL"
     assert audit["review_status"] == "pending_Tier-W" and not audit["archive_access"]
     assert audit["qc_audit"]["post_cutoff_payload_parsed_false"] == 230
     assert "calendar_day(tail)" in "".join(audit["audit"]["post_cutoff_code"])
@@ -744,6 +938,63 @@ def test_provider_snapshot_bounds_dated_revisions_before_selection():
         assert obs["y"][obs["dates"].index("2024-02-29"), 0] == 10 * 0.028316846592
 
 
+@pytest.mark.parametrize("revision", [
+    "20250601T120000Z", "2025-W23-7T12:00:00Z", "20250601", 20250601, "20250601120000",
+    "2025-06-01T12:00:00", "2025-06-01 12:00:00", "2025-02-29", "2025-01-01T24:00:00Z",
+    "2025-01-01T00:00:00.1234567Z", "2025-01-01T00:00:00+24:00", "2025-01-01T00:00:00-03:60",
+    "r", "latest", "", " ", True, False, -1,
+])
+def test_strict_revision_rejection_on_every_row(revision):
+    for rows in _revision_cases(revision):
+        with pytest.raises(ValueError, match="^Unsupported or ambiguous revision label$"):
+            spec.normalize_hydrology_observations(US, rows, ["0001"], snapshot_utc="2025-01-01T00:00:00Z")
+    with pytest.raises(ValueError, match="snapshot_utc"):
+        spec._snapshot_moment(revision)
+
+
+def _revision_cases(revision):
+    old = _us(10, revision="2024-12-31")
+    new = _us(30, revision=revision)
+    return [[new], [old, new], [old, dict(new, status="Provisional")],
+            [new, new], *[[dict(new, value=v)] for v in (None, -1, np.nan, np.inf)]]
+
+
+@pytest.mark.parametrize("stamp", ["2025-01-01T00:00:01Z", "2025-01-01T02:00:01+02:00",
+                                   "2024-12-31T19:00:00.000001-05:00"])
+def test_revision_cutoff_excess_on_every_row(stamp):
+    for rows in _revision_cases(stamp):
+        with pytest.raises(ValueError, match="^Revision newer than registered provider snapshot$"):
+            spec.normalize_hydrology_observations(US, rows, ["0001"], snapshot_utc="2025-01-01T00:00:00Z")
+
+
+def test_revision_canonical_ties_and_inclusive_cutoff():
+    cutoff = "2025-01-01T00:00:00Z"
+    for label in ("2025-01-01", cutoff, "2025-01-01T02:00:00+02:00", "2024-12-31T19:00:00.000000-05:00"):
+        assert spec._parse_revision_label(label) == ("iso", spec._snapshot_moment(cutoff))
+        for rows in _revision_cases(label):
+            spec.normalize_hydrology_observations(US, rows, ["0001"], snapshot_utc=cutoff)
+    for label in ("r1.02", "rev01.2", "V1.2", "1.2"):
+        assert spec._parse_revision_label(label) == ("version", (1, 2))
+    assert spec._parse_revision_label(0) == ("version", (0,))
+    assert spec._parse_revision_label("9999999") == ("version", (9999999,))
+    for a, b in (("rev01", "rev1"), (cutoff, "2025-01-01"), (None, None)):
+        rows = [_us(10, revision=a, qualifiers=["z"]), _us(30, revision=b, qualifiers=["a"])]
+        obs = spec.normalize_hydrology_observations(US, rows, ["0001"], snapshot_utc=cutoff)
+        assert obs["y"][obs["mask"]].item() == 20*.028316846592
+        assert obs["qualifier_vocab"][obs["selected_qualifiers_id"][obs["mask"]].item()] == ("A", "Z")
+        assert obs["selected_revision_id"][obs["mask"]].item() == (-1 if a is None else 0)
+
+
+def test_duplicate_fields_in_nested_custody_json(tmp_path, monkeypatch):
+    path = tmp_path / "release_journal.json"
+    path.write_bytes(b'{"panels":[{"revision":"r1","revision":"r2"}]}')
+    monkeypatch.setattr(cust, "_readonly", lambda p: None)
+    for load in (lambda: spec.loads_strict_json(path.read_bytes()), lambda: cust._read_external(path),
+                 cust.Tier2ReleaseJournal(path).snapshot):
+        with pytest.raises(ValueError, match="Duplicate JSON field name: revision"):
+            load()
+
+
 def test_provider_snapshot_is_shared_and_qc_uses_selected_revision():
     stamp = "2026-01-01T00:00:00Z"
     spec.verify_provider_snapshots({"usgs": stamp}, spec.USGS)
@@ -777,7 +1028,7 @@ def test_eu_clean_masks(pid):
         fields = (dict(grandeur_hydro_elab="QmnJ", qualification_obs_elab="Bonne" if not i else "Douteuse",
                        unit=("L/s", "ls-1", "l/s")[i % 3]) if pid == FR else
                   dict(unit="m^3/s", qceq=int(i == 1), qcol=int(i == 2)))
-        rows.append(dict(fields, station_id="x", date=dates[i], value=v, revision="r"))
+        rows.append(dict(fields, station_id="x", date=dates[i], value=v, revision="r1"))
     result = spec.normalize_hydrology_observations(pid, rows, ["x"])
     assert result["y"][0, 0] == (1 if pid == FR else 1000) and result["y"][1, 0] == 0
     assert result["mask"].sum() == 3 and result["clean_mask"].sum() == 1
@@ -789,6 +1040,98 @@ def test_eu_clean_masks(pid):
     for bad in (dict(unit="cms"), dict(date="2018-01-01")):
         with pytest.raises(ValueError):
             spec.normalize_hydrology_observations(pid, [dict(rows[0], **bad)], ["x"])
+
+
+def test_usgs_canonical_union_and_panel_projections():
+    aliases = [("0001", "mid"), ("mid", "USGS-99")]
+    rosters = dict(zip(spec.USGS, (["0001", "1"], ["99"], ["1", "usgs::mid"])))
+    status = {pid: dict.fromkeys(ids, "ok") for pid, ids in rosters.items()}
+    a = _us(10, revision="rev01", qualifiers=["b", "a"])
+    rows = [a, a, _us(999, revision="rev30", status="Provisional"),
+            _us(5, station_id="1", unit="FT3/S", revision="2024-12-31"),
+            _us(None, date="2023-01-01", station_id="99")]
+    panels = spec.project_canonical_usgs_panels(
+        iter(rows), rosters, site_status_by_panel=status, alias_pairs=aliases, snapshot_utc="2025-01-01T00:00:00Z")
+    summary = spec.verify_usgs_nested_consistency({p: (rosters[p], obs) for p, obs in panels.items()}, aliases)
+    assert summary["consistency_verified"] and summary["shared_gauges_verified"] == summary["unique_gauges"] == 2
+    assert summary["unique_gauge_dates"] == 2 and summary["duplicate_gauge_dates"] == 3
+    first = panels[US]
+    types = dict(returned=bool, selected_tier=np.int8, selected_status_code=np.int8,
+                 selected_revision_id=np.int32, selected_qualifiers_id=np.int32)
+    for key, dtype in types.items():
+        assert first[key].shape == (731, 2) and first[key].dtype == dtype
+    assert sum(first[k].dtype.itemsize for k in types)*731*7780 < 90_000_000
+    assert first["returned"][0, 0] and not first["mask"][0, 0]
+    assert all(first[k][0, 0] == -1 for k in types if k != "returned")
+    day = first["dates"].index(a["date"])
+    assert first["selected_tier"][day, 0] == 2 and first["selected_status_code"][day, 0] == 1
+    assert first["qualifier_vocab"][first["selected_qualifiers_id"][day, 0]] == ("A", "B")
+    assert first["revision_vocab"][first["selected_revision_id"][day, 0]] == "v1"
+    assert first["y"][day, 0] == 2*first["y"][day, 1] == 10*.028316846592
+    for pid, ids in rosters.items():
+        records = [r for r in rows if pid != spec.USGS[1] or r["station_id"] != "1"]
+        local = spec.normalize_hydrology_observations(pid, records, ids, site_status=status[pid], alias_pairs=aliases)
+        assert local["diagnostics"] == panels[pid]["diagnostics"]
+        for field in ("y", "mask", "clean_mask", "returned", "selected_tier", "selected_status_code"):
+            np.testing.assert_array_equal(local[field], panels[pid][field])
+
+
+def test_usgs_union_absence_limits_are_panel_local():
+    rosters = {pid: [*list("abcd"), site] for pid, site in zip(spec.USGS[:2], ("e", "f"))}
+    states = {pid: {s: "ok" if s in "abcd" else "http_404" for s in ids} for pid, ids in rosters.items()}
+    panels = spec.project_canonical_usgs_panels(
+        [_us(0, station_id=s) for s in "abcd"], rosters, site_status_by_panel=states)
+    assert all(obs["diagnostics"]["genuine_absence_fraction"] == .2 for obs in panels.values())
+
+
+@pytest.mark.parametrize("unit", ["cfs", "ft^3/s", "ft3/s", "ft³/s", "FT3/S", " CFS "])
+def test_usgs_equivalent_units_aliases_and_local_vocabularies(unit):
+    aliases = [("2", "3"), ("0001", "2")]
+    first, second = spec.USGS[:2]
+    a = [_us(10, revision="2024-12-31", qualifiers=["X", "y"]), _us(0, date="2023-01-01", revision="rev01")]
+    b = [_us(0, station_id="3", date="2023-01-01", revision="v1"),
+         _us(10, station_id="3", unit=unit, revision="2024-12-31T00:00:00Z", qualifiers=["Y", "x"])]
+    panels = {first: (["0001"], spec.normalize_hydrology_observations(first, a + a, ["0001"])),
+              second: (["3"], spec.normalize_hydrology_observations(second, b, ["3"]))}
+    assert spec.verify_usgs_nested_consistency(panels, aliases)["unique_gauge_dates"] == 2
+    b[1]["value"] = 1000
+    panels[second] = ["3"], spec.normalize_hydrology_observations(second, b, ["3"])
+    with pytest.raises(ValueError, match="USGS nested panel consistency violation: physical"):
+        spec.verify_usgs_nested_consistency(panels, aliases)
+
+
+def test_usgs_nested_value_counterexample_at_score_entry(tmp_path):
+    panels, observations = {}, {}
+    for pid, value in zip(spec.USGS, (10, 1000, 0)):
+        panels[pid] = dict(station_ids=["0001"])
+        observations[pid] = spec.normalize_hydrology_observations(
+            pid, [_us(value, revision="2024-12-31")], ["0001"], snapshot_utc="2025-01-01T00:00:00Z")
+    with pytest.raises(ValueError, match="USGS nested panel consistency violation: physical"):
+        run._score(dict(panels=panels, alias_pairs=[]), tmp_path, observations)
+
+
+@pytest.mark.parametrize("change", ["dates", "site_status", "absent", "invalid", "missing_return", "qc",
+                                    "tier", "status", "revision", "qualifiers", "zero"])
+def test_usgs_shared_day_disagreement(change):
+    first, second = spec.USGS[1:]
+    common = _us(1, date="2023-01-01")
+    row = _us(10, revision="r1")
+    a = spec.normalize_hydrology_observations(first, [common, row], ["0001"])
+    changes = {"invalid": dict(value=None), "qc": dict(qualifiers=["ice"]),
+               "tier": dict(qualifiers=["backwater"]), "revision": dict(revision="r2"),
+               "qualifiers": dict(qualifiers=["X"]), "zero": dict(value=0)}
+    rows = [common] if change == "absent" else [common, dict(row, **changes.get(change, {}))]
+    if change == "missing_return":
+        rows.append(_us(None, date="2023-01-02"))
+    b = spec.normalize_hydrology_observations(second, rows, ["0001"])
+    if change == "dates":
+        b["dates"].reverse()
+    if change == "site_status":
+        b["site_status_by_physical_id"]["0001"] = "discontinued"
+    if change == "status":
+        b["selected_status_code"][b["mask"]] = 0
+    with pytest.raises(ValueError, match="USGS nested panel consistency violation:"):
+        spec.verify_usgs_nested_consistency({first: (["0001"], a), second: (["0001"], b)})
 
 
 def test_abort_and_support_boundaries():
@@ -896,6 +1239,32 @@ def _decision_fixture():
         installation_orders={m: list(range(grid[-1])) for m in raw})
 
 
+def test_frozen_g3_actions_distinguish_equal_counts_from_equal_vectors():
+    frozen = _decision_fixture()
+    comparison = frozen["action_vector_comparison"]
+    assert set(comparison) == set(hydro.COMPARATORS)
+    assert comparison["calibrated_lw"] == dict(
+        identical_effective_budget_vector=True, n_differing_queries=0, n_queries=36,
+        positive_success_gain_structurally_impossible=True)
+    assert comparison["historical_d1_replay"]["n_differing_queries"] == 27
+    zeros = np.zeros((len(frozen["budgets"]), 731, 2))
+    result = hydro.evaluate_tier2_g3_decision_sufficiency(frozen, dict.fromkeys(run.a.LAYOUTS, zeros))
+    assert result["action_vector_comparison"] == comparison
+    assert not result["passed"] and result["success_gains"]["calibrated_lw"] == 0
+    policies = frozen["policies"]
+    reference = policies[hydro.METHOD]
+    # Keep even the budget histogram identical, swapping only two declared installations.
+    other = [row.copy() for row in reversed(reference)]
+    i, j = next((i, j) for i, x in enumerate(other) for j, y in enumerate(other)
+                if x["declared"] and y["declared"] and x["effective_b"] != y["effective_b"])
+    other[i]["effective_b"], other[j]["effective_b"] = other[j]["effective_b"], other[i]["effective_b"]
+    assert hydro._action_counts(other) == hydro._action_counts(reference)
+    changed = hydro._compare_action_vectors(dict(policies, calibrated_lw=other))
+    assert changed["calibrated_lw"] == dict(
+        identical_effective_budget_vector=False, n_differing_queries=2, n_queries=36,
+        positive_success_gain_structurally_impossible=False)
+
+
 def test_complete_action_ledger_and_stress_isolation():
     policy = _decision_fixture()
     cal = policy["calendar"]
@@ -928,18 +1297,28 @@ def test_complete_action_ledger_and_stress_isolation():
     assert all(x is None for x in result["success_gains"].values())
     assert result["full"][hydro.METHOD]["fa_rate"] is result["full"][hydro.METHOD]["success_coverage"] is None
     sse[:, 365:] = np.nan
-    assert hydro.evaluate_tier2_g3_decision_sufficiency(policy, data)["status"] == "insufficient_support"
+    inadequate = hydro.evaluate_tier2_g3_decision_sufficiency(policy, data)
+    assert inadequate["status"] == "insufficient_support"
+    assert inadequate["action_vector_comparison"] == policy["action_vector_comparison"]
     zero = hydro.g3_risk_summary(dict(declarations=0, achievable=20, successes=0, false_abstain=20,
                                       false_feasible=0, boundary_declarations=0, boundary_queries=20))
     assert not zero["feasible"] and zero["ff_rate"] is None
 
 
-def test_hydro_sparse_rewire_matches_e1():
+@pytest.mark.parametrize("dense_fixture", [False, True])
+def test_hydro_sparse_rewire_matches_e1(dense_fixture):
+    from scipy import sparse
     from scripts.v2.verify_phase2d_tier2_hydrology import _synthetic_panel
     from sensingcompress.v2 import phase2d_e1_harness as e1
     from sensingcompress.v2 import phase2d_tier2_hydrology_harness as h
 
     train = _synthetic_panel("usgs_conus_L2_q")
+    if dense_fixture:
+        # Retain the original E1 parity example alongside the routed path.
+        rng = np.random.default_rng(410 + list(spec.PANELS).index(US))
+        train.coords = rng.uniform([40, -92], [48, -80], (26, 2))
+        w = np.triu((rng.random((26, 26)) < .21) * rng.uniform(.2, 1., (26, 26)), 1)
+        train.W_phys = sparse.csr_matrix(w + w.T)
     xy = train.coords[:, ::-1]
     d = e1.haversine_km_matrix(xy)
     for sparse_switch, reference in (
@@ -954,27 +1333,193 @@ def test_hydro_sparse_rewire_matches_e1():
             assert actual["bin_counts_after"] == dense["bin_counts_before"]
 
 
+def _r1_forest():
+    from scipy import sparse
+
+    path = verify._synthetic_panel(US).W_phys
+    w = sparse.block_diag([path, 2*path[:13, :13], [[0., 4.], [4., 0.]], [[0.]]], format="csr")
+    points = np.random.default_rng(42).uniform([-92, 40], [-80, 48], (w.shape[0], 2))
+    return w, points
+
+
+def test_hydro_r1_per_component_proposals_and_diagnostics(monkeypatch):
+    from scipy import sparse
+
+    w, xy = _r1_forest()
+    calls, switch = [], hydro._switch_slots
+
+    def observe(graph, edges, rng, attempts):
+        original = edges.copy()
+        accepted = switch(graph, edges, rng, attempts)
+        calls.append((original, edges, attempts))
+        return accepted
+
+    monkeypatch.setattr(hydro, "_switch_slots", observe)
+    row = hydro.per_component_degree_rewire(w, xy, 20261231, min_changed_fraction=0.)
+    new = row["adjacency"]
+    assert [(before[0], n) for before, _, n in calls] == [((0, 1), 40*25), ((26, 27), 40*12)]
+    for before, after, _ in calls:
+        assert before == sorted(before)
+        assert all(w[u, v] == new[x, y] for (u, v), (x, y) in zip(before, after))
+    assert row["total_edges"] == 38 and row["immutable_edges"] == 1 and new[39, 40] == 4.
+    assert row["multi_edge_component_edges"] == 37 and row["attempted_swaps"] == 40*37
+    assert 0 < row["accepted_swaps"] < row["attempted_swaps"]
+    assert all(row[k] is True for k in ("components_preserved", "degree_preserved", "simple_edges_preserved",
+                                        "weight_multiset_preserved", "invariants_verified"))
+    np.testing.assert_array_equal(np.diff(w.indptr), np.diff(new.indptr))
+    np.testing.assert_array_equal(sparse.csgraph.connected_components(w)[1],
+                                  sparse.csgraph.connected_components(new)[1])
+    assert not (new != new.T).nnz and not new.diagonal().any()
+    assert (new.data > 0).all() and np.isfinite(new.data).all()
+    i, j, weight = sparse.find(sparse.triu(new, 1))
+    assert row["adjacency_sha256"] == hydro.sc.canonical_sha256(sorted(zip(i, j, weight)))
+    lost = set(zip(*sparse.triu(w, 1).nonzero())) - set(zip(i, j))
+    assert row["changed_edge_fraction"] == len(lost)/38
+    strength = np.asarray(w.sum(1)).ravel()
+    delta = np.abs(np.asarray(new.sum(1)).ravel() - strength)
+    assert row["max_abs_strength_change"] == delta.max() > 0
+    assert row["mean_abs_strength_change"] == delta.mean()
+    assert row["l1_strength_change_ratio"] == delta.sum()/strength.sum()
+    distance = hydro.e1.haversine_km_matrix(xy)
+    for suffix, graph in (("before", w), ("after", new)):
+        km = distance[sparse.triu(graph, 1).nonzero()]
+        for name, stat in (("max", np.max), ("mean", np.mean), ("median", np.median)):
+            assert row[f"{name}_edge_distance_{suffix}"] == pytest.approx(stat(km))
+    benchmark = hydro._rewiring_summary(w, [], [dict(matched=row)])["prufer_tree_benchmark"]
+    assert benchmark["all_components_are_trees"] and benchmark["expected_retained_edges"] == 2+2+1
+    assert benchmark["expected_changed_fraction"] == 1 - 5/38
+
+
+def test_hydro_r1_invariant_failures_are_detected_from_csr():
+    from scipy import sparse
+
+    w, xy = _r1_forest()
+    wrong_component = np.arange(w.shape[0])
+    wrong_component[[2, 28]] = [28, 2]  # Same degrees, altered component membership.
+    degree = w.toarray()
+    degree[0, 1] = degree[1, 0] = 0.
+    degree[0, 2] = degree[2, 0] = w[0, 1]
+    weights = w.toarray()
+    weights[0, 1] = weights[1, 0] = w[26, 27]
+    weights[26, 27] = weights[27, 26] = w[0, 1]  # Same global multiset.
+    for altered in (w[wrong_component][:, wrong_component], degree, weights, w+sparse.eye(w.shape[0]),
+                    w[:-1, :-1], sparse.triu(w), -w, w*np.nan):
+        with pytest.raises(ValueError, match="R1 rewiring invariant violated"):
+            hydro._r1_diagnostics(w, sparse.csr_matrix(altered), xy)
+    for invalid in (w+sparse.eye(w.shape[0]), sparse.triu(w), -w, w*np.nan, sparse.csr_matrix(w.shape)):
+        with pytest.raises(ValueError, match="positive, symmetric"):
+            hydro.per_component_degree_rewire(invalid, xy, 20261231)
+
+
+def _r1_freeze(train):
+    fit = hydro.a._prefix(train, len(train.y))
+    pairs = [(np.delete(np.arange(len(train.site_ids)), i), np.array([i])) for i in range(3)]
+    orders = [dict(P2_phys=p, P2_std=p[::-1]) for p, _ in pairs]
+    return hydro.freeze_directed_mechanism(spec.LAMAH, train, fit, pairs, orders, [1.]*3)
+
+
+def test_hydro_r1_fresh_process_and_overlap():
+    import subprocess
+    import sys
+    from itertools import combinations
+
+    frozen = _r1_freeze(verify._synthetic_panel(spec.LAMAH))
+    summary, records = frozen["rewiring_summary"], frozen["rewiring"]
+    command = """
+import json, sys
+sys.path.insert(0, "tests")
+from test_v2_phase2d_tier2_hydrology import _r1_freeze, verify, spec
+state = _r1_freeze(verify._synthetic_panel(spec.LAMAH))
+print(json.dumps([state["rewiring_summary"], state["rewiring"]]))
+"""
+    output = subprocess.check_output([sys.executable, "-B", "-c", command], cwd=spec.ROOT)
+    assert json.loads(output) == [summary, records]
+    edges = [{(u, v) for u, v in zip(g["i"], g["j"]) if u < v} for g in frozen["matched"]]
+    overlap = [len(a & b)/25 for a, b in combinations(edges, 2)]
+    assert len(overlap) == 300
+    assert summary["between_seed_overlap"] == dict(n_pairs=300, min=min(overlap), max=max(overlap),
+                                                   median=np.median(overlap), mean=np.mean(overlap))
+    tree = summary["prufer_tree_benchmark"]
+    assert tree["expected_retained_edges"] == 2 and tree["expected_changed_fraction"] == 1-2/25
+    turnovers = [r["matched"]["changed_edge_fraction"] for r in records]
+    assert min(turnovers) == .80 and tree["empirical_mean_changed_fraction"] == np.mean(turnovers)
+    companions = [r["distance_2bin_sensitivity"] for r in records]
+    assert all(c["role"] == "descriptive_only" and c["n_bins"] == 2 and c["min_changed_fraction"] == .50
+               for c in companions)
+    assert all(c["status"] == "ok" and c["changed_edge_fraction"] >= .50 for c in companions)
+    assert frozen["status"] == "ready"
+
+
+def test_hydro_r1_threshold_in_generation_and_evaluation():
+    train = verify._synthetic_panel(spec.LAMAH)
+    # Every new edge on a straight, equally spaced path exceeds both original distance bins.
+    train.coords = np.column_stack((np.full(26, 45.), np.arange(26)))
+    frozen = _r1_freeze(train)
+    assert frozen["status"] == "ready"
+    assert all(r["distance_2bin_sensitivity"]["status"] == "unresolved_insufficient_mixing"
+               for r in frozen["rewiring"])
+    y = train.y[:731]
+    row = hydro.evaluate_directed_mechanism(frozen, {"operational": y})["operational"]
+    assert row["rewiring_summary"] == frozen["rewiring_summary"]
+    # Isolate the mixing decision by making all prediction and retention contrasts favorable.
+    controls, matched = row["controls"], row["matched_rewired"]
+    for control in [*controls.values(), *matched]:
+        control.update(nrmse=dict.fromkeys(hydro.SERVICES, 1.), Q1_spatial_nontrivial=.4)
+    controls["downstream_directed"]["nrmse"] = dict.fromkeys(hydro.SERVICES, .98)
+    controls["symmetrized"]["Q1_spatial_nontrivial"] = .5
+
+    def report():
+        return hydro._directed_report(dict(frozen, cells=[]), y, None, controls, matched, {})
+
+    assert report()["passed"]
+    last = frozen["rewiring"][-1]["matched"]
+    for key, value in (("changed_edge_fraction", .799), ("invariants_verified", False)):
+        original = last[key]
+        last[key] = value
+        bad = report()
+        assert bad["status"] == hydro.NO_MIXING and not bad["topology_retention_passed"] and not bad["passed"]
+        last[key] = original
+    frozen["rewiring"].pop()
+    assert report()["status"] == hydro.NO_MIXING
+    train.W_phys_directed[23, 24] = 0.
+    train.W_phys_directed.eliminate_zeros()
+    train.W_phys = train.W_phys_directed.maximum(train.W_phys_directed.T)
+    failed = _r1_freeze(train)
+    worst = min((r["matched"] for r in failed["rewiring"]), key=lambda r: r["changed_edge_fraction"])
+    assert .50 <= worst["changed_edge_fraction"] < .80
+    assert worst["status"] == "unresolved_insufficient_mixing"
+    assert failed["status"] == hydro.NO_MIXING and not failed["matched"]
+    assert failed["rewiring_summary"]["between_seed_overlap"] is None
+
+
 def test_hydro_routing_gate_and_no_mixing():
-    from scripts.v2.verify_phase2d_tier2_hydrology import _synthetic_panel
-    from sensingcompress.v2 import phase2a, phase2d_tier2_hydrology_harness as h
+    from scipy import sparse
+    from sensingcompress.v2 import phase2d_tier2_hydrology_harness as h
 
     unavailable = h.freeze_directed_mechanism("hubeau_L1_q", None, None, None, None, None)
     assert h.evaluate_directed_mechanism(unavailable, {"operational": None})["operational"] == {
-        "status": "unavailable_no_routing", "routed": False, "directed_controls_eligible": False}
-    train = _synthetic_panel(h.LAMAH)
-    fit = phase2a._prefix(train, len(train.y))
-    pairs = [(np.delete(np.arange(len(train.site_ids)), i), np.array([i])) for i in range(3)]
-    orders = [dict(P2_phys=p, P2_std=p[::-1]) for p, _ in pairs]
-    frozen = h.freeze_directed_mechanism(h.LAMAH, train, fit, pairs, orders, [1.]*3)
+        "status": "unavailable_no_routing", "routed": False, "directed_controls_eligible": False,
+        "endpoint_name": "directed_spatial_prior_predictive_advantage", "causal_propagation": "not_identified",
+        "topology_retention_passed": False, "predictive_advantage_passed": False,
+        "directed_spatial_prior_predictive_advantage": False, "passed": False}
+    train = verify._synthetic_panel(h.LAMAH)
+    train.W_phys_directed = sparse.csr_matrix((np.ones(13), (np.arange(0, 26, 2), np.arange(1, 26, 2))),
+                                             shape=(26, 26))
+    train.W_phys = train.W_phys_directed.maximum(train.W_phys_directed.T)
+    frozen = _r1_freeze(train)
     assert [r["seed"] for r in frozen["rewiring"]] == list(range(20261231, 20261256))
     assert all(r["matched"]["changed_edge_fraction"] == 0 for r in frozen["rewiring"])
+    assert all(r["matched"]["attempted_swaps"] == r["matched"]["accepted_swaps"] == 0
+               for r in frozen["rewiring"])
+    assert frozen["rewiring_summary"]["prufer_tree_benchmark"]["expected_retained_edges"] == 13
     result = h.evaluate_directed_mechanism(frozen, {"operational": train.y[:731]})["operational"]
+    assert result["causal_propagation"] == "not_identified"
     assert result["status"] == "unresolved_insufficient_rewiring_mixing"
     assert not result["passed"] and not result["matched_rewired"]
     assert result["Q1_topology_empirical_p"] is None
     train.W_phys_directed = train.W_phys
     with pytest.raises(ValueError, match="DAG"):
-        h.freeze_directed_mechanism(h.LAMAH, train, fit, pairs, orders, [1.]*3)
+        _r1_freeze(train)
 
 
 def test_hydro_lag_uses_only_inputs_available_at_issue():
@@ -992,16 +1537,55 @@ def test_hydro_lag_uses_only_inputs_available_at_issue():
     mu, sd = np.full(3, 10.), np.ones(3)
 
     def scores():
-        return h._causal_scores(cell, y, h._standardized(y, mu, sd), mu, sd)
+        return h._lag_scores(cell, y, h._standardized(y, mu, sd), mu, sd)
 
     initial = scores()
-    assert initial["upstream"]["physical"] < initial["reversed"]["physical"]
+    ahead = initial["one_day_ahead"]
+    assert ahead["upstream_on_common"]["physical"] < ahead["reversed_on_common"]["physical"]
+    assert ahead["common_reachable_targets"] == ahead["common_target_days"] == 1
+    assert ahead["nuisance_on_common"]["physical"] == 1.
+    assert ahead["time_of_issue"] == "<= t-1" and ahead["max_input_day_index"] == 1
+    assert initial["contemporaneous_plus_lagged"]["time_of_issue"] == "<= t"
     y[2, 2] = 10000.
     assert scores() == initial
     y[0, 0] = 10.
-    assert scores()["upstream"]["physical"] > initial["upstream"]["physical"]
+    assert scores()["one_day_ahead"]["upstream_on_common"]["physical"] > ahead["upstream_on_common"]["physical"]
     with pytest.raises(ValueError, match="later"):
         h.assert_time_of_issue([0, 2], [0, 1])
+    with pytest.raises(ValueError, match="later"):
+        h.assert_time_of_issue([0, 2], [1, 2])
+
+
+def test_paired_lag_uses_common_reachable_observed_days_only():
+    from scipy import sparse
+
+    # 0 -> 1 -> 2, 0 -> 3 and 4 -> 2. Only gauge 1 has both directions.
+    w = sparse.csr_matrix((np.ones(4), ([0, 1, 0, 4], [1, 2, 3, 2])), shape=(5, 5))
+    sites, held = np.array([0, 2]), np.array([1, 3, 4])
+    z = np.random.default_rng(22).normal(size=(100, 5))
+    lag = hydro._freeze_lags(z, np.isfinite(z), sites, held, w)
+    cell = dict(lag=lag, sites=sites, held=held, scale=1.)
+    y = np.full((731, 5), 10.)
+    y[0, 0], y[0, 2] = 15., 11.
+    y[1, 0], y[2, 2], y[4, 1] = np.nan, np.nan, np.nan
+    mu, sd = np.full(5, 10.), np.ones(5)
+
+    def ahead():
+        return hydro._lag_scores(cell, y, hydro._standardized(y, mu, sd), mu, sd)["one_day_ahead"]
+
+    report = ahead()
+    assert report["upstream_reachable_targets"] == report["reversed_reachable_targets"] == 2
+    assert report["common_reachable_targets"] == 1 and report["common_target_days"] == 727
+    assert report["time_of_issue"] == "<= t-1" and report["max_input_day_index"] == 729
+    assert report["nuisance_predictor"] == "installed_lag1_mean"
+    assert report["nuisance_on_common"]["physical"] == pytest.approx(3/np.sqrt(727))
+    for field in ("upstream_on_common", "reversed_on_common", "nuisance_on_common"):
+        assert report[field]["cells"] == 727 and report[field]["sites"] == 1
+    for field in ("upstream_lag1", "reversed_lag1", "lag1_nuisance_only"):
+        assert report[field]["cells"] == 730*3-1
+    y[0, held] = 1000.  # Unscored held history.
+    y[-1, sites] = 1000.  # Same-day installed observations on the last target day.
+    assert ahead() == report
 
 
 def test_hydro_strata_keep_training_thresholds():
@@ -1045,11 +1629,48 @@ def test_hydro_common_mode_uses_only_observed_installed_sites():
     assert report["cells"][0]["physical"] < 1e-13
 
 
+def test_installed_physical_mean_and_target_climatology_fallback():
+    installed = np.array([[1., 5.], [np.nan, 9.], [np.nan, np.nan], [-1., np.nan]])
+    prediction = hydro._installed_physical_mean(installed, np.array([7., -2.]))
+    np.testing.assert_array_equal(prediction, [[3., 3.], [9., 9.], [7., 0.], [0., 0.]])
+
+
+def test_hydro_six_required_comparisons_on_one_common_service():
+    controls = ["reversed_directed", "symmetrized", "matched_rewired", "covariance_only",
+                "common_mode_only", "installed_physical_mean"]
+    assert spec.SPEC["directed_mechanism"]["comparators"] == controls
+    scores = {name: dict.fromkeys(hydro.SERVICES, 1.) for name in controls}
+    scores["downstream_directed"] = dict.fromkeys(hydro.SERVICES, .98)
+
+    def passed():
+        return hydro.directed_mechanism_passed(scores, .50, [.40]*25)
+
+    assert passed()
+    scores["symmetrized"] = dict.fromkeys(hydro.SERVICES, .50)
+    assert not passed()
+    scores["symmetrized"] = dict.fromkeys(hydro.SERVICES, 1.)
+    for control in controls:
+        row = scores.pop(control)
+        assert not passed()
+        scores[control] = row
+        for invalid in (None, 0., -1., np.nan, np.inf):
+            row["physical"] = invalid
+            assert not passed() and hydro._relative_gain(.98, invalid) is None
+        row["physical"] = 1.
+    assert hydro._relative_gain(0., 0.) is None
+    for invalid in (None, np.nan, np.inf):
+        assert hydro._relative_gain(invalid, 1.) is None
+        assert not hydro.directed_mechanism_passed(scores, .5, [.4]*24 + [invalid])
+    scores["symmetrized"]["physical"] = .98
+    scores["installed_physical_mean"]["equal_site_standardized"] = .98
+    assert not passed()
+
+
 def test_hydro_directional_margin_and_empirical_tail():
     from sensingcompress.v2 import phase2d_tier2_hydrology_harness as h
 
     scores = {name: dict(physical=1., equal_site_standardized=1.)
-              for name in ("matched_rewired", "reversed_directed", "covariance_only", "common_mode_only")}
+              for name in spec.SPEC["directed_mechanism"]["comparators"]}
     scores["downstream_directed"] = dict(physical=.99, equal_site_standardized=1.01)
     assert h.directed_mechanism_passed(scores, .5, [.4]*25)
     assert not h.directed_mechanism_passed(scores, .5, [.4]*24)
@@ -1082,7 +1703,8 @@ def test_hydro_lags_fit_observed_responses_only():
     assert obs.sum() == 50
     for key, col in (("upstream", 0), ("reversed", 2)):
         x = z[:-1, col][obs]
-        expected = (x @ z[1:, 1][obs]) / (x @ x + .01 * obs.sum())
+        nuisance = z[:-1, sites][obs].mean(axis=1)
+        expected = (x @ (z[1:, 1][obs] - nuisance)) / (x @ x + .01 * obs.sum())
         np.testing.assert_allclose(lag[key]["weights"], [expected], atol=1e-13, rtol=0)
     design = np.column_stack((z[1:, sites], z[:-1, sites]))
     for j, col in enumerate(held[:2]):
@@ -1233,6 +1855,7 @@ def test_hydro_identical_signals_on_weighted_forest():
 
 @pytest.fixture(scope="module")
 def weighted_forest_reports():
+    from copy import deepcopy
     from scipy import sparse
     from types import SimpleNamespace
 
@@ -1255,12 +1878,24 @@ def weighted_forest_reports():
     paired = run.PairedUncertainty(US, state["basin_groups"], rotations)
     t = np.arange(731)[:, None]
     common = np.tile(10 + np.sin(t), (1, 128))
+    # Both published fixtures draw their next samples from this state.
+    iid_driver = deepcopy(rng).normal(size=(731, 1))
     noisy = common + rng.normal(0, .1, common.shape)
     # Edges run from j to j-1. The wave travels one gauge downstream per day.
     j = np.arange(128) % 64
     river = 10 + np.exp(-j / 32) * np.sin(2 * np.pi * (t + j) / 192)
-    return hydro.evaluate_directed_mechanism(state["directed"], dict(common=common, noisy=noisy, river=river),
-                                             uncertainty=paired)
+    reports = hydro.evaluate_directed_mechanism(
+        state["directed"], dict(common=common, noisy=noisy, wave=river), uncertainty=paired)
+    amplitude = np.exp(-j / 32)
+    shuffle = np.random.default_rng(79).permutation(len(t))
+    reports.update(hydro.evaluate_directed_mechanism(
+        state["directed"], dict(permuted_wave=river[shuffle], synchronous=10 + amplitude*np.sin(t),
+                                iid_common=10 + amplitude*iid_driver)))
+    # The installed physical mean is exact even when training climatologies differ.
+    train.y = train_y - 2*amplitude
+    other = run._freeze_panel(US, train, verify._synthetic_adapter())
+    reports.update(hydro.evaluate_directed_mechanism(other["directed"], dict(same_flow=common)))
+    return reports
 
 
 @pytest.mark.parametrize("case", ["common", "noisy"])
@@ -1284,10 +1919,69 @@ def test_weighted_forest_rejects_common_signal(weighted_forest_reports, case):
         assert paired["deletion"][service]["usable"] == 2
 
 
-def test_weighted_forest_detects_downstream_propagation(weighted_forest_reports):
-    row = weighted_forest_reports["river"]
-    assert row["passed"] and row["Q1_topology_empirical_p"] == 1/26
+def test_weighted_forest_wave_is_a_same_day_comparison(weighted_forest_reports):
+    row = weighted_forest_reports["wave"]
+    shuffled = weighted_forest_reports["permuted_wave"]
+    assert row["passed"] and shuffled["passed"]
+    assert row["topology_retention_passed"] and row["Q1_topology_empirical_p"] == 1/26
     assert row["symmetrized_Q1_spatial_nontrivial"] > max(row["matched_rewired_Q1_spatial_nontrivial"])
+    comparators = spec.SPEC["directed_mechanism"]["comparators"]
+    assert set(row["uncertainty"]) == set(comparators)
     for service in hydro.SERVICES:
-        for control in ("reversed_directed", "matched_rewired", "covariance_only", "common_mode_only"):
+        for control in comparators:
             assert row["nrmse"]["downstream_directed"][service] < .99 * row["nrmse"][control][service]
+            assert row["uncertainty"][control]["bootstrap"][service]["usable"] == 1000
+            assert row["uncertainty"][control]["deletion"][service]["usable"] == 2
+        for name in spec.SPEC["directed_mechanism"]["controls"]:
+            assert abs(row["nrmse"][name][service] - shuffled["nrmse"][name][service]) < 1e-12
+
+
+def test_identical_physical_flows_fail_despite_spatial_retention(weighted_forest_reports):
+    row = weighted_forest_reports["same_flow"]
+    assert row["topology_retention_passed"] and not row["predictive_advantage_passed"]
+    assert not row["passed"]
+    for service in hydro.SERVICES:
+        assert row["nrmse"]["installed_physical_mean"][service] < 1e-12
+        assert row["nrmse"]["downstream_directed"][service] > 0.
+    controls = row["controls"]
+    for baseline, primary in zip(controls["installed_physical_mean"]["cells"],
+                                 controls["downstream_directed"]["cells"], strict=True):
+        for key in ("rotation", "layout", "fraction", "budget", "cells", "sites", "adequate"):
+            assert baseline[key] == primary[key]
+        assert baseline["strata"].keys() == primary["strata"].keys()
+
+
+def test_predictive_reports_never_identify_propagation(weighted_forest_reports):
+    for case, row in weighted_forest_reports.items():
+        assert row["endpoint_name"] == "directed_spatial_prior_predictive_advantage"
+        assert row["causal_propagation"] == "not_identified"
+        assert row["passed"] is row[row["endpoint_name"]]
+        assert row["passed"] is (row["topology_retention_passed"] and row["predictive_advantage_passed"])
+        if case in ("synchronous", "iid_common"):
+            assert row["passed"]
+        lag = row["lag_analysis"]
+        assert lag["role"] == "descriptive_only" and lag["causal_propagation"] == "not_identified"
+        assert lag["historical_held_target_used"] is False
+        assert (lag["first_target_day_index"], lag["last_target_day_index"]) == (1, 730)
+        for cell in lag["cells"]:
+            assert "causal_ridge" not in cell
+            joint, ahead = cell["contemporaneous_plus_lagged"], cell["one_day_ahead"]
+            assert joint["time_of_issue"] == "<= t" and joint["max_input_day_index"] == 730
+            assert ahead["time_of_issue"] == "<= t-1" and ahead["max_input_day_index"] == 729
+            for key in ("upstream_on_common", "reversed_on_common", "nuisance_on_common"):
+                assert ahead[key]["cells"] == ahead["common_target_days"]
+
+
+def test_delayed_common_forcing_can_favor_upstream_without_propagation():
+    # Each site responds independently to the same driver at delays 0, 1 and 2.
+    rng = np.random.default_rng(1501)
+    driver = rng.normal(size=5200)
+    background = rng.normal(size=len(driver))
+    target = np.roll(driver, 1)[3:]
+
+    def rmse(source):
+        design = np.column_stack((background[2:-1], source[2:-1]))
+        beta = np.linalg.lstsq(design[:3000], target[:3000], rcond=None)[0]
+        return np.sqrt(np.mean((design[3000:] @ beta - target[3000:])**2))
+
+    assert rmse(driver) < 1e-10 and rmse(np.roll(driver, 2)) > .9

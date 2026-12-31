@@ -23,13 +23,13 @@ from sensingcompress.v2.phase2d_adapter import FrozenStage3BAdapter, _MODELS
 REGISTRY_SHA256 = "cd94ff8c949961b12f79d5ce96d2390ce9200990d3810be117edb2c63f2ab977"
 STAGE3B_FREEZE_SHA256 = "80baa1883bcc53d81dc74f16ae1e1805aca3477667595f9db97d2fb1da6aecde"
 STAGE3B_ARCHIVE_SHA256 = "26388a28c938c82a4a6ffb9af866bcf02bfd8e45a8485b7de642dffb89f2ade2"
-TIER2_SPEC_SHA256 = "33c04af7adff0a4358547f4756ec05a29a236df06372e876fe96fbdf52832c98"
-TIER2_DOCUMENT_SHA256 = "5824aed6e344a10344fbd060177623f9705cc45629b6340a72647ebd71a8bbed"
+TIER2_SPEC_SHA256 = "d870a8ea1e6fe01531ca261609c279197f4ad0905b3b3e1fe7ec6ac7008dea73"
+TIER2_DOCUMENT_SHA256 = "2296d49698e04be2b5162d1480dda07c7211849516e3fb6b92b99e89743a34ae"
 DOCUMENT = ROOT / "docs/phase2d_tier2_hydrology_preregistration_v1.md"
 
 
 def check_spec():
-    source = json.loads(spec.SPEC_PATH.read_bytes())
+    source = spec.loads_strict_json(spec.SPEC_PATH.read_bytes())
     digest = sc.canonical_sha256(source)
     document = sha256(DOCUMENT.read_bytes()).hexdigest()
     if (digest != TIER2_SPEC_SHA256 or document != TIER2_DOCUMENT_SHA256 or source != spec.SPEC
@@ -69,10 +69,8 @@ def _synthetic_panel(pid):
     ids = np.array([str(1000+i) for i in range(n)])
     coords = rng.uniform([40, -92], [48, -80], (n, 2))
     directed = np.zeros((n, n))
-    if pid == spec.PRIMARY[0]:
-        directed = np.triu((rng.random((n, n)) < .21) * rng.uniform(.2, 1., (n, n)), 1)
-    elif spec.PANELS[pid]["routed"]:
-        directed[np.arange(0, n, 2), np.arange(1, n, 2)] = 1.
+    if spec.PANELS[pid]["routed"]:
+        directed[np.arange(n-1), np.arange(1, n)] = rng.uniform(.2, 1., n-1)
     graph = sparse.csr_matrix(directed)
     meta = dict(drainage_area_km2=list(range(1, n+1)), is_dag=True,
                 graph="B_basins_intermediate_all/1_attributes/Gauge_hierarchy.csv NEXTDOWNID")
@@ -91,7 +89,7 @@ def _synthetic_records(pid, ids):
                             qualifiers=[]),
                   hubeau=dict(unit="L/s", grandeur_hydro_elab="QmnJ", qualification_obs_elab="Bonne"),
                   lamah=dict(unit="m^3/s", variable="qobs", qceq=0, qcol=0))[provider]
-    rng = np.random.default_rng(204 + list(spec.PANELS).index(pid))
+    rng = np.random.default_rng(204 if provider == "usgs" else 204 + list(spec.PANELS).index(pid))
     q = rng.normal(10, 2, (731, 1)) + rng.normal(0, 1, (731, len(ids)))
     q /= spec.SPEC["input_contract"][provider]["factor"]
 
@@ -151,9 +149,13 @@ def _rehearse(directory):
                        snapshot_utc_by_provider=snapshots, panels={})
     # Bind only generated records. No production grants or external data sources participate.
     generated = {}
+    # The three fixture rosters coincide. Bind a single USGS extraction to all three.
+    usgs = b"".join(sc._canonical_json(row) + b"\n" for row in _synthetic_records(
+        spec.PRIMARY[0], panels[spec.PRIMARY[0]]["station_ids"]))
     for pid, panel in panels.items():
         ids = panel["station_ids"]
-        generated[pid] = b"".join(sc._canonical_json(row) + b"\n" for row in _synthetic_records(pid, ids))
+        generated[pid] = (usgs if pid in spec.USGS else
+                          b"".join(sc._canonical_json(row) + b"\n" for row in _synthetic_records(pid, ids)))
         digest = sha256(generated[pid]).hexdigest()
         dates = spec.PANELS[pid]["eval"]
         inputs["panels"][pid] = dict(station_ids=ids, dates=dates, site_status=dict.fromkeys(ids, "ok"),
@@ -175,12 +177,18 @@ def _rehearse(directory):
                                          acquisition_completed_at=moment(2), grant_evidence=dict(issued_at=moment(2)),
                                          pre_score_attestation=att, can_read_outcomes=True, **links),
                                     prior_journal_sha256=state["journal_sha256"])
-    frozen = json.loads(manifest.read_bytes())
-    observations = {
+    frozen = spec.loads_strict_json(manifest.read_bytes())
+    observations = spec.project_canonical_usgs_panels(
+        map(spec.loads_strict_json, usgs.splitlines()),
+        {pid: frozen["panels"][pid]["station_ids"] for pid in spec.USGS},
+        site_status_by_panel={pid: inputs["panels"][pid]["site_status"] for pid in spec.USGS},
+        snapshot_utc=snapshots["usgs"])
+    observations.update({
         pid: spec.normalize_hydrology_observations(
-            pid, map(json.loads, generated[pid].splitlines()), panel["station_ids"],
+            pid, map(spec.loads_strict_json, generated[pid].splitlines()), panel["station_ids"],
             site_status=inputs["panels"][pid]["site_status"], snapshot_utc=snapshots[spec.PANELS[pid]["provider"]])
-        for pid, panel in frozen["panels"].items()}
+        for pid, panel in frozen["panels"].items() if pid not in spec.USGS})
+    r._verify_nested_observations(frozen, observations)
     started = ledger.record_scoring_start("E", score_start=moment(4), prior_journal_sha256=ready["journal_sha256"])
     result = r._score(frozen, directory, observations)
     pending = directory / "evaluation.json.tmp"
@@ -205,8 +213,9 @@ def _rehearse(directory):
                     for t in level[key].values())
     if (level["nominal"] != 72 or secondary != 108 or len(level["nested_sensitivity"]) != 2 or rows != 3780
             or spec.LAMAH not in level["conditional_secondary"] or controls[spec.PRIMARY[1]] != r.hydro.NO_ROUTING
-            or controls[spec.LAMAH]["status"] != r.hydro.NO_MIXING
-            or len(controls[spec.PRIMARY[0]]["matched_rewired"]) != 25
+            or not result["usgs_nested_overlap"]["consistency_verified"]
+            or any(len(row["matched_rewired"]) != 25 or row["status"] == r.hydro.NO_MIXING
+                   for row in controls.values() if row["routed"])
             or bootstrap["usable"] + bootstrap["unresolved"] != 1000
             or [a["status"] for a in final["attempts"]] != ["completed", "completed"]):
         raise ValueError("Incomplete synthetic run")
@@ -215,7 +224,9 @@ def _rehearse(directory):
                 secondary_targets=secondary, g3_action_rows=rows, escalated_declarations=escalated,
                 g3_complete_block_queries=24*rows,
                 matched_seeds=25, bootstrap_usable=bootstrap["usable"], bootstrap_unresolved=bootstrap["unresolved"],
-                journal=[x["event"] for x in json.loads(ledger.path.read_bytes())["transitions"]])
+                directed_mechanism={k: result["directed_mechanism"][k] for k in r.hydro._endpoint_fields()},
+                consistency_verified=result["usgs_nested_overlap"]["consistency_verified"],
+                journal=[x["event"] for x in spec.loads_strict_json(ledger.path.read_bytes())["transitions"]])
 
 
 def run_synthetic_rehearsal():
@@ -242,7 +253,7 @@ def main(argv=None):
         if args.out_json:
             args.out_json.parent.mkdir(parents=True, exist_ok=True)
             if args.out_json.exists():
-                if json.loads(args.out_json.read_bytes()) != report:
+                if spec.loads_strict_json(args.out_json.read_bytes()) != report:
                     raise ValueError("Existing clearance report differs from the static evidence")
             else:
                 with args.out_json.open("x", encoding="utf-8") as handle:

@@ -1,8 +1,8 @@
 """Offline daily-flow stages. Training creates all forecasts. Evaluation only applies them."""
+from contextlib import suppress
 from datetime import datetime, timezone
 from hashlib import sha256
 from itertools import product
-import json
 import os
 from pathlib import Path
 from types import SimpleNamespace
@@ -20,7 +20,7 @@ from .phase2d_adapter import FrozenStage3BAdapter, STAGE3B_FREEZE_SHA256, discre
 from .phase2d_e1_harness import _interval_score, _interval_summary
 from .phase2d_registry import _moment
 from .phase2d_tier2_hydrology_spec import STAGE3B_ARCHIVE_SHA256
-from .receipts import digest as _digest
+from .receipts import digest as _digest, verify as _verify
 
 ROOT = Path(__file__).resolve().parents[2]
 SERVICES = sc._SERVICES
@@ -294,7 +294,7 @@ def _training_input(directory, panel_id, entry, *, huc2_map, alias_pairs):
             raise ValueError("Training dates differ from the authorized DEV calendar")
         for name in meta.files:
             spec.assert_no_degimpact_anywhere(meta[name])
-        metadata = json.loads(meta["metadata_json"].item())
+        metadata = spec.loads_strict_json(meta["metadata_json"].item())
         ids = meta["site_ids"].astype(str)
         spec.assert_no_degimpact_anywhere([metadata, ids.tolist()])
         if (meta["domain"].item() != "hydrology" or meta["unit"].item() != "m^3/s"
@@ -421,13 +421,17 @@ def _score_panel(state, y, paired):
     return transfer, g3
 
 
-def _score(frozen, directory, observations):
+def _verify_nested_observations(frozen, observations):
     if set(observations) != set(frozen["panels"]):
         raise ValueError("All frozen parents must be present before scoring")
+    us = {pid: (panel["station_ids"], observations[pid])
+          for pid, panel in frozen["panels"].items() if pid in spec.USGS}
+    return spec.verify_usgs_nested_consistency(us, alias_pairs=frozen["alias_pairs"])
+
+
+def _score(frozen, directory, observations):
+    overlap = _verify_nested_observations(frozen, observations)
     transfers, decisions, directed, diagnostics, sensitivities = {}, {}, {}, {}, {}
-    us = {pid: (panel["station_ids"], observations[pid]["mask"])
-          for pid, panel in frozen["panels"].items() if spec.PANELS[pid]["provider"] == "usgs"}
-    overlap = spec.reconcile_usgs_nested_gauge_dates(us, frozen["alias_pairs"])
     for pid, panel in frozen["panels"].items():
         state = _restore_arrays(directory, pid, panel)
         obs = observations[pid]
@@ -464,10 +468,11 @@ def _score(frozen, directory, observations):
     status = ("infeasible_comparator" if any(d["status"] == "infeasible_comparator" for d in primary)
               else "insufficient_support" if not supported or any(d["status"] == "insufficient_support" for d in primary)
               else "passed" if passed else "failed")
+    conus = directed[spec.PRIMARY[0]]
+    verdict = {field: conus[field] for field in hydro._endpoint_fields()}
     return dict(level1=evaluate_level1_scaling_transfer(transfers),
                 g3=dict(passed=passed, status=status, success_gains=gains, primary_rotation=0, panels=decisions),
-                directed_mechanism=dict(passed=directed[spec.PRIMARY[0]]["passed"],
-                                        status=directed[spec.PRIMARY[0]]["status"], panels=directed),
+                directed_mechanism=dict(verdict, status=conus["status"], panels=directed),
                 conditional_exposure=dict(panel_id=spec.LAMAH, deciding_vote=False,
                                           status=frozen["excluded"].get(spec.LAMAH, "included")),
                 paired_qc=sensitivities, diagnostics=diagnostics, usgs_nested_overlap=overlap,
@@ -486,7 +491,7 @@ def _stage(job, stage_dir, grant, frozen=None, acquisition=None):
     raw = job.inputs_manifest.read_bytes()
     if sha256(raw).hexdigest() != job.inputs_ref:
         raise ValueError("Changed stage input manifest")
-    manifest = json.loads(raw)
+    manifest = spec.loads_strict_json(raw)
     panels = manifest["panels"]
     if (manifest["role"] != job.role or manifest["release_id"] != spec.TIER2_RELEASE_ID
             or set(panels) != set(grant["allowed_panels"])):
@@ -546,6 +551,14 @@ def _stage(job, stage_dir, grant, frozen=None, acquisition=None):
     return manifest, isolation, huc2_map
 
 
+def _replay_attempt(journal, job):
+    """Only a verified, current reservation can authorize cleanup after an exception."""
+    attempts = journal.snapshot()["attempts"]
+    if not attempts or attempts[-1]["attempt_id"] != job.attempt_id or attempts[-1]["role"] != job.role:
+        raise ValueError("Ambiguous journal replay for current attempt")
+    return attempts[-1]
+
+
 def run_freeze_stage(job, *, stage_dir):
     commitments, grant, evidence = job.verify("freeze", stage_dir=stage_dir)
     journal = custody.Tier2ReleaseJournal(job.journal_path)
@@ -557,7 +570,7 @@ def run_freeze_stage(job, *, stage_dir):
         suite_path = stage_dir / "stage3b.json"
         if not _digest(suite_path) == source["stage3b_archive_sha256"] == STAGE3B_ARCHIVE_SHA256:
             raise ValueError("Stage 3B archive changed")
-        adapter = FrozenStage3BAdapter.from_frozen_suite(json.loads(suite_path.read_bytes()))
+        adapter = FrozenStage3BAdapter.from_frozen_suite(spec.loads_strict_json(suite_path.read_bytes()))
         entries = source["panels"]
         aliases = source.get("alias_pairs", [])
         overlap = spec.reconcile_usgs_nested_gauge_dates(
@@ -566,6 +579,8 @@ def run_freeze_stage(job, *, stage_dir):
         for pid, entry in entries.items():
             train = _training_input(stage_dir, pid, entry, huc2_map=huc2_map, alias_pairs=aliases)
             state = _freeze_panel(pid, train, adapter)
+            if spec.PANELS[pid]["routed"] and state["directed"]["status"] != "ready":
+                raise ValueError(f"R1 rewiring unresolved for {pid}, joint freeze withheld")
             panels[pid] = _archive_arrays(job.out_dir, pid, state)
             del state, train
         excluded = {} if spec.LAMAH in panels else {spec.LAMAH: "excluded_unresolved_exposure"}
@@ -573,7 +588,14 @@ def run_freeze_stage(job, *, stage_dir):
                       panels=panels, alias_pairs=aliases, nested_roster=overlap, excluded=excluded)
         return job.commit_freeze(journal, frozen, isolation_sha)
     except BaseException as exc:
-        job.failed(journal, exc)
+        current = _replay_attempt(journal, job)
+        if current["status"] == "completed":
+            for name in ("freeze_manifest", "freeze_receipt"):
+                path = job.out_dir / f"{name}.json"
+                _verify(path, current[name + "_sha256"])
+                custody._readonly(path)
+        elif current["status"] == "ready":
+            job.failed(journal, exc)
         raise
 
 
@@ -596,7 +618,6 @@ def run_eval_stage(job, *, stage_dir, freeze_manifest, attestation_json, acquisi
         sc._verify_freeze_digest(panel["level1"], None)
     job.reserve(journal, grant=grant, evidence=evidence, **links)
     pending = None
-    committed = False
     try:
         job.out_dir.mkdir(parents=True, exist_ok=False)
         source, isolation, _ = _stage(job, stage_dir, grant, frozen, acquisition)
@@ -604,9 +625,10 @@ def run_eval_stage(job, *, stage_dir, freeze_manifest, attestation_json, acquisi
         for pid, entry in source["panels"].items():
             with (stage_dir / pid / "observations.jsonl").open(encoding="utf-8") as stream:
                 observations[pid] = spec.normalize_hydrology_observations(
-                    pid, (json.loads(line) for line in stream), entry["station_ids"],
+                    pid, (spec.loads_strict_json(line) for line in stream), entry["station_ids"],
                     snapshot_utc=acquisition["snapshot_utc_by_provider"][spec.PANELS[pid]["provider"]],
                     site_status=entry["site_status"], alias_pairs=frozen["alias_pairs"] if pid in spec.USGS else ())
+        _verify_nested_observations(frozen, observations)
         started = job.score_start(journal)
         result = _score(frozen, directory, observations)
         result.update(release_id=spec.TIER2_RELEASE_ID, commitments=commitments, inputs_ref=job.inputs_ref,
@@ -619,14 +641,20 @@ def run_eval_stage(job, *, stage_dir, freeze_manifest, attestation_json, acquisi
         if datetime.now(timezone.utc) > expiry:
             raise ValueError("Stage grant expired before evaluation publication")
         job.finish(journal, evaluation_sha256=digest)
-        committed = True
-        os.replace(pending, job.out_dir / "evaluation.json")
+        custody.publish_committed_evaluation(job.out_dir, job.journal_path)
     except BaseException as exc:
-        # A completed attempt can only publish the exact bytes already committed.
-        if not committed:
-            if pending is not None and pending.exists():
-                pending.chmod(0o644)
-                pending.unlink()
+        current = _replay_attempt(journal, job)
+        if current["status"] == "completed":
+            final = job.out_dir / "evaluation.json"
+            path = final if final.exists() else pending
+            _verify(path, current["evaluation_sha256"])
+            custody._readonly(path)
+        elif current["status"] == "ready":
+            if pending is not None:
+                with suppress(OSError):
+                    pending.chmod(0o644)
+                with suppress(OSError):
+                    pending.unlink(missing_ok=True)
             job.failed(journal, exc)
         raise
     return dict(status="completed", evaluation_sha256=digest,

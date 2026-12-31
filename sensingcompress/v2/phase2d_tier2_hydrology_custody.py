@@ -4,7 +4,6 @@ from contextlib import suppress
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from hashlib import sha256
-import json
 import os
 from pathlib import Path
 import platform
@@ -19,7 +18,8 @@ import scipy
 from . import receipts
 from .phase2d_adapter import STAGE3B_FREEZE_SHA256
 from .phase2d_registry import _moment, _required, _sha
-from .phase2d_tier2_hydrology_spec import LAMAH, PANELS, REGISTRY_SHA256, verify_provider_snapshots
+from .phase2d_tier2_hydrology_spec import (LAMAH, PANELS, REGISTRY_SHA256, loads_strict_json,
+                                          verify_provider_snapshots)
 from .scaling_protocol import _canonical_json, canonical_sha256
 
 
@@ -172,6 +172,17 @@ def _transition(row, event, fields):
     row.update(fields, status=event)
 
 
+def _sync_directory(path):
+    """The replacement already happened, even if directory sync is unavailable."""
+    if os.name == "posix":
+        with suppress(OSError):
+            fd = os.open(path, os.O_RDONLY)
+            try:
+                os.fsync(fd)
+            finally:
+                os.close(fd)
+
+
 class Tier2ReleaseJournal:
     """Validate the complete chain on load and serialize each append at the expected head."""
 
@@ -183,7 +194,7 @@ class Tier2ReleaseJournal:
     def _load(self):
         if not self.path.exists():
             return []
-        doc = json.loads(self.path.read_bytes())
+        doc = loads_strict_json(self.path.read_bytes())
         _expect(doc, release_id=TIER2_RELEASE_ID)
         events = doc.get("transitions")
         if not events or doc.get("journal_sha256") != events[-1].get("journal_sha256"):
@@ -234,6 +245,7 @@ class Tier2ReleaseJournal:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         lock = self.path.with_name(self.path.name + ".lock")
         pending = self.path.with_name(self.path.name + ".tmp")
+        replaced = False
         try:
             fd = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
         except FileExistsError as exc:
@@ -254,18 +266,26 @@ class Tier2ReleaseJournal:
                 stream.flush()
                 os.fsync(stream.fileno())
             os.replace(pending, self.path)
-            if os.name == "posix":
-                # The journal replacement already committed the transition.
-                with suppress(OSError):
-                    directory = os.open(self.path.parent, os.O_RDONLY)
-                    try:
-                        os.fsync(directory)
-                    finally:
-                        os.close(directory)
+            replaced = True
+            _sync_directory(self.path.parent)
             return result
         finally:
-            pending.unlink(missing_ok=True)
-            lock.unlink()
+            with suppress(OSError):
+                pending.unlink(missing_ok=True)
+            if replaced:
+                lock.unlink(missing_ok=True)
+            else:
+                with suppress(OSError):
+                    lock.unlink(missing_ok=True)
+
+
+def clear_stale_journal_lock(journal_path):
+    """Remove only the lock of a verified terminal journal, without a new reservation."""
+    journal = Tier2ReleaseJournal(journal_path)
+    attempts = journal.snapshot()["attempts"]
+    if not attempts or attempts[-1]["status"] not in {"completed", "failed"}:
+        raise ValueError("Stale lock cleanup requires a terminal journal")
+    journal.path.with_name(journal.path.name + ".lock").unlink(missing_ok=True)
 
 
 def write_json(path, payload, *, readonly=True):
@@ -287,9 +307,15 @@ def publish_committed_evaluation(out_dir, journal_path):
         raise ValueError("A completed evaluation is required for publication")
     pending = Path(out_dir) / "evaluation.json.tmp"
     final = pending.with_name("evaluation.json")
-    receipts.verify(pending, attempts[-1]["evaluation_sha256"])
-    pending.chmod(0o444)
-    os.replace(pending, final)
+    if pending.exists() and final.exists():
+        raise ValueError("Ambiguous evaluation publication: both result files exist")
+    result = final if final.exists() else pending
+    receipts.verify(result, attempts[-1]["evaluation_sha256"])
+    if stat.S_IMODE(result.stat().st_mode) != 0o444:
+        result.chmod(0o444)
+    if result == pending:
+        os.replace(pending, final)
+        _sync_directory(final.parent)
     return final
 
 
@@ -337,7 +363,7 @@ def _read_external(path, expected_sha256=None):
     raw = path.read_bytes()
     if expected_sha256 is not None and sha256(raw).hexdigest() != expected_sha256:
         raise ValueError(f"External archive bytes changed for {path.name}")
-    return json.loads(raw)
+    return loads_strict_json(raw)
 
 
 def _read_acquisition(path, grant, freeze, frozen, inputs_ref):
@@ -433,7 +459,7 @@ class Tier2Dispatch:
     def _verify_stage_grant(self, commitments):
         _readonly(self.custodian_authority_json)
         authority_bytes = self.custodian_authority_json.read_bytes()
-        authority = json.loads(authority_bytes)
+        authority = loads_strict_json(authority_bytes)
         _expect(authority, release_id=TIER2_RELEASE_ID,
                 authority_version="phase2d_tier2_custodian_authority_v1")
         anchors = authority.get("authorized_grants")

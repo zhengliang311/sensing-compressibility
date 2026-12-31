@@ -1,9 +1,9 @@
-"""Frozen daily-flow decisions and paired tests of directed transport."""
+"""Frozen daily-flow decisions and direction-informed same-day reconstruction."""
 
 from datetime import date, timedelta
-from itertools import product
+from itertools import combinations, product
 import json
-from math import asin, ceil, dist
+from math import asin, ceil, dist, isfinite
 
 import networkx as nx
 import numpy as np
@@ -24,8 +24,19 @@ METHODS = (METHOD, "option_a_partial_pool", "latest_three_max", "all_six_max",
 SERVICES = ("physical", "equal_site_standardized")
 SEEDS = range(20261231, 20261256)
 FRACTIONS = (.05, .10, .20, .30)
-NO_ROUTING = dict(status="unavailable_no_routing", routed=False, directed_controls_eligible=False)
 NO_MIXING = "unresolved_insufficient_rewiring_mixing"
+
+
+def _endpoint_fields(topology=False, predictive=False):
+    passed = bool(topology and predictive)
+    return dict(endpoint_name=SPEC["directed_mechanism"]["endpoint_name"],
+                causal_propagation="not_identified", topology_retention_passed=bool(topology),
+                predictive_advantage_passed=bool(predictive),
+                directed_spatial_prior_predictive_advantage=passed, passed=passed)
+
+
+NO_ROUTING = dict(status="unavailable_no_routing", routed=False, directed_controls_eligible=False,
+                  **_endpoint_fields())
 
 
 def tier2_service_calendar(panel_id):
@@ -73,6 +84,26 @@ def _ledger(policy, method, raw, panel_id, rotation, budgets):
     return rows
 
 
+def _compare_action_vectors(policies):
+    queries = list(product(a.LAYOUTS, a.THRESHOLDS))
+
+    def vector(method):
+        actions = {(row["placement"], row["ratio"]): row["effective_b"] for row in policies[method]}
+        if len(policies[method]) != len(queries) or set(actions) != set(queries):
+            raise ValueError("G3 requires one action for every placement and ratio")
+        return [(p, r, actions[p, r]) for p, r in queries]
+
+    primary = vector(METHOD)
+    comparisons = {}
+    for comp in COMPARATORS:
+        other = vector(comp)
+        identical = primary == other
+        comparisons[comp] = dict(identical_effective_budget_vector=identical,
+                                 n_differing_queries=sum(x != y for x, y in zip(primary, other)),
+                                 n_queries=len(primary), positive_success_gain_structurally_impossible=identical)
+    return comparisons
+
+
 def freeze_tier2_g3_policies(origins, raw, budgets, training_scale, activity, graph_weight, *,
                             panel_id, rotation, n_candidates, held_site_ids, candidate_site_ids,
                             installation_orders):
@@ -109,6 +140,7 @@ def freeze_tier2_g3_policies(origins, raw, budgets, training_scale, activity, gr
                   predictor=pf.MASKED, graph_weight=graph_weight, budgets=grid, calendar=calendar,
                   held_site_ids=list(held_site_ids), candidate_site_ids=list(candidate_site_ids),
                   installation_orders=installation_orders, policies=policies, deleted=deleted,
+                  action_vector_comparison=_compare_action_vectors(policies),
                   action_counts={m: _action_counts(c) for m, c in policies.items()},
                   curves=curves, raw=raw, activity=activity, origins=origins)
     return json.loads(sc._canonical_json(frozen))
@@ -246,6 +278,7 @@ def evaluate_tier2_g3_decision_sufficiency(frozen, squared_errors):
     missing = [i for i, row in enumerate(curves) if not row["MI"]]
     common = dict(panel_id=frozen["panel_id"], rotation=frozen["rotation"],
                   primary=frozen["rotation"] == 0, calendar=cal, action_ledger=policy,
+                  action_vector_comparison=frozen["action_vector_comparison"],
                   action_counts=frozen["action_counts"], realized_curves=curves,
                   adequate=_adequate(mask))
     if not common["adequate"] or any(i < 24 for i in missing):
@@ -268,6 +301,36 @@ def evaluate_tier2_g3_decision_sufficiency(frozen, squared_errors):
                 missing_blocks=missing, success_gains=gains, infeasible_comparators=failed,
                 status="infeasible_comparator" if failed else "passed" if passed else "failed",
                 passed=passed)
+
+
+def _switch_slots(graph, edges, rng, attempts, *, component=None, fits=None):
+    """Switch edge endpoints in place, keeping the original slot identities."""
+    m, accepted = len(edges), 0
+    for i, j, flip in rng.integers((m, m, 2), size=(attempts, 3)).tolist():
+        u, v = edges[i]
+        x, y = edges[j]
+        if (component is not None and component[u] != component[x]) or len({u, v, x, y}) != 4:
+            continue
+        if flip:
+            x, y = y, x
+        if graph.has_edge(u, y) or graph.has_edge(x, v):
+            continue
+        left, right = (u, y), (x, v)
+        if fits is not None:
+            left, right = tuple(sorted(left)), tuple(sorted(right))
+            if not (fits(left, i) and fits(right, j)):
+                if not (fits(right, i) and fits(left, j)):
+                    continue
+                left, right = right, left
+        graph.remove_edges_from((edges[i], edges[j]))
+        graph.add_edges_from((left, right))
+        if not nx.has_path(graph, u, v):
+            graph.remove_edges_from((left, right))
+            graph.add_edges_from((edges[i], edges[j]))
+            continue
+        edges[i], edges[j] = left, right
+        accepted += 1
+    return accepted
 
 
 def _sparse_switch(adj, lon_lat, seed, n_bins, minimum, factor):
@@ -312,44 +375,22 @@ def _sparse_switch(adj, lon_lat, seed, n_bins, minimum, factor):
             return lo <= key(edge) <= hi
         return lo[0] < km < hi[0]
 
-    attempts, accepted = m * factor, 0
-    rng = np.random.default_rng(seed)
-    for i, j, flip in rng.integers((m, m, 2), size=(attempts, 3)).tolist():
-        u, v = edges[i]
-        x, y = edges[j]
-        if component[u] != component[x] or len({u, v, x, y}) != 4:
-            continue
-        if flip:
-            x, y = y, x
-        if graph.has_edge(u, y) or graph.has_edge(x, v):
-            continue
-        left, right = (u, y), (x, v)
-        if n_bins:
-            left, right = tuple(sorted(left)), tuple(sorted(right))
-            if not (fits(left, i) and fits(right, j)):
-                if not (fits(right, i) and fits(left, j)):
-                    continue
-                left, right = right, left
-        graph.remove_edges_from((edges[i], edges[j]))
-        graph.add_edges_from((left, right))
-        if not nx.has_path(graph, u, v):
-            graph.remove_edges_from((left, right))
-            graph.add_edges_from((edges[i], edges[j]))
-            continue
-        edges[i], edges[j] = left, right
-        accepted += 1
+    attempts = m * factor
+    accepted = _switch_slots(graph, edges, np.random.default_rng(seed), attempts,
+                             component=component, fits=fits if n_bins else None)
     changed = len(set(original).difference(tuple(sorted(e)) for e in edges)) / m
-    rewired = None
-    if changed >= minimum:
-        ranked = ([e for b in bins for e in sorted((edges[i] for i in b), key=key)]
-                  if n_bins else edges)
-        rows, cols = zip(*ranked)
-        upper = sparse.csr_matrix(([weight[e] for e in original], (rows, cols)), shape=w.shape)
-        rewired = upper + upper.T
-    report = dict(status="ok" if rewired is not None else "unresolved_insufficient_mixing",
-                  adjacency=rewired, accepted_swaps=accepted, attempted_swaps=attempts,
-                  changed_edge_fraction=changed, components_preserved=True,
-                  degree_preserved=True, weight_multiset_preserved=True,
+    ranked = ([e for b in bins for e in sorted((edges[i] for i in b), key=key)]
+              if n_bins else edges)
+    rows, cols = zip(*ranked)
+    upper = sparse.csr_matrix(([weight[e] for e in original], (rows, cols)), shape=w.shape)
+    rewired = upper + upper.T
+    report = dict(status="ok" if changed >= minimum else "unresolved_insufficient_mixing",
+                  adjacency=rewired if changed >= minimum else None,
+                  accepted_swaps=accepted, attempted_swaps=attempts, changed_edge_fraction=changed,
+                  components_preserved=np.array_equal(sparse.csgraph.connected_components(w)[1],
+                                                      sparse.csgraph.connected_components(rewired)[1]),
+                  degree_preserved=np.array_equal(np.diff(w.indptr), np.diff(rewired.indptr)),
+                  weight_multiset_preserved=np.array_equal(np.sort(w.data), np.sort(rewired.data)),
                   max_edge_distance_before=max(map(key, original))[0],
                   max_edge_distance_after=max(map(key, edges))[0])
     if n_bins:
@@ -366,6 +407,133 @@ def sparse_distance_constrained_rewire(adj, lon_lat, seed, *, n_bins=5, min_chan
 def component_degree_nonspatial_rewire(adj, lon_lat, seed, *, min_changed_fraction=.80,
                                        max_attempts_factor=40):
     return _sparse_switch(adj, lon_lat, seed, None, min_changed_fraction, max_attempts_factor)
+
+
+def _simple_r1_graph(w, n):
+    return bool(w.shape == (n, n) and w.nnz and w.has_canonical_format
+                and np.isfinite(w.data).all() and (w.data > 0).all()
+                and not w.diagonal().any() and not (w != w.T).nnz)
+
+
+def _r1_components(w):
+    """Map ordered vertex tuples (including isolates) to sorted undirected slots."""
+    count, labels = sparse.csgraph.connected_components(w, directed=False)
+    nodes, slots = [[] for _ in range(count)], [[] for _ in range(count)]
+    for vertex, label in enumerate(labels):
+        nodes[label].append(vertex)
+    i, j, weights = sparse.find(sparse.triu(w, 1))
+    for u, v, weight in zip(i.tolist(), j.tolist(), weights.tolist()):
+        slots[labels[u]].append((u, v, weight))
+    order = sorted(range(count), key=lambda c: (nodes[c][0], len(nodes[c])))
+    return {tuple(nodes[c]): sorted(slots[c]) for c in order}
+
+
+def _r1_diagnostics(w, rewired, points):
+    """Recompute invariants and turnover from the completed CSR, independently of the switches."""
+    simple = _simple_r1_graph(rewired, w.shape[0])
+    before = _r1_components(w)
+    after = _r1_components(rewired) if simple else {}
+    components = before.keys() == after.keys()
+    degrees = np.array_equal(np.diff(w.indptr), np.diff(rewired.indptr))
+    weights = components and all(np.array_equal(sorted(e[2] for e in slots),
+                                                 sorted(e[2] for e in after[nodes]))
+                                 for nodes, slots in before.items())
+    verified = simple and components and degrees and weights
+    if not verified:
+        raise ValueError("R1 rewiring invariant violated")
+
+    def pairs(slots):
+        return {(u, v) for u, v, _ in slots}
+
+    changed = tree_changed = tree_edges = 0
+    for nodes, slots in before.items():
+        lost = len(pairs(slots) - pairs(after[nodes]))
+        changed += lost
+        if len(slots) == len(nodes)-1:
+            tree_edges += len(slots)
+            tree_changed += lost
+    total = w.nnz // 2
+    immutable = sum(len(slots) == 1 for slots in before.values())
+    strength = np.asarray(w.sum(axis=1)).ravel()
+    delta = np.abs(np.asarray(rewired.sum(axis=1)).ravel() - strength)
+    upper = sorted(edge for slots in after.values() for edge in slots)
+    report = dict(invariants_verified=verified, components_preserved=components,
+                  degree_preserved=degrees, simple_edges_preserved=simple,
+                  weight_multiset_preserved=weights, adjacency_sha256=sc.canonical_sha256(upper),
+                  total_edges=total, immutable_edges=immutable, multi_edge_component_edges=total-immutable,
+                  changed_edge_fraction=changed/total,
+                  tree_changed_edge_fraction=tree_changed/tree_edges if tree_edges else None,
+                  max_abs_strength_change=float(delta.max()), mean_abs_strength_change=float(delta.mean()),
+                  l1_strength_change_ratio=float(delta.sum()/strength.sum()))
+    lon, lat = np.radians(points).T
+    for suffix, graph in (("before", w), ("after", rewired)):
+        i, j, _ = sparse.find(sparse.triu(graph, 1))
+        h = (np.sin((lat[i]-lat[j])/2)**2
+             + np.cos(lat[i])*np.cos(lat[j])*np.sin((lon[i]-lon[j])/2)**2)
+        km = 2 * e1.SPEC["spatial_graph"]["earth_radius_km"] * np.arcsin(np.sqrt(np.clip(h, 0, 1)))
+        for name, stat in (("max", np.max), ("mean", np.mean), ("median", np.median)):
+            report[f"{name}_edge_distance_{suffix}"] = float(stat(km))
+    return report
+
+
+def per_component_degree_rewire(adj, lon_lat, seed, *, min_changed_fraction=.80):
+    """R1 uses a single seeded stream advanced over components in vertex order."""
+    points = e1._lon_lat(lon_lat)
+    w = sparse.csr_matrix(adj, dtype=float, copy=True)
+    w.sort_indices()
+    if not _simple_r1_graph(w, len(points)) or not 0 <= min_changed_fraction <= 1:
+        raise ValueError("Require a positive, symmetric loop-free graph with aligned WGS84 positions")
+    rng = np.random.default_rng(seed)
+    attempted = accepted = 0
+    endpoints, weights = [], []
+    for slots in _r1_components(w).values():
+        edges = [(u, v) for u, v, _ in slots]
+        if len(edges) >= 2:
+            graph = nx.Graph()
+            graph.add_edges_from(edges)
+            attempts = SPEC["directed_mechanism"]["max_attempts_factor"] * len(edges)
+            attempted += attempts
+            accepted += _switch_slots(graph, edges, rng, attempts)
+        endpoints.extend(edges)
+        weights.extend(weight for _, _, weight in slots)
+    rows, cols = zip(*endpoints)
+    half = sparse.csr_matrix((weights, (rows, cols)), shape=w.shape)
+    rewired = half + half.T
+    report = _r1_diagnostics(w, rewired, points)
+    mixed = report["changed_edge_fraction"] >= min_changed_fraction
+    return dict(report, status="ok" if mixed else "unresolved_insufficient_mixing",
+                adjacency=rewired if mixed else None, accepted_swaps=accepted, attempted_swaps=attempted)
+
+
+def _rewiring_summary(w, rewires, diagnostic):
+    overlap = None
+    if len(rewires) == len(SEEDS):
+        edge_sets = [{(u, v) for u, v in zip(row["i"], row["j"]) if u < v} for row in rewires]
+        fractions = [len(a & b)/len(a) for a, b in combinations(edge_sets, 2)]
+        overlap = dict(n_pairs=len(fractions), min=min(fractions), median=float(np.median(fractions)),
+                       mean=float(np.mean(fractions)), max=max(fractions))
+
+    # A cyclic component has no fixed-degree tree analogue. Compare like tree edges only.
+    degree = np.diff(w.indptr)
+    expected, tree_edges, forest = 0., 0, True
+    for nodes, slots in _r1_components(w).items():
+        n = len(nodes)
+        if len(slots) != n-1:
+            forest = False
+            continue
+        tree_edges += len(slots)
+        if n == 2:
+            expected += 1.
+        elif n > 2:
+            d = degree[list(nodes)]
+            expected += float(d @ (d-1))/(n-2)
+    fraction = 1 - expected/tree_edges if tree_edges else None
+    empirical = (float(np.mean([r["matched"]["tree_changed_edge_fraction"] for r in diagnostic]))
+                 if tree_edges else None)
+    tree = dict(all_components_are_trees=forest, tree_edges=tree_edges, expected_retained_edges=expected,
+                expected_changed_fraction=fraction, empirical_mean_changed_fraction=empirical,
+                empirical_minus_expected_changed_fraction=empirical-fraction if tree_edges else None)
+    return dict(between_seed_overlap=overlap, prufer_tree_benchmark=tree)
 
 
 def freeze_hydrologic_strata(panel_id, train, fit):
@@ -481,19 +649,23 @@ def _freeze_lags(z, target_mask, sites, held, w):
             obs = observed[:, cols[0]]
             gain[:, cols] = ridge(design[obs], target[np.ix_(obs, cols)])
     result = dict(gain=gain)
+    # Fit the directional increment over the same fixed installed-mean forecast.
+    nuisance = _observed_mean(inputs[:-1], target_mask[:-1, sites])
+    residual = np.where(observed, target - nuisance, 0.)
     for name, graph in (("upstream", w), ("reversed", w.T)):
         edges = graph.tocsr()[sites][:, held]
         mass = np.asarray(edges.sum(axis=0)).ravel()
         source = edges.multiply(1/np.where(mass > 0, mass, 1.))
         previous = np.where(observed, inputs[:-1] @ source, 0.)
-        slope = (previous * target).sum(0) / ((previous**2).sum(0) + penalty)
-        i, j, weights = sparse.find(source.multiply(slope))
-        result[name] = dict(i=i, j=j, weights=weights, reachable=int((mass > 0).sum()))
+        slope = (previous * residual).sum(0) / ((previous**2).sum(0) + penalty)
+        # Preserve source reachability even for zero fitted slopes.
+        i, j, weights = sparse.find(source)
+        result[name] = dict(i=i, j=j, weights=weights*slope[j], reachable=mass > 0)
     return result
 
 
 def freeze_directed_mechanism(panel_id, train, fit, rotations, orders, scales):
-    """Freeze D1 operands, matched switches and two causal training regressions."""
+    """Freeze D1 operands, structural controls and descriptive lag regressions."""
     if not PANELS[panel_id]["routed"]:
         return NO_ROUTING.copy()
     w, sym = map(sparse.csr_matrix, (train.W_phys_directed, train.W_phys))
@@ -512,16 +684,19 @@ def freeze_directed_mechanism(panel_id, train, fit, rotations, orders, scales):
     points = np.asarray(train.coords, float)[:, ::-1]
     rewires, diagnostic = [], []
     for seed in SEEDS:
-        matched = sparse_distance_constrained_rewire(sym, points, seed)
-        companion = component_degree_nonspatial_rewire(sym, points, seed)
+        matched = per_component_degree_rewire(
+            sym, points, seed, min_changed_fraction=SPEC["directed_mechanism"]["min_changed_fraction"])
+        companion = sparse_distance_constrained_rewire(sym, points, seed, n_bins=2, min_changed_fraction=.50)
         graph = matched.pop("adjacency")
         companion.pop("adjacency")
-        diagnostic.append(dict(seed=seed, matched=matched, nonspatial=companion))
+        companion.update(role="descriptive_only", n_bins=2, min_changed_fraction=.50)
+        diagnostic.append(dict(seed=seed, matched=matched, distance_2bin_sensitivity=companion))
         if graph is not None:
             rewires.append(_edges(graph))
     mixed = len(rewires) == len(SEEDS)
     if not mixed:
         rewires.clear()
+    rewiring_summary = _rewiring_summary(sym, rewires, diagnostic)
     if len(rotations) != 3:
         raise ValueError("Require all three directed control rotations")
     z = _standardized(np.where(train.mask, train.y, np.nan), fit.mu, fit.sd)
@@ -542,37 +717,55 @@ def freeze_directed_mechanism(panel_id, train, fit, rotations, orders, scales):
     return dict(panel_id=panel_id, status="ready" if mixed else NO_MIXING,
                 routed=True, directed_controls_eligible=True, is_dag=True,
                 routing=_edges(w), symmetric=_edges(sym), matched=rewires,
-                rewiring=diagnostic, mu=fit.mu, strata=strata, cells=cells,
+                rewiring=diagnostic, rewiring_summary=rewiring_summary, mu=fit.mu, strata=strata, cells=cells,
                 lw=pl.ledoit_wolf(fit.z)[1])
 
 
-def _causal_scores(cell, y, z, mu, sd):
-    """A common target calendar t=1..730. No lag crosses the sealed boundary."""
+def _lag_scores(cell, y, z, mu, sd):
+    """Compare routed lags only on target-days with observed sources in both directions."""
     lag, sites, held = cell["lag"], cell["sites"], cell["held"]
     t = np.arange(1, len(y))
     previous = t - 1
-    current = t
-    assert_time_of_issue(np.maximum(current, previous), t)
+    assert_time_of_issue(previous, t)
     past = z[np.ix_(previous, sites)]
-    joint = np.column_stack((z[np.ix_(current, sites)], past))
-    predictions = dict(causal_ridge=joint @ lag["gain"])
+    observed = np.isfinite(y[np.ix_(previous, sites)])
+    nuisance = _observed_mean(past, observed)
+    truth = y[1:, held]
+    common = np.isfinite(truth)
+
+    def errors(pred):
+        return np.square(np.maximum(0., pred*sd[held] + mu[held]) - truth)
+
+    def loss(squared, mask=True):
+        return _loss(squared, sd[held], cell["scale"], mask)
+
+    squared = {"nuisance": errors(nuisance)}
     for direction in ("upstream", "reversed"):
         coeff = lag[direction]
         gain = sparse.csr_matrix((coeff["weights"], (coeff["i"], coeff["j"])),
                                  shape=(len(sites), len(held)))
-        predictions[direction] = past @ gain
-    scores = {}
-    for name, pred in predictions.items():
-        q = np.maximum(0, pred*sd[held] + mu[held])
-        scores[name] = _loss((q-y[1:, held])**2, sd[held], cell["scale"], True)
-        if name != "causal_ridge":
-            scores[name]["reachable_targets"] = lag[name]["reachable"]
-    return scores
+        squared[direction] = errors(nuisance + past @ gain)
+        gain.data.fill(1.)
+        common &= (observed @ gain) > 0
+    upstream, reversed_ = lag["upstream"]["reachable"], lag["reversed"]["reachable"]
+    ahead = dict(time_of_issue="<= t-1", max_input_day_index=int(previous[-1]),
+                 nuisance_predictor="installed_lag1_mean",
+                 upstream_reachable_targets=int(upstream.sum()),
+                 reversed_reachable_targets=int(reversed_.sum()),
+                 common_reachable_targets=int((upstream & reversed_).sum()),
+                 common_target_days=int(common.sum()),
+                 upstream_lag1=loss(squared["upstream"]), reversed_lag1=loss(squared["reversed"]),
+                 lag1_nuisance_only=loss(squared["nuisance"]),
+                 **{name+"_on_common": loss(sse, common) for name, sse in squared.items()})
+    joint = np.column_stack((z[np.ix_(t, sites)], past))
+    contemporaneous = dict(time_of_issue="<= t", max_input_day_index=int(t[-1]),
+                           **loss(errors(joint @ lag["gain"])))
+    return dict(contemporaneous_plus_lagged=contemporaneous, one_day_ahead=ahead)
 
 
 def assert_time_of_issue(max_input_day_index, target_day_index):
-    if np.any(np.asarray(max_input_day_index) > np.asarray(target_day_index)):
-        raise ValueError("Input later than issue day")
+    if np.any(np.asarray(max_input_day_index) >= np.asarray(target_day_index)):
+        raise ValueError("Input later than one-day-ahead issue day")
 
 
 def _retention(values, energies, z, k):
@@ -681,6 +874,7 @@ def _operators(frozen, z, z_perp):
         del lap
     yield "covariance_only", lw, [None] * len(z), None, {}
     yield "common_mode_only", None, [None] * len(z), None, {}
+    yield "installed_physical_mean", None, [None] * len(z), None, {}
     for i, edges in enumerate([frozen["symmetric"], *frozen["matched"]]):
         name = "symmetrized" if i == 0 else "matched_rewired"
         sym = _adjacency(edges)
@@ -689,17 +883,24 @@ def _operators(frozen, z, z_perp):
         yield name, _fused_sym_cov(lw, sym, blocks=blocks), raw, spatial, _dimensions(len(lw), blocks)
 
 
-def _operator_scores(frozen, cov, y, z, uncertainty):
+def _installed_physical_mean(installed, held_mu):
+    observed = np.isfinite(installed)
+    daily = _observed_mean(installed, observed)
+    return np.maximum(0., np.where(observed.any(axis=1, keepdims=True), daily, held_mu))
+
+
+def _operator_scores(frozen, cov, y, z, uncertainty, *, name=None):
     sd, mu = frozen["strata"]["sd"], frozen["mu"]
     rows, resampled = [], []
     for cell in frozen["cells"]:
         held, s = cell["held"], cell["sites"]
         installed, observed = z[:, s], np.isfinite(y[:, s])
-        if cov is None:
-            pred = _observed_mean(installed, observed)
+        if name == "installed_physical_mean":
+            pred = _installed_physical_mean(y[:, s], mu[held])
         else:
-            pred = conditional_predict(cov, s, installed, observed, targets=held)
-        pred = np.maximum(0, pred*sd[held] + mu[held])
+            pred = (_observed_mean(installed, observed) if cov is None
+                    else conditional_predict(cov, s, installed, observed, targets=held))
+            pred = np.maximum(0, pred*sd[held] + mu[held])
         squared = np.square(pred-y[:, held])
         scale = cell["scale"]
         row = {k: cell[k] for k in ("rotation", "layout", "fraction", "budget")}
@@ -725,47 +926,55 @@ def _operator_scores(frozen, cov, y, z, uncertainty):
 
 
 def _relative_gain(a, b):
-    if a is None or b is None:
+    if a is None or b is None or not isfinite(a) or not isfinite(b) or b <= 0:
         return None
-    if b == 0:
-        return 0. if a == 0 else None
     return (b-a)/b
 
 
 def _empirical_p(symmetrized_q1, rewired_q1):
-    if symmetrized_q1 is None or len(rewired_q1) != 25 or None in rewired_q1:
+    if len(rewired_q1) != 25 or any(x is None or not isfinite(x) for x in (symmetrized_q1, *rewired_q1)):
         return None
     return (1 + sum(float(x) >= symmetrized_q1 - 1e-12 for x in rewired_q1)) / 26
 
 
-def directed_mechanism_passed(scores, symmetrized_q1, rewired_q1):
+def _predictive_advantage(scores):
     rule = SPEC["directed_mechanism"]
-    p = _empirical_p(symmetrized_q1, rewired_q1)
-    if p is None or p > rule["max_empirical_p"] or not symmetrized_q1 > np.mean(rewired_q1):
-        return False
-    primary = scores["downstream_directed"]
+    primary = scores.get("downstream_directed", {})
     minima = []
     for service in SERVICES:
-        gains = [_relative_gain(primary[service], scores[m][service])
+        gains = [_relative_gain(primary.get(service), scores.get(m, {}).get(service))
                  for m in rule["comparators"]]
         if None in gains:
             return False
         minima.append(min(gains))
-    return (max(minima) >= rule["min_relative_improvement"] - 1e-12
-            and min(minima) >= -rule["max_other_service_worsening"] - 1e-12)
+    return bool(max(minima) >= rule["min_relative_improvement"] - 1e-12
+                and min(minima) >= -rule["max_other_service_worsening"] - 1e-12)
+
+
+def _topology_retention(p, symmetrized_q1, rewired_q1):
+    return bool(p is not None and p <= SPEC["directed_mechanism"]["max_empirical_p"]
+                and symmetrized_q1 > np.mean(rewired_q1))
+
+
+def directed_mechanism_passed(scores, symmetrized_q1, rewired_q1):
+    p = _empirical_p(symmetrized_q1, rewired_q1)
+    return _topology_retention(p, symmetrized_q1, rewired_q1) and _predictive_advantage(scores)
 
 
 def _paired_uncertainty(draws):
+    if not draws:
+        return {}
     report = {}
-    for m, controls in draws.items():
-        if m == "downstream_directed":
-            continue
+    downstream = draws["downstream_directed"][0]
+    for m in SPEC["directed_mechanism"]["comparators"]:
+        controls = draws.get(m, [])
         report[m] = {}
-        for kind in controls[0]:
+        for kind in downstream:
             summary = {}
             for service in SERVICES:
-                primary = draws["downstream_directed"][0][kind][service]
-                control = np.mean([item[kind][service] for item in controls], axis=0)
+                primary = downstream[kind][service]
+                control = (np.mean([item[kind][service] for item in controls], axis=0)
+                           if controls else np.full_like(primary, np.nan))
                 difference = primary - control
                 valid = np.isfinite(difference)
                 d = difference[valid]
@@ -798,7 +1007,7 @@ def evaluate_directed_mechanism(frozen, y_list, *, uncertainty=None):
     for name, cov, retention, spatial, dimensions in _operators(frozen, z, z_perp):
         for i, (key, y) in enumerate(y_list.items()):
             report = reports[key]
-            result, draws = _operator_scores(frozen, cov, y, z[i], uncertainty)
+            result, draws = _operator_scores(frozen, cov, y, z[i], uncertainty, name=name)
             result.update(Q1=retention[i], **dimensions)
             if spatial is not None:
                 result.update(Q1_raw=retention[i], Q1_spatial_nontrivial=spatial[i])
@@ -820,30 +1029,35 @@ def _directed_report(frozen, y, z, rows, matched, draws):
     q1 = symmetric["Q1_spatial_nontrivial"]
     null = [r["Q1_spatial_nontrivial"] for r in matched]
     scores = {m: row["nrmse"] for m, row in rows.items()}
-    mixed = len(matched) == 25 and all(x["matched"]["changed_edge_fraction"] >= .50
-                                       for x in frozen["rewiring"])
+    minimum = SPEC["directed_mechanism"]["min_changed_fraction"]
+    mixed = (len(matched) == len(frozen["rewiring"]) == 25
+             and [x["seed"] for x in frozen["rewiring"]] == list(SEEDS)
+             and all(x["matched"].get("invariants_verified") is True
+                     and x["matched"]["changed_edge_fraction"] >= minimum for x in frozen["rewiring"]))
     if mixed:
         means = {}
         for service in SERVICES:
             values = [row["nrmse"][service] for row in matched]
             means[service] = float(np.mean(values)) if None not in values else None
         scores["matched_rewired"] = means
-    passed = mixed and directed_mechanism_passed(scores, q1, null)
     status = "scored" if mixed else NO_MIXING
     p = _empirical_p(q1, null) if mixed else None
+    verdict = _endpoint_fields(_topology_retention(p, q1, null), _predictive_advantage(scores))
     if mixed and (p is None or any(None in m.values() for m in scores.values())):
         status = "insufficient_support"
     lags = [dict(rotation=cell["rotation"], layout=cell["layout"], fraction=cell["fraction"],
-                 budget=cell["budget"], **_causal_scores(cell, y, z, mu, sd))
+                 budget=cell["budget"], **_lag_scores(cell, y, z, mu, sd))
             for cell in frozen["cells"]]
     return dict(status=status, routed=True, directed_controls_eligible=True, is_dag=True,
-                rewiring=frozen["rewiring"], nrmse=scores, controls=rows, matched_rewired=matched,
+                rewiring=frozen["rewiring"], rewiring_summary=frozen["rewiring_summary"],
+                nrmse=scores, controls=rows, matched_rewired=matched,
                 Q1_topology_empirical_p=p, symmetrized_Q1=symmetric["Q1_raw"],
                 symmetrized_Q1_spatial_nontrivial=q1, matched_rewired_Q1_spatial_nontrivial=null,
                 n_pos=symmetric["n_pos"], k_pos=symmetric["k_pos"],
                 n_zero=symmetric["n_zero"], n_isolated=symmetric["n_isolated"], k_eff=symmetric["k_eff"],
                 Q1_downstream_chung=rows["downstream_directed"]["Q1"],
                 Q1_reversed_chung=rows["reversed_directed"]["Q1"], instantaneous_lag_days=0,
-                causal=dict(lag_days=1, first_target_day_index=1, last_target_day_index=730,
-                            max_input_day_index=730, time_of_issue="<= t", cells=lags),
-                uncertainty=_paired_uncertainty(draws), passed=passed)
+                lag_analysis=dict(role="descriptive_only", causal_propagation="not_identified",
+                                  historical_held_target_used=False, lag_days=1,
+                                  first_target_day_index=1, last_target_day_index=730, cells=lags),
+                uncertainty=_paired_uncertainty(draws), **verdict)
