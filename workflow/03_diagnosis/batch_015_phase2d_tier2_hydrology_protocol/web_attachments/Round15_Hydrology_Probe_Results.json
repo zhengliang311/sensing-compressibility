@@ -1,0 +1,196 @@
+{
+  "evidence": {
+    "pins": {
+      "status": "passed",
+      "release_id": "phase2d_tier2_hydrology_v1",
+      "access": "sealed",
+      "registry_sha256": "cd94ff8c949961b12f79d5ce96d2390ce9200990d3810be117edb2c63f2ab977",
+      "stage3b_freeze_sha256": "80baa1883bcc53d81dc74f16ae1e1805aca3477667595f9db97d2fb1da6aecde",
+      "stage3b_archive_sha256": "26388a28c938c82a4a6ffb9af866bcf02bfd8e45a8485b7de642dffb89f2ade2",
+      "panels": [
+        "usgs_conus_L2_q",
+        "usgs_huc05_L0_q",
+        "usgs_mississippi_L1_q",
+        "hubeau_L1_q",
+        "lamah_ce_L0_q"
+      ],
+      "primary_panels": [
+        "usgs_conus_L2_q",
+        "hubeau_L1_q"
+      ],
+      "dev_receipts_checked": 5,
+      "spec_sha256": "33c04af7adff0a4358547f4756ec05a29a236df06372e876fe96fbdf52832c98",
+      "document_sha256": "5824aed6e344a10344fbd060177623f9705cc45629b6340a72647ebd71a8bbed",
+      "primary_targets": 72
+    },
+    "synthetic_receipt": {
+      "status": "passed",
+      "synthetic": true,
+      "access": "sealed",
+      "panels": 5,
+      "primary_targets": 72,
+      "primary_scored": 72,
+      "secondary_targets": 108,
+      "g3_action_rows": 3780,
+      "escalated_declarations": 174,
+      "g3_complete_block_queries": 90720,
+      "matched_seeds": 25,
+      "bootstrap_usable": 1000,
+      "bootstrap_unresolved": 0,
+      "journal": [
+        "ready",
+        "completed",
+        "ready",
+        "score_start",
+        "completed"
+      ]
+    },
+    "routed_geometry_receipt": {
+      "usgs_huc05_L0_q": {
+        "n": 617,
+        "edges": 609,
+        "matched_min_max": [
+          0.149425,
+          0.206897
+        ],
+        "global_nonspatial_passes": 25
+      },
+      "lamah_ce_L0_q": {
+        "n": 874,
+        "edges": 827,
+        "matched_min_max": [
+          0.100363,
+          0.153567
+        ],
+        "global_nonspatial_passes": 25
+      },
+      "usgs_mississippi_L1_q": {
+        "n": 2508,
+        "edges": 2429,
+        "matched_min_max": [
+          0.142857,
+          0.161795
+        ],
+        "global_nonspatial_passes": 25
+      },
+      "usgs_conus_L2_q": {
+        "n": 7780,
+        "edges": 6653,
+        "matched_min_max": [
+          0.070194,
+          0.08282
+        ],
+        "global_nonspatial_passes": 0
+      }
+    }
+  },
+  "post_commit": {
+    "scores": 1,
+    "failures": 1,
+    "exception": "ValueError",
+    "status": "completed",
+    "digest_recorded": true,
+    "result_exists": false,
+    "pending_exists": false
+  },
+  "symmetric_omission": {
+    "downstream": 0.98,
+    "symmetric": 0.5,
+    "remaining_controls": 1.0,
+    "original_gate": true
+  },
+  "vintage": {
+    "revisions": {
+      "2025-06-01T12:00:00Z single": "rejected",
+      "2025-06-01T12:00:00Z paired": "rejected",
+      "20250601T120000Z single": 0.84950539776,
+      "20250601T120000Z paired": 0.84950539776,
+      "2025-W23-7T12:00:00Z single": 0.84950539776,
+      "2025-W23-7T12:00:00Z paired": 0.84950539776
+    },
+    "conflicting_nested_values_m3s": [
+      0.28316846592,
+      28.316846592,
+      0.0
+    ],
+    "count": 1
+  },
+  "delayed_common_forcing": {
+    "base": 1.0271500801152889,
+    "up": 3.9304335862807317e-16,
+    "reverse": 1.0273156549158744
+  },
+  "weighted_forest": {
+    "same_flow": {
+      "passed": true,
+      "Q1": 0.9927437739613153,
+      "rank": 0.038461538461538464,
+      "physical": {
+        "downstream_directed": 0.5876251576130175,
+        "reversed_directed": 0.6382721076613292,
+        "covariance_only": 1.2110473051354775,
+        "common_mode_only": 0.8260718528009665,
+        "symmetrized": 1.0449228188121522,
+        "matched_rewired": 1.0378713730903155,
+        "installed_physical_mean": 2.5458581448848684e-15
+      }
+    },
+    "synchronous": {
+      "passed": true,
+      "Q1": 0.9927437739613145,
+      "rank": 0.038461538461538464,
+      "physical": {
+        "downstream_directed": 0.1613816884879696,
+        "reversed_directed": 0.18141980967352864,
+        "covariance_only": 0.34704491990611236,
+        "common_mode_only": 0.2919794521761186,
+        "symmetrized": 0.2898879428506988,
+        "matched_rewired": 0.29571625003419155,
+        "installed_physical_mean": 0.2919794521761186
+      }
+    },
+    "iid_common": {
+      "passed": true,
+      "Q1": 0.9927437739613144,
+      "rank": 0.038461538461538464,
+      "physical": {
+        "downstream_directed": 0.22511273729600892,
+        "reversed_directed": 0.2530640888564841,
+        "covariance_only": 0.4840960124826244,
+        "common_mode_only": 0.40728470701590763,
+        "symmetrized": 0.4043672422543434,
+        "matched_rewired": 0.41249719922883527,
+        "installed_physical_mean": 0.4072847070159076
+      }
+    },
+    "wave": {
+      "passed": true,
+      "Q1": 0.9927878090019563,
+      "rank": 0.038461538461538464,
+      "physical": {
+        "downstream_directed": 0.23910742888714084,
+        "reversed_directed": 0.24901960345863572,
+        "covariance_only": 0.35193938991926044,
+        "common_mode_only": 0.3934903320329,
+        "symmetrized": 0.29465537045191476,
+        "matched_rewired": 0.31480396486911816,
+        "installed_physical_mean": 0.3934903320329001
+      }
+    },
+    "permutation_max_error_delta": 8.326672684688674e-17,
+    "permuted_wave": {
+      "passed": true,
+      "Q1": 0.9927878090019563,
+      "rank": 0.038461538461538464,
+      "physical": {
+        "downstream_directed": 0.23910742888714084,
+        "reversed_directed": 0.2490196034586357,
+        "covariance_only": 0.35193938991926044,
+        "common_mode_only": 0.3934903320329,
+        "symmetrized": 0.29465537045191476,
+        "matched_rewired": 0.31480396486911816,
+        "installed_physical_mean": 0.3934903320329001
+      }
+    }
+  }
+}
