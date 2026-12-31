@@ -1,0 +1,49 @@
+# Plan-Fidelity, Integrity & Architectural Escalation Audit — Round 15 (`batch_015_phase2d_tier2_hydrology_protocol`)
+
+- **Repository**: `https://github.com/zhengliang311/sensing-compressibility.git` (`main`)
+- **Audited Round 15 Code Revision**: `9ab0e3a85028e15b0580f404cdfbf9682252a4a6` (`0` diff bytes in ALL protected historical files vs `47bedea2`, `745e96da`, `80c9343b`, `cd94ff8c...`, and `batch_001`–`batch_014`)
+- **Stage 3B Immutable Freeze Baseline**: `80baa1883bcc53d81dc74f16ae1e1805aca3477667595f9db97d2fb1da6aecde` (archive byte SHA-256 `26388a28c938c82a4a6ffb9af866bcf02bfd8e45a8485b7de642dffb89f2ade2`)
+- **Exposure Registry Immutable Baseline**: `cd94ff8c949961b12f79d5ce96d2390ce9200990d3810be117edb2c63f2ab977`
+- **Access State**: **`access = "sealed"`** (`release_id = "phase2d_tier2_hydrology_v1"`). **ZERO Tier 2 (`2023–2024`, `2016–2017`) or Tier 3 (`WebTRIS >= 2024-04-01`, `PeMS >= 2026-05-11`) inventory discovery, listing, download, mounting, observation access, or scoring occurred.**
+- **Tier-L Audit History (Two Fix Cycles + Three Independent Read-Only Codex Audits)**:
+  - Initial (`02_codex_audit_initial.md`): `2 P0, 7 P1, 2 P2`
+  - Post-Fix-Cycle-1 (`02_codex_audit.md`): `1 P0, 2 P1, 1 P2`
+  - Post-Fix-Cycle-2 (`02_codex_audit_final.md`): **`1 P0` (`P0-01` mathematical identification boundary — escalated per 2-cycle Stage-2 circuit breaker), `2 P1` (`P1-03` compact ISO timestamp regex, `P1-08` post-commit journal lock-unlink guard — both trivial mechanical patches queued alongside Tier-W ruling), `0 P2`, `IMMUTABLE_FILES_UNTOUCHED: YES`, `SEALED_DATA_BOUNDARY_INTACT: YES`**
+- **Remote Linux `gpu2` Qualification (`scheduleurm t51175`, `rc=0`, `763s`, `986.58 MB` peak RSS, `euid=1000`, `Python 3.10.14`, `val_npz_opened=0`)**:
+  - **`60 / 60` tests PASSED (`0 skipped`!)** including the native unmocked non-root POSIX `0o444`/`0o555` isolation test!
+  - Uncovered a **critical real-geometry rewiring mixing deadlock** on ALL 4 authorized DEV river trees (`meta.npz` ONLY): 5-bin distance-constrained rewiring hits only **`7.0%–20.7%` turnover (`0/25` seeds `>= 50%`)**, and global-proposal non-spatial rewiring hits only `54.3%–55.9%` on CONUS (`226` multi-edge components) vs `87.9%–99.5%` on HUC-05/LamaH/Mississippi!
+
+---
+
+## 1. Round 14 Requirements Fidelity Table (`EXACT` / `MODIFIED_OR_COMPROMISED` / `ESCALATED_FOR_TIERW_RULING`)
+
+| Round 14 Tier-W Requirement | Status | Verified Evidence & Honest Escalation Notes |
+| :--- | :--- | :--- |
+| **1. Scope, Hierarchy, Parent Deduplication & Stopping Rule** | **`EXACT`** | All 5 hydrology panels bound strictly to immutable `configs/phase2d_exposure_registry.json` (`cd94ff8c...`). Primary `usgs_conus_L2_q` + `hubeau_L1_q` (`72` targets, equal-parent 50/50); `usgs_huc05_L0_q` & `usgs_mississippi_L1_q` nested sensitivities with transitive USGS alias & 731-bit physical gauge-date deduplication; `hubeau_L1_q` explicitly `routed: false` (`unavailable_no_routing`); unequal lead gaps (`1 yr` vs `8 yr`) & Stage 3B familiarity disclosed; stopping rule committed (`paper-writing-relay` after valid Tier 2 readout regardless of sign; no rescue escalation to Tier 3 Traffic). |
+| **2. Conditional `lamah_ce_L0_q_2016_2017` Exposure Clearance & `degimpact` Guard** | **`EXACT` (Pending Tier-W Clearance Ruling)** | Static inspection receipt (`lamah_ce_exposure_clearance_report.json`) independently verified by Tier-L Codex verbatim against `audit_phase2b_lamah_ce.py` (lines 92–94, 99, 105–112, 117–126), `materialize_phase2b_canaries.py` (lines 37, 68–69, 276–280, 290–291, 308, 349–351), and `batch_005.../lamah_qc_audit.json` (`230/230` dated gap members `post_cutoff_payload_parsed = false`, `874/882` retained gauges). `sanitize_lamah_meta_npz` + `verify_lamah_meta_projection` cryptographically prove ALL 18 preserved NPZ members & canonical non-`degimpact` metadata stay identical; `excluded_unresolved_exposure` drop path verified; zero deciding vote. |
+| **3. Input Contract, Calendars, Units, Vintages & Stop Thresholds** | **`MODIFIED_OR_COMPROMISED` (1 trivial `P1-03` regex edge case queued)** | Exact `731`-day leap calendars (`2024-02-29`, `2016-02-29`), unit conversions (`0.028316846592`, `/1000.0`, `1.0`), `0.0` valid vs `<0`/`-999`/`-999999` missing, QC sensitivity masks (`approved_clean_mask`, `bonne_clean_mask`, `qc_strict`), revision precedence (`30` rev2 > `10` rev1), `transfer_failure_count == 0`, `genuine_absence_fraction <= 0.20`, and separate input-pool & held-target availability all verified. **Queued `P1-03` 1-line fix**: cutoff regex `r"\d{4}-\d{2}-\d{2}"` missed basic ISO timestamp `20250601T120000Z` — will unify cutoff with `_revision_key` classifier directly in the post-ruling commit! |
+| **4. Level-1 Zero-Refit Scaling Transfer (`80baa188...`)** | **`EXACT`** | Bound strictly to immutable `STAGE3B_FREEZE_SHA256 = 80baa188...` and historical physical archive `26388a28...` via untouched `FrozenStage3BAdapter` (`0` diff bytes). `36` targets/panel (`72` primary, `108` secondary), zero-anchor separation, canonical integer grid capped at `floor(0.70*C)`, both nulls (`null_const_frac`, `null_size_only_hazard_matched_reg`) + descriptive `level2_prior`, exact `joint = event + conditional_budget` decomposition, equal-parent pass rule & strict `replicated_both_parents` flag verified. |
+| **5. Directed-Network Mechanism Controls & Real CONUS Geometry** | **`ESCALATED_FOR_TIERW_RULING` (`P0-01` + `t51175` Rewiring Deadlock)** | **Two deep scientific/topological conflicts escalated explicitly to Tier-W (per 2-cycle Stage-2 circuit breaker)**: (A) `P0-01`: Tier-L Codex proved ANY instantaneous (`lag=0`) Chung directed prior passes `downstream > reversed/rewired/cov-only/common_mode_only` + `Q1_spatial_nontrivial` (`p=1/26`) under heterogeneous training climatology (`mu_j = 10 - 2*exp(-j/32)`) OR synchronous spatially-graded common forcing (`y_tj = 10 + exp(-j/32)*sin(t)`) with ZERO temporal propagation! (B) `t51175` proved on ALL 4 real authorized DEV river trees (`meta.npz` ONLY) that 5-bin distance-constrained rewiring hits only **`7.0%–20.7%` turnover (`0/25` seeds `>= 50%`)**, guaranteeing `unresolved_insufficient_rewiring_mixing` on every real river network, while global-proposal non-spatial rewiring hits only `55.3%` on CONUS (`226` multi-edge components) because cross-component proposals are discarded! Component-wise Q1 (`4.68s`) & covariance fusion (`0.84s`, `<1 GB` RSS) are verified feasible on real CONUS `N = 7,780`! |
+| **6. G3 Operational Decision Accounting** | **`EXACT`** | All `3,780` action rows (`174` escalated, `926` ordinary, `2,680` abstentions) reconcile to `90,720` complete-block queries (`24`×30d blocks [`13`+`11`] + `11`d partial [`720/731` vs `11/731`] + `731`d shift), absent denominators, infeasible comparators (`calibrated_lw`, `historical_d1_replay`), delete-one-origin stability, and rotation-specific `20261223 + r` seeds across all `24/24` warmup/calibration/final orders (`P2-01` CLOSED). |
+| **7. Fresh `phase2d_tier2_hydrology_v1` Custody & POSIX Isolation** | **`MODIFIED_OR_COMPROMISED` (1 small `P1-08` lock-unlink guard queued)** | Cross-namespace rejection (`phase2d_e1_australia_v1` rejected), external `custodian_acquisition_receipt.json` + complete 10-timestamp chronology (`P0-02` CLOSED), pre-publication expiry guard (`P1-01` CLOSED), native non-root Linux `Python 3.10.14` `0o444`/`0o555` POSIX isolation test PASSED (`60/60` on `gpu2` `t51175`!). **Queued `P1-08` 3-line fix**: guard post-`os.replace` `lock.unlink()` error in `Tier2ReleaseJournal._commit` and check `journal.snapshot()` in `run_eval_stage` `except` handler so committed `evaluation.json.tmp` bytes can NEVER be deleted if lock cleanup raises! |
+
+---
+
+## 2. Remote `gpu2` Linux `Python 3.10.14` + Authorized DEV Geometry Qualification (`t51175`)
+
+Strictly read-only on authorized Batch 005/008 DEV `meta.npz` files (`val_npz_opened = 0`, `tier2_or_3_data_accessed = false`, `euid = 1000`, `Python 3.10.14`, `peak_rss_mb = 986.58 MB`):
+
+| Authorized DEV Panel (`meta.npz` SHA-256 verified) | `N` | Edges | Components (`isolated` / `zero >=2` / `max`) | Swappable Edges (Max Theoretical Turnover) | 5-Bin Distance-Constrained 25-Seed Turnover (`>=50%`) | Global-Proposal Non-Spatial 25-Seed Turnover (`>=80%`) | Component Q1 / Fusion Wall (`1` Graph) |
+| :--- | ---: | ---: | :--- | ---: | :--- | :--- | :--- |
+| `usgs_huc05_L0_q` (`b0000471...`) | 617 | 609 | `8` (`7` / `1` / `610`) | `609` (`100.0%`) | `14.9% / 18.4% / 20.7%` (**`0/25`**) | `98.4% / 99.2% / 99.5%` (`25/25`) | `0.224s` / `0.024s` |
+| `lamah_ce_L0_q_aspub` (`49843743...`) | 874 | 827 | `47` (`31` / `16` / `604`) | `825` (`99.76%`) | `10.0% / 11.9% / 15.4%` (**`0/25`**) | `87.9% / 89.4% / 90.8%` (`25/25`) | `0.232s` / `0.033s` |
+| `usgs_mississippi_L1_q` (`28bfb7b9...`) | 2,508 | 2,429 | `79` (`50` / `29` / `2,252`) | `2,416` (`99.46%`) | `14.3% / 15.4% / 16.2%` (**`0/25`**) | `94.7% / 95.5% / 95.9%` (`25/25`) | `4.740s` / `0.443s` |
+| **`usgs_conus_L2_q`** (`87dc70f7...`) | **7,780** | **6,653** | **`1,127` (`789` / `338` / `2,253`)** | **`6,541` (`98.32%`)** | **`7.0% / 7.9% / 8.3%`** (**`0/25`**) | **`54.3% / 55.3% / 55.9%`** (**`0/25`**) | **`4.678s` / `0.842s`** |
+| `hubeau_L1_q` (`09011386...`) | 2,273 | 0 | unrouted (`routed = false`) | — | N/A (`unavailable_no_routing`) | N/A (`unavailable_no_routing`) | — |
+
+---
+
+## 3. Anti-Cheating & Sealed-Scope Verification
+- `0` diff bytes across all `2,845` tracked historical code/config/doc/test files vs `47bedea2` and `593` tracked files in `batch_001`–`batch_014`.
+- `val_npz_opened = 0`, `tier2_or_3_data_accessed = false`, `access = "sealed"`.
+- Both `P0-01` counterexamples and the `t51175` real-river rewiring deadlock are reported transparently BEFORE freezing any Tier 2 parameters or accessing any confirmation data!

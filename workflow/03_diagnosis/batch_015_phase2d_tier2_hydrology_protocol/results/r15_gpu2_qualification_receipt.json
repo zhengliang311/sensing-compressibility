@@ -1,0 +1,256 @@
+﻿{
+  "status": "completed",
+  "host": "erzhu419-Super-Server",
+  "euid": 1000,
+  "python": "3.10.14",
+  "environment": "python=3.10.14,numpy=2.1.3,scipy=1.13.1,networkx=3.4.2",
+  "git_head": "9ab0e3a85028e15b0580f404cdfbf9682252a4a6",
+  "tier2_or_3_data_accessed": false,
+  "val_npz_opened": 0,
+  "peak_rss_mb": 986.58,
+  "cli_checks": {
+    "check_spec": {
+      "cmd": [
+        "/home/erzhu419/scheduleurm_work/conda_envs/csbapr-gpu-py310/bin/python",
+        "-B",
+        "scripts/v2/verify_phase2d_tier2_hydrology.py",
+        "check-spec"
+      ],
+      "returncode": 0,
+      "wall_sec": 0.492,
+      "stdout_tail": "{\n  \"status\": \"passed\",\n  \"release_id\": \"phase2d_tier2_hydrology_v1\",\n  \"access\": \"sealed\",\n  \"registry_sha256\": \"cd94ff8c949961b12f79d5ce96d2390ce9200990d3810be117edb2c63f2ab977\",\n  \"stage3b_freeze_sha256\": \"80baa1883bcc53d81dc74f16ae1e1805aca3477667595f9db97d2fb1da6aecde\",\n  \"stage3b_archive_sha256\": \"26388a28c938c82a4a6ffb9af866bcf02bfd8e45a8485b7de642dffb89f2ade2\",\n  \"panels\": [\n    \"usgs_conus_L2_q\",\n    \"usgs_huc05_L0_q\",\n    \"usgs_mississippi_L1_q\",\n    \"hubeau_L1_q\",\n    \"lamah_ce_L0_q\"\n  ],\n  \"primary_panels\": [\n    \"usgs_conus_L2_q\",\n    \"hubeau_L1_q\"\n  ],\n  \"dev_receipts_checked\": 5,\n  \"spec_sha256\": \"33c04af7adff0a4358547f4756ec05a29a236df06372e876fe96fbdf52832c98\",\n  \"document_sha256\": \"5824aed6e344a10344fbd060177623f9705cc45629b6340a72647ebd71a8bbed\",\n  \"primary_targets\": 72\n}\n",
+      "stderr_tail": ""
+    },
+    "check_registry_bindings": {
+      "cmd": [
+        "/home/erzhu419/scheduleurm_work/conda_envs/csbapr-gpu-py310/bin/python",
+        "-B",
+        "scripts/v2/verify_phase2d_tier2_hydrology.py",
+        "check-registry-bindings"
+      ],
+      "returncode": 0,
+      "wall_sec": 0.55,
+      "stdout_tail": "{\n  \"status\": \"passed\",\n  \"release_id\": \"phase2d_tier2_hydrology_v1\",\n  \"access\": \"sealed\",\n  \"registry_sha256\": \"cd94ff8c949961b12f79d5ce96d2390ce9200990d3810be117edb2c63f2ab977\",\n  \"stage3b_freeze_sha256\": \"80baa1883bcc53d81dc74f16ae1e1805aca3477667595f9db97d2fb1da6aecde\",\n  \"stage3b_archive_sha256\": \"26388a28c938c82a4a6ffb9af866bcf02bfd8e45a8485b7de642dffb89f2ade2\",\n  \"panels\": [\n    \"usgs_conus_L2_q\",\n    \"usgs_huc05_L0_q\",\n    \"usgs_mississippi_L1_q\",\n    \"hubeau_L1_q\",\n    \"lamah_ce_L0_q\"\n  ],\n  \"primary_panels\": [\n    \"usgs_conus_L2_q\",\n    \"hubeau_L1_q\"\n  ],\n  \"dev_receipts_checked\": 5\n}\n",
+      "stderr_tail": ""
+    },
+    "check_lamah_clearance": {
+      "cmd": [
+        "/home/erzhu419/scheduleurm_work/conda_envs/csbapr-gpu-py310/bin/python",
+        "-B",
+        "scripts/v2/verify_phase2d_tier2_hydrology.py",
+        "check-lamah-clearance"
+      ],
+      "returncode": 0,
+      "wall_sec": 0.436,
+      "stdout_tail": "read the final date prefix.\",\n      \"            tail = line\",\n      \"            for remaining in stream:\",\n      \"                if remaining.strip():\",\n      \"                    tail = remaining\",\n      \"            end = calendar_day(tail)\",\n      \"            break\"\n    ],\n    \"dev_only_qc_and_flow_lines\": [\n      117,\n      126\n    ],\n    \"finding\": \"The first day beyond cutoff and final nonblank line supply YYYY, MM, DD. The stream consumes intervening raw bytes without decoding discharge, QC or missingness.\"\n  },\n  \"materializer\": {\n    \"path\": \"scripts/v2/materialize_phase2b_canaries.py\",\n    \"sha256\": \"4ba6d1e607a9d5a7443caefcb2492661a71cdb9333c83c7b39e073ae4f00b3f3\",\n    \"function\": \"_lamah_days\",\n    \"calendar_line\": 37,\n    \"cutoff\": \"2015-12-31\",\n    \"call_line\": 308,\n    \"prefix_stop_lines\": [\n      276,\n      280\n    ],\n    \"end_stop_lines\": [\n      290,\n      291\n    ],\n    \"end_stop_code\": [\n      \"        if when == end:\",\n      \"            break\"\n    ],\n    \"passive_degimpact_lines\": [\n      349,\n      351\n    ],\n    \"meta_npz_write_lines\": [\n      68,\n      69\n    ],\n    \"finding\": \"The reader stops on the final development day or before decoding a later row. Passive degimpact in historical metadata is prohibited in staging.\"\n  },\n  \"qc_audit\": {\n    \"path\": \"workflow/03_diagnosis/batch_005_phase2c_controls_and_scaleout_qualification/results/lamah_qc/lamah_qc_audit.json\",\n    \"dated_gap_members\": 230,\n    \"post_cutoff_payload_parsed_false\": 230,\n    \"inventory_only\": 75,\n    \"train_start\": \"2011-01-01\",\n    \"val_start\": \"2015-01-01\",\n    \"val_end\": \"2015-12-31\",\n    \"raw_gauges\": 882,\n    \"kept_gauges\": 874\n  },\n  \"conclusion\": \"The reviewed paths read calendar end-date metadata and decoded zero 2016\\u20132017 discharge values, missingness counts or QC flags. Tier-W retains final clearance.\",\n  \"if_unresolved\": {\n    \"status\": \"excluded_unresolved_exposure\",\n    \"unaffected_primary\": [\n      \"usgs_conus_L2_q\",\n      \"hubeau_L1_q\"\n    ]\n  }\n}\n",
+      "stderr_tail": ""
+    },
+    "run_synthetic_rehearsal": {
+      "cmd": [
+        "/home/erzhu419/scheduleurm_work/conda_envs/csbapr-gpu-py310/bin/python",
+        "-B",
+        "scripts/v2/verify_phase2d_tier2_hydrology.py",
+        "run-synthetic-rehearsal"
+      ],
+      "returncode": 0,
+      "wall_sec": 11.651,
+      "stdout_tail": "{\n  \"status\": \"passed\",\n  \"synthetic\": true,\n  \"access\": \"sealed\",\n  \"panels\": 5,\n  \"primary_targets\": 72,\n  \"primary_scored\": 72,\n  \"secondary_targets\": 108,\n  \"g3_action_rows\": 3780,\n  \"escalated_declarations\": 174,\n  \"g3_complete_block_queries\": 90720,\n  \"matched_seeds\": 25,\n  \"bootstrap_usable\": 1000,\n  \"bootstrap_unresolved\": 0,\n  \"journal\": [\n    \"ready\",\n    \"completed\",\n    \"ready\",\n    \"score_start\",\n    \"completed\"\n  ]\n}\n",
+      "stderr_tail": ""
+    },
+    "pytest_tier2_hydrology": {
+      "cmd": [
+        "/home/erzhu419/scheduleurm_work/conda_envs/csbapr-gpu-py310/bin/python",
+        "-B",
+        "-m",
+        "pytest",
+        "-p",
+        "no:cacheprovider",
+        "-v",
+        "tests/test_v2_phase2d_tier2_hydrology.py"
+      ],
+      "returncode": 0,
+      "wall_sec": 56.301,
+      "stdout_tail": "e2d_tier2_hydrology.py::test_macro_is_not_replication_and_secondary_panels_have_no_vote PASSED [ 71%]\ntests/test_v2_phase2d_tier2_hydrology.py::test_complete_action_ledger_and_stress_isolation PASSED [ 73%]\ntests/test_v2_phase2d_tier2_hydrology.py::test_hydro_sparse_rewire_matches_e1 PASSED [ 75%]\ntests/test_v2_phase2d_tier2_hydrology.py::test_hydro_routing_gate_and_no_mixing PASSED [ 76%]\ntests/test_v2_phase2d_tier2_hydrology.py::test_hydro_lag_uses_only_inputs_available_at_issue PASSED [ 78%]\ntests/test_v2_phase2d_tier2_hydrology.py::test_hydro_strata_keep_training_thresholds PASSED [ 80%]\ntests/test_v2_phase2d_tier2_hydrology.py::test_hydro_common_mode_uses_only_observed_installed_sites PASSED [ 81%]\ntests/test_v2_phase2d_tier2_hydrology.py::test_hydro_directional_margin_and_empirical_tail PASSED [ 83%]\ntests/test_v2_phase2d_tier2_hydrology.py::test_hydro_lags_fit_observed_responses_only PASSED [ 85%]\ntests/test_v2_phase2d_tier2_hydrology.py::test_hydro_lags_share_one_solve_per_response_mask[3] PASSED [ 86%]\ntests/test_v2_phase2d_tier2_hydrology.py::test_hydro_lags_share_one_solve_per_response_mask[18] PASSED [ 88%]\ntests/test_v2_phase2d_tier2_hydrology.py::test_hydro_rotation_seed_at_warmup_calibration_and_freeze PASSED [ 90%]\ntests/test_v2_phase2d_tier2_hydrology.py::test_hydro_component_spectra_and_fusion_match_dense_disconnected_reference PASSED [ 91%]\ntests/test_v2_phase2d_tier2_hydrology.py::test_hydro_isolated_gauge_null_and_shared_qc_operators PASSED [ 93%]\ntests/test_v2_phase2d_tier2_hydrology.py::test_hydro_identical_signals_on_weighted_forest PASSED [ 95%]\ntests/test_v2_phase2d_tier2_hydrology.py::test_weighted_forest_rejects_common_signal[common] PASSED [ 96%]\ntests/test_v2_phase2d_tier2_hydrology.py::test_weighted_forest_rejects_common_signal[noisy] PASSED [ 98%]\ntests/test_v2_phase2d_tier2_hydrology.py::test_weighted_forest_detects_downstream_propagation PASSED [100%]\n\n============================= 60 passed in 55.95s ==============================\n",
+      "stderr_tail": ""
+    }
+  },
+  "dev_geometry_qualification": {
+    "usgs_huc05_L0_q": {
+      "status": "verified_dev_meta_only",
+      "meta_path": "/home/erzhu419/scheduleurm_work/sensing-compressibility-v2/data/stage3b_train_only_staging/gpu2/usgs_det/usgs_huc05_L0_q/meta.npz",
+      "meta_sha256": "b00004714082d7c9eda521281eca7e7e856d7fb37e2fc431e660e5e759da3036",
+      "n_sites": 617,
+      "directed_nnz": 609,
+      "sym_undirected_edges": 609,
+      "has_huc8": true,
+      "has_huc2": false,
+      "has_drainage_area": true,
+      "has_degimpact_in_raw_dev_meta": false,
+      "coords_finite": true,
+      "n_components": 8,
+      "n_isolated": 7,
+      "n_zero_modes_size_ge_2": 1,
+      "largest_component": 610,
+      "n_multi_edge_components": 1,
+      "edges_in_swappable_components": 609,
+      "max_theoretical_turnover": 1.0,
+      "rewiring_25_seeds": {
+        "wall_sec": 38.398,
+        "matched_5bin_min": 0.149425,
+        "matched_5bin_median": 0.183908,
+        "matched_5bin_max": 0.206897,
+        "matched_5bin_ge_50pct": 0,
+        "matched_5bin_all_ge_50pct": false,
+        "nonspatial_min": 0.98358,
+        "nonspatial_median": 0.99179,
+        "nonspatial_max": 0.995074,
+        "nonspatial_ge_80pct": 25
+      },
+      "component_ops_benchmark": {
+        "q1_spatial_nontrivial_1graph_sec": 0.224,
+        "q1_syn_value": [
+          0.10304066288039788,
+          0.10163280572022636
+        ],
+        "fused_sym_cov_1graph_sec": 0.024,
+        "peak_rss_mb_so_far": 197.38
+      }
+    },
+    "lamah_ce_L0_q": {
+      "status": "verified_dev_meta_only",
+      "meta_path": "/home/erzhu419/scheduleurm_work/sensing-compressibility-v2/data/stage3b_train_only_staging/gpu2/lamah_qc/lamah_ce_L0_q_aspub/meta.npz",
+      "meta_sha256": "49843743e9f6092b2d8a00f5d87e02a1ed8cda2cb289e302198203ba04c2ae91",
+      "n_sites": 874,
+      "directed_nnz": 827,
+      "sym_undirected_edges": 827,
+      "has_huc8": false,
+      "has_huc2": false,
+      "has_drainage_area": true,
+      "has_degimpact_in_raw_dev_meta": true,
+      "coords_finite": true,
+      "n_components": 47,
+      "n_isolated": 31,
+      "n_zero_modes_size_ge_2": 16,
+      "largest_component": 604,
+      "n_multi_edge_components": 14,
+      "edges_in_swappable_components": 825,
+      "max_theoretical_turnover": 0.997582,
+      "rewiring_25_seeds": {
+        "wall_sec": 32.022,
+        "matched_5bin_min": 0.100363,
+        "matched_5bin_median": 0.118501,
+        "matched_5bin_max": 0.153567,
+        "matched_5bin_ge_50pct": 0,
+        "matched_5bin_all_ge_50pct": false,
+        "nonspatial_min": 0.879081,
+        "nonspatial_median": 0.893591,
+        "nonspatial_max": 0.908102,
+        "nonspatial_ge_80pct": 25
+      },
+      "component_ops_benchmark": {
+        "q1_spatial_nontrivial_1graph_sec": 0.232,
+        "q1_syn_value": [
+          0.11739336703403587,
+          0.10106463963765908
+        ],
+        "fused_sym_cov_1graph_sec": 0.033,
+        "peak_rss_mb_so_far": 206.11
+      }
+    },
+    "usgs_mississippi_L1_q": {
+      "status": "verified_dev_meta_only",
+      "meta_path": "/home/erzhu419/scheduleurm_work/sensing-compressibility-v2/data/stage3b_train_only_staging/gpu1/usgs_mississippi_L1_q/meta.npz",
+      "meta_sha256": "28bfb7b9b60c9a15417d2134375131f601594cdb5fdd3b21ead39cc9e2f16646",
+      "n_sites": 2508,
+      "directed_nnz": 2429,
+      "sym_undirected_edges": 2429,
+      "has_huc8": false,
+      "has_huc2": false,
+      "has_drainage_area": true,
+      "has_degimpact_in_raw_dev_meta": false,
+      "coords_finite": true,
+      "n_components": 79,
+      "n_isolated": 50,
+      "n_zero_modes_size_ge_2": 29,
+      "largest_component": 2252,
+      "n_multi_edge_components": 16,
+      "edges_in_swappable_components": 2416,
+      "max_theoretical_turnover": 0.994648,
+      "rewiring_25_seeds": {
+        "wall_sec": 427.312,
+        "matched_5bin_min": 0.142857,
+        "matched_5bin_median": 0.153973,
+        "matched_5bin_max": 0.161795,
+        "matched_5bin_ge_50pct": 0,
+        "matched_5bin_all_ge_50pct": false,
+        "nonspatial_min": 0.947303,
+        "nonspatial_median": 0.954714,
+        "nonspatial_max": 0.959242,
+        "nonspatial_ge_80pct": 25
+      },
+      "component_ops_benchmark": {
+        "q1_spatial_nontrivial_1graph_sec": 4.74,
+        "q1_syn_value": [
+          0.11016124954191259,
+          0.09973749864382261
+        ],
+        "fused_sym_cov_1graph_sec": 0.443,
+        "peak_rss_mb_so_far": 438.5
+      }
+    },
+    "usgs_conus_L2_q": {
+      "status": "verified_dev_meta_only",
+      "meta_path": "/home/erzhu419/scheduleurm_work/sensing-compressibility-v2/data/stage3b_train_only_staging/gpu1/usgs_conus_L2_q/meta.npz",
+      "meta_sha256": "87dc70f77d556609b37a1d5e92053399f74c6fcd61c404aa237436282f544cf6",
+      "n_sites": 7780,
+      "directed_nnz": 6653,
+      "sym_undirected_edges": 6653,
+      "has_huc8": false,
+      "has_huc2": false,
+      "has_drainage_area": true,
+      "has_degimpact_in_raw_dev_meta": false,
+      "coords_finite": true,
+      "n_components": 1127,
+      "n_isolated": 789,
+      "n_zero_modes_size_ge_2": 338,
+      "largest_component": 2253,
+      "n_multi_edge_components": 226,
+      "edges_in_swappable_components": 6541,
+      "max_theoretical_turnover": 0.983165,
+      "rewiring_25_seeds": {
+        "wall_sec": 183.365,
+        "matched_5bin_min": 0.070194,
+        "matched_5bin_median": 0.078611,
+        "matched_5bin_max": 0.08282,
+        "matched_5bin_ge_50pct": 0,
+        "matched_5bin_all_ge_50pct": false,
+        "nonspatial_min": 0.543063,
+        "nonspatial_median": 0.552984,
+        "nonspatial_max": 0.558545,
+        "nonspatial_ge_80pct": 0
+      },
+      "component_ops_benchmark": {
+        "q1_spatial_nontrivial_1graph_sec": 4.678,
+        "q1_syn_value": [
+          0.13935200696749464,
+          0.1003409342966657
+        ],
+        "fused_sym_cov_1graph_sec": 0.842,
+        "peak_rss_mb_so_far": 986.58
+      }
+    },
+    "hubeau_L1_q": {
+      "status": "verified_dev_meta_only",
+      "meta_path": "/home/erzhu419/scheduleurm_work/sensing-compressibility-v2/data/stage3b_train_only_staging/gpu2/hydro_gpu2/hubeau_L1_q/meta.npz",
+      "meta_sha256": "090113862292beba58df6ef8eac09927f1f7fe48e5bcb559b3cbb124bd948c1f",
+      "n_sites": 2273,
+      "directed_nnz": 0,
+      "sym_undirected_edges": 0,
+      "has_huc8": false,
+      "has_huc2": false,
+      "has_drainage_area": false,
+      "has_degimpact_in_raw_dev_meta": false,
+      "coords_finite": true
+    }
+  }
+}
