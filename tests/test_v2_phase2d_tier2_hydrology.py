@@ -3,6 +3,8 @@
 from dataclasses import replace
 from functools import partial
 from itertools import product
+from unittest.mock import Mock, call
+import errno
 import json
 import os
 import stat
@@ -295,6 +297,14 @@ def test_freeze_rejects_new_stage3b_bytes_even_with_matching_manifest(tmp_path, 
     assert journal.snapshot()["attempts"][-1]["status"] == "failed"
 
 
+def _null_usgs_row(pid, i):
+    # Only HUC-05 swaps the two dates. Panel-wide QC counts stay identical.
+    approved = (i == 0) != (pid == spec.USGS[1])
+    return _us(None, station_id="1000", date=f"2023-01-0{i+1}",
+               status="Approved" if approved else "Provisional",
+               qualifiers=["ICE"] if approved else [], revision="v1" if approved else "v2")
+
+
 @pytest.fixture
 def artificial_stages(tmp_path, monkeypatch, request):
     """Exercise the actual stage I/O with fixture-only DEV receipts and coefficients."""
@@ -383,6 +393,9 @@ def artificial_stages(tmp_path, monkeypatch, request):
                             value=10000 + (i % 4)*1000) if pid == FR else _us(400 + i%20))
                 for station in ids:
                     record = dict(row, station_id=station, date=day)
+                    if (pid in spec.USGS and i < 2 and station == "1000"
+                            and getattr(request, "param", None) == "swapped_null_qc"):
+                        record = _null_usgs_row(pid, i)
                     if pid == spec.USGS[1] and i == 0 and station == ids[0]:
                         if getattr(request, "param", None) == "nested_conflict":
                             record["value"] = 1000
@@ -447,6 +460,7 @@ def test_external_stages_with_artificial_archive(artificial_stages):
 
 @pytest.mark.parametrize("artificial_stages, message", [
     ("nested_conflict", "USGS nested panel consistency violation"),
+    ("swapped_null_qc", "returned_qc_id differs for 1000"),
     ("duplicate_field", "Duplicate JSON field name: value"),
 ], indirect=["artificial_stages"])
 def test_abort_inconsistent_observations_before_score_start(artificial_stages, message, monkeypatch):
@@ -545,7 +559,7 @@ def test_recover_completed_evaluation_after_publication_failure(artificial_stage
 
     def sync_file_only(fd):
         if stat.S_ISDIR(os.fstat(fd).st_mode):
-            raise OSError("directory sync unavailable")
+            raise OSError(errno.EINVAL, "directory sync unsupported")
         original_fsync(fd)
 
     with monkeypatch.context() as patch:
@@ -575,6 +589,91 @@ def test_recover_completed_evaluation_after_publication_failure(artificial_stage
 
 
 US, FR = spec.PRIMARY
+
+
+@pytest.mark.parametrize("number", [errno.EINVAL, errno.EBADF, errno.EROFS, errno.EOPNOTSUPP,
+                                    getattr(errno, "ENOTSUP", errno.EOPNOTSUPP),
+                                    errno.EIO, errno.ENOSPC, errno.EINTR, None])
+def test_directory_sync_error_handling(tmp_path, monkeypatch, number):
+    posix = Mock()
+    posix.name = "posix"
+    posix.fsync.side_effect = OSError(number, "directory sync") if number else OSError("unknown error")
+    monkeypatch.setattr(cust, "os", posix)
+    if number in {errno.EIO, errno.ENOSPC, errno.EINTR, None}:
+        with pytest.raises(OSError) as error:
+            cust._sync_directory(tmp_path)
+        assert error.value.errno == number
+    else:
+        cust._sync_directory(tmp_path)
+    posix.open.assert_called_once_with(tmp_path, posix.O_RDONLY)
+    posix.fsync.assert_called_once_with(posix.open.return_value)
+    posix.close.assert_called_once_with(posix.open.return_value)
+
+
+@pytest.mark.parametrize("lock_error", [False, True])
+def test_score_start_directory_sync_failure_stops_scoring(artificial_stages, monkeypatch, lock_error):
+    invoke, job, stage, files, journal = artificial_stages
+    lock = journal.path.with_name(journal.path.name + ".lock")
+    score = Mock(side_effect=AssertionError("Scored despite failed journal sync"))
+    sync = cust._sync_directory
+
+    def fail_start(directory):
+        if directory == journal.path.parent and journal._load()[-1]["event"] == "score_start":
+            if lock_error:
+                patch.setattr(cust.Path, "unlink", Mock(side_effect=OSError("cleanup failed")))
+            raise OSError(errno.EIO, "io error")
+        sync(directory)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(run, "_score", score)
+        patch.setattr(cust, "_sync_directory", fail_start)
+        with pytest.raises(OSError, match="io error") as error:
+            invoke(job, stage, **files)
+    assert error.value.errno == errno.EIO and lock.exists() == lock_error
+    score.assert_not_called()
+    row = journal.snapshot()["attempts"][-1]
+    assert "score_start" in row and row["status"] == ("ready" if lock_error else "failed")
+    assert not list(job.out_dir.glob("evaluation.json*"))
+
+
+@pytest.mark.parametrize("point, number", [
+    ("completed", errno.EIO), ("publication", errno.EIO), ("publication", errno.EINTR),
+])
+def test_committed_directory_sync_failure_requires_publication_recovery(
+        artificial_stages, monkeypatch, point, number):
+    invoke, job, stage, files, journal = artificial_stages
+    pending, final = (job.out_dir / name for name in ("evaluation.json.tmp", "evaluation.json"))
+    score = Mock(return_value={key: {"passed": False} for key in ("level1", "directed_mechanism", "g3")})
+    monkeypatch.setattr(run, "_score", score)
+    monkeypatch.setattr(cust.Tier2Dispatch, "failed", lambda *args: pytest.fail("Committed evaluation failed"))
+    sync = Mock(wraps=cust._sync_directory)
+
+    def fail_sync(directory):
+        if ((point == "completed" and directory == journal.path.parent
+             and journal._load()[-1]["event"] == "completed")
+                or (point == "publication" and directory == final.parent)):
+            raise OSError(number, "io error" if number == errno.EIO else "interrupted")
+        sync(directory)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(cust, "_sync_directory", fail_sync)
+        with pytest.raises(OSError) as error:
+            invoke(job, stage, **files)
+    assert error.value.errno == number
+    before = journal.path.read_bytes()
+    row = journal.snapshot()["attempts"][-1]
+    assert row["status"] == "completed" and "score_start" in row
+    result = pending if point == "completed" else final
+    assert final.exists() == (point == "publication") and pending.exists() == (point == "completed")
+    assert stat.S_IMODE(result.stat().st_mode) == 0o444 and run._digest(result) == row["evaluation_sha256"]
+    score.assert_called_once()
+    sync.reset_mock()
+    monkeypatch.setattr(cust, "_sync_directory", sync)
+    assert cust.publish_committed_evaluation(job.out_dir, journal.path) == final
+    assert sync.call_args_list == [call(journal.path.parent), call(final.parent)]
+    assert not pending.exists() and stat.S_IMODE(final.stat().st_mode) == 0o444
+    assert run._digest(final) == row["evaluation_sha256"] and journal.path.read_bytes() == before
+    score.assert_called_once()
 
 
 @pytest.mark.parametrize("lock_error", [False, True])
@@ -1056,17 +1155,20 @@ def test_usgs_canonical_union_and_panel_projections():
     assert summary["consistency_verified"] and summary["shared_gauges_verified"] == summary["unique_gauges"] == 2
     assert summary["unique_gauge_dates"] == 2 and summary["duplicate_gauge_dates"] == 3
     first = panels[US]
-    types = dict(returned=bool, selected_tier=np.int8, selected_status_code=np.int8,
+    types = dict(returned=bool, returned_qc_id=np.int32, selected_tier=np.int8, selected_status_code=np.int8,
                  selected_revision_id=np.int32, selected_qualifiers_id=np.int32)
     for key, dtype in types.items():
         assert first[key].shape == (731, 2) and first[key].dtype == dtype
     assert sum(first[k].dtype.itemsize for k in types)*731*7780 < 90_000_000
     assert first["returned"][0, 0] and not first["mask"][0, 0]
-    assert all(first[k][0, 0] == -1 for k in types if k != "returned")
+    assert all(first[k][0, 0] == -1 for k in types if k.startswith("selected_"))
+    assert first["returned_qc_id"][0, 0] >= 0 and first["returned_qc_id"][0, 1] == -1
     day = first["dates"].index(a["date"])
     assert first["selected_tier"][day, 0] == 2 and first["selected_status_code"][day, 0] == 1
     assert first["qualifier_vocab"][first["selected_qualifiers_id"][day, 0]] == ("A", "B")
     assert first["revision_vocab"][first["selected_revision_id"][day, 0]] == "v1"
+    assert first["returned_qc_vocab"][first["returned_qc_id"][day, 0]] == (
+        ("Approved", "v1", ("A", "B"), True), ("Provisional", "v30", (), True))
     assert first["y"][day, 0] == 2*first["y"][day, 1] == 10*.028316846592
     for pid, ids in rosters.items():
         records = [r for r in rows if pid != spec.USGS[1] or r["station_id"] != "1"]
@@ -1074,6 +1176,39 @@ def test_usgs_canonical_union_and_panel_projections():
         assert local["diagnostics"] == panels[pid]["diagnostics"]
         for field in ("y", "mask", "clean_mask", "returned", "selected_tier", "selected_status_code"):
             np.testing.assert_array_equal(local[field], panels[pid][field])
+
+
+def test_usgs_swapped_null_qc_on_shared_dates():
+    panels = {}
+    for pid in spec.USGS:
+        rows = [_null_usgs_row(pid, i) for i in range(2)]
+        obs = spec.normalize_hydrology_observations(pid, rows, ["1000"])
+        panels[pid] = ["1000"], obs
+        assert obs["returned"][:2, 0].all() and not obs["mask"].any() and not obs["clean_mask"].any()
+        assert (obs["selected_tier"][:2, 0] == -1).all()
+        assert (obs["returned_qc_id"][:2, 0] >= 0).all()
+        assert (obs["returned_qc_id"][2:, 0] == -1).all()
+        assert obs["diagnostics"] == panels[US][1]["diagnostics"]
+    with pytest.raises(ValueError, match="returned_qc_id differs for 1000"):
+        spec.verify_usgs_nested_consistency(panels)
+
+
+@pytest.mark.parametrize("invalid", [None, -1, -999999, np.inf, np.nan])
+def test_usgs_unusable_duplicate_qc_survives_valid_selection(invalid):
+    first, second = spec.USGS[:2]
+    winner = _us(10, revision="v1")
+    other = _us(invalid, qualifiers=["ice", "X"])
+    a = spec.normalize_hydrology_observations(first, [winner, other, other], ["0001"])
+    b = spec.normalize_hydrology_observations(
+        second, [dict(other, qualifiers=["x", "ICE"]), dict(winner, revision="rev01")], ["0001"])
+    assert spec.verify_usgs_nested_consistency({first: (["0001"], a), second: (["0001"], b)})["consistency_verified"]
+    day = a["dates"].index(winner["date"])
+    assert a["returned_qc_vocab"][a["returned_qc_id"][day, 0]] == (
+        ("Approved", None, ("ICE", "X"), False), ("Approved", "v1", (), True))
+    b = spec.normalize_hydrology_observations(second, [winner, dict(other, qualifiers=["ICE"])], ["0001"])
+    assert a["clean_mask"][day, 0] and a["y"][day, 0] == b["y"][day, 0]
+    with pytest.raises(ValueError, match="returned_qc_id differs for 0001"):
+        spec.verify_usgs_nested_consistency({first: (["0001"], a), second: (["0001"], b)})
 
 
 def test_usgs_union_absence_limits_are_panel_local():
@@ -1450,17 +1585,52 @@ print(json.dumps([state["rewiring_summary"], state["rewiring"]]))
     assert frozen["status"] == "ready"
 
 
+def test_two_bin_spatial_sensitivity_preserves_primary_results():
+    train = verify._synthetic_panel(spec.LAMAH)
+    frozen = _r1_freeze(train)
+    assert len(frozen["distance_2bin_matched"]) == 25
+    y = train.y[:731]
+    row = hydro.evaluate_directed_mechanism(frozen, {"operational": y})["operational"]
+    sensitivity = row["distance_2bin_sensitivity"]
+    assert sensitivity["role"] == "descriptive_only" and sensitivity["status"] == "scored"
+
+    # The 26-gauge path has 25 positive modes. Compute the lowest three directly.
+    z = (y - frozen["mu"]) / frozen["strata"]["sd"]
+    residual = z - z.mean(axis=1, keepdims=True)
+    expected = []
+    for seed in hydro.SEEDS:
+        graph = hydro.sparse_distance_constrained_rewire(
+            train.W_phys, train.coords[:, ::-1], seed, n_bins=2, min_changed_fraction=.50)["adjacency"]
+        values, vectors = np.linalg.eigh(hydro.spectral.sparse_laplacian(graph).toarray())
+        energy = np.square(residual @ vectors[:, values > 1e-10]).sum(axis=0)
+        expected.append(energy[:3].sum() / energy.sum())
+    np.testing.assert_allclose(sensitivity["Q1_spatial_nontrivial"], expected, rtol=0., atol=1e-12)
+    assert sensitivity["mean_Q1_spatial_nontrivial"] == pytest.approx(np.mean(expected), abs=1e-12)
+    original = row["symmetrized_Q1_spatial_nontrivial"]
+    assert sensitivity["Q1_topology_empirical_p"] == (1 + sum(x >= original - 1e-12 for x in expected)) / 26
+
+    incomplete = dict(frozen, distance_2bin_matched=frozen["distance_2bin_matched"][:-1])
+    other = hydro.evaluate_directed_mechanism(incomplete, {"operational": y})["operational"]
+    assert other["distance_2bin_sensitivity"]["status"] == "unresolved_insufficient_mixing"
+    for key in (*hydro._endpoint_fields(), "Q1_topology_empirical_p", "matched_rewired_Q1_spatial_nontrivial", "nrmse"):
+        assert row[key] == other[key]
+
+
 def test_hydro_r1_threshold_in_generation_and_evaluation():
     train = verify._synthetic_panel(spec.LAMAH)
     # Every new edge on a straight, equally spaced path exceeds both original distance bins.
     train.coords = np.column_stack((np.full(26, 45.), np.arange(26)))
     frozen = _r1_freeze(train)
     assert frozen["status"] == "ready"
+    assert frozen["distance_2bin_matched"] == []
     assert all(r["distance_2bin_sensitivity"]["status"] == "unresolved_insufficient_mixing"
                for r in frozen["rewiring"])
     y = train.y[:731]
     row = hydro.evaluate_directed_mechanism(frozen, {"operational": y})["operational"]
     assert row["rewiring_summary"] == frozen["rewiring_summary"]
+    assert row["distance_2bin_sensitivity"] == dict(
+        role="descriptive_only", status="unresolved_insufficient_mixing", Q1_spatial_nontrivial=[],
+        mean_Q1_spatial_nontrivial=None, Q1_topology_empirical_p=None)
     # Isolate the mixing decision by making all prediction and retention contrasts favorable.
     controls, matched = row["controls"], row["matched_rewired"]
     for control in [*controls.values(), *matched]:
@@ -1468,10 +1638,13 @@ def test_hydro_r1_threshold_in_generation_and_evaluation():
     controls["downstream_directed"]["nrmse"] = dict.fromkeys(hydro.SERVICES, .98)
     controls["symmetrized"]["Q1_spatial_nontrivial"] = .5
 
-    def report():
-        return hydro._directed_report(dict(frozen, cells=[]), y, None, controls, matched, {})
+    def report(companion=()):
+        return hydro._directed_report(dict(frozen, cells=[]), y, None, controls, matched, {}, companion)
 
     assert report()["passed"]
+    adverse = report([.6]*25)
+    assert adverse["distance_2bin_sensitivity"]["Q1_topology_empirical_p"] == 1.
+    assert adverse["passed"]
     last = frozen["rewiring"][-1]["matched"]
     for key, value in (("changed_edge_fraction", .799), ("invariants_verified", False)):
         original = last[key]
@@ -1824,7 +1997,8 @@ def test_hydro_isolated_gauge_null_and_shared_qc_operators():
           patch.object(hydro, "_fused_sym_cov", wraps=hydro._fused_sym_cov) as blocks,
           patch.object(hydro.pl, "_fused", wraps=hydro.pl._fused) as dense):
         reports = hydro.evaluate_directed_mechanism(frozen, y_list={"operational": y, "clean": clean})
-    assert sym.call_count == blocks.call_count == 26
+    assert sym.call_count == 26 + len(frozen["distance_2bin_matched"])
+    assert blocks.call_count == 26
     assert directed.call_count == dense.call_count == 2
     assert reports["clean"]["Q1_topology_empirical_p"] is None
     row = reports["operational"]

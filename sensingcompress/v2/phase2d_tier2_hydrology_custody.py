@@ -3,6 +3,7 @@
 from contextlib import suppress
 from dataclasses import dataclass
 from datetime import datetime, timezone
+import errno
 from hashlib import sha256
 import os
 from pathlib import Path
@@ -30,6 +31,10 @@ FREEZE_LINKS = ("freeze_attempt_id", "freeze_journal_sha256", "freeze_manifest_s
                 "freeze_receipt_sha256", "tier2_freeze_authorization_review_sha256")
 EVAL_LINKS = FREEZE_LINKS + ("custodian_acquisition_receipt_sha256", "authorization_issued_at",
                              "first_custodian_eval_access_at")
+_UNSUPPORTED_DIR_SYNC_ERRNOS = frozenset(
+    e for e in (errno.EINVAL, errno.EBADF, errno.EROFS, errno.EOPNOTSUPP,
+                getattr(errno, "ENOTSUP", errno.EOPNOTSUPP)) if e is not None
+)
 
 
 def _now():
@@ -173,14 +178,17 @@ def _transition(row, event, fields):
 
 
 def _sync_directory(path):
-    """The replacement already happened, even if directory sync is unavailable."""
+    """Propagate durability errors on filesystems supporting directory fsync."""
     if os.name == "posix":
-        with suppress(OSError):
+        try:
             fd = os.open(path, os.O_RDONLY)
             try:
                 os.fsync(fd)
             finally:
                 os.close(fd)
+        except OSError as exc:
+            if exc.errno not in _UNSUPPORTED_DIR_SYNC_ERRNOS:
+                raise
 
 
 class Tier2ReleaseJournal:
@@ -245,7 +253,7 @@ class Tier2ReleaseJournal:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         lock = self.path.with_name(self.path.name + ".lock")
         pending = self.path.with_name(self.path.name + ".tmp")
-        replaced = False
+        synced = False
         try:
             fd = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
         except FileExistsError as exc:
@@ -266,13 +274,13 @@ class Tier2ReleaseJournal:
                 stream.flush()
                 os.fsync(stream.fileno())
             os.replace(pending, self.path)
-            replaced = True
             _sync_directory(self.path.parent)
+            synced = True
             return result
         finally:
             with suppress(OSError):
                 pending.unlink(missing_ok=True)
-            if replaced:
+            if synced:
                 lock.unlink(missing_ok=True)
             else:
                 with suppress(OSError):
@@ -313,9 +321,10 @@ def publish_committed_evaluation(out_dir, journal_path):
     receipts.verify(result, attempts[-1]["evaluation_sha256"])
     if stat.S_IMODE(result.stat().st_mode) != 0o444:
         result.chmod(0o444)
+    _sync_directory(Path(journal_path).parent)
     if result == pending:
         os.replace(pending, final)
-        _sync_directory(final.parent)
+    _sync_directory(final.parent)
     return final
 
 

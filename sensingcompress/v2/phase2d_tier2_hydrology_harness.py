@@ -682,13 +682,15 @@ def freeze_directed_mechanism(panel_id, train, fit, rotations, orders, scales):
             raise ValueError("Require contracted LamaH NEXTDOWNID hierarchy")
     strata = freeze_hydrologic_strata(panel_id, train, fit)
     points = np.asarray(train.coords, float)[:, ::-1]
-    rewires, diagnostic = [], []
+    rewires, companion_rewires, diagnostic = [], [], []
     for seed in SEEDS:
         matched = per_component_degree_rewire(
             sym, points, seed, min_changed_fraction=SPEC["directed_mechanism"]["min_changed_fraction"])
         companion = sparse_distance_constrained_rewire(sym, points, seed, n_bins=2, min_changed_fraction=.50)
         graph = matched.pop("adjacency")
-        companion.pop("adjacency")
+        companion_graph = companion.pop("adjacency")
+        if companion["status"] == "ok":
+            companion_rewires.append(_edges(companion_graph))
         companion.update(role="descriptive_only", n_bins=2, min_changed_fraction=.50)
         diagnostic.append(dict(seed=seed, matched=matched, distance_2bin_sensitivity=companion))
         if graph is not None:
@@ -696,6 +698,8 @@ def freeze_directed_mechanism(panel_id, train, fit, rotations, orders, scales):
     mixed = len(rewires) == len(SEEDS)
     if not mixed:
         rewires.clear()
+    if len(companion_rewires) != len(SEEDS):
+        companion_rewires.clear()
     rewiring_summary = _rewiring_summary(sym, rewires, diagnostic)
     if len(rotations) != 3:
         raise ValueError("Require all three directed control rotations")
@@ -717,6 +721,7 @@ def freeze_directed_mechanism(panel_id, train, fit, rotations, orders, scales):
     return dict(panel_id=panel_id, status="ready" if mixed else NO_MIXING,
                 routed=True, directed_controls_eligible=True, is_dag=True,
                 routing=_edges(w), symmetric=_edges(sym), matched=rewires,
+                distance_2bin_matched=companion_rewires,
                 rewiring=diagnostic, rewiring_summary=rewiring_summary, mu=fit.mu, strata=strata, cells=cells,
                 lw=pl.ledoit_wolf(fit.z)[1])
 
@@ -1003,7 +1008,7 @@ def evaluate_directed_mechanism(frozen, y_list, *, uncertainty=None):
     z[~obs_sup] = 0.
     # Only topology uses the full cross-section. Predictions use installed observations.
     z_perp = np.where(obs_sup, z - _observed_mean(z, obs_sup), 0.)
-    reports = {key: dict(rows={}, matched=[], draws={}) for key in y_list}
+    reports = {key: dict(rows={}, matched=[], draws={}, q1_2bin=[]) for key in y_list}
     for name, cov, retention, spatial, dimensions in _operators(frozen, z, z_perp):
         for i, (key, y) in enumerate(y_list.items()):
             report = reports[key]
@@ -1019,11 +1024,18 @@ def evaluate_directed_mechanism(frozen, y_list, *, uncertainty=None):
             if draws:
                 report["draws"].setdefault(name, []).append(draws)
         del cov
+    # Reuse each companion eigensystem across masks without fitting a predictive prior.
+    companions = frozen.get("distance_2bin_matched", [])
+    if len(companions) == len(SEEDS):
+        for edges in companions:
+            _, spatial = _component_retention(_adjacency(edges), z, z_perp=z_perp)
+            for report, value in zip(reports.values(), spatial, strict=True):
+                report["q1_2bin"].append(value)
     return {key: _directed_report(frozen, y, z[i], **reports[key])
             for i, (key, y) in enumerate(y_list.items())}
 
 
-def _directed_report(frozen, y, z, rows, matched, draws):
+def _directed_report(frozen, y, z, rows, matched, draws, q1_2bin=()):
     sd, mu = frozen["strata"]["sd"], frozen["mu"]
     symmetric = rows["symmetrized"]
     q1 = symmetric["Q1_spatial_nontrivial"]
@@ -1045,11 +1057,19 @@ def _directed_report(frozen, y, z, rows, matched, draws):
     verdict = _endpoint_fields(_topology_retention(p, q1, null), _predictive_advantage(scores))
     if mixed and (p is None or any(None in m.values() for m in scores.values())):
         status = "insufficient_support"
+    if len(q1_2bin) != len(SEEDS):
+        q1_2bin = []
+    sensitivity = dict(
+        role="descriptive_only", status="scored" if q1_2bin else "unresolved_insufficient_mixing",
+        Q1_spatial_nontrivial=list(q1_2bin),
+        mean_Q1_spatial_nontrivial=float(np.mean(q1_2bin)) if q1_2bin and None not in q1_2bin else None,
+        Q1_topology_empirical_p=_empirical_p(q1, q1_2bin))
     lags = [dict(rotation=cell["rotation"], layout=cell["layout"], fraction=cell["fraction"],
                  budget=cell["budget"], **_lag_scores(cell, y, z, mu, sd))
             for cell in frozen["cells"]]
     return dict(status=status, routed=True, directed_controls_eligible=True, is_dag=True,
                 rewiring=frozen["rewiring"], rewiring_summary=frozen["rewiring_summary"],
+                distance_2bin_sensitivity=sensitivity,
                 nrmse=scores, controls=rows, matched_rewired=matched,
                 Q1_topology_empirical_p=p, symmetrized_Q1=symmetric["Q1_raw"],
                 symmetrized_Q1_spatial_nontrivial=q1, matched_rewired_Q1_spatial_nontrivial=null,

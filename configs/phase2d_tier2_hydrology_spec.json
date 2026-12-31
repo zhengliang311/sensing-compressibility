@@ -136,7 +136,7 @@
       "duplicate": "median within highest valid tier and latest revision",
       "clean_mask": "approved_clean_mask", "clean_exclusions": ["ICE", "E", "ESTIMATED"],
       "aliases": "transitive union after usgs:: and USGS- normalization",
-      "nested_consistency": "Extract the canonical station union once and project to ordered panel rosters. Preserve leading zeros. Before score_start require identical dates, site status, returned rows, validity, approved-clean mask, selected status and tier, canonical revision and qualifiers, and shared physical values (rtol 0, atol 1e-12).",
+      "nested_consistency": "Extract the canonical station union once and project to ordered panel rosters. Preserve leading zeros. Before score_start require identical dates, site status, row presence, validity, approved-clean mask, selected status and tier, canonical revision and qualifiers, and shared physical values (rtol 0, atol 1e-12). Compare the distinct original (status, canonical revision or null, sorted uppercase qualifiers, validity) tuples on every shared gauge-day, including unusable and unselected rows.",
       "combined_estimand": "one physical gauge-date at most once, CONUS primary only"
     },
     "hubeau": {
@@ -208,7 +208,11 @@
     "max_attempts_factor": 40, "min_changed_fraction": 0.80,
     "rewiring": "Restart from the symmetric graph with one default_rng(seed) per seed. Visit sorted components by minimum vertex and size, edges lexicographically. Use exactly 40*m_c slot proposals when m_c >= 2, none otherwise. Retain slot weights. Recompute simple positive symmetric edges, vertex degrees, component membership, connectivity and within-component weight multisets. Turnover counts all original undirected edges including immutable ones.",
     "rewiring_summary": "Per-seed adjacency SHA-256, attempts, acceptances, invariants, turnover, strength and geodesic length diagnostics. Summarize 300 pairwise overlaps for 25 successes. Compare empirical mean turnover with the Prüfer tree benchmark using sum_i d_i*(d_i-1)/(n_c-2) expected retained edges per tree of size >=3, one per dyad, zero per isolate.",
-    "distance_2bin_sensitivity": {"role": "descriptive_only", "n_bins": 2, "min_changed_fraction": 0.50, "if_unmixed": "unresolved_insufficient_mixing"},
+    "distance_2bin_sensitivity": {
+      "role": "descriptive_only", "n_bins": 2, "min_changed_fraction": 0.50,
+      "if_mixed": "When all 25 seeds meet the turnover threshold, report symmetric Q1_spatial_nontrivial in seed order, mean_Q1_spatial_nontrivial and Q1_topology_empirical_p relative to the original symmetric graph. Use the same positive modes and empirical rank rule as R1. Omit D1 prediction and exclude these results from all decisions.",
+      "if_unmixed": "unresolved_insufficient_mixing"
+    },
     "if_any_seed_fails": "unresolved_insufficient_rewiring_mixing",
     "lag_days": [0, 1], "ridge_relative_penalty": 0.01,
     "lag_analysis": {
@@ -279,7 +283,7 @@
     "eval_grant_attestation_and_ready": ["custodian_acquisition_receipt_sha256", "first_custodian_eval_access_at", "authorization_issued_at"],
     "chronology": "freeze_committed_at <= authorization_issued_at < first_custodian_eval_access_at <= acquisition_completed_at <= grant.issued_at <= attestation.attested_at < scorer.first_outcome_access_at <= scorer.score_start <= scorer.ended_at <= grant.expires_at",
     "qualification": "Bind independent review and non-root Linux rerun to the same revised commit and complete changed-file manifest. Separate synthetic fixtures, component timings and full-job resource qualification. Require 25/25 reproducible R1 draws on every included routed DEV panel before freeze.",
-    "publication": "Flush, fsync and mark evaluation.json.tmp read-only before digest commitment within the grant window. Replay the journal before cleanup on any failure. Only a ready attempt permits cleanup and failure recording. Preserve bytes on ambiguous replay. Completed attempts allow only digest-verified, idempotent atomic publication with directory synchronization and separate terminal stale-lock cleanup, without rescoring or journal changes.",
+    "publication": "Flush, fsync and mark evaluation.json.tmp read-only before digest commitment within the grant window. Replay the journal before cleanup on any failure. Only a ready attempt permits cleanup and failure recording. Preserve bytes on ambiguous replay. Propagate directory synchronization errors unless the operation is unsupported. For a completed attempt verify the digest and mode 0444, synchronize the journal directory, publish atomically if pending, and synchronize the result directory even if already published. Terminal stale-lock cleanup is separate. Recovery leaves the journal and scores unchanged.",
     "requeue": false,
     "technical_recovery_only": "byte_identical_recovery"
   }

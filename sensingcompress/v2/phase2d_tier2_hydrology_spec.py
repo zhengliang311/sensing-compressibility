@@ -468,8 +468,8 @@ def normalize_hydrology_observations(panel_id, records, station_ids, *, site_sta
     """Stream the custodian's provider-calendar records onto the immutable DEV roster.
 
     Production supplies an explicit status for each site. Synthetic callers may omit
-    the status map to exercise empty-series accounting. Only valid tied rows need
-    extra storage for exact medians.
+    the status map to exercise empty-series accounting. Only duplicate days need
+    extra storage for distinct QC entries or tied values.
     """
     statuses = None if site_status is None else {panel_id: site_status}
     return _normalize_calendars(records, {panel_id: station_ids}, statuses, alias_pairs, snapshot_utc)[panel_id]
@@ -517,10 +517,19 @@ def _normalize_calendars(records, panel_rosters, site_status_by_panel, alias_pai
     clean = np.zeros(y.shape, dtype=bool)
     returned = np.zeros_like(clean)
     tier = np.full(y.shape, -1, dtype=np.int8)
-    # Canonical vocabularies keep provenance at eleven bytes per gauge-day.
+    # One extra int32 per day retains original QC, including unusable returns.
     revision_at = np.full(y.shape, -1, dtype=np.int32)
     qualifiers_at = np.full(y.shape, -1, dtype=np.int32)
+    returned_qc_id = np.full(y.shape, -1, dtype=np.int32)
     revision_ids, qualifier_ids = {}, {}
+    returned_qc_ids, returned_qc_vocab, multi_qc = {}, [], {}
+
+    def qc_code(entries):
+        code = returned_qc_ids.setdefault(entries, len(returned_qc_ids))
+        if code == len(returned_qc_vocab):
+            returned_qc_vocab.append(entries)
+        return code
+
     ties, duplicates = {}, Counter()
     latest_dated_revision = None
     for row in records:
@@ -537,6 +546,7 @@ def _normalize_calendars(records, panel_rosters, site_status_by_panel, alias_pai
                 raise ValueError("Mismatched provider snapshot_utc")
         revision = row.get("revision")
         revision_id = -1
+        canonical = None
         if revision is not None:
             kind, parsed = _parse_revision_label(revision)
             if kind == "iso":
@@ -561,7 +571,6 @@ def _normalize_calendars(records, panel_rosters, site_status_by_panel, alias_pai
             if provider == "lamah":
                 raise ValueError("Duplicate LamaH daily observation")
             duplicates.update(members[site])
-        returned[key] = True
         rank = 0
         status, qualifiers = None, set()
         if provider == "usgs":
@@ -596,9 +605,18 @@ def _normalize_calendars(records, panel_rosters, site_status_by_panel, alias_pai
             if revision is not None:
                 revisions[str(revision)] += 1
         value = float(row["value"]) if row.get("value") is not None else np.nan
-        if not isfinite(value) or value < 0:
-            continue
+        valid = isfinite(value) and value >= 0
         selected_flags = tuple(sorted(q.upper() for q in qualifiers))
+        entry = (status, canonical, selected_flags, valid)
+        if returned[key]:
+            if key not in multi_qc:
+                multi_qc[key] = set(returned_qc_vocab[returned_qc_id[key]])
+            multi_qc[key].add(entry)
+        else:
+            returned_qc_id[key] = qc_code((entry,))
+            returned[key] = True
+        if not valid:
+            continue
         qid = qualifier_ids.setdefault(selected_flags, len(qualifier_ids))
         if rank > tier[key]:
             tier[key], y[key], clean[key] = rank, value, good
@@ -607,6 +625,10 @@ def _normalize_calendars(records, panel_rosters, site_status_by_panel, alias_pai
         elif rank == tier[key]:
             first = (revision_at[key], y[key], clean[key], qualifiers_at[key])
             ties.setdefault(key, [first]).append((revision_id, value, good, qid))
+    for key, entries in multi_qc.items():
+        # An unrevisioned row can coexist with a revision outside the winning tier.
+        ordered = sorted(entries, key=lambda e: (e[0], e[1] or "", e[2], e[3]))
+        returned_qc_id[key] = qc_code(tuple(ordered))
     revision_vocab, qualifier_vocab = list(revision_ids), list(qualifier_ids)
     for key, rows in ties.items():
         selected = _latest_revision([(revision_vocab[r] if r >= 0 else None, val, ok, q)
@@ -623,7 +645,7 @@ def _normalize_calendars(records, panel_rosters, site_status_by_panel, alias_pai
     present = returned.any(axis=0)
     arrays = dict(y=y, mask=np.isfinite(y), clean_mask=clean, returned=returned, selected_tier=tier,
                   selected_status_code=np.minimum(tier, 1), selected_revision_id=revision_at,
-                  selected_qualifiers_id=qualifiers_at)
+                  selected_qualifiers_id=qualifiers_at, returned_qc_id=returned_qc_id)
     panels = {}
     for pid, roster in rosters.items():
         if site_status_by_panel is None:
@@ -641,7 +663,8 @@ def _normalize_calendars(records, panel_rosters, site_status_by_panel, alias_pai
                                 valid_site_days=int(obs["mask"].sum()), quality_counts=dict(quality),
                                 flag_counts=dict(flags), revision_counts=dict(revisions))
         obs.update(dates=dates.copy(), diagnostics=diagnostics[pid], site_status_by_physical_id=states[pid],
-                   revision_vocab=revision_vocab.copy(), qualifier_vocab=list(qualifier_ids))
+                   revision_vocab=revision_vocab.copy(), qualifier_vocab=list(qualifier_ids),
+                   returned_qc_vocab=returned_qc_vocab.copy())
         obs[contract["clean_mask"]] = obs["clean_mask"]
         if provider == "hubeau":
             diagnostics[pid]["qualification_obs_elab"] = dict(quality)
@@ -652,7 +675,7 @@ def _normalize_calendars(records, panel_rosters, site_status_by_panel, alias_pai
 
 
 def verify_usgs_nested_consistency(panel_observations, alias_pairs=()):
-    """Require one measurement and one selected provenance per shared physical gauge-day."""
+    """Compare original QC on all shared days and selected values and provenance on valid days."""
     masks = {pid: (ids, obs["mask"]) for pid, (ids, obs) in panel_observations.items()}
     try:
         summary = reconcile_usgs_nested_gauge_dates(masks, alias_pairs)
@@ -660,7 +683,8 @@ def verify_usgs_nested_consistency(panel_observations, alias_pairs=()):
         raise _nested_violation(str(exc)) from exc
     find = _physical_id("usgs", alias_pairs)
     rosters, states, codes = {}, {}, {}
-    vocabularies = {"selected_revision_id": "revision_vocab", "selected_qualifiers_id": "qualifier_vocab"}
+    vocabularies = {"selected_revision_id": "revision_vocab", "selected_qualifiers_id": "qualifier_vocab",
+                    "returned_qc_id": "returned_qc_vocab"}
     shared_codes = {key: {} for key in vocabularies}
     for pid, (ids, obs) in panel_observations.items():
         if list(obs["dates"]) != calendar(pid):
@@ -692,7 +716,8 @@ def verify_usgs_nested_consistency(panel_observations, alias_pairs=()):
             if not np.allclose(left["y"][valid, i], right["y"][valid, j], rtol=0.0, atol=1e-12):
                 raise _nested_violation(f"physical values differ {where}")
             for field in ("selected_tier", "selected_status_code", *vocabularies):
-                x, y = left[field][valid, i], right[field][valid, j]
+                days = slice(None) if field == "returned_qc_id" else valid
+                x, y = left[field][days, i], right[field][days, j]
                 if field in vocabularies:
                     x, y = codes[a][field][x], codes[b][field][y]
                 if not np.array_equal(x, y):

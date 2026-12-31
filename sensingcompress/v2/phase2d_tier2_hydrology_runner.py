@@ -655,7 +655,13 @@ def run_eval_stage(job, *, stage_dir, freeze_manifest, attestation_json, acquisi
                     pending.chmod(0o644)
                 with suppress(OSError):
                     pending.unlink(missing_ok=True)
-            job.failed(journal, exc)
+            try:
+                job.failed(journal, exc)
+            except (OSError, ValueError) as failure:
+                # A retained lock or persistent sync error can also prevent failure recording.
+                if isinstance(exc, OSError):
+                    raise exc from failure
+                raise
         raise
     return dict(status="completed", evaluation_sha256=digest,
                 **{k: result[k]["passed"] for k in ("level1", "directed_mechanism", "g3")})
