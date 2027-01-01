@@ -1,0 +1,96 @@
+{
+  "task_id": "t51243",
+  "node": "gpu2",
+  "executed_at_utc": "2027-01-01T07:53:44+00:00",
+  "finished_at_utc": "2027-01-01T07:53:48+00:00",
+  "exit_code": 0,
+  "command_role": "pre_acquisition_external_freeze_rehash_mode_1_2_3",
+  "verifier_script": "Round16_Tier2A_Checks.py",
+  "verifier_sha256": "3324d58017d79f8ce2bc914d0642884bc5e89ed46ada1591bf611d95703ef8b6",
+  "tier2b_eval_accessed_before_check": false,
+  "verifier_output": {
+    "checks": "PASS",
+    "scientific_pin": "5d82fe94de7c81acf116ad42f5f8cefedb46af5f",
+    "archive_pin": "db5c3e6012959e506da8a470f439e5fd26b4d7b3",
+    "members": 13,
+    "custody": {
+      "manifest_commitment": "2cb47b7c98051a9bdd7f160056577d943576eb98c844f2032f9c0508397a2521",
+      "receipt_sha256": "531da2d384f94838d5ccdb7ad462a839d6931b00e02b435002a6bbeca02e422b",
+      "journal_file_sha256": "680b7760a1dd7b64a9949cd5d8871f372124f41384939eb768e653dfae9f8dc1",
+      "journal_head": "68ee15925d0c45cc8a8bd848d7a6f45b05eb2963a144a08898911bbb06efb60c",
+      "seconds": 39726.636683,
+      "no_eval_grant_at_freeze": true
+    },
+    "source_files_checked": 14,
+    "R1": {
+      "lamah_ce_L0_q": {
+        "hashes_matched": 25,
+        "minimum": 0.9310761789600968,
+        "proposed": 33000,
+        "mean_minus_prufer": -0.0006311957588638339,
+        "two_bin": 0
+      },
+      "usgs_conus_L2_q": {
+        "hashes_matched": 25,
+        "minimum": 0.8761460995039831,
+        "proposed": 261640,
+        "mean_minus_prufer": -1.1547391276289787e-05,
+        "two_bin": 0
+      },
+      "usgs_huc05_L0_q": {
+        "hashes_matched": 25,
+        "minimum": 0.9835796387520526,
+        "proposed": 24360,
+        "mean_minus_prufer": -9.463313456037348e-05,
+        "two_bin": 25
+      },
+      "usgs_mississippi_L1_q": {
+        "hashes_matched": 25,
+        "minimum": 0.9740634005763689,
+        "proposed": 96640,
+        "mean_minus_prufer": -0.00047789582906920813,
+        "two_bin": 0
+      }
+    },
+    "science": {
+      "counts": {
+        "archive_bytes_committed": 1522877367,
+        "model_summaries": 1800,
+        "upper_open": 1170,
+        "lower_open": 123,
+        "targets": 180,
+        "primary_targets": 72,
+        "queries": 3780,
+        "abstained": 992,
+        "total_declared": 2788,
+        "escalated_declared": 1139,
+        "non_escalated_declared": 1649,
+        "groups": 105,
+        "comparisons": 30,
+        "identical_vectors": 6,
+        "equal_declared_counts": 18
+      },
+      "differing_queries_LW_then_replay": {
+        "usgs_conus_L2_q": [[2, 9], [0, 12], [1, 6]],
+        "hubeau_L1_q": [[0, 3], [5, 15], [3, 19]],
+        "usgs_mississippi_L1_q": [[3, 13], [2, 13], [1, 9]],
+        "usgs_huc05_L0_q": [[0, 11], [0, 9], [1, 7]],
+        "lamah_ce_L0_q": [[0, 29], [1, 27], [0, 21]]
+      },
+      "hubeau_rot0_common_declarations": [
+        ["P2_phys", 0.6, 20],
+        ["P2_phys", 0.75, 20],
+        ["P2_phys", 1.0, 5],
+        ["MI", 0.75, 204],
+        ["MI", 1.0, 102],
+        ["random", 0.75, 613],
+        ["random", 1.0, 40]
+      ],
+      "primary_g3_positive_gain_possible": false
+    },
+    "external": {
+      "manifest_and_archives_rehashed": true,
+      "freeze_input_bytes_rehashed": true
+    }
+  }
+}
