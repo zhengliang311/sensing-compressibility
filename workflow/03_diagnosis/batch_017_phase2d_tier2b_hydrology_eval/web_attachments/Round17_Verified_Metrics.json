@@ -1,0 +1,414 @@
+{
+  "custody": {
+    "head": "36fdaef3e014986764d3dba5ce39b56662efb89fa102bb7d15b76dcbdc188dd3",
+    "strictly_ordered_times": 21,
+    "grant_hours": 96.0,
+    "recorded_scoring_attempts": 1,
+    "recorded_acquisition_tasks": [
+      "t51244",
+      "t51245",
+      "t51246"
+    ]
+  },
+  "providers": {
+    "usgs_conus_L2_q": {
+      "empty": 116,
+      "valid_site_days": 5528420,
+      "rows": 5540334,
+      "latest_revision": "2026-12-30T17:54:12.079726+00:00"
+    },
+    "hubeau_L1_q": {
+      "empty": 196,
+      "valid_site_days": 1462060,
+      "rows": 1477622,
+      "latest_revision": "2027-01-01T05:45:26+00:00"
+    },
+    "usgs_mississippi_L1_q": {
+      "empty": 37,
+      "valid_site_days": 1786433,
+      "rows": 1790862,
+      "latest_revision": "2026-12-30T01:16:20.485939+00:00"
+    },
+    "usgs_huc05_L0_q": {
+      "empty": 6,
+      "valid_site_days": 443849,
+      "rows": 445484,
+      "latest_revision": "2026-12-30T01:16:20.485939+00:00"
+    },
+    "lamah_ce_L0_q": {
+      "empty": 0,
+      "valid_site_days": 637854,
+      "invalid": 1040,
+      "valid_strict_exclusions": 5232
+    },
+    "USGS_prior_200_batches_by_subtraction": 272
+  },
+  "summary": {
+    "exact_scalars": 50052,
+    "paired_QC_subset": 23333
+  },
+  "freeze_comparison": {
+    "round16_file_supplied": true,
+    "projection_sha256": "fddfa55f2fedeed8edf451c7a3094cbe6b02dbec0ad4565312e8111cb7d2f100",
+    "targets": 180,
+    "models_per_target": 3,
+    "actions": 3780,
+    "R1_hashes": 100,
+    "rosters": 5
+  },
+  "level1": {
+    "hubeau_L1_q": {
+      "scored": 24,
+      "passed": false,
+      "hits": 3,
+      "JLL": 3.1020382613766184,
+      "deltas": [
+        1.5736919341998672,
+        0.4753768360673889
+      ],
+      "deletion_pass_usable_total": [
+        0,
+        27,
+        35
+      ]
+    },
+    "usgs_conus_L2_q": {
+      "scored": 36,
+      "passed": true,
+      "hits": 11,
+      "JLL": 1.13271245581894,
+      "deltas": [
+        -0.25772955001759534,
+        -2.198062382612701
+      ],
+      "deletion_pass_usable_total": [
+        18,
+        18,
+        18
+      ]
+    },
+    "lamah_ce_L0_q": {
+      "scored": 36,
+      "passed": true,
+      "hits": 27,
+      "JLL": 1.2528645726790588,
+      "deltas": [
+        -0.8660567697218278,
+        -0.7127796499467187
+      ],
+      "deletion_pass_usable_total": [
+        23,
+        23,
+        24
+      ]
+    },
+    "usgs_huc05_L0_q": {
+      "scored": 36,
+      "passed": true,
+      "hits": 28,
+      "JLL": 1.4726067480344396,
+      "deltas": [
+        -0.80121086333327,
+        -0.6402186662748939
+      ],
+      "deletion_pass_usable_total": [
+        3,
+        3,
+        4
+      ]
+    },
+    "usgs_mississippi_L1_q": {
+      "scored": 36,
+      "passed": true,
+      "hits": 14,
+      "JLL": 1.36825258402368,
+      "deltas": [
+        -0.44685739162483396,
+        -1.2910615154057572
+      ],
+      "deletion_pass_usable_total": [
+        35,
+        36,
+        37
+      ]
+    },
+    "descriptive_French_subset": {
+      "no_hit_p_range": [
+        7.153599854649801e-05,
+        0.0018666985216243587
+      ],
+      "event_loss_sum": 45.31313374531131,
+      "event_share": 0.6684628301863459,
+      "fraction_net_JLL_excess_vs_const": 0.9245395486931428
+    },
+    "primary": {
+      "losses": {
+        "level2_prior": {
+          "brier": 0.36916578064948913,
+          "conditional_budget_contribution": 0.48676871198050353,
+          "event_log_loss": 0.9581474836633214,
+          "joint_log_loss": 1.4449161956438246
+        },
+        "null_const_frac": {
+          "brier": 0.3722566154485726,
+          "conditional_budget_contribution": 0.4323922384907959,
+          "event_log_loss": 1.0270019280158476,
+          "joint_log_loss": 1.4593941665066432
+        },
+        "null_size_only_hazard_matched_reg": {
+          "brier": 0.6740534511061131,
+          "conditional_budget_contribution": 0.6044769852021777,
+          "event_log_loss": 2.3742411466682576,
+          "joint_log_loss": 2.978718131870435
+        },
+        "path_a": {
+          "brier": 0.33736059962397774,
+          "conditional_budget_contribution": 0.38783459530517334,
+          "event_log_loss": 1.7295407632926059,
+          "joint_log_loss": 2.117375358597779
+        }
+      },
+      "standardized_no_hits": 30,
+      "delta_vs_constant": {
+        "brier": -0.03489601582459484,
+        "conditional_budget_contribution": -0.04455764318562255,
+        "event_log_loss": 0.7025388352767583,
+        "joint_log_loss": 0.6579811920911358
+      }
+    }
+  },
+  "directed": {
+    "usgs_conus_L2_q": {
+      "Q1": 0.10401996299674462,
+      "reference_mean": 0.16114219666699678,
+      "rank": 0.6538461538461539,
+      "relative_gains": {
+        "physical": {
+          "common_mode_only": 0.6160527045050328,
+          "covariance_only": 0.10788956928009719,
+          "installed_physical_mean": 0.9008580445841791,
+          "matched_rewired": 0.2195687683801475,
+          "reversed_directed": 0.14185691611985307,
+          "symmetrized": 0.021058944009746505
+        },
+        "equal_site_standardized": {
+          "common_mode_only": -0.26578565315051184,
+          "covariance_only": 0.03125467908801394,
+          "installed_physical_mean": 0.9786470350499923,
+          "matched_rewired": 0.014576570808438216,
+          "reversed_directed": -0.015299329731605527,
+          "symmetrized": 0.02238161428194707
+        }
+      },
+      "predictive": false
+    },
+    "usgs_mississippi_L1_q": {
+      "Q1": 0.4343665090202277,
+      "reference_mean": 0.09896694200943847,
+      "rank": 0.038461538461538464,
+      "relative_gains": {
+        "physical": {
+          "common_mode_only": 0.6543162462893621,
+          "covariance_only": -0.0950921368727875,
+          "installed_physical_mean": 0.9093652822597151,
+          "matched_rewired": 0.13486548808047916,
+          "reversed_directed": 0.00919111960346286,
+          "symmetrized": 0.11165320676570412
+        },
+        "equal_site_standardized": {
+          "common_mode_only": 0.26375338581398877,
+          "covariance_only": 0.04396998460814261,
+          "installed_physical_mean": 0.9998314359139933,
+          "matched_rewired": 0.06564429873339539,
+          "reversed_directed": 0.006354830170192227,
+          "symmetrized": -0.008362343177771292
+        }
+      },
+      "predictive": false
+    },
+    "usgs_huc05_L0_q": {
+      "Q1": 0.49985420776269185,
+      "reference_mean": 0.09244000829115016,
+      "rank": 0.038461538461538464,
+      "relative_gains": {
+        "physical": {
+          "common_mode_only": 0.6500817778587265,
+          "covariance_only": -0.1407325846122045,
+          "installed_physical_mean": 0.928168366978363,
+          "matched_rewired": 0.2044747447668216,
+          "reversed_directed": 0.060759430335868725,
+          "symmetrized": 0.058496630005717476
+        },
+        "equal_site_standardized": {
+          "common_mode_only": 0.4242677501143076,
+          "covariance_only": -0.028152416161258742,
+          "installed_physical_mean": 0.996547599054833,
+          "matched_rewired": 0.07242677307509815,
+          "reversed_directed": 0.011740207070332964,
+          "symmetrized": -0.01884695517957513
+        }
+      },
+      "predictive": false
+    },
+    "lamah_ce_L0_q": {
+      "Q1": 0.5668943237448038,
+      "reference_mean": 0.098443468628052,
+      "rank": 0.038461538461538464,
+      "relative_gains": {
+        "physical": {
+          "common_mode_only": 0.7518441694527057,
+          "covariance_only": 0.0022782562637466697,
+          "installed_physical_mean": 0.9771501336212821,
+          "matched_rewired": 0.2619558106503239,
+          "reversed_directed": 0.14917349057340568,
+          "symmetrized": 0.0883060107091761
+        },
+        "equal_site_standardized": {
+          "common_mode_only": 0.45064917281212113,
+          "covariance_only": -0.008774968401189742,
+          "installed_physical_mean": 0.9883430970889503,
+          "matched_rewired": 0.06287365647323806,
+          "reversed_directed": 0.009020392655542997,
+          "symmetrized": -0.01540549228656829
+        }
+      },
+      "predictive": false
+    },
+    "CONUS_downstream_minus_common_by_deletion": {
+      "01": 82.69561540275782,
+      "02": 85.38330930856091,
+      "03": 87.22257895408177,
+      "04": 83.15431271157217,
+      "05": 84.10525623815806,
+      "06": 81.78211920282456,
+      "07": 82.82912519100813,
+      "08": 81.53475432653892,
+      "09": 81.69959763780832,
+      "10": 84.18012710078938,
+      "11": 82.18251036152992,
+      "12": 50.22185130571654,
+      "13": 81.79823907584466,
+      "14": 82.27747468779427,
+      "15": 71.45661670303434,
+      "16": 82.3462529564199,
+      "17": 84.82338584606555,
+      "18": 84.81970796921911
+    },
+    "CONUS_physical_lower_counts": {
+      "common_mode_only": 1000,
+      "covariance_only": 1000,
+      "installed_physical_mean": 1000,
+      "matched_rewired": 1000,
+      "reversed_directed": 1000,
+      "symmetrized": 993
+    }
+  },
+  "g3_rotation_zero": {
+    "usgs_conus_L2_q": {
+      "option_b_regime_envelope": {
+        "false_feasible": 348,
+        "declarations": 672,
+        "ff_rate": 0.5178571428571429,
+        "false_abstain": 5,
+        "achievable": 560,
+        "fa_rate": 0.008928571428571428,
+        "feasible": false
+      },
+      "all_six_max": {
+        "false_feasible": 347,
+        "declarations": 672,
+        "ff_rate": 0.5163690476190477,
+        "false_abstain": 5,
+        "achievable": 560,
+        "fa_rate": 0.008928571428571428,
+        "feasible": false
+      }
+    },
+    "hubeau_L1_q": {
+      "option_b_regime_envelope": {
+        "false_feasible": 96,
+        "declarations": 168,
+        "ff_rate": 0.5714285714285714,
+        "false_abstain": 114,
+        "achievable": 223,
+        "fa_rate": 0.5112107623318386,
+        "feasible": false
+      },
+      "all_six_max": {
+        "false_feasible": 7,
+        "declarations": 48,
+        "ff_rate": 0.14583333333333334,
+        "false_abstain": 180,
+        "achievable": 223,
+        "fa_rate": 0.8071748878923767,
+        "feasible": false
+      }
+    },
+    "usgs_mississippi_L1_q": {
+      "option_b_regime_envelope": {
+        "false_feasible": 353,
+        "declarations": 648,
+        "ff_rate": 0.5447530864197531,
+        "false_abstain": 22,
+        "achievable": 500,
+        "fa_rate": 0.044,
+        "feasible": false
+      },
+      "all_six_max": {
+        "false_feasible": 334,
+        "declarations": 624,
+        "ff_rate": 0.5352564102564102,
+        "false_abstain": 28,
+        "achievable": 500,
+        "fa_rate": 0.056,
+        "feasible": false
+      }
+    },
+    "usgs_huc05_L0_q": {
+      "option_b_regime_envelope": {
+        "false_feasible": 244,
+        "declarations": 816,
+        "ff_rate": 0.29901960784313725,
+        "false_abstain": 23,
+        "achievable": 788,
+        "fa_rate": 0.02918781725888325,
+        "feasible": false
+      },
+      "all_six_max": {
+        "false_feasible": 228,
+        "declarations": 816,
+        "ff_rate": 0.27941176470588236,
+        "false_abstain": 23,
+        "achievable": 788,
+        "fa_rate": 0.02918781725888325,
+        "feasible": false
+      }
+    },
+    "lamah_ce_L0_q": {
+      "option_b_regime_envelope": {
+        "false_feasible": 38,
+        "declarations": 720,
+        "ff_rate": 0.05277777777777778,
+        "false_abstain": 71,
+        "achievable": 782,
+        "fa_rate": 0.0907928388746803,
+        "feasible": false
+      },
+      "all_six_max": {
+        "false_feasible": 31,
+        "declarations": 696,
+        "ff_rate": 0.04454022988505747,
+        "false_abstain": 89,
+        "achievable": 782,
+        "fa_rate": 0.11381074168797954,
+        "feasible": true
+      }
+    }
+  },
+  "endpoints": {
+    "level1": false,
+    "directed_mechanism": false,
+    "g3": false
+  },
+  "scope": "Evidence consistency only. The acquisition deviation remains. No rescore or raw-provider verification."
+}
