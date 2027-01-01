@@ -1,0 +1,52 @@
+\begingroup
+\centering
+\fontsize{8}{9.6}\selectfont
+\setlength{\tabcolsep}{2.5pt}
+\renewcommand{\arraystretch}{1}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}ll>{\raggedright\arraybackslash}p{0.58\linewidth}@{}}
+\toprule
+Hydrological test & Verdict & Primary evidence \\
+\midrule
+Two-parent transfer (Level 1) & \textbf{Fail} & JLL difference vs.\ constant fraction $ +0.6580$ \\
+\addlinespace[2pt]
+Directed reconstruction (M2) & \textbf{Fail} & Topology rank 17/26; std. error $+26.58\%$ vs.\ common mode ($>1\%$ cap), physical NRMSE $0.2744$, lower than all 6 controls \\
+\addlinespace[2pt]
+Operational reliability (G3) & \textbf{Fail} & Option B US and French false feasibility 51.79\% and 57.14\% \\
+\bottomrule
+\end{tabular*}\par
+\smallskip
+\begin{minipage}{\linewidth}\raggedright The two primary river networks carry equal weight in the transfer test. In US CONUS, equal-site standardized NRMSE for same-day reconstruction was 386.63 downstream and 305.45 for common mode. Both G3 gains are \emph{Undefined (infeasible comparator)}.\end{minipage}\par
+\smallskip
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrlrrr@{}}
+\toprule
+Evaluation & Scored & Loss & Structural & Constant fraction & Size-only hazard \\
+\midrule
+Hydrology & 60/72 & JLL & 2.1174 & 1.4594 & 2.9787 \\
+ &  & Brier & 0.3374 & 0.3723 & 0.6741 \\
+L2 scale-out & 180/180 & JLL & 0.7630 & 1.9344 & 2.4769 \\
+ &  & Brier & 0.0864 & 0.3247 & 0.4418 \\
+Australia & 108/108 & JLL & 2.4861 & 2.3896 & 2.3754 \\
+ &  & Brier & 0.3093 & 0.2591 & 0.3190 \\
+\bottomrule
+\end{tabular*}\par
+\smallskip
+\begin{minipage}{\linewidth}\raggedright Joint log loss (JLL, nats) and Brier score are lower for better forecasts. The structural forecaster beat all 6 baselines on both scores in 12/12 slices across 5 scale-out panels. In blind Australian transfer, 4/4 held-out anomaly contrasts plus 2/2 training ranks agreed with predictions; equal-field transfer and all four engineering gates failed. With one intervening year, 4/4 river panels met their individual point criteria.\end{minipage}\par
+\smallskip
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
+\toprule
+Regime envelope (Option B) & Queries & Failed/decl. & FF rate & Missed/achiev. & FA rate \\
+\midrule
+L2 scale-out (5 primary) & 180 & 0/87 & 0.00\% & 9/96 & 9.38\% \\
+Pressure & 1,296 & 143/1,296 & 11.03\% & 0/1,276 & 0.00\% \\
+Temperature & 1,296 & 97/972 & 9.98\% & 47/1,003 & 4.69\% \\
+Wind & 1,296 & 23/216 & 10.65\% & 26/239 & 10.88\% \\
+US CONUS & 864 & 348/672 & 51.79\% & 5/560 & 0.89\% \\
+France (Hub'Eau) & 864 & 96/168 & 57.14\% & 114/223 & 51.12\% \\
+Mississippi & 864 & 353/648 & 54.48\% & 22/500 & 4.40\% \\
+Ohio (HUC-05) & 864 & 244/816 & 29.90\% & 23/788 & 2.92\% \\
+LamaH-CE & 864 & 38/720 & 5.28\% & 71/782 & 9.08\% \\
+\bottomrule
+\end{tabular*}\par
+\smallskip
+\begin{minipage}{\linewidth}\raggedright FF counts failures among declarations and FA counts missed achievable queries. L2 scale-out divided the second half of training into one warm-up and 6 replay blocks on ceiling-of-total grids and evaluated each query once in a single validation window. Australia and the rivers used 210-day calendar calibration and repeated 30-day evaluation blocks on canonical capacity grids. The Mississippi and Ohio basins are nested within US CONUS. LamaH-CE is a conditional secondary analysis. Historical river holdouts were scored once after an acquisition deviation (Supplementary Table~S6).\end{minipage}\par
+\endgroup

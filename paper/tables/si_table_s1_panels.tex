@@ -1,0 +1,61 @@
+\begingroup\centering
+\fontsize{9}{11}\selectfont\setlength{\tabcolsep}{2.5pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lllcrrrrl@{}}
+\toprule
+Panel & Area & Role & Split & $N$ & $d_{\mathrm{eff}}$ & $K_{\mathrm{optw}}$ & $c_\sigma$ & Unit \\
+\midrule
+\multicolumn{9}{@{}l}{\textbf{Traffic}} \\
+PeMS, US 101 & NA & Fit & A & 673 & 2.9030 & 200 & 0.03220 & veh/5 min \\
+PeMS, District 4 & NA & Fit & A & 2,291 & 3.0127 & 306 & 0.02523 & veh/5 min \\
+WebTRIS, M25 & EU & Fit & B & 728 & 2.0015 & 21 & 0.04063 & veh/15 min \\
+\quad M25, alternate cutoff & EU & Sensitivity & B & 743 & 2.0542 & 25 & 0.04063 & veh/15 min \\
+UK major motorways & EU & Fit & B & 3,105 & 2.2327 & 71 & 0.03338 & veh/15 min \\
+WebTRIS, all active & EU & L2 & B & 6,080 & NR & NR & NR & veh/15 min \\
+\multicolumn{9}{@{}l}{\textbf{Air quality (PM$_{2.5}$)}} \\
+EPA, California & NA & Fit & C & 55 & 15.6031 & 47 & 0.05079 & $\mu$g/m$^3$ \\
+EPA, western US & NA & Fit & C & 90 & 26.5678 & 76 & 0.06596 & $\mu$g/m$^3$ \\
+EPA, US & NA & L2 retro. & C & 375 & NR & NR & NR & $\mu$g/m$^3$ \\
+EEA, Germany & EU & Fit & C & 146 & 13.1425 & 104 & 0.00733 & $\mu$g/m$^3$ \\
+EEA, west-central EU & EU & Fit & C & 368 & 28.2531 & 283 & 0.01185 & $\mu$g/m$^3$ \\
+EEA, Europe & EU & L2 & C & 725 & NR & NR & NR & $\mu$g/m$^3$ \\
+\multicolumn{9}{@{}l}{\textbf{Power grids (synthetic TAMU and SimBench networks, measured German feeders)}} \\
+TAMU load & NA & Fit & D & 1,125 & 9.1708 & 119 & 0.13342 & MW \\
+TAMU voltage & NA & Fit & D & 2,000 & 73.0229 & 1,761 & 0.07657 & p.u. \\
+TAMU voltage & NA & L2 & D & 10,000 & NR & NR & NR & p.u. \\
+SimBench L0 & EU & Fit & D & 1,930 & 2.1291 & 17 & 0.05437 & p.u. \\
+SimBench L1 & EU & Fit & D & 5,477 & 2.0585 & 28 & 0.03019 & p.u. \\
+SimBench L2 & EU & L2 & D & 10,456 & NR & NR & NR & p.u. \\
+FeederBW, active & EU & Fit & E & 200 & 12.4965 & 158 & 0.06546 & kW \\
+FeederBW, apparent & EU & Sensitivity & E & 200 & 20.9325 & 163 & 0.04851 & kVA \\
+\multicolumn{9}{@{}l}{\textbf{River hydrology (daily discharge)}} \\
+Ohio Basin (HUC-05) & NA & Fit / nested & F & 617 & 20.3966 & 249 & 0.64879 & m$^3$/s \\
+Mississippi Basin & NA & Fit / nested & F & 2,508 & 73.8444 & 1,234 & 0.60781 & m$^3$/s \\
+US CONUS & NA & L2 / primary & F & 7,780 & NR & NR & NR & m$^3$/s \\
+France (Hub'Eau) & EU & Fit / primary & G & 2,273 & 22.1372 & 703 & 0.49232 & m$^3$/s \\
+LamaH-CE, published & EU & Fit / paired & H & 874 & 18.9874 & 275 & 0.59331 & m$^3$/s \\
+LamaH-CE, strict & EU & QC / paired & H & 874 & 18.9782 & 277 & 0.59338 & m$^3$/s \\
+\multicolumn{9}{@{}l}{\textbf{Surface meteorology (Australian GHCNh stations)}} \\
+Sea-level pressure & AU & Blind & I & 348 & 3.9596 & NR & 0.01434 & hPa \\
+Air temperature & AU & Blind & I & 348 & 5.0677 & NR & 0.02107 & $^{\circ}$C \\
+Sustained wind & AU & Blind & I & 348 & 67.5015 & NR & 0.01622 & m/s \\
+\bottomrule
+\end{tabular*}\par
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}clll@{}}
+\toprule
+Split & Training & Validation or L2 scoring & Temporal test \\
+\midrule
+A & 2026-04-13 to 2026-04-26 & 2026-04-27 to 2026-05-03 & --- \\
+B & 2024-01-01 to 2024-02-11 & 2024-02-12 to 2024-03-03 & --- \\
+C & 2018-01-01 to 2021-12-31 & 2022-01-01 to 2022-12-31 & --- \\
+D & 2016-01-01 to 2016-06-30 & 2016-07-01 to 2016-09-30 & --- \\
+E & 2023-04-01 to 2024-06-30 & 2024-07-01 to 2024-10-31 & --- \\
+F & 2018-01-01 to 2021-12-31 & 2022-01-01 to 2022-12-31 & 2023--2024 \\
+G & 2012-01-01 to 2014-12-31 & 2015-01-01 to 2015-12-31 & 2023--2024 \\
+H & 2011-01-01 to 2014-12-31 & 2015-01-01 to 2015-12-31 & 2016--2017 \\
+I & 2018--2021 & --- & 2022--2024 \\
+\bottomrule
+\end{tabular*}\par
+\smallskip\begin{minipage}{\linewidth}\raggedright
+NA, North America. EU, Europe. AU, Australia. Fit denotes the 17 forecaster training panels. Both FeederBW channels are development only. The 28 panels include M25 once (weeks 1--6 training coverage $\ge 90\%$, 728 sites), with its alternate $\ge 70\%$ eligibility cutoff (743 sites) shown separately. LamaH-CE quality-control (QC) masks count separately and share one conditional secondary test. US nested basins share gauges with CONUS. $N$ counts supported sites (10,456 of 10,458 eligible for SimBench L2). NR indicates an unreported full-panel statistic. The first TAMU L2 rotation gives $d_{\mathrm{eff}}=1,082.0347$ and $c_\sigma=0.02242$.
+\end{minipage}\par
+\endgroup

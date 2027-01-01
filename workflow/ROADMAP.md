@@ -18,6 +18,7 @@
   - Prior Scientific Backbone (Q1–Q6): `docs/sensing_compressibility_research_plan_20261213.md` and `docs/sensing_v3_bandwidth_identifiability_20261213.md`
   - Sanitized Historical Codex Threads & Research Logs Index: `imported_history_and_designs/INDEX.md` (2,017 historical turns + 17 phase logs)
   - Initial Audit & Redesign Report: `scientific_audit_and_redesign_report.md` (artifact)
+  - Manuscript Intellectual Lineage & Co-Created Sparks: `paper/ORIGIN_GENESIS.md` (distilling earliest proposals, historical Codex threads, Antigravity transcripts, and web ideation)
 - **External Data & Benchmark URLs (Verified Publicly Accessible Sources)**:
   - **Traffic**: Caltrans PeMS (`https://pems.dot.ca.gov/`); National Highways WebTRIS UK (`https://webtris.nationalhighways.co.uk/`)
   - **Air Quality**: US EPA AQS Data API (`https://aqs.epa.gov/aqsweb/documents/data_api.html`); European Environment Agency (EEA) Air Quality Portal
@@ -144,5 +145,11 @@ We preserve BOTH the original proposal's transformative ambition (*From Over-Sen
   - **Level 1 NEXT (Frozen-Pipeline Single-Shot Confirmation)**: Run the exact frozen `v2` pipeline on E1 `2018–2021` (logging local training fits), hash all predictions/sensor orders/masks before opening `2022–2024`, and evaluate ONCE on `2022–2024` (co-located **sea-level pressure / temperature vs wind speed** using identical training-selected stations + paired common-mask contrast alongside native operational masks + train-deseasonalized anomaly check) against pre-registered falsifiable gates G1–G4 (including PCA reference, MI/LW comparators, false-feasibility control, and positive-redundancy threshold).
 - Simultaneously unseal and evaluate the **locked future test windows** on original US and European panels ONCE with zero cross-feedback.
 
-### Phase 4: Paper Writing Handoff (`paper-writing-relay`)
-- Synthesize all verified tables, Nature-grade vector figures, Proposition 1 + theoretical bounds, and manuscript into submission package.
+### Phase 4: Paper Writing Handoff (`paper-writing-relay`) — COMPLETED (`PAPER_STAGE_COMPLETE`)
+- **COMPLETED & SIGNED OFF — Paper Rounds 1–3 (`workflow/04_revise/batch_001..003/`, `paper/main_final.pdf`, `paper/main_singlefile.tex`, `paper/supplement.pdf`)**:
+  - Synthesized complete *Nature Communications* submission package grounded in `paper/ORIGIN_GENESIS.md` (Soul) × `paper/DISTRIBUTION_PROFILE.md` (Form, 2 Expert + 7 Offline Data anchors) × sealed raw ledgers (Truth), with **0 bytes diff** in immutable scientific code (`sensingcompress/`, `scripts/`, `configs/`, `docs/`, `tests/`, `manuscript/`, `submission_sn/` vs `5d82fe94de7c81acf116ad42f5f8cefedb46af5f`).
+  - **Unanimous Round 3 Multi-Channel Convergence (`P0 = 0`, `P1 = 0`, `P2 = 0`)**:
+    - Mode B3 Kill-Argument (ChatGPT Web `6.3 Astra Pro` max): `minor_revision`, `P0=0`, `disagreement_status: aligned` (all 3 P1 + 4 P2 closed);
+    - Mode A1+A2+A3 3-Referee Panel + 46-page PDF Visual Scan (ChatGPT Web `6.3 Astra Pro` max): `minor_revision`, `P0=0`, `disagreement_status: aligned`, `goal_achieved: yes` (all 4 P1 + 7 P2 closed);
+    - Isolated Visual Proof Audit (all 46 rendered pages + 4 final spot-check pages): `0` P0/P1 defects;
+    - Track B Zero-Context Read-Only Codex (`gpt-6.3-astra`, `02_codex_verify_final.md` + `02_codex_verify_final_pass.md`): **`NUMERIC_AUDIT_VERDICT: PASS`**, **`CITATION_AUDIT_VERDICT: PASS` (49/49 cited entries)**, **`REPRO_AND_ANONYMITY_VERDICT: PASS`**, **`P0=0, P1=0, P2=0`**; byte-exact mandatory custody quotes (`677/677` bytes Methods + `750/750` bytes Supplement); clean `pdflatex` compile (`main.pdf` == `main_final.pdf` == `main_singlefile.pdf` 34 pp., `supplement.pdf` 12 pp., `0` errors, `0` BibTeX warnings, `0` Overfull boxes, Abstract 139–148 words); 5 relative-path vector figures (`fig1..5`) + 8 auto-generated tables (`table1`, `si_table_s1..s7`).

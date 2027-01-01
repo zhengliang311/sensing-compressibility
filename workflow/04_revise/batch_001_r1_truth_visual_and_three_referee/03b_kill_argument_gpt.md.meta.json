@@ -1,0 +1,92 @@
+{
+  "job_id": "e80f6e8523824083",
+  "kind": "send",
+  "site": "chatgpt",
+  "tab_id": 791079181,
+  "thread_url": "https://chatgpt.com/c/6b37a2e6-14b0-83ee-8e1c-373bd9f8784b",
+  "client_id": "prof-mxo5lumx-kh5lvy58",
+  "expected_model": "6.3 Astra Pro",
+  "select_effort": "max",
+  "model_label": "6.3 Astra Pro",
+  "turn_model_slug": null,
+  "thinking_sec": null,
+  "downgrade_notice": null,
+  "model_downgrade_suspected": false,
+  "model_downgrade_severity": null,
+  "model_downgrade_reason": null,
+  "refusal_suspected": false,
+  "refusal_kind": null,
+  "refusal_reason": null,
+  "tab_hidden_at_submit": true,
+  "stream_stalled": false,
+  "stream_stall_reason": null,
+  "auto_failover_used": false,
+  "failover_from_client_id": null,
+  "failover_from_site": null,
+  "fallback_site": null,
+  "alternate_profiles": [],
+  "failover_recommended": false,
+  "attachment_download_failed": false,
+  "failed_downloads": [],
+  "backup_link_requested": false,
+  "repo_context": {
+    "repo_url": "https://github.com/zhengliang311/sensing-compressibility",
+    "branch": "main",
+    "commit": "419ce27419300e8ee271a2e873b1e02ad248ad73",
+    "commit_url": "https://github.com/zhengliang311/sensing-compressibility/commit/419ce27419300e8ee271a2e873b1e02ad248ad73",
+    "push_verified": true,
+    "unpushed_hint": false
+  },
+  "repo_context_injected": true,
+  "repo_context_warning": null,
+  "thread_limit_reached": false,
+  "suggested_new_thread_url": "https://chatgpt.com/",
+  "target": {
+    "alias": "sensing-compressibility-paper-gpt",
+    "site": "chatgpt",
+    "tab_id": 791079181,
+    "client_id": "prof-mxo5lumx-kh5lvy58",
+    "thread_url": "https://chatgpt.com/",
+    "open_new_tab": false
+  },
+  "delivery_mode": "attach:file_input",
+  "attachment_paths": [
+    "D:\\FFFFFFFFFFFFFFF\\NaturePaper_SensorCompress\\sensing-compressibility\\paper\\paper_full_textonly.txt",
+    "D:\\FFFFFFFFFFFFFFF\\NaturePaper_SensorCompress\\sensing-compressibility\\paper\\references.bib"
+  ],
+  "downloaded_attachments": [
+    {
+      "name": "Sensing_Compressibility_TierS_Audit.pdf",
+      "path": "D:\\FFFFFFFFFFFFFFF\\NaturePaper_SensorCompress\\sensing-compressibility\\workflow\\04_revise\\batch_001_r1_truth_visual_and_three_referee\\attachments\\gpt\\Sensing_Compressibility_TierS_Audit.pdf",
+      "size_bytes": 163964,
+      "sha256": "36d53e4425111c66a6b59d091c4cfcdbf2b1dc76ddc340e1ea315a168ba2c128",
+      "mime": "application/pdf"
+    }
+  ],
+  "output_md": "D:\\FFFFFFFFFFFFFFF\\NaturePaper_SensorCompress\\sensing-compressibility\\workflow\\04_revise\\batch_001_r1_truth_visual_and_three_referee\\03b_kill_argument_gpt.md",
+  "response_chars": 17038,
+  "response_sha256": "d19f032d8f65356a8df07a3b5dafdf6186a912d7cea30e52b82a6332c2c85d1e",
+  "duration_sec": 677.3,
+  "captured_at": "2027-01-01T21:09:16+0800",
+  "assistant_turns_count": 1,
+  "download_debug": [
+    {
+      "summary": {
+        "clicked": 1,
+        "directCount": 0,
+        "hookedCount": 1,
+        "interceptedCount": 0,
+        "sandboxLinksCount": 0,
+        "toastErrors": [],
+        "failedCount": 0
+      }
+    },
+    {
+      "source": "anchor_hook",
+      "url": "blob://https://chatgpt.com/4993a106-2e21-49fe-9b11-c9317bf2a0f0",
+      "attempts": [
+        "tab(include):ok:163964B"
+      ]
+    }
+  ]
+}

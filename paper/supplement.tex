@@ -1,0 +1,182 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\DeclareUnicodeCharacter{2019}{\textquoteright}
+\DeclareUnicodeCharacter{2212}{\ensuremath{-}}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{amsmath,amssymb,amsfonts,amsthm}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{graphicx}
+\usepackage[hidelinks]{hyperref}
+\usepackage{xcolor}
+\usepackage{caption}
+
+\renewcommand{\thetable}{S\arabic{table}}
+\renewcommand{\thefigure}{S\arabic{figure}}
+\renewcommand{\theequation}{S\arabic{equation}}
+
+\newtheorem{proposition}{Proposition}
+
+\title{\textbf{Supplementary Information}\\[0.4em]
+\large Prospective sensor-network compressibility and its operational limits across timescales}
+\author{Anonymous Authors}
+\date{}
+
+\begin{document}
+\maketitle
+\tableofcontents
+\clearpage
+
+\section*{Supplementary Note 1: Mathematical Proofs}
+\addcontentsline{toc}{section}{Supplementary Note 1: Mathematical Proofs}
+
+\subsection*{Proof of Proposition 1 (Strong-Coupling Supra-Laplacian Floor)}
+Let $L_1, \dots, L_L \in \mathbb{R}^{N \times N}$ be symmetric positive semidefinite normalized graph Laplacians satisfying $0 \preceq L_\ell \preceq 2 I_N$ for every $\ell \in \{1,\dots,L\}$, and let $L^c \in \mathbb{R}^{L \times L}$ be the symmetric Laplacian of a connected inter-layer graph with eigenvalues $0 = \mu_1 < \mu_2 \le \dots \le \mu_L$ and normalized constant eigenvector $v_1 = L^{-1/2}\mathbf{1}_L$. Write the supra-Laplacian as
+\begin{equation}
+\mathcal{L}_\omega = B + \omega A, \qquad
+B = \operatorname{blockdiag}(L_1, \dots, L_L), \qquad
+A = L^c \otimes I_N.
+\end{equation}
+Define the orthogonal decomposition $\mathbb{R}^{NL} = \mathcal{S} \oplus \mathcal{S}^\perp$, where $\mathcal{S} = \operatorname{im}(J) = \{L^{-1/2}(\mathbf{1}_L \otimes u) : u \in \mathbb{R}^N\}$ is the $N$-dimensional synchronous subspace (the exact kernel of $A$). Let $P_{\mathcal{S}} = J J^\top$ and $P_{\mathcal{S}^\perp} = I_{NL} - P_{\mathcal{S}}$.
+
+\begin{enumerate}
+\item \textbf{Spectral separation.} Write any unit vector $y \in \mathcal{S}$ as $y = Ju$ with unit $u \in \mathbb{R}^N$. Then $A y = 0$ and $y^\top \mathcal{L}_\omega y = u^\top \bar{L} u \in [0, 2]$, where $\bar{L} = L^{-1}\sum_{\ell=1}^L L_\ell$. By the Courant--Fischer min--max theorem, the $N$ smallest eigenvalues of $\mathcal{L}_\omega$ satisfy $\lambda_k(\mathcal{L}_\omega) \le 2$ for all $1 \le k \le N$. Conversely, for any unit vector $z \in \mathcal{S}^\perp$, $z^\top A z \ge \mu_2 = \lambda_2(L^c)$ and $z^\top B z \ge 0$, so $z^\top \mathcal{L}_\omega z \ge \omega \lambda_2(L^c)$. Hence the remaining $N(L-1)$ eigenvalues satisfy $\lambda_j(\mathcal{L}_\omega) \ge \omega \lambda_2(L^c)$ for all $N+1 \le j \le NL$. Whenever $\omega \lambda_2(L^c) > 2$, the spectral gap separating the lowest $N$ modes from the upper group of $N(L-1)$ modes is at least $\delta_\omega = \omega \lambda_2(L^c) - 2 > 0$.
+
+\item \textbf{Subspace convergence.} Let $V_\omega \in \mathbb{R}^{NL \times N}$ collect orthonormal eigenvectors for the lowest $N$ eigenvalues of $\mathcal{L}_\omega$. Because $A$ has exact kernel $\mathcal{S}$ and minimum nonzero eigenvalue $\mu_2$, applying the Davis--Kahan $\sin\Theta$ theorem to $\omega^{-1}\mathcal{L}_\omega = A + \omega^{-1} B$ with $\|B\|_2 \le 2$ yields
+\begin{equation}
+\|V_\omega V_\omega^\top - P_{\mathcal{S}}\|_2 \le \frac{\|B\|_2}{\omega\lambda_2(L^c) - 2} \le \frac{2}{\omega\lambda_2(L^c) - 2} \xrightarrow{\omega \to \infty} 0.
+\end{equation}
+
+\item \textbf{Lower bound on layer-normalized compressibility.} For any nonzero physical signal $x \in \mathbb{R}^N$, the identical lift $Jx$ belongs to $\mathcal{S}$ at every $\omega$ with $\|Jx\|_2 = \|x\|_2$. The fraction of energy of $Jx$ captured by the lowest $N$ modes of $\mathcal{L}_\omega$ therefore satisfies
+\begin{equation}
+\frac{\|V_\omega^\top Jx\|_2^2}{\|Jx\|_2^2}
+= 1 - \frac{\|(I - V_\omega V_\omega^\top) P_{\mathcal{S}} Jx\|_2^2}{\|Jx\|_2^2}
+\ge 1 - \left(\frac{2}{\omega\lambda_2(L^c) - 2}\right)^2.
+\end{equation}
+For any fixed spectral tolerance $\varepsilon_{\mathrm{spec}} \in (0,1)$, choosing $\omega > (2 + 2\varepsilon_{\mathrm{spec}}^{-1/2})/\lambda_2(L^c)$ guarantees that the lowest $N$ modes capture strictly more than $1 - \varepsilon_{\mathrm{spec}}$ of the total energy of $Jx$ uniformly over all nonzero physical signals $x \in \mathbb{R}^N$. Thus $r^\ast_\omega(\varepsilon_{\mathrm{spec}}) \le N$, and normalizing by $NL$ forces
+\begin{equation}
+1 - \frac{r^\ast_\omega(\varepsilon_{\mathrm{spec}})}{NL} \ge 1 - \frac{N}{NL} = 1 - \frac{1}{L}.
+\end{equation}
+By contrast, for an isotropic random vector $x \in \mathbb{R}^N$ with $\mathbb{E}[xx^\top] = v I_N$ ($v > 0$) and any fixed rank-$k$ orthogonal projector $P_k$, $\mathbb{E}\|P_k x\|_2^2 = \operatorname{tr}(P_k \mathbb{E}[xx^\top]) = kv$ and $\mathbb{E}\|x\|_2^2 = Nv$, so the ratio of expected projected energy to expected total energy is $k/N$ (requiring $k = \lceil(1-\varepsilon_{\mathrm{spec}})N\rceil$ physical modes). $\square$
+\end{enumerate}
+
+\subsection*{Proof of Proposition 2 (First-Hit Distribution vs.\ Budget-Specific Reliability)}
+Fix a service metric, placement order, evaluation window, and threshold $t > 0$ on the ordered positive budget grid $b_1 < \dots < b_m$, with raw unsmoothed realized errors $E_1, \dots, E_m$ and first crossing index $K = \inf\{j \le m : E_j \le t\}$ ($K = \infty$ if $E_j > t$ for all $j \le m$). For any $k \in \{1,\dots,m\}$, the event $\{E_k \le t\}$ implies $\{K \le k\}$ by definition of the infimum, and $\{K \le k\}$ partitions disjointly into $\{K \le k,\, E_k \le t\} = \{E_k \le t\}$ and $\{K \le k,\, E_k > t\} = \{K < k,\, E_k > t\}$ (since $K = k$ entails $E_k \le t$). Taking probabilities yields
+\begin{equation}
+\Pr(E_k \le t) = \Pr(K \le k) - \Pr(K < k,\, E_k > t) = F_k - \Pr(K < k,\, E_k > t).
+\end{equation}
+Moreover, $\{K = k\} \subseteq \{E_k \le t\} \subseteq \{K \le k\}$ implies $\Pr(K = k) \le \Pr(E_k \le t) \le F_k$, with the upper equality holding if and only if $\Pr(K < k,\, E_k > t) = 0$. $\square$
+
+\subsection*{Proof of the Covariance-Mismatched Linear Risk Decomposition}
+Let $z \in \mathbb{R}^N$ be a state vector standardized using training means and standard deviations, with finite evaluation second moment $\mathbb{E}[zz^\top] = \Omega$ (distinct from binary observation mask $M$; through-origin linear risk does not require $\mathbb{E}[z] = 0$ under mean shift). Partition $z$ into observed retained sites $S$ and held targets $H$ with $\Omega_{S,S}$ nonsingular, and let $Q_H = \operatorname{diag}(\sigma_H^2)$ map standardized errors to physical-unit squared errors. For any fixed linear estimator $\hat{z}_H = B z_S$,
+\begin{equation}
+R_\Omega(B) = \mathbb{E}\!\left[\|Q_H^{1/2}(z_H - B z_S)\|_2^2\right]
+= \operatorname{tr}\!\left(Q_H\big(\Omega_{H,H} - B \Omega_{S,H} - \Omega_{H,S} B^\top + B \Omega_{S,S} B^\top\big)\right).
+\end{equation}
+Writing $B_\Omega = \Omega_{H,S} \Omega_{S,S}^{-1}$ and $B_A = B_\Omega + (B_A - B_\Omega)$, the cross term vanishes identically because $\Omega_{H,S} - B_\Omega \Omega_{S,S} = 0$:
+\begin{align}
+R_\Omega(B_A) &= \operatorname{tr}\!\left(Q_H(\Omega_{H,H} - \Omega_{H,S} \Omega_{S,S}^{-1} \Omega_{S,H})\right)
++ \operatorname{tr}\!\left(Q_H (B_A - B_\Omega) \Omega_{S,S} (B_A - B_\Omega)^\top\right) \nonumber\\
+&= R_\Omega(B_\Omega) + \big\|Q_H^{1/2}(B_A - B_\Omega) \Omega_{S,S}^{1/2}\big\|_F^2.
+\end{align}
+The second term is the exact excess expected squared error due to gain mismatch and vanishes whenever $B_A = B_\Omega$ (for instance when $A = c\,\Omega$ for any scalar $c > 0$). $\square$
+
+Weighting $R_{\hat{\Omega}, m}(B_A)$ across up to 25 training rows sampled without replacement using seed $314159$ (reused across layouts, grouping repeated masks with their multiplicities $n_m$, and falling back to the full training prefix if no held target is observed in the sample) with active target counts $|H_m|$ under a shared historical second-moment proxy $\hat{\Omega}$ yields the unclipped root pooled expected MSE forecast
+\begin{equation}
+\widehat{\mathrm{RMSE}}(b) = \sqrt{\frac{\sum_m n_m R_{\hat{\Omega}, m}(B_A)}{\sum_m n_m |H_m|}},
+\end{equation}
+which serves as the pre-calibration linear input before empirical regime-envelope scaling; realized error also reflects sample variability, pattern-dependent second moments $\Omega_m = \mathbb{E}[zz^\top \mid M = m]$, and any non-negativity clipping.
+
+\clearpage
+\section*{Supplementary Note 2: Data Eligibility and Record Exposure}
+\addcontentsline{toc}{section}{Supplementary Note 2: Data Eligibility and Record Exposure}
+
+All 28 analysis panels across North America, Europe, and Australia were assembled under cutoff-only training eligibility (Supplementary Table~\ref{tab:s1_panels}). Some development archives had been examined in earlier exploratory work, whereas forecasts and operational policies were fixed before recorded access to the designated external test windows.
+
+\begin{itemize}
+\item \textbf{Development and large-scale scale-out panels (20 L0/L1 entries + 6 L2).} Spanning four domains (traffic: PeMS, WebTRIS; air quality: US EPA AQS, EEA; power grids: synthetic US ACTIVSg, synthetic EU SimBench, and measured German low-voltage feeders FeederBW; hydrology: US USGS NWIS, French Hub'Eau, Central European LamaH-CE). The 28-panel portfolio counts 19 distinct lower-scale panels (plus a second M25 row showing an alternate eligibility cutoff), 6 large-scale panels, and 3 Australian weather fields; the two LamaH-CE quality-control masks count separately in development and share one conditional secondary test. Panels are tracked by parent data family rather than treated as independent statistical replicates. On contiguous US rivers ($N = 7{,}780$), 2,508 gauges overlapped lower-scale Mississippi and Ohio development panels while 5,272 gauges were new, and none of the 2,334 held sentinel targets had appeared in earlier development panels; EEA Europe and WebTRIS L2 had documented overlap with earlier exploratory archives, California PeMS development records come from 2026, and the retrospective US EPA L2 forecast used a separate 15-panel fit excluding EPA. FeederBW development analysis covers April 2023--October 2024, while November 2024--March 2025 records underwent descriptive inspection during dataset qualification and are permanently restricted to development. US EPA and EEA 2023--2024 windows overlapped earlier exploratory benchmarks and were similarly excluded from blind confirmation.
+\item \textbf{Out-of-domain blind spatial transfer (Australian surface meteorology).} Selected fixed land stations from NOAA GHCNh v1.1.0 within closed WGS84 mainland Australia and Tasmania polygons, enforcing FIPS prefix \texttt{AS}, joint 80\% overall and 70\% per-year training validity over 2018--2021 ($N = 348$ common stations across sea-level pressure, air temperature, and sustained wind speed), and single-shot offline blind evaluation over 2022--2024 (9,119,229 records mapped onto an 8,768-step 3-hourly grid across 1,096 days). Prior to accessing 2022--2024 files, 2018--2021 records were used to normalize 19-character UTC timestamps, preserve hyphenated 11-character station identifiers, and assign blank report types on Australian source~401 to \texttt{OTHER} after confirming diurnal UTC phase and unit parity at 46 overlapping 2018 stations. The archived compact blind summary does not separate altitude, coastal, exposure, source, pressure-reduction, or 300-site thinning strata.
+\item \textbf{Frozen temporal-holdout hydrology.} Five river panels covering 731 daily dates each (2023--2024 including leap day 2024-02-29 for US USGS CONUS, Mississippi, Ohio HUC-05, and French Hub'Eau; 2016--2017 including leap day 2016-02-29 for Central European LamaH-CE). The Mississippi and Ohio analyses reuse observations from the continental US gauge union. Retrospective human-impact regulation columns (\texttt{degimpact}) were excluded from LamaH-CE prior to freezing. Future highway traffic windows (WebTRIS $\ge$ 1 April 2024; PeMS $\ge$ 11 May 2026) were not evaluated under our planned stopping rule.
+\end{itemize}
+
+\clearpage
+\section*{Supplementary Note 3: River Data and Protocol Deviations}
+\addcontentsline{toc}{section}{Supplementary Note 3: River Data and Protocol Deviations}
+
+The hydrological evaluation separated online roster-only data acquisition from offline single-shot scoring. An initial read-only audit found that two parsing-error restarts violated the acquisition protocol (audit outcome: fail) and flagged a missing-flag placeholder in LamaH-CE. A later post hoc review allowed reporting of the single preserved offline evaluation with these deviations disclosed, retaining the original audit finding alongside the disposition:
+
+\begin{quote}
+The first stop involved a missing LamaH-CE quality flag and the second involved the timestamp separator in USGS CSV records. The final parser normalized the timestamp separator before validation and retained French production timestamps. The remote audit found matching archive digests for LamaH-CE and matching URLs and response digests for all 2,273 repeated Hub’Eau requests. USGS batch boundaries changed. We used the completed 7,780-gauge union for all three US panels. Among 638,894 LamaH-CE returns, 1,040 observations with discharge −999 had missing qcol. The parser stored zero as a flag placeholder only when flow was missing. These observations remained excluded under both masks. A placeholder conveys no observed quality designation.
+\end{quote}
+
+Across the cumulative USGS acquisition record, the provider ledger logged 445 HTTP~200 responses and 9 HTTP~429 responses (272 earlier batches covering 2,720 gauges, or 34.96\% of the 7,780-gauge US union, followed by 173 final batches). The three archives were retrieved separately on 1 January 2027 (exact provider cutoffs in Supplementary Table~\ref{tab:s6_custody}); these timestamps bound retrieval rather than establishing atomic snapshots. Latest provider revision timestamps across all 5,540,334 USGS union rows (30 December 2026, 17:54:12~UTC) and 1,477,622 Hub'Eau rows (1 January 2027, 05:45:26~UTC) preceded first recorded custodian access (1 January 2027, 08:08:42~UTC). Hub'Eau records lack a row-level unit field used by the parser; conversion from $\text{L}/\text{s}$ to $\text{m}^3/\text{s}$ reflects the \texttt{QmnJ} product convention applied by the custodian. Available records show no evidence of outcome-guided adaptation, retuning, gauge substitution, or selection among scores; they cannot establish whether anyone viewed data outside the recorded process. Stage-level outcomes, timestamps, provider counts, and quality-control counts are itemized in Supplementary Table~\ref{tab:s6_custody}.
+
+\clearpage
+\section*{Supplementary Tables}
+\addcontentsline{toc}{section}{Supplementary Tables}
+
+\begin{table}[!htbp]
+\caption{\textbf{The 28 analysis panels and their observation periods.} Lower-scale development panels (19 distinct panels plus an alternate M25 eligibility cutoff shown separately), six large-scale panels, three Australian weather fields, and reused historical river holdouts.}\label{tab:s1_panels}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\input{tables/si_table_s1_panels}
+\end{table}
+
+\clearpage
+\begin{table}[!htbp]
+\caption{\textbf{Forecasts of the first tested sensor count to meet the error limit in withheld river records (Level~1).} Reports intervening calendar years, hits/scorable targets, joint log loss (JLL), event log loss (ELL), conditional budget contribution (CBC), Brier loss, paired contrasts versus both reference baselines, 90\% block-bootstrap intervals, and spatial deletion persistence across all five panels and the equal-parent primary summary.}\label{tab:s2_level1}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\input{tables/si_table_s2_level1_hydrology}
+\end{table}
+
+\clearpage
+\begin{table}[!htbp]
+\caption{\textbf{Same-day river reconstruction errors and spatial topology retention for the downstream model and six controls across four routed basins (M2).} Reports physical and equal-site standardized normalized RMSE, paired bootstrap draw counts favouring downstream out of 1,000, CONUS 95\% paired block-bootstrap intervals, symmetric $Q_1$ topology rank against 25 matched rewired graphs, and the 18-basin CONUS HUC-2 deletion summary.}\label{tab:s3_m2}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\input{tables/si_table_s3_m2_hydrology}
+\end{table}
+
+\clearpage
+\begin{table}[!htbp]
+\caption{\textbf{Repeated 30-day block operational decisions and post hoc failure composition across five frozen river networks and seven policies (G3, rotation 0).} Reports failed recommendations (FF), missed opportunities (FA), boundary coverage, single-policy absolute eligibility, horizon comparisons (24 complete blocks, 11-day remainder, pooled 731 days), and the conditional post hoc partition of Option~B failures into failures with and without a passing alternative on the tested grid.}\label{tab:s4_g3}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\input{tables/si_table_s4_g3_hydrology}
+\end{table}
+
+\clearpage
+\begin{table}[!htbp]
+\caption{\textbf{Blind Australian weather transfer summary (NOAA GHCNh v1.1.0, $N = 348$ stations, 2022--2024).} Reports wind comparisons with pressure and temperature on common observations (raw and deseasonalized), Level-1 per-field forecast decomposition, engineering tests G1--G4 (separating G1 fusion gain from auxiliary rewired gaps), 30-day operational risk grouped by block start year, and post hoc failure composition.}\label{tab:s5_australia}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\input{tables/si_table_s5_australia}
+\end{table}
+
+\clearpage
+\begin{table}[!htbp]
+\caption{\textbf{Retrieval and scoring of withheld river records, including departures from the acquisition protocol.} Generated directly from archived external verification, custodian, and post-evaluation receipts.}\label{tab:s6_custody}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\input{tables/si_table_s6_custody_tasks}
+\end{table}
+
+\clearpage
+\begin{table}[!htbp]
+\caption{\textbf{Large-scale development slice-level forecast scores against all six null configurations, per-panel L2 calibration block widths versus validation horizons, and protocol identifier crosswalk.} Generated directly from archived large-scale scoring and operational calibration ledgers.}\label{tab:s7_l2_crosswalk}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\input{tables/si_table_s7_l2_slices_and_crosswalk}
+\end{table}
+
+\end{document}

@@ -1,0 +1,56 @@
+\begingroup
+\centering
+\fontsize{9}{11}\selectfont
+\setlength{\tabcolsep}{2.5pt}
+\renewcommand{\arraystretch}{1}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lll@{}}
+\toprule
+Task & Activity & Outcome \\
+\midrule
+Stage 1 & External verification & 14 source files checked \\
+Stage 2 & First acquisition & Stopped at a missing LamaH-CE quality flag \\
+Stage 3 & Second acquisition & Cancelled after a USGS timestamp parsing error \\
+Stage 4 & Completed extraction & 7,780 USGS gauges in 173 batches \\
+Stage 5 & Offline evaluation & 1 scoring attempt \\
+\bottomrule
+\end{tabular*}\par
+\smallskip
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lr@{}}
+\toprule
+Milestone & 1 January 2027 (UTC) \\
+\midrule
+External verification completed & 07:53:48 \\
+First recorded custodian access & 08:08:42.393984 \\
+Extraction completed & 10:07:51.075263 \\
+First scoring access & 10:16:50.911010 \\
+Scoring started & 10:26:46.769721 \\
+Scoring completed & 11:01:12.847240 \\
+\bottomrule
+\end{tabular*}\par
+\smallskip
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
+\toprule
+Provider & Gauges & Returned rows & Retrieval cutoff (UTC) \\
+\midrule
+LamaH-CE & 874 & 638,894 & 08:58:08.992499 \\
+Hub'Eau & 2,273 & 1,477,622 & 09:07:41.457223 \\
+USGS & 7,780 & 5,540,334 & 09:49:29.672464 \\
+\bottomrule
+\end{tabular*}\par
+\smallskip
+\begin{minipage}{\linewidth}\raggedright Raw task identifiers remain in the archived custody receipts. Providers may have revised individual records between requests; timestamps bound retrieval rather than establishing atomic snapshots. USGS returned 445 HTTP 200 and 9 HTTP 429 responses cumulatively. Of the successful responses, 272 preceded the final extraction. Hub'Eau discharge follows the QmnJ product convention of L/s applied by the custodian. The row records lacked a unit field.\end{minipage}\par
+\smallskip
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lr@{}}
+\toprule
+LamaH-CE discharge observations & Gauge-days \\
+\midrule
+Returned & 638,894 \\
+Missing discharge ($ -999$) with blank qcol & 1,040 \\
+Valid discharge & 637,854 \\
+Additional exclusions under strict quality control & 5,232 \\
+Retained under strict quality control & 632,622 \\
+\bottomrule
+\end{tabular*}\par
+\smallskip
+\begin{minipage}{\linewidth}\raggedright The custodian restarted both times without the required intervening review. Equivalence of the earlier and final USGS responses could not be established. A post hoc review accepted the single offline result for reporting with these deviations disclosed. The review found no evidence of outcome-guided adaptation. The zero placeholder for missing qcol flags applied only to missing discharge. Both quality masks excluded these observations.\end{minipage}\par
+\endgroup

@@ -1,0 +1,54 @@
+\documentclass[pdflatex,sn-nature]{sn-jnl}
+
+\usepackage{graphicx}
+\usepackage{multirow}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{amsthm}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{siunitx}
+\usepackage{array}
+
+\theoremstyle{thmstyleone}
+\newtheorem{proposition}{Proposition}
+
+\raggedbottom
+
+\begin{document}
+
+\title[Prospective sensor-network compressibility]{Prospective sensor-network compressibility and its operational limits across timescales}
+
+\author*[1]{\fnm{Anonymous} \sur{Authors}}\email{corresponding@anonymous.org}
+\affil[1]{\orgdiv{Manuscript Under Review}, \orgname{Anonymous Institution}, \orgaddress{\city{Anonymous}, \country{Anonymous}}}
+
+\abstract{All six recommendations for monitoring Australian wind speed met their error limits over three years pooled, yet 23 of 216 assessments failed across 36 consecutive 30-day blocks. Across 28 panels in five domains on three continents (55--10,456 supported sites), we asked whether historical records forecast the first tested sensor count meeting an error limit and whether recommended counts remain reliable over repeated periods. On five large development networks, a structural forecaster cut log loss by 60.6\% relative to constant-fraction baselines (0.763 versus 1.934). Yet aggregate transfer failed on blind Australian weather (348 stations) and on frozen river-discharge holdouts (up to 7,780 gauges), where lower continental physical error (0.274 normalized RMSE) coexisted with failure of the primary river forecast, directed reconstruction, and 30-day reliability tests (51.8\% US and 57.1\% French Option~B failures). Long-term averages conceal failures at operational timescales.}
+
+\keywords{sensor networks, graph signal processing, experimental design, distribution shift, hydrology, risk control}
+
+\maketitle
+
+\input{sections/01_introduction}
+\input{sections/02_results}
+\input{sections/03_discussion}
+\input{sections/04_methods}
+
+\backmatter
+
+\bmhead{Data availability}
+All empirical networks are derived from public repositories: Caltrans PeMS, UK National Highways WebTRIS, US Environmental Protection Agency Air Quality System (AQS), European Environment Agency (EEA) Air Quality Portal, Texas A\&M ACTIVSg synthetic grids, SimBench European power-system benchmarks, Netze BW / KIT FeederBW low-voltage feeders (Zenodo record 17831177), US Geological Survey National Water Information System (NWIS) and NHDPlus, France Hub'Eau Hydrom\'etrie (\texttt{QmnJ}), LamaH-CE Central European hydrology (Zenodo record 5153305), and NOAA Global Historical Climatology Network hourly (GHCNh v1.1.0, dataset version 1~\cite{menne2024}, retrieved for 2018--2024 Australian fixed land stations). The companion review archive provides the frozen station rosters, evaluation windows, fitted model summaries, source values for every figure and table, and custody receipts.
+
+\bmhead{Code availability}
+All Python analysis, placement, forecasting, operational calibration, and figure/table reproduction scripts are archived in the companion review package; plotting and table scripts read directly from archived JSON ledgers using relative paths. Public repository links are withheld during double-blind review and will be released upon publication.
+
+\bmhead{Acknowledgements}
+We thank the public agencies and open-data consortia that maintain the traffic, air-quality, power-grid, hydrological, and meteorological archives analyzed in this study.
+
+\bmhead{Author contributions}
+Author contributions are withheld during double-blind review.
+
+\bmhead{Competing interests}
+The authors declare no competing interests.
+
+\bibliography{references}
+
+\end{document}

@@ -1,0 +1,63 @@
+\begingroup
+\centering
+\fontsize{9}{11}\selectfont
+\setlength{\tabcolsep}{2.5pt}
+\renewcommand{\arraystretch}{1}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrrrrl@{}}
+\toprule
+River network & Gap & Hits/scored & NH & IS & JLL & ELL & CBC & Brier & Test \\
+\midrule
+US CONUS & 1 & 11/36 & 25 & 0 & 1.1327 & 0.6346 & 0.4981 & 0.2044 & Pass \\
+France (Hub'Eau) & 8 & 3/24 & 21 & 12 & 3.1020 & 2.8245 & 0.2776 & 0.4703 & Fail \\
+Mississippi & 1 & 14/36 & 22 & 0 & 1.3683 & 0.6449 & 0.7234 & 0.2148 & Pass \\
+Ohio (HUC-05) & 1 & 28/36 & 8 & 0 & 1.4726 & 0.1284 & 1.3442 & 0.0275 & Pass \\
+LamaH-CE & 1 & 27/36 & 9 & 0 & 1.2529 & 0.0372 & 1.2157 & 0.0039 & Pass \\
+Equal parents & -- & 14/60 & 46 & 12 & 2.1174 & 1.7295 & 0.3878 & 0.3374 & Fail \\
+\bottomrule
+\end{tabular*}\par
+\smallskip
+\begin{minipage}{\linewidth}\raggedright Gap counts calendar years between training and evaluation. NH denotes right-censored no-hits, and IS denotes insufficient support. Joint log loss (JLL) is event log loss (ELL) plus the hit-weighted conditional budget contribution (CBC), in nats. The Brier score measures achievability error. Individual panel tests require strictly lower mean JLL and no higher Brier score than both reference baselines. The joint test weights US CONUS and France equally, with counts summed across parents. Mississippi and Ohio are nested US analyses. LamaH-CE is a conditional secondary analysis.\end{minipage}\par
+\smallskip
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
+\toprule
+River network & JLL (C) & Brier (C) & JLL (S) & Brier (S) & Draws & Deletions \\
+\midrule
+US CONUS & 1.3904 & 0.3174 & 3.3308 & 0.6536 & 1,000/1,000 & 18/18/18 \\
+France (Hub'Eau) & 1.5283 & 0.4271 & 2.6267 & 0.6945 & 995/1,000 & 0/27/35 \\
+Mississippi & 1.8151 & 0.2831 & 2.6593 & 0.4764 & 1,000/1,000 & 35/36/37 \\
+Ohio (HUC-05) & 2.2738 & 0.0978 & 2.1128 & 0.0843 & 1,000/1,000 & 3/3/4 \\
+LamaH-CE & 2.1189 & 0.0952 & 1.9656 & 0.0779 & 1,000/1,000 & 23/23/24 \\
+Equal parents & 1.4594 & 0.3723 & 2.9787 & 0.6741 & 995/1,000 & 0/45/53 \\
+\bottomrule
+\end{tabular*}\par
+\smallskip
+\begin{minipage}{\linewidth}\raggedright C denotes constant fraction and S denotes the size-only hazard. Draws count usable paired block-bootstrap replicates out of those scheduled. Deletions report passing, usable and scheduled spatial omissions, in that order. Each contrast subtracts the indicated baseline from the structural forecaster.\end{minipage}\par
+\smallskip
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+River network & $\Delta$JLL (C) & 90\% CI & $\Delta$JLL (S) & 90\% CI \\
+\midrule
+US CONUS & $ -0.2577$ & $[-0.2624, -0.0948]$ & $ -2.1981$ & $[-2.2489, -2.0012]$ \\
+France (Hub'Eau) & $ +1.5737$ & $[+1.0857, +1.6262]$ & $ +0.4754$ & $[+0.0785, +0.5065]$ \\
+Mississippi & $ -0.4469$ & $[-0.5824, -0.3155]$ & $ -1.2911$ & $[-1.3423, -1.2040]$ \\
+Ohio (HUC-05) & $ -0.8012$ & $[-1.0073, +0.5382]$ & $ -0.6402$ & $[-0.8262, +0.6217]$ \\
+LamaH-CE & $ -0.8661$ & $[-0.9439, -0.5656]$ & $ -0.7128$ & $[-0.7855, -0.4313]$ \\
+Equal parents & $ +0.6580$ & $[+0.4362, +0.7395]$ & $ -0.8613$ & $[-1.0471, -0.7598]$ \\
+\bottomrule
+\end{tabular*}\par
+\smallskip
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+River network & $\Delta$Brier (C) & 90\% CI & $\Delta$Brier (S) & 90\% CI \\
+\midrule
+US CONUS & $ -0.1129$ & $[-0.1139, -0.0817]$ & $ -0.4491$ & $[-0.4560, -0.4471]$ \\
+France (Hub'Eau) & $ +0.0431$ & $[-0.0012, +0.0431]$ & $ -0.2242$ & $[-0.2372, -0.2170]$ \\
+Mississippi & $ -0.0683$ & $[-0.0794, -0.0619]$ & $ -0.2616$ & $[-0.3153, -0.2308]$ \\
+Ohio (HUC-05) & $ -0.0703$ & $[-0.0945, +0.1200]$ & $ -0.0569$ & $[-0.0751, +0.0833]$ \\
+LamaH-CE & $ -0.0913$ & $[-0.0913, -0.0913]$ & $ -0.0739$ & $[-0.0739, -0.0739]$ \\
+Equal parents & $ -0.0349$ & $[-0.0575, -0.0197]$ & $ -0.3367$ & $[-0.3450, -0.3331]$ \\
+\bottomrule
+\end{tabular*}\par
+\smallskip
+\begin{minipage}{\linewidth}\raggedright All 30/30 scorable standardized primary targets were right-censored. In France, the held gauges resolved across rotations numbered 206, 204, 206 out of 228. In a post hoc analysis of 6 standardized no-hits at $\varepsilon=0.50$, event loss summed to 45.31 nats for Path A (66.85\% of French event loss) and 10.39 for constant fraction. The net excess of 34.92 nats accounts for 92.45\% of the French JLL excess over constant fraction. Predicted no-hit probabilities ranged from 0.0072\% to 0.1867\%.\end{minipage}\par
+\endgroup

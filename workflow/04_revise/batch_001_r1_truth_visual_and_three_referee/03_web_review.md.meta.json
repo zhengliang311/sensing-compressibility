@@ -1,0 +1,106 @@
+{
+  "job_id": "f97e12b2d37a4d73",
+  "kind": "send",
+  "site": "chatgpt",
+  "tab_id": 791079183,
+  "thread_url": "https://chatgpt.com/c/6b37a46c-b048-83ee-b156-9b2a36eed102",
+  "client_id": "prof-mxo5lumx-kh5lvy58",
+  "expected_model": "6.3 Astra Pro",
+  "select_effort": "max",
+  "model_label": "6.3 Astra Pro",
+  "turn_model_slug": null,
+  "thinking_sec": null,
+  "downgrade_notice": null,
+  "model_downgrade_suspected": false,
+  "model_downgrade_severity": null,
+  "model_downgrade_reason": null,
+  "refusal_suspected": false,
+  "refusal_kind": null,
+  "refusal_reason": null,
+  "tab_hidden_at_submit": true,
+  "stream_stalled": false,
+  "stream_stall_reason": null,
+  "auto_failover_used": false,
+  "failover_from_client_id": null,
+  "failover_from_site": null,
+  "fallback_site": null,
+  "alternate_profiles": [],
+  "failover_recommended": false,
+  "attachment_download_failed": false,
+  "failed_downloads": [],
+  "backup_link_requested": false,
+  "repo_context": {
+    "repo_url": "https://github.com/zhengliang311/sensing-compressibility",
+    "branch": "main",
+    "commit": "419ce27419300e8ee271a2e873b1e02ad248ad73",
+    "commit_url": "https://github.com/zhengliang311/sensing-compressibility/commit/419ce27419300e8ee271a2e873b1e02ad248ad73",
+    "push_verified": true,
+    "unpushed_hint": false
+  },
+  "repo_context_injected": true,
+  "repo_context_warning": null,
+  "thread_limit_reached": false,
+  "suggested_new_thread_url": "https://chatgpt.com/",
+  "target": {
+    "alias": "sensing-compressibility-paper-panel",
+    "site": "chatgpt",
+    "tab_id": 791079183,
+    "client_id": "prof-mxo5lumx-kh5lvy58",
+    "thread_url": "https://chatgpt.com/",
+    "open_new_tab": false
+  },
+  "delivery_mode": "attach:file_input",
+  "attachment_paths": [
+    "D:\\FFFFFFFFFFFFFFF\\NaturePaper_SensorCompress\\sensing-compressibility\\paper\\paper_full_textonly.txt",
+    "D:\\FFFFFFFFFFFFFFF\\NaturePaper_SensorCompress\\sensing-compressibility\\paper\\references.bib"
+  ],
+  "downloaded_attachments": [
+    {
+      "name": "NC_Blind_Review_and_Line_Edits.pdf",
+      "path": "D:\\FFFFFFFFFFFFFFF\\NaturePaper_SensorCompress\\sensing-compressibility\\workflow\\04_revise\\batch_001_r1_truth_visual_and_three_referee\\attachments\\panel\\NC_Blind_Review_and_Line_Edits.pdf",
+      "size_bytes": 243362,
+      "sha256": "a260261ed676461c354343304ccc2e3d7719fb858bc913c2a8da258af1cc9d1e",
+      "mime": "application/pdf"
+    },
+    {
+      "name": "NC_Blind_Review_and_Line_Edits.md",
+      "path": "D:\\FFFFFFFFFFFFFFF\\NaturePaper_SensorCompress\\sensing-compressibility\\workflow\\04_revise\\batch_001_r1_truth_visual_and_three_referee\\attachments\\panel\\NC_Blind_Review_and_Line_Edits.md",
+      "size_bytes": 96311,
+      "sha256": "0acdcbb482b7f91b5104e32dd30ebb03f05d4ec32f6f3c203beeccc3f4c0d3b2",
+      "mime": "text/markdown"
+    }
+  ],
+  "output_md": "D:\\FFFFFFFFFFFFFFF\\NaturePaper_SensorCompress\\sensing-compressibility\\workflow\\04_revise\\batch_001_r1_truth_visual_and_three_referee\\03_web_review.md",
+  "response_chars": 23912,
+  "response_sha256": "4dceb4037ab22a0a8e5ece70a54fd8ed2818105d09ff77c5fd0f738861794f8f",
+  "duration_sec": 997.4,
+  "captured_at": "2027-01-01T21:21:05+0800",
+  "assistant_turns_count": 1,
+  "download_debug": [
+    {
+      "summary": {
+        "clicked": 2,
+        "directCount": 0,
+        "hookedCount": 2,
+        "interceptedCount": 0,
+        "sandboxLinksCount": 0,
+        "toastErrors": [],
+        "failedCount": 0
+      }
+    },
+    {
+      "source": "anchor_hook",
+      "url": "blob://https://chatgpt.com/2bb88178-26d7-45d2-8a51-2480735ca993",
+      "attempts": [
+        "tab(include):ok:243362B"
+      ]
+    },
+    {
+      "source": "anchor_hook",
+      "url": "blob://https://chatgpt.com/58f1a8c8-29c2-404a-95b0-e0e0e15f2aa5",
+      "attempts": [
+        "tab(include):ok:96311B"
+      ]
+    }
+  ]
+}

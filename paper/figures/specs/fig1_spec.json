@@ -1,0 +1,56 @@
+{
+  "size_inches": [7.08, 5.35],
+  "layout": {"margin": 7, "gap": 13, "card_top": 30, "card_height": 126,
+             "card_weights": [1.09, 0.97, 0.97, 0.97],
+             "design_top": 188, "row_top": 211, "row_height": 52, "row_gap": 5},
+  "panels": [
+    ["a", "Four quantities can diverge along the sensor-design sequence"],
+    ["b", "Study design across three continents and five domains"]
+  ],
+  "quantities": [
+    {
+      "title": ["Signal", "compressibility"],
+      "color": "#1F4E79", "fill": "#EEF5FA", "icon": "spectrum",
+      "lines": ["Effective rank $d_{\\mathrm{eff}}$", "Variance conc. $c_\\sigma$", "Standardized training space"]
+    },
+    {
+      "title": ["Graph-mode", "alignment"],
+      "color": "#009E73", "fill": "#EAF7F3", "icon": "network",
+      "lines": ["Standardized $\\bar{L}_w$", "Directed Chung prior", "vs. matched rewired"]
+    },
+    {
+      "title": ["Reconstruction", "accuracy"],
+      "color": "#7A5195", "fill": "#F4EFF8", "icon": "traces",
+      "lines": ["Physical vs. equal-site", "standardized error", "Decoders D1, D3, D4"]
+    },
+    {
+      "title": ["Prospective", "decision risk"],
+      "color": "#D55E00", "fill": "#FDF2E9", "icon": "coverage",
+      "lines": ["First passing count", "{block_days}-day risk–coverage", "and abstention"]
+    }
+  ],
+  "link_note": "Heavy-tailed site variability, long forecast gaps and distribution shifts can separate these outcomes.",
+  "studies": [
+    {
+      "label": "I", "color": "#1F4E79", "fill": "#EEF5FA",
+      "region": ["North America", "and Europe"],
+      "title": "Multi-scale development and scale-out with a frozen survival forecaster",
+      "lines": ["Traffic, air quality, power grids and river hydrology",
+                "{distinct} L0/L1 panels (+{extra} M25 cutoff) · {scale} L2 panels · up to {supported:,} supported sites"]
+    },
+    {
+      "label": "II", "color": "#009E73", "fill": "#EAF7F3",
+      "region": ["Australia"],
+      "title": "Blind spatial transfer to a new domain",
+      "lines": ["Surface meteorology · NOAA GHCNh · {stations:,} stations · {fields} fields",
+                "Training in {train_start}–{train_end}  →  Evaluation in {eval_start}–{eval_end}"]
+    },
+    {
+      "label": "III", "color": "#7A5195", "fill": "#F4EFF8",
+      "region": ["United States", "and Europe"],
+      "title": "Frozen temporal holdouts on river discharge",
+      "lines": ["{rivers} river networks · Up to {gauges:,} gauges · {days} days",
+                "One offline evaluation after a documented acquisition deviation"]
+    }
+  ]
+}

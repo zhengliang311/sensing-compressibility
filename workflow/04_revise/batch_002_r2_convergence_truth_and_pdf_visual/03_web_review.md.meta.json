@@ -1,0 +1,108 @@
+{
+  "job_id": "f38efd255b494f92",
+  "kind": "send",
+  "site": "chatgpt",
+  "tab_id": 791079183,
+  "thread_url": "https://chatgpt.com/c/6b37a46c-b048-83ee-b156-9b2a36eed102",
+  "client_id": "prof-mxo5lumx-kh5lvy58",
+  "expected_model": "6.3 Astra Pro",
+  "select_effort": "max",
+  "model_label": "6.3 Astra Pro",
+  "turn_model_slug": null,
+  "thinking_sec": null,
+  "downgrade_notice": null,
+  "model_downgrade_suspected": false,
+  "model_downgrade_severity": null,
+  "model_downgrade_reason": null,
+  "refusal_suspected": false,
+  "refusal_kind": null,
+  "refusal_reason": null,
+  "tab_hidden_at_submit": true,
+  "stream_stalled": false,
+  "stream_stall_reason": null,
+  "auto_failover_used": false,
+  "failover_from_client_id": null,
+  "failover_from_site": null,
+  "fallback_site": null,
+  "alternate_profiles": [],
+  "failover_recommended": false,
+  "attachment_download_failed": false,
+  "failed_downloads": [],
+  "backup_link_requested": false,
+  "repo_context": {
+    "repo_url": "https://github.com/zhengliang311/sensing-compressibility",
+    "branch": "main",
+    "commit": "419ce27419300e8ee271a2e873b1e02ad248ad73",
+    "commit_url": "https://github.com/zhengliang311/sensing-compressibility/commit/419ce27419300e8ee271a2e873b1e02ad248ad73",
+    "push_verified": true,
+    "unpushed_hint": false
+  },
+  "repo_context_injected": true,
+  "repo_context_warning": null,
+  "thread_limit_reached": false,
+  "suggested_new_thread_url": "https://chatgpt.com/",
+  "target": {
+    "alias": "sensing-compressibility-paper-panel",
+    "site": "chatgpt",
+    "tab_id": 791079183,
+    "client_id": "prof-mxo5lumx-kh5lvy58",
+    "thread_url": "https://chatgpt.com/c/6b37a46c-b048-83ee-b156-9b2a36eed102",
+    "open_new_tab": false
+  },
+  "delivery_mode": "attach:file_input",
+  "attachment_paths": [
+    "D:\\FFFFFFFFFFFFFFF\\NaturePaper_SensorCompress\\sensing-compressibility\\paper\\paper_full_textonly.txt",
+    "D:\\FFFFFFFFFFFFFFF\\NaturePaper_SensorCompress\\sensing-compressibility\\paper\\references.bib",
+    "D:\\FFFFFFFFFFFFFFF\\NaturePaper_SensorCompress\\sensing-compressibility\\paper\\main.pdf",
+    "D:\\FFFFFFFFFFFFFFF\\NaturePaper_SensorCompress\\sensing-compressibility\\paper\\supplement.pdf"
+  ],
+  "downloaded_attachments": [
+    {
+      "name": "NC_R2_Convergence_and_Visual_Audit.pdf",
+      "path": "D:\\FFFFFFFFFFFFFFF\\NaturePaper_SensorCompress\\sensing-compressibility\\workflow\\04_revise\\batch_002_r2_convergence_truth_and_pdf_visual\\attachments\\panel\\NC_R2_Convergence_and_Visual_Audit.pdf",
+      "size_bytes": 200948,
+      "sha256": "79a7c296c2316619b72584c1816a0e0d13e6bdeb54d5ea0029a40da238686df3",
+      "mime": "application/pdf"
+    },
+    {
+      "name": "NC_R2_Convergence_and_Visual_Audit.md",
+      "path": "D:\\FFFFFFFFFFFFFFF\\NaturePaper_SensorCompress\\sensing-compressibility\\workflow\\04_revise\\batch_002_r2_convergence_truth_and_pdf_visual\\attachments\\panel\\NC_R2_Convergence_and_Visual_Audit.md",
+      "size_bytes": 59681,
+      "sha256": "47c01910e9ea83d06fdc19ef718a171a3111f460371bb03ccb4574cbf00a7a1f",
+      "mime": "text/markdown"
+    }
+  ],
+  "output_md": "D:\\FFFFFFFFFFFFFFF\\NaturePaper_SensorCompress\\sensing-compressibility\\workflow\\04_revise\\batch_002_r2_convergence_truth_and_pdf_visual\\03_web_review.md",
+  "response_chars": 21149,
+  "response_sha256": "552148c7ed23a459c232a81dcf6a462152c847f6d0ca1d431719cd27f5cab890",
+  "duration_sec": 1135.3,
+  "captured_at": "2027-01-01T22:00:42+0800",
+  "assistant_turns_count": 2,
+  "download_debug": [
+    {
+      "summary": {
+        "clicked": 2,
+        "directCount": 0,
+        "hookedCount": 2,
+        "interceptedCount": 0,
+        "sandboxLinksCount": 0,
+        "toastErrors": [],
+        "failedCount": 0
+      }
+    },
+    {
+      "source": "anchor_hook",
+      "url": "blob://https://chatgpt.com/2cb3f8b9-a6d6-4d9b-90a0-1d41b8085108",
+      "attempts": [
+        "tab(include):ok:200948B"
+      ]
+    },
+    {
+      "source": "anchor_hook",
+      "url": "blob://https://chatgpt.com/43a5dca5-08a6-4825-90d0-4f4948436ae6",
+      "attempts": [
+        "tab(include):ok:59681B"
+      ]
+    }
+  ]
+}

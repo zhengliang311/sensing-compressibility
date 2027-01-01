@@ -1,0 +1,81 @@
+\begingroup
+\centering
+\fontsize{8}{9}\selectfont
+\setlength{\tabcolsep}{2.5pt}
+\renewcommand{\arraystretch}{1}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrrl@{}}
+\toprule
+Network & Policy & Failed/decl. & Missed/achiev. & Boundary & Abs. screen \\
+\midrule
+US CONUS & Regime envelope (B) & 348/672 (51.79) & 5/560 (0.89) & 492/497 (98.99) & No \\
+ & Partial pooling (A) & 317/672 (47.17) & 5/560 (0.89) & 492/497 (98.99) & No \\
+ & Maximum envelope & 347/672 (51.64) & 5/560 (0.89) & 492/497 (98.99) & No \\
+ & Latest-three maximum & 413/720 (57.36) & 0/560 (0.00) & 497/497 (100.00) & No \\
+ & Pooled legacy & 82/504 (16.27) & 81/560 (14.46) & 416/497 (83.70) & No \\
+ & Calibrated LW & 328/648 (50.62) & 13/560 (2.32) & 484/497 (97.38) & No \\
+ & Historical replay & 341/624 (54.65) & 17/560 (3.04) & 480/497 (96.58) & No \\
+\addlinespace[3pt]
+France (Hub'Eau) & Regime envelope (B) & 96/168 (57.14) & 114/223 (51.12) & 86/195 (44.10) & No \\
+ & Partial pooling (A) & 109/192 (56.77) & 108/223 (48.43) & 91/195 (46.67) & No \\
+ & Maximum envelope & 7/48 (14.58) & 180/223 (80.72) & 34/195 (17.44) & No \\
+ & Latest-three maximum & 7/48 (14.58) & 180/223 (80.72) & 34/195 (17.44) & No \\
+ & Pooled legacy & 171/288 (59.38) & 69/223 (30.94) & 126/195 (64.62) & No \\
+ & Calibrated LW & 96/168 (57.14) & 114/223 (51.12) & 86/195 (44.10) & No \\
+ & Historical replay & 91/168 (54.17) & 114/223 (51.12) & 86/195 (44.10) & No \\
+\addlinespace[3pt]
+Mississippi & Regime envelope (B) & 353/648 (54.48) & 22/500 (4.40) & 399/421 (94.77) & No \\
+ & Partial pooling (A) & 266/600 (44.33) & 37/500 (7.40) & 384/421 (91.21) & No \\
+ & Maximum envelope & 334/624 (53.53) & 28/500 (5.60) & 393/421 (93.35) & No \\
+ & Latest-three maximum & 343/624 (54.97) & 28/500 (5.60) & 393/421 (93.35) & No \\
+ & Pooled legacy & 398/672 (59.23) & 17/500 (3.40) & 404/421 (95.96) & No \\
+ & Calibrated LW & 355/648 (54.78) & 22/500 (4.40) & 399/421 (94.77) & No \\
+ & Historical replay & 277/552 (50.18) & 54/500 (10.80) & 367/421 (87.17) & No \\
+\addlinespace[3pt]
+Ohio (HUC-05) & Regime envelope (B) & 244/816 (29.90) & 23/788 (2.92) & 560/583 (96.05) & No \\
+ & Partial pooling (A) & 189/720 (26.25) & 93/788 (11.80) & 491/583 (84.22) & No \\
+ & Maximum envelope & 228/816 (27.94) & 23/788 (2.92) & 560/583 (96.05) & No \\
+ & Latest-three maximum & 254/840 (30.24) & 10/788 (1.27) & 573/583 (98.28) & No \\
+ & Pooled legacy & 394/792 (49.75) & 39/788 (4.95) & 545/583 (93.48) & No \\
+ & Calibrated LW & 244/816 (29.90) & 23/788 (2.92) & 560/583 (96.05) & No \\
+ & Historical replay & 275/816 (33.70) & 23/788 (2.92) & 560/583 (96.05) & No \\
+\addlinespace[3pt]
+LamaH-CE & Regime envelope (B) & 38/720 (5.28) & 71/782 (9.08) & 528/599 (88.15) & No \\
+ & Partial pooling (A) & 33/576 (5.73) & 206/782 (26.34) & 393/599 (65.61) & No \\
+ & Maximum envelope & 31/696 (4.45) & 89/782 (11.38) & 510/599 (85.14) & Yes \\
+ & Latest-three maximum & 275/816 (33.70) & 9/782 (1.15) & 590/599 (98.50) & No \\
+ & Pooled legacy & 185/720 (25.69) & 68/782 (8.70) & 531/599 (88.65) & No \\
+ & Calibrated LW & 38/720 (5.28) & 71/782 (9.08) & 528/599 (88.15) & No \\
+ & Historical replay & 142/768 (18.49) & 34/782 (4.35) & 565/599 (94.32) & No \\
+\bottomrule
+\end{tabular*}\par
+\smallskip
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
+\toprule
+Option B horizon summary & 24 complete blocks FF & 11-day remainder FF & Pooled 731-day FF \\
+\midrule
+US CONUS & 348/672 (51.79\%) & 17/28 (60.71\%) & 21/28 (75.00\%) \\
+France (Hub'Eau) & 96/168 (57.14\%) & 4/7 (57.14\%) & 5/7 (71.43\%) \\
+Mississippi & 353/648 (54.48\%) & 1/27 (3.70\%) & 21/27 (77.78\%) \\
+Ohio (HUC-05) & 244/816 (29.90\%) & 5/34 (14.71\%) & 13/34 (38.24\%) \\
+LamaH-CE & 38/720 (5.28\%) & 0/30 (0.00\%) & 0/30 (0.00\%) \\
+\bottomrule
+\end{tabular*}\par
+\smallskip
+\begin{minipage}{\linewidth}\raggedright Percentages follow counts in parentheses. FF denotes false feasibility among declarations, FA false abstention among achievable queries and boundary coverage the fraction of boundary queries with declarations. Rotation 0 repeated 36 queries over 24 complete 30-day blocks (864 dependent query-block pairs per network). Abs. screen reports single-policy absolute eligibility ($\mathrm{FF}\leq5\%$, $\mathrm{FA}\leq20\%$, boundary coverage $\geq25\%$, at least 20 declarations and at least 20 achievable queries). Delete-one-origin robustness and comparative G3 gain are assessed separately.\end{minipage}\par
+\smallskip
+\begin{minipage}{\linewidth}\raggedright Regime envelope success gains versus calibrated Ledoit--Wolf (LW) and historical replay were both \emph{Undefined (infeasible comparator)} in every network. In France the regime envelope and calibrated LW selected identical actions for 36/36 queries.\end{minipage}\par
+\smallskip
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+Post hoc Option B failure partition & Failed ($F$) & Alt. passed & No budget & Alt. share \\
+\midrule
+US CONUS & 348 & 231 & 117 & 66.38\% \\
+France (Hub'Eau) & 96 & 37 & 59 & 38.54\% \\
+Mississippi & 353 & 183 & 170 & 51.84\% \\
+Ohio (HUC-05) & 244 & 193 & 51 & 79.10\% \\
+LamaH-CE & 38 & 29 & 9 & 76.32\% \\
+\bottomrule
+\end{tabular*}\par
+\smallskip
+\begin{minipage}{\linewidth}\raggedright The conditional post hoc partition assumes a common budget grid and evaluation support. $D$, $F$, $A$, $U$ and $S$ count declarations, failures, achievable queries, false abstentions and successes. Alt. passed $= A-U-S$ counts failures with a passing alternative. No budget $= D-A+U$ counts failures with no passing budget. Alt. share divides the former by $F$.\end{minipage}\par
+\endgroup

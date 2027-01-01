@@ -1,0 +1,413 @@
+\begin{thebibliography}{10}
+\expandafter\ifx\csname url\endcsname\relax
+  \def\url#1{\burl{#1}}\fi
+\expandafter\ifx\csname urlprefix\endcsname\relax\def\urlprefix{URL }\fi
+\providecommand{\bibinfo}[2]{#2}
+\providecommand{\eprint}[2][]{\url{#2}}
+\providecommand{\doi}[1]{\url{https://doi.org/#1}}
+\bibcommenthead
+
+\bibitem{krabbenhoft2022}
+\bibinfo{author}{Krabbenhoft, C.~A.} \emph{et~al.}
+\newblock \bibinfo{title}{Assessing placement bias of the global river gauge
+  network}.
+\newblock \emph{\bibinfo{journal}{Nature Sustainability}}
+  \textbf{\bibinfo{volume}{5}}, \bibinfo{pages}{586--592}
+  (\bibinfo{year}{2022}).
+
+\bibitem{nrc2004}
+\bibinfo{author}{{National Research Council}}.
+\newblock \emph{\bibinfo{title}{Assessing the National Streamflow Information
+  Program}}  (\bibinfo{publisher}{The National Academies Press},
+  \bibinfo{address}{Washington, DC}, \bibinfo{year}{2004}).
+
+\bibitem{kobayashi2026}
+\bibinfo{author}{Kobayashi, K.} \emph{et~al.}
+\newblock \bibinfo{title}{Virtual sensing to enable real-time monitoring of
+  inaccessible locations \& unmeasurable parameters}.
+\newblock \emph{\bibinfo{journal}{Nature Communications}}
+  \textbf{\bibinfo{volume}{17}}, \bibinfo{pages}{10976} (\bibinfo{year}{2026}).
+
+\bibitem{liu2013}
+\bibinfo{author}{Liu, Y.-Y.}, \bibinfo{author}{Slotine, J.-J.} \&
+  \bibinfo{author}{Barab{\'a}si, A.-L.}
+\newblock \bibinfo{title}{Observability of complex systems}.
+\newblock \emph{\bibinfo{journal}{Proceedings of the National Academy of
+  Sciences}} \textbf{\bibinfo{volume}{110}}, \bibinfo{pages}{2460--2465}
+  (\bibinfo{year}{2013}).
+
+\bibitem{yang2012}
+\bibinfo{author}{Yang, Y.}, \bibinfo{author}{Wang, J.} \&
+  \bibinfo{author}{Motter, A.~E.}
+\newblock \bibinfo{title}{Network observability transitions}.
+\newblock \emph{\bibinfo{journal}{Physical Review Letters}}
+  \textbf{\bibinfo{volume}{109}}, \bibinfo{pages}{258701}
+  (\bibinfo{year}{2012}).
+
+\bibitem{candes2006}
+\bibinfo{author}{Cand{\`e}s, E.~J.}, \bibinfo{author}{Romberg, J.} \&
+  \bibinfo{author}{Tao, T.}
+\newblock \bibinfo{title}{Robust uncertainty principles: exact signal
+  reconstruction from highly incomplete frequency information}.
+\newblock \emph{\bibinfo{journal}{IEEE Transactions on Information Theory}}
+  \textbf{\bibinfo{volume}{52}}, \bibinfo{pages}{489--509}
+  (\bibinfo{year}{2006}).
+
+\bibitem{shuman2013}
+\bibinfo{author}{Shuman, D.~I.}, \bibinfo{author}{Narang, S.~K.},
+  \bibinfo{author}{Frossard, P.}, \bibinfo{author}{Ortega, A.} \&
+  \bibinfo{author}{Vandergheynst, P.}
+\newblock \bibinfo{title}{The emerging field of signal processing on graphs:
+  Extending high-dimensional data analysis to networks and other irregular
+  domains}.
+\newblock \emph{\bibinfo{journal}{IEEE Signal Processing Magazine}}
+  \textbf{\bibinfo{volume}{30}}, \bibinfo{pages}{83--98}
+  (\bibinfo{year}{2013}).
+
+\bibitem{chen2015}
+\bibinfo{author}{Chen, S.}, \bibinfo{author}{Varma, R.},
+  \bibinfo{author}{Sandryhaila, A.} \& \bibinfo{author}{Kova{\v{c}}evi{\'c},
+  J.}
+\newblock \bibinfo{title}{Discrete signal processing on graphs: Sampling
+  theory}.
+\newblock \emph{\bibinfo{journal}{IEEE Transactions on Signal Processing}}
+  \textbf{\bibinfo{volume}{63}}, \bibinfo{pages}{6510--6523}
+  (\bibinfo{year}{2015}).
+
+\bibitem{anis2016}
+\bibinfo{author}{Anis, A.}, \bibinfo{author}{Gadde, A.} \&
+  \bibinfo{author}{Ortega, A.}
+\newblock \bibinfo{title}{Efficient sampling set selection for bandlimited
+  graph signals using graph spectral proxies}.
+\newblock \emph{\bibinfo{journal}{IEEE Transactions on Signal Processing}}
+  \textbf{\bibinfo{volume}{64}}, \bibinfo{pages}{3775--3789}
+  (\bibinfo{year}{2016}).
+
+\bibitem{marques2016}
+\bibinfo{author}{Marques, A.~G.}, \bibinfo{author}{Segarra, S.},
+  \bibinfo{author}{Leus, G.} \& \bibinfo{author}{Ribeiro, A.}
+\newblock \bibinfo{title}{Sampling of graph signals with successive local
+  aggregations}.
+\newblock \emph{\bibinfo{journal}{IEEE Transactions on Signal Processing}}
+  \textbf{\bibinfo{volume}{64}}, \bibinfo{pages}{1832--1843}
+  (\bibinfo{year}{2016}).
+
+\bibitem{ortega2018}
+\bibinfo{author}{Ortega, A.}, \bibinfo{author}{Frossard, P.},
+  \bibinfo{author}{Kova{\v{c}}evi{\'c}, J.}, \bibinfo{author}{Moura, J. M.~F.}
+  \& \bibinfo{author}{Vandergheynst, P.}
+\newblock \bibinfo{title}{Graph signal processing: Overview, challenges, and
+  applications}.
+\newblock \emph{\bibinfo{journal}{Proceedings of the IEEE}}
+  \textbf{\bibinfo{volume}{106}}, \bibinfo{pages}{808--828}
+  (\bibinfo{year}{2018}).
+
+\bibitem{xiao2023}
+\bibinfo{author}{Xiao, Z.}, \bibinfo{author}{Fang, H.},
+  \bibinfo{author}{Tomasin, S.}, \bibinfo{author}{Mateos, G.} \&
+  \bibinfo{author}{Wang, X.}
+\newblock \bibinfo{title}{Joint sampling and reconstruction of time-varying
+  signals over directed graphs}.
+\newblock \emph{\bibinfo{journal}{IEEE Transactions on Signal Processing}}
+  \textbf{\bibinfo{volume}{71}}, \bibinfo{pages}{2204--2219}
+  (\bibinfo{year}{2023}).
+
+\bibitem{grassi2018}
+\bibinfo{author}{Grassi, F.}, \bibinfo{author}{Loukas, A.},
+  \bibinfo{author}{Perraudin, N.} \& \bibinfo{author}{Ricaud, B.}
+\newblock \bibinfo{title}{A time-vertex signal processing framework: Scalable
+  processing and meaningful representations for time-series on graphs}.
+\newblock \emph{\bibinfo{journal}{IEEE Transactions on Signal Processing}}
+  \textbf{\bibinfo{volume}{66}}, \bibinfo{pages}{817--829}
+  (\bibinfo{year}{2018}).
+
+\bibitem{soleribalta2013}
+\bibinfo{author}{Sol{\'e}-Ribalta, A.} \emph{et~al.}
+\newblock \bibinfo{title}{Spectral properties of the {Laplacian} of multiplex
+  networks}.
+\newblock \emph{\bibinfo{journal}{Physical Review E}}
+  \textbf{\bibinfo{volume}{88}}, \bibinfo{pages}{032807}
+  (\bibinfo{year}{2013}).
+
+\bibitem{zhang2024}
+\bibinfo{author}{Zhang, C.}, \bibinfo{author}{He, Y.} \& \bibinfo{author}{Wai,
+  H.-T.}
+\newblock \bibinfo{title}{Detecting low pass graph signals via spectral
+  pattern: Sampling complexity and applications}.
+\newblock \emph{\bibinfo{journal}{IEEE Transactions on Signal Processing}}
+  \textbf{\bibinfo{volume}{72}}, \bibinfo{pages}{3347--3362}
+  (\bibinfo{year}{2024}).
+
+\bibitem{manohar2018}
+\bibinfo{author}{Manohar, K.}, \bibinfo{author}{Brunton, B.~W.},
+  \bibinfo{author}{Kutz, J.~N.} \& \bibinfo{author}{Brunton, S.~L.}
+\newblock \bibinfo{title}{Data-driven sparse sensor placement for
+  reconstruction: Demonstrating the benefits of exploiting known patterns}.
+\newblock \emph{\bibinfo{journal}{IEEE Control Systems Magazine}}
+  \textbf{\bibinfo{volume}{38}}, \bibinfo{pages}{63--86}
+  (\bibinfo{year}{2018}).
+
+\bibitem{nemhauser1978}
+\bibinfo{author}{Nemhauser, G.~L.}, \bibinfo{author}{Wolsey, L.~A.} \&
+  \bibinfo{author}{Fisher, M.~L.}
+\newblock \bibinfo{title}{An analysis of approximations for maximizing
+  submodular set functions---{I}}.
+\newblock \emph{\bibinfo{journal}{Mathematical Programming}}
+  \textbf{\bibinfo{volume}{14}}, \bibinfo{pages}{265--294}
+  (\bibinfo{year}{1978}).
+
+\bibitem{krause2008}
+\bibinfo{author}{Krause, A.}, \bibinfo{author}{Singh, A.} \&
+  \bibinfo{author}{Guestrin, C.}
+\newblock \bibinfo{title}{Near-optimal sensor placements in {Gaussian}
+  processes: Theory, efficient algorithms and empirical studies}.
+\newblock \emph{\bibinfo{journal}{Journal of Machine Learning Research}}
+  \textbf{\bibinfo{volume}{9}}, \bibinfo{pages}{235--284}
+  (\bibinfo{year}{2008}).
+
+\bibitem{joshi2009}
+\bibinfo{author}{Joshi, S.} \& \bibinfo{author}{Boyd, S.}
+\newblock \bibinfo{title}{Sensor selection via convex optimization}.
+\newblock \emph{\bibinfo{journal}{IEEE Transactions on Signal Processing}}
+  \textbf{\bibinfo{volume}{57}}, \bibinfo{pages}{451--462}
+  (\bibinfo{year}{2009}).
+
+\bibitem{alexanderian2014}
+\bibinfo{author}{Alexanderian, A.}, \bibinfo{author}{Petra, N.},
+  \bibinfo{author}{Stadler, G.} \& \bibinfo{author}{Ghattas, O.}
+\newblock \bibinfo{title}{A-optimal design of experiments for
+  infinite-dimensional {Bayesian} linear inverse problems with regularized
+  $\ell_0$-sparsification}.
+\newblock \emph{\bibinfo{journal}{SIAM Journal on Scientific Computing}}
+  \textbf{\bibinfo{volume}{36}}, \bibinfo{pages}{A2122--A2148}
+  (\bibinfo{year}{2014}).
+
+\bibitem{bian2017}
+\bibinfo{author}{Bian, A.~A.}, \bibinfo{author}{Buhmann, J.~M.},
+  \bibinfo{author}{Krause, A.} \& \bibinfo{author}{Tschiatschek, S.}
+  \bibinfo{title}{Guarantees for greedy maximization of non-submodular
+  functions with applications}.
+\newblock \emph{\bibinfo{booktitle}{Proceedings of the 34th International
+  Conference on Machine Learning (ICML)}}, Vol.~\bibinfo{volume}{70},
+  \bibinfo{pages}{498--507} (\bibinfo{publisher}{PMLR}, \bibinfo{year}{2017}).
+
+\bibitem{chamon2018}
+\bibinfo{author}{Chamon, L. F.~O.} \& \bibinfo{author}{Ribeiro, A.}
+\newblock \bibinfo{title}{Greedy sampling of graph signals}.
+\newblock \emph{\bibinfo{journal}{IEEE Transactions on Signal Processing}}
+  \textbf{\bibinfo{volume}{66}}, \bibinfo{pages}{34--47}
+  (\bibinfo{year}{2018}).
+
+\bibitem{pearse2020}
+\bibinfo{author}{Pearse, A.~R.} \emph{et~al.}
+\newblock \bibinfo{title}{{SSNdesign}---an {R} package for pseudo-{Bayesian}
+  optimal and adaptive sampling designs on stream networks}.
+\newblock \emph{\bibinfo{journal}{PLoS ONE}} \textbf{\bibinfo{volume}{15}},
+  \bibinfo{pages}{e0238422} (\bibinfo{year}{2020}).
+
+\bibitem{paredesahumada2025}
+\bibinfo{author}{Paredes-Ahumada, J.}, \bibinfo{author}{Ferrer-Cid, P.},
+  \bibinfo{author}{Barcelo-Ordinas, J.~M.} \&
+  \bibinfo{author}{Garc{\'\i}a-Vidal, J.}
+\newblock \bibinfo{title}{Optimal sizing and placement of sensor networks with
+  coordinate error variance constraint}.
+\newblock \emph{\bibinfo{journal}{Measurement}} \textbf{\bibinfo{volume}{264}},
+  \bibinfo{pages}{120123} (\bibinfo{year}{2026}).
+
+\bibitem{wu2021}
+\bibinfo{author}{Wu, Y.}, \bibinfo{author}{Zhuang, D.}, \bibinfo{author}{Labbe,
+  A.} \& \bibinfo{author}{Sun, L.} \bibinfo{title}{Inductive graph neural
+  networks for spatiotemporal kriging}.
+\newblock \emph{\bibinfo{booktitle}{Proceedings of the AAAI Conference on
+  Artificial Intelligence}}, Vol.~\bibinfo{volume}{35},
+  \bibinfo{pages}{4478--4485} (\bibinfo{year}{2021}).
+
+\bibitem{cini2022}
+\bibinfo{author}{Cini, A.}, \bibinfo{author}{Marisca, I.} \&
+  \bibinfo{author}{Alippi, C.} \bibinfo{title}{Filling the {G\_ap\_s}:
+  Multivariate time series imputation by graph neural networks}.
+\newblock \emph{\bibinfo{booktitle}{International Conference on Learning
+  Representations (ICLR)}} (\bibinfo{publisher}{OpenReview},
+  \bibinfo{year}{2022}).
+
+\bibitem{marisca2022}
+\bibinfo{author}{Marisca, I.}, \bibinfo{author}{Cini, A.} \&
+  \bibinfo{author}{Alippi, C.} \bibinfo{title}{Learning to reconstruct missing
+  data from spatiotemporal graphs with sparse observations}.
+\newblock \emph{\bibinfo{booktitle}{Advances in Neural Information Processing
+  Systems (NeurIPS)}}, Vol.~\bibinfo{volume}{35}, \bibinfo{pages}{32069--32082}
+  (\bibinfo{publisher}{Curran Associates}, \bibinfo{year}{2022}).
+
+\bibitem{esnaola2012}
+\bibinfo{author}{Esnaola, I.}, \bibinfo{author}{Tulino, A.~M.} \&
+  \bibinfo{author}{Poor, H.~V.} \bibinfo{title}{Mismatched {MMSE} estimation of
+  multivariate {Gaussian} sources}.
+\newblock \emph{\bibinfo{booktitle}{Proceedings of the IEEE International
+  Symposium on Information Theory (ISIT)}}, \bibinfo{pages}{716--720}
+  (\bibinfo{publisher}{IEEE}, \bibinfo{year}{2012}).
+
+\bibitem{genes2019}
+\bibinfo{author}{Genes, C.}, \bibinfo{author}{Esnaola, I.},
+  \bibinfo{author}{Perlaza, S.~M.}, \bibinfo{author}{Ochoa, L.~F.} \&
+  \bibinfo{author}{Coca, D.}
+\newblock \bibinfo{title}{Robust recovery of missing data in electricity
+  distribution systems}.
+\newblock \emph{\bibinfo{journal}{IEEE Transactions on Smart Grid}}
+  \textbf{\bibinfo{volume}{10}}, \bibinfo{pages}{4057--4067}
+  (\bibinfo{year}{2019}).
+
+\bibitem{barber2023}
+\bibinfo{author}{Barber, R.~F.}, \bibinfo{author}{Cand{\`e}s, E.~J.},
+  \bibinfo{author}{Ramdas, A.} \& \bibinfo{author}{Tibshirani, R.~J.}
+\newblock \bibinfo{title}{Conformal prediction beyond exchangeability}.
+\newblock \emph{\bibinfo{journal}{The Annals of Statistics}}
+  \textbf{\bibinfo{volume}{51}}, \bibinfo{pages}{816--845}
+  (\bibinfo{year}{2023}).
+
+\bibitem{angelopoulos2023pid}
+\bibinfo{author}{Angelopoulos, A.~N.}, \bibinfo{author}{Cand{\`e}s, E.~J.} \&
+  \bibinfo{author}{Tibshirani, R.~J.} \bibinfo{title}{Conformal {PID} control
+  for time series prediction}.
+\newblock \emph{\bibinfo{booktitle}{Advances in Neural Information Processing
+  Systems (NeurIPS)}}, Vol.~\bibinfo{volume}{36}, \bibinfo{pages}{23047--23074}
+  (\bibinfo{publisher}{Curran Associates}, \bibinfo{year}{2023}).
+
+\bibitem{angelopoulos2024}
+\bibinfo{author}{Angelopoulos, A.~N.}, \bibinfo{author}{Bates, S.},
+  \bibinfo{author}{Fisch, A.}, \bibinfo{author}{Lei, L.} \&
+  \bibinfo{author}{Schuster, T.} \bibinfo{title}{Conformal risk control}.
+\newblock \emph{\bibinfo{booktitle}{International Conference on Learning
+  Representations (ICLR)}} (\bibinfo{publisher}{OpenReview},
+  \bibinfo{year}{2024}).
+
+\bibitem{gibbs2024}
+\bibinfo{author}{Gibbs, I.} \& \bibinfo{author}{Cand{\`e}s, E.~J.}
+\newblock \bibinfo{title}{Conformal inference for online prediction with
+  arbitrary distribution shifts}.
+\newblock \emph{\bibinfo{journal}{Journal of Machine Learning Research}}
+  \textbf{\bibinfo{volume}{25}}, \bibinfo{pages}{1--36} (\bibinfo{year}{2024}).
+
+\bibitem{de_domenico2013}
+\bibinfo{author}{De~Domenico, M.} \emph{et~al.}
+\newblock \bibinfo{title}{Mathematical formulation of multilayer networks}.
+\newblock \emph{\bibinfo{journal}{Physical Review X}}
+  \textbf{\bibinfo{volume}{3}}, \bibinfo{pages}{041022} (\bibinfo{year}{2013}).
+
+\bibitem{boccaletti2014}
+\bibinfo{author}{Boccaletti, S.} \emph{et~al.}
+\newblock \bibinfo{title}{The structure and dynamics of multilayer networks}.
+\newblock \emph{\bibinfo{journal}{Physics Reports}}
+  \textbf{\bibinfo{volume}{544}}, \bibinfo{pages}{1--122}
+  (\bibinfo{year}{2014}).
+
+\bibitem{kivela2014}
+\bibinfo{author}{Kivel{\"a}, M.} \emph{et~al.}
+\newblock \bibinfo{title}{Multilayer networks}.
+\newblock \emph{\bibinfo{journal}{Journal of Complex Networks}}
+  \textbf{\bibinfo{volume}{2}}, \bibinfo{pages}{203--271}
+  (\bibinfo{year}{2014}).
+
+\bibitem{roy2007}
+\bibinfo{author}{Roy, O.} \& \bibinfo{author}{Vetterli, M.} \bibinfo{title}{The
+  effective rank: A measure of effective dimensionality}.
+\newblock \emph{\bibinfo{booktitle}{Proceedings of the 15th European Signal
+  Processing Conference (EUSIPCO)}}, \bibinfo{pages}{606--610}
+  (\bibinfo{publisher}{EURASIP}, \bibinfo{year}{2007}).
+
+\bibitem{treutlein2026}
+\bibinfo{author}{Treutlein, M.} \emph{et~al.}
+\newblock \bibinfo{title}{Real-world energy data of 200 feeders from
+  low-voltage grids with metadata in {Germany} over two years}.
+\newblock \emph{\bibinfo{journal}{Scientific Data}}
+  \textbf{\bibinfo{volume}{13}}, \bibinfo{pages}{1283} (\bibinfo{year}{2026}).
+
+\bibitem{klingler2021}
+\bibinfo{author}{Klingler, C.}, \bibinfo{author}{Schulz, K.} \&
+  \bibinfo{author}{Herrnegger, M.}
+\newblock \bibinfo{title}{{LamaH-CE}: {LArge-SaMple DAta} for hydrology and
+  environmental sciences for central {Europe}}.
+\newblock \emph{\bibinfo{journal}{Earth System Science Data}}
+  \textbf{\bibinfo{volume}{13}}, \bibinfo{pages}{4529--4565}
+  (\bibinfo{year}{2021}).
+
+\bibitem{maslov2002}
+\bibinfo{author}{Maslov, S.} \& \bibinfo{author}{Sneppen, K.}
+\newblock \bibinfo{title}{Specificity and stability in topology of protein
+  networks}.
+\newblock \emph{\bibinfo{journal}{Science}} \textbf{\bibinfo{volume}{296}},
+  \bibinfo{pages}{910--913} (\bibinfo{year}{2002}).
+
+\bibitem{ledoit2004}
+\bibinfo{author}{Ledoit, O.} \& \bibinfo{author}{Wolf, M.}
+\newblock \bibinfo{title}{A well-conditioned estimator for large-dimensional
+  covariance matrices}.
+\newblock \emph{\bibinfo{journal}{Journal of Multivariate Analysis}}
+  \textbf{\bibinfo{volume}{88}}, \bibinfo{pages}{365--411}
+  (\bibinfo{year}{2004}).
+
+\bibitem{chen2001}
+\bibinfo{author}{Chen, C.}, \bibinfo{author}{Petty, K.},
+  \bibinfo{author}{Skabardonis, A.}, \bibinfo{author}{Varaiya, P.~P.} \&
+  \bibinfo{author}{Jia, Z.}
+\newblock \bibinfo{title}{Freeway performance measurement system: Mining loop
+  detector data}.
+\newblock \emph{\bibinfo{journal}{Transportation Research Record}}
+  \textbf{\bibinfo{volume}{1748}}, \bibinfo{pages}{96--102}
+  (\bibinfo{year}{2001}).
+
+\bibitem{birchfield2017}
+\bibinfo{author}{Birchfield, A.~B.}, \bibinfo{author}{Xu, T.},
+  \bibinfo{author}{Gegner, K.~M.}, \bibinfo{author}{Shetye, K.~S.} \&
+  \bibinfo{author}{Overbye, T.~J.}
+\newblock \bibinfo{title}{Grid structural characteristics as validation
+  criteria for synthetic networks}.
+\newblock \emph{\bibinfo{journal}{IEEE Transactions on Power Systems}}
+  \textbf{\bibinfo{volume}{32}}, \bibinfo{pages}{3258--3265}
+  (\bibinfo{year}{2017}).
+
+\bibitem{meinecke2020}
+\bibinfo{author}{Meinecke, S.} \emph{et~al.}
+\newblock \bibinfo{title}{{SimBench}---a benchmark dataset of electric power
+  systems to compare innovative solutions based on power flow analysis}.
+\newblock \emph{\bibinfo{journal}{Energies}} \textbf{\bibinfo{volume}{13}},
+  \bibinfo{pages}{3290} (\bibinfo{year}{2020}).
+
+\bibitem{gneiting2007}
+\bibinfo{author}{Gneiting, T.} \& \bibinfo{author}{Raftery, A.~E.}
+\newblock \bibinfo{title}{Strictly proper scoring rules, prediction, and
+  estimation}.
+\newblock \emph{\bibinfo{journal}{Journal of the American Statistical
+  Association}} \textbf{\bibinfo{volume}{102}}, \bibinfo{pages}{359--378}
+  (\bibinfo{year}{2007}).
+
+\bibitem{brier1950}
+\bibinfo{author}{Brier, G.~W.}
+\newblock \bibinfo{title}{Verification of forecasts expressed in terms of
+  probability}.
+\newblock \emph{\bibinfo{journal}{Monthly Weather Review}}
+  \textbf{\bibinfo{volume}{78}}, \bibinfo{pages}{1--3} (\bibinfo{year}{1950}).
+
+\bibitem{menne2024}
+\bibinfo{author}{Menne, M.~J.} \emph{et~al.}
+\newblock \bibinfo{title}{Global historical climatology network-hourly
+  ({GHCNh}), version 1}.
+\newblock \bibinfo{howpublished}{NOAA National Centers for Environmental
+  Information (v1.1.0, Australian fixed land station subset, 2018--2024;
+  evaluation accessed 28 December 2026 UTC; doi:10.25921/jp3d-3v19)}
+  (\bibinfo{year}{2023}).
+
+\bibitem{chung2005}
+\bibinfo{author}{Chung, F.}
+\newblock \bibinfo{title}{Laplacians and the {Cheeger} inequality for directed
+  graphs}.
+\newblock \emph{\bibinfo{journal}{Annals of Combinatorics}}
+  \textbf{\bibinfo{volume}{9}}, \bibinfo{pages}{1--19} (\bibinfo{year}{2005}).
+
+\bibitem{daviskahan1970}
+\bibinfo{author}{Davis, C.} \& \bibinfo{author}{Kahan, W.~M.}
+\newblock \bibinfo{title}{The rotation of eigenvectors by a perturbation.
+  {III}}.
+\newblock \emph{\bibinfo{journal}{SIAM Journal on Numerical Analysis}}
+  \textbf{\bibinfo{volume}{7}}, \bibinfo{pages}{1--46} (\bibinfo{year}{1970}).
+
+\end{thebibliography}

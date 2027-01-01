@@ -1,0 +1,66 @@
+\begingroup
+\centering
+\fontsize{8}{10}\selectfont
+\setlength{\tabcolsep}{2.5pt}
+\renewcommand{\arraystretch}{1}
+\begin{minipage}{\linewidth}\raggedright \textbf{A. All 12 L2 development slices versus the best of 6 nulls}\end{minipage}\par
+\smallskip
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrrrr@{}}
+\toprule
+Service & Placement & $\varepsilon$ & Path A JLL & Best null JLL & Path A Brier & Best null Brier \\
+\midrule
+Physical & P2\_phys & 0.25 & 1.1314 & 2.1432 (CF) & 0.1141 & 0.2821 (CF) \\
+Physical & P2\_phys & 0.50 & 0.9616 & 2.1967 (CF) & 0.2290 & 0.3663 (CF) \\
+Standardized & P2\_phys & 0.25 & 0.8367 & 1.8258 (CF) & 0.0009 & 0.2421 (CF) \\
+Standardized & P2\_phys & 0.50 & 0.2065 & 1.6722 (CF) & 0.0261 & 0.3927 (CF) \\
+Physical & P2\_std & 0.25 & 0.6931 & 2.0388 (CF) & 0.0426 & 0.2873 (CF) \\
+Physical & P2\_std & 0.50 & 0.8917 & 2.1945 (CF) & 0.1772 & 0.3557 (CF) \\
+Standardized & P2\_std & 0.25 & 0.6438 & 1.7628 (CF) & 0.0009 & 0.2429 (CF) \\
+Standardized & P2\_std & 0.50 & 0.7143 & 1.8767 (CF) & 0.1951 & 0.4384 (CF) \\
+Physical & MI & 0.25 & 0.8450 & 1.8287 (CF) & 0.0897 & 0.2814 (CF) \\
+Physical & MI & 0.50 & 0.9282 & 2.0630 (CF) & 0.0762 & 0.3407 (CF) \\
+Standardized & MI & 0.25 & 0.7917 & 1.6960 (CF) & 0.0006 & 0.2423 (CF) \\
+Standardized & MI & 0.50 & 0.5122 & 1.9138 (CF) & 0.0844 & 0.4240 (CF) \\
+\bottomrule
+\end{tabular*}\par
+\smallskip
+\begin{minipage}{\linewidth}\raggedright Path A had lower joint log loss (JLL) and Brier score in 12/12 slices. The best null minimizes each loss separately. CF~=~\texttt{null\_const\_frac}, CC~=~\texttt{null\_const\_count}, SO~=~\texttt{null\_size\_only}, SH~=~\texttt{null\_size\_only\_hazard}, SM~=~\texttt{null\_size\_only\_hazard\_matched\_reg}, SC~=~\texttt{null\_size\_only\_common\_size\_prior}. SH and SC produced identical aggregate scores across all 12 slices.\end{minipage}\par
+\smallskip
+\medskip\begin{minipage}{\linewidth}\raggedright \textbf{B. L2 operational calibration by panel (Option B)}\end{minipage}\par
+\smallskip
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrcrr@{}}
+\toprule
+Panel & Training & Replay block & Val. horizon & Equal width? & FF/decl. & FA/achiev. \\
+\midrule
+EEA, Europe & 2018-01-01 to 2021-12-31 & $\sim$104--105~d & 365~d & No & 0/0 & 0/0 \\
+WebTRIS, all active & 2024-01-01 to 2024-02-11 & $\sim$3~d & 21~d & Yes & 0/33 & 0/33 \\
+US CONUS & 2018-01-01 to 2021-12-31 & $\sim$104--105~d & 365~d & No & 0/15 & 9/24 \\
+TAMU voltage & 2016-01-01 to 2016-06-30 & $\sim$13~d & 92~d & Yes & 0/3 & 0/3 \\
+SimBench L2 & 2016-01-01 to 2016-06-30 & $\sim$13~d & 92~d & Yes & 0/36 & 0/36 \\
+EPA, US & 2018-01-01 to 2021-12-31 & $\sim$104--105~d & 365~d & No & 0/0 & 9/9 \\
+\midrule
+\multicolumn{5}{@{}l}{Primary 5-panel total} & 0/87 & 9/96 \\
+\bottomrule
+\end{tabular*}\par
+\smallskip
+\begin{minipage}{\linewidth}\raggedright Replay widths are estimated by dividing the second half of training into one warm-up and 6 calibration blocks. Equal width indicates whether all 6 calibration blocks matched the warm-up in time steps. This comparison excludes the single held-out validation window. FF counts failed declarations and FA counts missed achievable queries. A zero denominator means no recommendation was issued for FF or no tested count passed for FA; the corresponding rate is undefined. Retrospective EPA is excluded from panel A and the primary total.\end{minipage}\par
+\smallskip
+\medskip\begin{minipage}{\linewidth}\raggedright \textbf{C. Protocol identifier crosswalk}\end{minipage}\par
+\smallskip
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}ll@{}}
+\toprule
+Plain-language manuscript term & Archived protocol identifier \\
+\midrule
+Structural forecast of the first passing sensor count & Path A \\
+Activity-stratified regime envelope & Option B \\
+Operational risk framework for recommendations and abstention & Q3 \\
+Preregistered external operational reliability test & G3 \\
+Physical / equal-site standardized A-optimal placement & P2\_phys / P2\_std \\
+Spatial linear prediction / causal graph ridge / signed-readout attention & D1 / D3 / D4\_signed \\
+Forecast transfer / directed reconstruction / engineering tests & Level 1 / M2 / G1--G4 \\
+Local / intermediate / large-scale panels & L0 / L1 / L2 \\
+\bottomrule
+\end{tabular*}\par
+\smallskip
+\begin{minipage}{\linewidth}\raggedright G1--G4 assess representation fusion, sensor placement, operational reliability and fault resilience, respectively.\end{minipage}\par
+\endgroup

@@ -1,0 +1,79 @@
+\begingroup\centering
+\fontsize{8}{9.5}\selectfont\setlength{\tabcolsep}{2.5pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrrcc@{}}
+\toprule
+Common mask & Measure & Pressure & Temperature & Wind & W vs P & W vs T \\
+\midrule
+Raw & Training $d_{\mathrm{eff}}$ & 4.03852 & 5.17515 & 68.52964 & Pass & Pass \\
+Raw & Fixed NRMSE & 0.13077 & 0.26948 & 0.74130 & Pass & Pass \\
+Raw & Coherence excess & 0.28648 & 0.15335 & 0.25713 & Pass & Fail \\
+Anomalies & Training $d_{\mathrm{eff}}$ & 6.09702 & 33.44317 & 116.98853 & Pass & Pass \\
+Anomalies & Fixed NRMSE & 0.17420 & 0.54598 & 0.83015 & Pass & Pass \\
+Anomalies & Coherence excess & 0.36998 & 0.44810 & 0.30162 & Pass & Pass \\
+\bottomrule
+\end{tabular*}\par
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lllrrrr@{}}
+\toprule
+Field & Hits/scored & Forecaster & JLL & ELL & CBC & Brier \\
+\midrule
+Pressure & 36/36 & Structural & 4.1723 & 1.0168 & 3.1556 & 0.3655 \\
+ &  & Constant fraction & 2.8009 & 0.3835 & 2.4174 & 0.1204 \\
+ &  & Size-only hazard & 3.1318 & 0.7354 & 2.3964 & 0.2705 \\
+Temperature & 36/36 & Structural & 2.5487 & 0.9047 & 1.6440 & 0.3390 \\
+ &  & Constant fraction & 2.8395 & 0.3835 & 2.4560 & 0.1204 \\
+ &  & Size-only hazard & 2.7742 & 0.7354 & 2.0388 & 0.2705 \\
+Wind & 0/36 & Structural & 0.7374 & 0.7374 & 0.0000 & 0.2234 \\
+ &  & Constant fraction & 1.5283 & 1.5283 & 0.0000 & 0.5365 \\
+ &  & Size-only hazard & 1.2202 & 1.2202 & 0.0000 & 0.4160 \\
+Equal field & 72/108 & Structural & 2.4861 & 0.8863 & 1.5999 & 0.3093 \\
+ &  & Constant fraction & 2.3896 & 0.7651 & 1.6245 & 0.2591 \\
+ &  & Size-only hazard & 2.3754 & 0.8970 & 1.4784 & 0.3190 \\
+\bottomrule
+\end{tabular*}\par
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lcl@{}}
+\toprule
+Test & Outcome & Estimate \\
+\midrule
+G1 representation (fusion) & Fail & Fusion gain $+0.00024$ vs best single layer (cutoff $+0.02$) \\
+G1 auxiliary (native masks) & --- & Physical $-$ rewired (P/T/W) 0.288804 / 0.154769 / 0.258888 \\
+G2 physical & Fail & A-optimal 0.349123 vs LW 0.348407 (gain \(-0.206\%\)) \\
+G2 standardized & Fail & A-optimal 0.359522 vs LW 0.360643 (gain \(+0.311\%\)) \\
+G3 service & Fail & FF 10.55\%, FA 5.19\%, success coverage 86.12\% \\
+G4 resilience & Fail & Mixed gain 0.000859, normal penalty \(-0.000873\) \\
+\bottomrule
+\end{tabular*}\par
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
+\toprule
+Option B, 30-day blocks & Pressure & Temperature & Wind \\
+\midrule
+Starting in 2022 & 33/468 (7.05\%) & 18/351 (5.13\%) & 11/78 (14.10\%) \\
+Starting in 2023 & 23/432 (5.32\%) & 21/324 (6.48\%) & 3/72 (4.17\%) \\
+Starting in 2024 & 87/396 (21.97\%) & 58/297 (19.53\%) & 9/66 (13.64\%) \\
+All 36 complete blocks & 143/1,296 (11.03\%) & 97/972 (9.98\%) & 23/216 (10.65\%) \\
+16--31 Dec 2024 & 35/36 (97.22\%) & 24/27 (88.89\%) & 3/6 (50.00\%) \\
+Whole period pooled & 1/36 (2.78\%) & 0/27 (0.00\%) & 0/6 (0.00\%) \\
+\bottomrule
+\end{tabular*}\par
+\smallskip
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
+\toprule
+Monthly availability (\%) & 2024-10 & 2024-11 & 2024-12 \\
+\midrule
+Pressure (96.73--99.03) & 39.24 & 13.69 & 13.56 \\
+Temperature (96.61--99.03) & 39.23 & 13.73 & 13.55 \\
+Wind (95.10--98.84) & 38.59 & 13.76 & 13.57 \\
+\bottomrule
+\end{tabular*}\par
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+Post hoc Option B failure partition & Failed ($F$) & Alt. passed & No budget & Alt. share \\
+\midrule
+Pressure & 143 & 123 & 20 & 86.01\% \\
+Temperature & 97 & 81 & 16 & 83.51\% \\
+Wind & 23 & 20 & 3 & 86.96\% \\
+\bottomrule
+\end{tabular*}\par
+\smallskip\begin{minipage}{\linewidth}\raggedright
+Compared with pressure (P) and temperature (T), wind (W) was expected to have higher rank and error and lower coherence excess. Predictions held for 5/6 (3/4 held out) raw contrasts and 6/6 (4/4 held out) anomaly contrasts. G1 uses native masks. Native effective ranks were 3.9596, 5.0677, 67.5015 (P, T, W). Level 1 transfer failed (90\% block-bootstrap JLL difference intervals [+0.0718, +0.1677] vs constant fraction and [+0.0917, +0.1617] vs size-only hazard; 1,000 usable/0 unresolved draws; 41/42 effective 5-degree spatial deletion cells). Joint log loss (JLL) comprises event loss (ELL) and the conditional budget contribution (CBC). G2 reports NRMSE against Ledoit--Wolf (LW). G3 reports equal-field means for the regime envelope (Option B, rotation 0). Counts show false-feasible decisions per declaration. Rows labelled \emph{Starting in} group complete 30-day blocks by start year. By 25 Jan 2023, wind failures already implied at least 11/216 (5.09\%) over complete blocks. Availability ranges cover 2022-01 to 2024-09. The conditional post hoc partition assumes a common budget grid and evaluation support. $D$, $F$, $A$, $U$ and $S$ count declarations, failures, achievable queries, false abstentions and successes. Alt. passed $= A-U-S$ counts failures with a passing alternative. No budget $= D-A+U$ counts failures with no passing budget. Alt. share divides the former by $F$. The contribution of missing observations to errors is unresolved. Altitude, coast, exposure, source, pressure reduction and 300-site sensitivities were unreported.
+\end{minipage}\par
+\endgroup

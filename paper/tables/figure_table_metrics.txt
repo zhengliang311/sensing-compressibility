@@ -1,0 +1,100 @@
+Table 1 Hydrology 60/72 JLL, Brier [structural, constant, size] [[2.117375358597779, 1.4593941665066432, 2.978718131870435], [0.33736059962397774, 0.3722566154485726, 0.6740534511061131]]
+Table 1 L2 scale-out 180/180 JLL, Brier [structural, constant, size] [[0.7630207251352309, 1.9343635322738955, 2.4769045238475442], [0.08640198788000227, 0.32466882695490257, 0.44178018878707803]]
+Table 1 Australia 108/108 JLL, Brier [structural, constant, size] [[2.486138930215039, 2.389582683675899, 2.3753986135729743], [0.3092933339339561, 0.25913176955975686, 0.31898988720021415]]
+Table 1 hydrological verdicts {'level1': False, 'directed_mechanism': False, 'g3': False} FF and FA [['L2 scale-out (5 primary)', '180', '0/87', '0.00\\%', '9/96', '9.38\\%'], ['Pressure', '1,296', '143/1,296', '11.03\\%', '0/1,276', '0.00\\%'], ['Temperature', '1,296', '97/972', '9.98\\%', '47/1,003', '4.69\\%'], ['Wind', '1,296', '23/216', '10.65\\%', '26/239', '10.88\\%'], ['US CONUS', '864', '348/672', '51.79\\%', '5/560', '0.89\\%'], ["France (Hub'Eau)", '864', '96/168', '57.14\\%', '114/223', '51.12\\%'], ['Mississippi', '864', '353/648', '54.48\\%', '22/500', '4.40\\%'], ['Ohio (HUC-05)', '864', '244/816', '29.90\\%', '23/788', '2.92\\%'], ['LamaH-CE', '864', '38/720', '5.28\\%', '71/782', '9.08\\%']]
+S2 US CONUS hits/scored=11/36 {'brier': 0.2044320972236383, 'conditional_budget_contribution': 0.49809199741555116, 'event_log_loss': 0.6346204584033889, 'joint_log_loss': 1.13271245581894} contrasts, intervals {'null_const_frac': {'brier': [-0.1138726371024058, -0.08170902419491388], 'conditional_budget_contribution': [-0.043765648271374476, 0.05561590593534638], 'event_log_loss': [-0.24332021623816935, -0.12698300317445904], 'joint_log_loss': [-0.26238740800446125, -0.09477849440776054]}, 'null_size_only_hazard_matched_reg': {'brier': [-0.45601863084819855, -0.4470841702603365], 'conditional_budget_contribution': [-0.3244580393755132, -0.11958479348568685], 'event_log_loss': [-1.9983141970498017, -1.850191240452387], 'joint_log_loss': [-2.248884630373634, -2.001227734638248]}} usable, deletions ['1,000/1,000', '18/18/18']
+S2 France (Hub'Eau) hits/scored=3/24 {'brier': 0.4702891020243172, 'conditional_budget_contribution': 0.2775771931947955, 'event_log_loss': 2.8244610681818227, 'joint_log_loss': 3.1020382613766184} contrasts, intervals {'null_const_frac': {'brier': [-0.001167853556854448, 0.043149811399480875], 'conditional_budget_contribution': [-0.07780993266463182, 0.3735159173427506], 'event_log_loss': [0.8868329386211402, 1.6387701467966604], 'joint_log_loss': [1.0857068662343206, 1.6262259000436738]}, 'null_size_only_hazard_matched_reg': {'brier': [-0.23715146443592128, -0.2170162810629666], 'conditional_budget_contribution': [-0.1480618258206386, 0.1723248548346985], 'event_log_loss': [0.03907901325329122, 0.6171282744955375], 'joint_log_loss': [0.07846765490370489, 0.506475359806478]}} usable, deletions ['995/1,000', '0/27/35']
+S2 Mississippi hits/scored=14/36 {'brier': 0.21479246404090532, 'conditional_budget_contribution': 0.723359697267739, 'event_log_loss': 0.6448928867559407, 'joint_log_loss': 1.36825258402368} contrasts, intervals {'null_const_frac': {'brier': [-0.0794239522017966, -0.061908463343202075], 'conditional_budget_contribution': [-0.42133658811161917, -0.189254073118865], 'event_log_loss': [-0.17406871471293983, -0.10681725222765537], 'joint_log_loss': [-0.5823682640242284, -0.3154508245490851]}, 'null_size_only_hazard_matched_reg': {'brier': [-0.3152706927525707, -0.23083750106621778], 'conditional_budget_contribution': [-0.6410849914206573, -0.27206749863201113], 'event_log_loss': [-0.9568045562047495, -0.6794898224025395], 'joint_log_loss': [-1.3422718727411787, -1.2040176045184903]}} usable, deletions ['1,000/1,000', '35/36/37']
+S2 Ohio (HUC-05) hits/scored=28/36 {'brier': 0.027461676714456863, 'conditional_budget_contribution': 1.344202454645607, 'event_log_loss': 0.12840429338883294, 'joint_log_loss': 1.4726067480344396} contrasts, intervals {'null_const_frac': {'brier': [-0.09447254438405728, 0.11996518166417777], 'conditional_budget_contribution': [-0.6984167756761229, 0.005887154678284283], 'event_log_loss': [-0.3144301350701797, 0.6012337810001543], 'joint_log_loss': [-1.0072550377666665, 0.5381845097724867]}, 'null_size_only_hazard_matched_reg': {'brier': [-0.07510312398518357, 0.08330575957156447], 'conditional_budget_contribution': [-0.5606771493621565, 0.13879972707594262], 'event_log_loss': [-0.26654579851497073, 0.5310633364319298], 'joint_log_loss': [-0.8261993184293361, 0.6216665841480385]}} usable, deletions ['1,000/1,000', '3/3/4']
+S2 LamaH-CE hits/scored=27/36 {'brier': 0.003924940214905641, 'conditional_budget_contribution': 1.2157017615551058, 'event_log_loss': 0.03716281112395303, 'joint_log_loss': 1.2528645726790588} contrasts, intervals {'null_const_frac': {'brier': [-0.0912683073195368, -0.0912683073195368], 'conditional_budget_contribution': [-0.6482275615964723, -0.2698663061016757], 'event_log_loss': [-0.2956973419148798, -0.2956973419148798], 'joint_log_loss': [-0.9439249035113526, -0.5655636480165553]}, 'null_size_only_hazard_matched_reg': {'brier': [-0.07394901464120328, -0.07394901464120328], 'conditional_budget_contribution': [-0.5429311163031432, -0.18863566763386685], 'event_log_loss': [-0.24261782290287887, -0.24261782290287887], 'joint_log_loss': [-0.7855489392060225, -0.43125349053674567]}} usable, deletions ['1,000/1,000', '23/23/24']
+S2 Equal parents hits/scored=14/60 {'brier': 0.33736059962397774, 'conditional_budget_contribution': 0.38783459530517334, 'event_log_loss': 1.7295407632926059, 'joint_log_loss': 2.117375358597779} contrasts, intervals {'null_const_frac': {'brier': [-0.057490330434075934, -0.019660494432518105], 'conditional_budget_contribution': [-0.050149355205193744, 0.18536045455238653], 'event_log_loss': [0.3217563611914853, 0.7545922367736788], 'joint_log_loss': [0.4361545512107017, 0.7394567198960535]}, 'null_size_only_hazard_matched_reg': {'brier': [-0.34501862770317043, -0.3330817948892417], 'conditional_budget_contribution': [-0.227627447608501, -0.025756359434310577], 'event_log_loss': [-0.9614649115015901, -0.616531482978425], 'joint_log_loss': [-1.0470845776985107, -0.7598192374630246]}} usable, deletions ['995/1,000', '0/45/53']
+S2 French no-hits 6 Path A, constant fraction, net excess 45.31313374531131 10.394563410258883 34.91857033505243
+S3 US CONUS topology ['0.1040', '0.1611', '17/26', 'Fail', 'Fail'] physical and standardized NRMSE, lower draws
+  Downstream directed 0.2744161460713606 -- 386.6291638493385 --
+  Symmetrized 0.280319376117874 993/1,000 395.48065942454883 1,000/1,000
+  Covariance only 0.3076033376831118 1,000/1,000 399.10300003860885 1,000/1,000
+  Reversed directed 0.3197790103144234 1,000/1,000 380.80313118254884 1/1,000
+  Matched rewired 0.351621174234386 1,000/1,000 392.34825598426033 1,000/1,000
+  Common mode 0.7147234771314014 1,000/1,000 305.44599939731285 3/1,000
+  Installed mean 2.7679113743561454 1,000/1,000 18106.579800722233 1,000/1,000
+S3 Mississippi topology ['0.4344', '0.0990', '1/26', 'Pass', 'Fail'] physical and standardized NRMSE, lower draws
+  Downstream directed 0.21788050204666712 -- 0.7489492364827773 --
+  Symmetrized 0.2452651416159303 1,000/1,000 0.7427382047236365 16/1,000
+  Covariance only 0.19896088622173846 0/1,000 0.7833951072925238 1,000/1,000
+  Reversed directed 0.2199016443609871 703/1,000 0.7537391205867361 1,000/1,000
+  Matched rewired 0.25184581015412716 1,000/1,000 0.8015675780299817 1,000/1,000
+  Common mode 0.6302885215399759 1,000/1,000 1.017253216588045 1,000/1,000
+  Installed mean 2.4039408681230396 1,000/1,000 4443.112730745023 1,000/1,000
+S3 Ohio (HUC-05) topology ['0.4999', '0.0924', '1/26', 'Pass', 'Fail'] physical and standardized NRMSE, lower draws
+  Downstream directed 0.12906578901348162 -- 0.34490859455938966 --
+  Symmetrized 0.1370847870828815 963/1,000 0.3385283656254323 1/1,000
+  Covariance only 0.1131428967266311 0/1,000 0.3354644594885561 0/1,000
+  Reversed directed 0.13741504911743221 915/1,000 0.3490059972357251 1,000/1,000
+  Matched rewired 0.16223971289968767 1,000/1,000 0.371839747577486 1,000/1,000
+  Common mode 0.36884557832879444 1,000/1,000 0.5990781211715496 1,000/1,000
+  Installed mean 1.7967820524782552 1,000/1,000 99.90397987876553 1,000/1,000
+S3 LamaH-CE topology ['0.5669', '0.0984', '1/26', 'Pass', 'Fail'] physical and standardized NRMSE, lower draws
+  Downstream directed 0.13488104557764682 -- 0.4084164084737462 --
+  Symmetrized 0.1479455246629039 1,000/1,000 0.40222001119379674 0/1,000
+  Covariance only 0.13518904085676867 666/1,000 0.40486374193150976 20/1,000
+  Reversed directed 0.1585294347123111 1,000/1,000 0.4121340191532153 1,000/1,000
+  Matched rewired 0.18275470158026252 1,000/1,000 0.4358178716188047 1,000/1,000
+  Common mode 0.5435336549625852 1,000/1,000 0.743452796029134 1,000/1,000
+  Installed mean 5.90292491615066 1,000/1,000 35.0364424916505 1,000/1,000
+S3 US gaps 81.18316445202566 12 50.22185130571654 03 87.22257895408177
+S4 US CONUS FF, FA and boundary coverage
+  Regime envelope (B) 348/672 (51.79) 5/560 (0.89) 492/497 (98.99) No
+  Partial pooling (A) 317/672 (47.17) 5/560 (0.89) 492/497 (98.99) No
+  Maximum envelope 347/672 (51.64) 5/560 (0.89) 492/497 (98.99) No
+  Latest-three maximum 413/720 (57.36) 0/560 (0.00) 497/497 (100.00) No
+  Pooled legacy 82/504 (16.27) 81/560 (14.46) 416/497 (83.70) No
+  Calibrated LW 328/648 (50.62) 13/560 (2.32) 484/497 (97.38) No
+  Historical replay 341/624 (54.65) 17/560 (3.04) 480/497 (96.58) No
+S4 France (Hub'Eau) FF, FA and boundary coverage
+  Regime envelope (B) 96/168 (57.14) 114/223 (51.12) 86/195 (44.10) No
+  Partial pooling (A) 109/192 (56.77) 108/223 (48.43) 91/195 (46.67) No
+  Maximum envelope 7/48 (14.58) 180/223 (80.72) 34/195 (17.44) No
+  Latest-three maximum 7/48 (14.58) 180/223 (80.72) 34/195 (17.44) No
+  Pooled legacy 171/288 (59.38) 69/223 (30.94) 126/195 (64.62) No
+  Calibrated LW 96/168 (57.14) 114/223 (51.12) 86/195 (44.10) No
+  Historical replay 91/168 (54.17) 114/223 (51.12) 86/195 (44.10) No
+S4 Mississippi FF, FA and boundary coverage
+  Regime envelope (B) 353/648 (54.48) 22/500 (4.40) 399/421 (94.77) No
+  Partial pooling (A) 266/600 (44.33) 37/500 (7.40) 384/421 (91.21) No
+  Maximum envelope 334/624 (53.53) 28/500 (5.60) 393/421 (93.35) No
+  Latest-three maximum 343/624 (54.97) 28/500 (5.60) 393/421 (93.35) No
+  Pooled legacy 398/672 (59.23) 17/500 (3.40) 404/421 (95.96) No
+  Calibrated LW 355/648 (54.78) 22/500 (4.40) 399/421 (94.77) No
+  Historical replay 277/552 (50.18) 54/500 (10.80) 367/421 (87.17) No
+S4 Ohio (HUC-05) FF, FA and boundary coverage
+  Regime envelope (B) 244/816 (29.90) 23/788 (2.92) 560/583 (96.05) No
+  Partial pooling (A) 189/720 (26.25) 93/788 (11.80) 491/583 (84.22) No
+  Maximum envelope 228/816 (27.94) 23/788 (2.92) 560/583 (96.05) No
+  Latest-three maximum 254/840 (30.24) 10/788 (1.27) 573/583 (98.28) No
+  Pooled legacy 394/792 (49.75) 39/788 (4.95) 545/583 (93.48) No
+  Calibrated LW 244/816 (29.90) 23/788 (2.92) 560/583 (96.05) No
+  Historical replay 275/816 (33.70) 23/788 (2.92) 560/583 (96.05) No
+S4 LamaH-CE FF, FA and boundary coverage
+  Regime envelope (B) 38/720 (5.28) 71/782 (9.08) 528/599 (88.15) No
+  Partial pooling (A) 33/576 (5.73) 206/782 (26.34) 393/599 (65.61) No
+  Maximum envelope 31/696 (4.45) 89/782 (11.38) 510/599 (85.14) Yes
+  Latest-three maximum 275/816 (33.70) 9/782 (1.15) 590/599 (98.50) No
+  Pooled legacy 185/720 (25.69) 68/782 (8.70) 531/599 (88.65) No
+  Calibrated LW 38/720 (5.28) 71/782 (9.08) 528/599 (88.15) No
+  Historical replay 142/768 (18.49) 34/782 (4.35) 565/599 (94.32) No
+Option B US CONUS failed, passing alternative, no passing budget 348 231 117
+Option B France (Hub'Eau) failed, passing alternative, no passing budget 96 37 59
+Option B Mississippi failed, passing alternative, no passing budget 353 183 170
+Option B Ohio (HUC-05) failed, passing alternative, no passing budget 244 193 51
+Option B LamaH-CE failed, passing alternative, no passing budget 38 29 9
+S6 ['External verification', 'First acquisition', 'Second acquisition', 'Completed extraction', 'Offline evaluation'] USGS HTTP {'200': 445, '429': 9} retrieval {'hubeau': '2027-01-01T09:07:41.457223+00:00', 'lamah': '2027-01-01T08:58:08.992499+00:00', 'usgs': '2027-01-01T09:49:29.672464+00:00'} LamaH-CE missing -999 {'qcol': 1040} QmnJ L/s
+S7 Path A strictly beats all 6 nulls on both metrics in 12/12 slices
+S7 Option B replay and validation [['EEA, Europe', '2018-01-01 to 2021-12-31', '$\\sim$104--105~d', '365~d', 'No', '0/0', '0/0'], ['WebTRIS, all active', '2024-01-01 to 2024-02-11', '$\\sim$3~d', '21~d', 'Yes', '0/33', '0/33'], ['US CONUS', '2018-01-01 to 2021-12-31', '$\\sim$104--105~d', '365~d', 'No', '0/15', '9/24'], ['TAMU voltage', '2016-01-01 to 2016-06-30', '$\\sim$13~d', '92~d', 'Yes', '0/3', '0/3'], ['SimBench L2', '2016-01-01 to 2016-06-30', '$\\sim$13~d', '92~d', 'Yes', '0/36', '0/36'], ['EPA, US', '2018-01-01 to 2021-12-31', '$\\sim$104--105~d', '365~d', 'No', '0/0', '9/9']] primary FF and FA 0/87 9/96
+S1 | 28 panels, 20 development entries incl. M25 alternative, 17 fit, 5 primary L2, 3 Australia fields, 5 reused river networks. SimBench L2 supported/eligible 10456/10458.
+Option B Pressure failed, passing alternative, no passing budget 143 123 20
+Option B Temperature failed, passing alternative, no passing budget 97 81 16
+Option B Wind failed, passing alternative, no passing budget 23 20 3
+S5 | raw / anomaly contrasts ['5/6 (3/4 held out)', '6/6 (4/4 held out)']. Structural JLL, Brier [2.486138930215039, 0.3092933339339561]. G1 fusion gain +0.00024137. G1-G4 [False, False, False, False]
+  Pressure: physical - rewired 0.288803685, last-year/partial FF 21.96969697% / 97.22222222%, JLL decomposition {'joint_log_loss': 4.172335367507632, 'event_log_loss': 1.016770461393722, 'conditional_budget_contribution': 3.1555649061139097, 'brier': 0.3655105031481574}
+  Temperature: physical - rewired 0.154768821, last-year/partial FF 19.52861953% / 88.88888889%, JLL decomposition {'joint_log_loss': 2.5486795324832796, 'event_log_loss': 0.9046646200463283, 'conditional_budget_contribution': 1.6440149124369512, 'brier': 0.3390121855495531}
+  Wind: physical - rewired 0.258887581, last-year/partial FF 13.63636364% / 50.00000000%, JLL decomposition {'joint_log_loss': 0.7374018906542057, 'event_log_loss': 0.7374018906542057, 'conditional_budget_contribution': 0.0, 'brier': 0.2233573131041578}
