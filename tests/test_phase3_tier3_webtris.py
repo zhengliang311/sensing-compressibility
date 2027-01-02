@@ -1,10 +1,13 @@
 """Synthetic Stage 3A inputs and mocked WebTRIS replies only."""
 from collections import Counter
+import csv
 from datetime import datetime, timezone
+import gzip
 from hashlib import sha256
 from itertools import product
 import json
 import os
+from pathlib import Path
 import stat
 import sys
 from urllib.parse import urlencode
@@ -34,12 +37,27 @@ def read(path):
     return json.loads(path.read_bytes())
 
 
+def grant(receipt):
+    return dict(authorized=True, expected_spec_sha256=receipt["spec_sha256"],
+                expected_freeze_receipt_sha256=receipt["freeze_receipt_sha256"],
+                expected_dev_splits_sha256=receipt["dev_splits_sha256"],
+                tier1_codex_audit_sha256="a"*64, tier2_web_review_sha256="b"*64,
+                authorization_issued_at_utc="2027-01-02T00:00:00Z")
+
+
 def test_registered_utc_partition():
     spec = c.check_spec()
     assert spec["protocol_id"] == "phase3_tier3_webtris_v1"
     assert spec["access"] == "sealed"
     assert spec["registry_entry_id"] == "webtris_uk_2024_04_01_to_2024_06_30"
     assert spec["stage3b_primary_freeze_sha256"] == c.STAGE3B_FREEZE_SHA256
+    assert spec["decoders"] == ["D1_graph_reg_lmmse", "D3_graph", "D4_signed_readout"]
+    assert spec["decoder_budget_fracs"] == [.1, .2, .5]
+    assert spec["decoder_rotation"] == 0 and spec["decoder_placement"] == "P2_phys"
+    assert spec["d4_training"] == dict(epochs=80, batch_size=64, patience=6, val_fraction=.15,
+                                       weight_decay=1e-4, k_hops=2, signed_lambda=.25, seeds=[20261222])
+    assert c.WINDOW["api_query_local_dates"] == ["2024-04-01", "2024-06-30"]
+    assert c.WINDOW["pre_utc_boundary_bst_discard_policy"] == "drop_in_flight_before_raw_archive_write"
     entry = c.load_registry_entry(spec["registry_entry_id"])
     assert entry["exposure_role"] == "SEALED_AFTER_OVERLAP_AUDIT"
     assert entry["approved_purpose"] == "strict_confirmation"
@@ -74,6 +92,21 @@ def test_bst_interval_starts_and_duplicates():
         c.london_to_utc(datetime(2024, 10, 27, 1, 15))
 
 
+def test_registry_accepts_archived_interval_and_rejects_wire_boundary():
+    entry = c.load_registry_entry(c.SPEC["registry_entry_id"])
+    registry = c.registry.load_registry(c.REGISTRY_PATH)
+    audit = dict(status="passed", overlap_count=0)
+    first, stop = map(datetime.fromisoformat, c.WINDOW["utc_half_open_window"])
+    request = dict(entry, purpose="strict_confirmation", station_ids=["webtris::11"],
+                   min_ts=first.isoformat(), max_ts=(stop-c.STEP).isoformat(),
+                   overlap_audit_receipt=audit, overlap_audit_sha256=c.sc.canonical_sha256(audit))
+    approved = c.registry.authorize_phase2d_request(registry, request, require_source_sha256=False)
+    assert approved["entry_id"] == entry["entry_id"]
+    for change in (dict(min_ts="2024-03-31T23:00:00Z"), dict(max_ts=stop.isoformat())):
+        with pytest.raises(ValueError, match="window"):
+            c.registry.authorize_phase2d_request(registry, dict(request, **change), require_source_sha256=False)
+
+
 @pytest.mark.parametrize("bad, reason", [
     (row("2024-03-31", 80, 1), "outside"),
     (row("2024-07-01", 0, 1), "outside"),
@@ -88,16 +121,45 @@ def test_reject_bad_rows(bad, reason):
 
 
 def test_audit_hooks(tmp_path):
-    # Synthetic audit events exercise the hooks without constructing a socket.
+    dev, out = tmp_path / "dev", tmp_path / "release"
+    suite, auth = tmp_path / "suite.json", tmp_path / "grant.json"
+    inputs = [dev / panel / split for panel in c.PANELS for split in c.DEV_FILES]
+    frozen = out / c.FREEZE / "decoders" / "frozen.pt"
+    evaluation = out / c.RAW / "eval_panel.npz"
+    for path in (suite, auth, *inputs, frozen, evaluation):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(b"data")
     for role in ("freeze", "score"):
-        with c._offline(role):
+        with c._offline(role, out, dev_root=dev, stage3b=suite, authorization=auth):
             for event in ("socket.connect", "socket.__new__", "socket.getaddrinfo"):
                 with pytest.raises(PermissionError, match="network"):
                     sys.audit(event)
+            assert c.check_spec() == c.SPEC
+            allowed = [suite, *inputs] if role == "freeze" else [auth, evaluation]
+            for path in [frozen, *allowed]:
+                assert path.read_bytes() == b"data"
+            denied = [auth, evaluation] if role == "freeze" else [suite, *inputs]
+            for name in ("train.npz", "meta.npz", "file.npz", "file.pkl", "file.pt", "file.csv",
+                         "file.csv.gz", "file.parquet", "file.json"):
+                denied.append(tmp_path / "unrelated" / name)
+            for path in denied + [out / c.FREEZE / name for name in ("val.npz", "test.npz", "train.npz")]:
+                with pytest.raises(PermissionError):
+                    path.read_bytes()
             if role == "freeze":
-                for name in ("20240401", "2024_04", "tier3_eval", "2024-06-01", "val.npz"):
+                for name in ("20240401", "2024_04", "tier3_eval", "2024-06-01", "eval_q2.npz", "tier3b.json"):
                     with pytest.raises(PermissionError, match="sealed"):
-                        (tmp_path / name).read_bytes()
+                        (out / c.FREEZE / name).read_bytes()
+    assert evaluation.read_bytes() == b"data"
+
+
+@pytest.mark.parametrize("day, slot", [("2024-03-31", 95), ("2024-07-01", 0)])
+def test_reject_before_archive_write(tmp_path, monkeypatch, day, slot):
+    path = tmp_path / "site_11.csv.gz"
+    monkeypatch.setattr(c, "_reports", lambda site: [row(day, slot, 30)])
+    with pytest.raises(ValueError, match="outside"):
+        c._fetch_site("11", path, Counter())
+    with gzip.open(path, "rt", encoding="utf-8") as stream:
+        assert list(csv.DictReader(stream)) == []
 
 
 def reply(rows=(), status=200, **header):
@@ -123,12 +185,17 @@ def test_pagination_redirect_and_backoff(monkeypatch):
     assert delays == [1, 2, 4, 8]
 
 
-def synthetic_panel(dev, panel, numbers, *, power=False):
+def synthetic_panel(dev, panel, numbers, *, power=False, synthetic=True):
     folder = dev / panel
     folder.mkdir(parents=True)
     n = len(numbers)
-    ids = [f"{panel}::bus_{i}" if power else f"webtris::{i}" for i in numbers]
+    family = panel.split("_")[0]
+    ids = [f"{panel}::bus_{i}" if power else f"{family}::{i}" for i in numbers]
     start, stop, minutes = ("2016-01-01", "2016-07-01", 60) if power else ("2024-01-01", "2024-02-12", 15)
+    variable, unit = ("load_mw", "MW") if power else ("vehicle_count", "veh/15min")
+    if family == "pems":
+        start, stop, minutes = "2026-04-13", "2026-04-27", 5
+        variable, unit = "total_flow", "veh/5min"
     dates = np.arange(start, stop, np.timedelta64(minutes, "m"), dtype="datetime64[ns]")
     rng = np.random.default_rng(n)
     y = 20 + rng.normal(size=(len(dates), 1)) + rng.normal(size=(len(dates), n))
@@ -138,11 +205,10 @@ def synthetic_panel(dev, panel, numbers, *, power=False):
     if not power:
         arrays["coords"] = np.column_stack((np.full(n, 51.), np.arange(n)*.4))
     validation = ["2016-07-01", "2016-09-30"] if power else c.SPEC["dev_val_window"]
-    info = dict(panel_id=panel, dataset="tamu" if power else "webtris",
-                variable="load_mw" if power else "vehicle_count",
+    info = dict(panel_id=panel, dataset=family, synthetic=synthetic, variable=variable,
                 train_date_range=[start, str(dates[-1])[:10]], val_date_range=validation)
     np.savez(folder / "meta.npz", **arrays, metadata_json=json.dumps(info), site_ids=ids,
-             unit="MW" if power else "veh/15min", nonnegative=True, domain="power" if power else "traffic")
+             unit=unit, nonnegative=True, domain="power" if power else "traffic")
     return ids
 
 
@@ -175,15 +241,37 @@ def test_unpinned_suite_is_rejected(tmp_path):
         c.freeze(tmp_path, tmp_path / "release", bad)
 
 
+def test_epoch_override_only_for_synthetic_training(tmp_path):
+    synthetic_panel(tmp_path, c.PANELS[0], range(8), synthetic=False)
+    with pytest.raises(ValueError, match="synthetic"):
+        c.freeze(tmp_path, tmp_path / "release", d4_epochs=1)
+
+
+def test_streaming_disks_and_spatial_order(tmp_path, monkeypatch):
+    panel = c.PANELS[0]
+    synthetic_panel(tmp_path, panel, range(18))
+    train = c.load_train(tmp_path, panel, c.load_registry_entry(c.SPEC["registry_entry_id"]))
+    design, evaluation = c.pl.disjoint_hazards(train.coords, train.site_ids)
+    candidates = np.arange(len(train.site_ids))
+    expected = c.pl._coverage(c.pl.distances(None, train.coords), candidates)
+    monkeypatch.setattr(c.pl, "distances", lambda *args: pytest.fail("allocated all-pairs distances"))
+    profile, disks = c._hazards(train)
+    for name, reference in (("design", design), ("evaluation", evaluation)):
+        for actual, ref in zip(disks[name], reference, strict=True):
+            assert actual[:2] == ref[:2]
+            np.testing.assert_array_equal(actual[2], ref[2])
+    order = [i for i, _ in c.fault._maximin(profile, candidates, len(candidates))]
+    np.testing.assert_array_equal(order, expected)
+
+
 def test_dev_only_without_forecasts_cannot_open_window(tmp_path):
     out = tmp_path / "release"
     for n, panel in enumerate(c.PANELS, 4):
         synthetic_panel(tmp_path, panel, range(n))
-    receipt = c.freeze(tmp_path, out)
+    receipt = c.freeze(tmp_path, out, d4_epochs=1)
     assert receipt["forecasts_frozen"] is False
     auth = tmp_path / "grant.json"
-    auth.write_text(json.dumps(dict(authorized=True, spec_sha256=receipt["spec_sha256"],
-                                    expected_freeze_receipt_sha256=receipt["freeze_receipt_sha256"])))
+    auth.write_text(json.dumps(grant(receipt)))
     with pytest.raises(ValueError, match="Stage 3B forecasts"):
         c.acquire(out, auth)
     assert not (out / c.RAW).exists()
@@ -234,6 +322,14 @@ def test_first_hit_censoring_and_exclusions():
         conditional_budget_contribution=-np.log(.2/.5)/2, brier=.25))
 
 
+def test_physical_cell_pooling_and_equal_site_weight():
+    state = dict(sd=np.array([2., 1., 1.]), support=np.array([True, True, False]))
+    y = np.array([[2., 3., 5.], [2., np.nan, np.nan]])
+    scores = c._errors(state, np.zeros_like(y), y, np.arange(3), {"full": slice(None)})["full"]
+    assert scores == pytest.approx(dict(cells=4, standardized_sites=2, physical=np.sqrt(42/4),
+                                         equal_site_standardized=np.sqrt((1 + 9)/2)))
+
+
 def test_q3_pooled_denominators_and_cutoff():
     def block(dec, ff, ach, fa, excess):
         point = dict(queries=36, declarations=dec, false_feasible=ff, achievable=ach,
@@ -251,7 +347,49 @@ def test_q3_pooled_denominators_and_cutoff():
     assert c._q3_summary([*rows, dict(block="missing", policies={})])["option_b_passed"] is None
 
 
-def test_full_offline_release(tmp_path, monkeypatch):
+def test_authorization_schema_and_split_binding():
+    splits = {p: {"meta.npz": "1"*64, "train.npz": "2"*64} for p in c.PANELS}
+    receipt = dict(spec_sha256=c.SPEC_SHA256, dev_splits_sha256=splits)
+    freeze_id = c.sc.canonical_sha256(receipt)
+    valid = grant(dict(receipt, freeze_receipt_sha256=freeze_id))
+    assert set(valid) == set(c.SPEC["release"]["required_fields"])
+    c._check_authorization(valid, receipt, freeze_id)
+    for key in valid:
+        with pytest.raises(ValueError, match="authorization"):
+            c._check_authorization({k: v for k, v in valid.items() if k != key}, receipt, freeze_id)
+    different = dict(splits)
+    different[c.PANELS[-1]] = {"meta.npz": "3"*64, "train.npz": "2"*64}
+    for invalid in [[], None, dict(valid, expected_spec_sha256="1"*64),
+                    dict(valid, expected_freeze_receipt_sha256="2"*64),
+                    dict(valid, expected_dev_splits_sha256=different),
+                    dict(valid, expected_dev_splits_sha256={c.PANELS[0]: splits[c.PANELS[0]]}),
+                    dict(valid, tier1_codex_audit_sha256="g"*64),
+                    dict(valid, tier2_web_review_sha256="a"*63),
+                    dict(valid, tier2_web_review_sha256=123),
+                    dict(valid, authorization_issued_at_utc="2027-01-02T08:00:00+08:00"),
+                    dict(valid, authorization_issued_at_utc="2027-01-02T08:00:00"),
+                    dict(valid, authorization_issued_at_utc="2027-02-30T00:00:00Z")]:
+        with pytest.raises(ValueError, match="authorization"):
+            c._check_authorization(invalid, receipt, freeze_id)
+
+
+@pytest.fixture
+def sealed_modes(monkeypatch):
+    """Exercise POSIX publication on Windows without changing Windows file attributes."""
+    modes = {}
+    chmod = Path.chmod
+
+    def record(path, mode):
+        modes[path] = mode
+        if os.name == "posix":
+            chmod(path, mode)
+
+    monkeypatch.setattr(c, "POSIX", True)
+    monkeypatch.setattr(Path, "chmod", record)
+    return modes
+
+
+def test_full_offline_release(tmp_path, monkeypatch, sealed_modes):
     dev, out = tmp_path / "dev", tmp_path / "release"
     suite = tmp_path / "stage3b.json"
     suite.write_text('{"fixture":"synthetic"}', encoding="utf-8")
@@ -270,24 +408,49 @@ def test_full_offline_release(tmp_path, monkeypatch):
         calls.append((site, page))
         if page == 1:
             link = dict(rel="nextPage", href="?" + urlencode(dict(params, page=2)))
-            return reply([row("2024-04-01", 0, "excluded"), row("2024-04-01", 4, site)],
+            return reply([*(row("2024-04-01", i, "excluded") for i in range(4)), row("2024-04-01", 4, site)],
                          page=1, totalPages=2, links=[link])
         return reply([row("2024-05-01", 4, 15), row("2024-06-30", 95, 30)], page=2, totalPages=2)
 
     monkeypatch.setattr(requests, "get", get)
     receipt = cli.main(["freeze", "--dev-root", str(dev), "--out-dir", str(out),
-                        "--stage3b-predictions-json", str(suite)])
+                        "--stage3b-predictions-json", str(suite), "--d4-epochs", "1"])
     assert not calls
-    assert read(out / "tier3a_freeze_receipt.json") == receipt
+    folder = out / c.FREEZE
+    assert read(folder / "tier3a_freeze_receipt.json") == receipt
+    valid = grant(receipt)
     freeze_id = receipt.pop("freeze_receipt_sha256")
     assert freeze_id == c.sc.canonical_sha256(receipt)
     journal = out / "release_journal.json"
     assert read(journal)["eval_authorized"] is False
-    frozen = read(out / "tier3a_freeze_manifest.json")
+    frozen = read(folder / "tier3a_freeze_manifest.json")
     assert frozen["overlap_audit"]["overlap_count"] == 0
+    assert receipt["d4_epochs"] == frozen["d4_epochs"] == 1
+    assert receipt["dev_splits_sha256"] == frozen["dev_splits_sha256"] == {
+        p: {name: c.receipts.digest(dev / p / name) for name in ("train.npz", "meta.npz")} for p in c.PANELS}
+    assert frozen["decoder_sha256"] == receipt["decoder_sha256"]
+    assert set(receipt["decoder_sha256"]) == set(c.PANELS)
+    for panel, artifacts in receipt["decoder_sha256"].items():
+        assert {k: len(v) for k, v in artifacts.items()} == {c.D1: 1, c.D3: 3, c.D4: 3}
+        for family, paths in artifacts.items():
+            for name, digest in paths.items():
+                assert c.receipts.digest(folder / name) == digest
+                if family != c.D1:
+                    assert name.startswith("decoders/") and panel in name
+        assert len(list((folder / "decoders").glob(f"{panel}*.pt"))) == 3
+        assert len(list((folder / "decoders").glob(f"{panel}*.pkl"))) == 3
+        rotation = frozen["panels"][panel]["rotations"][0]
+        for frac, ridge, d4 in zip(c.SPEC["decoder_budget_fracs"], c._load_checkpoints(folder, panel, c.D3),
+                                   c._load_checkpoints(folder, panel, c.D4), strict=True):
+            budget = max(1, int(frac*len(rotation["pool"])))
+            assert ridge["ridge_fit"][0].tolist() == rotation["orders"]["P2_phys"][:budget]
+            assert ridge["param"] == dict(alpha_rel=.25, gamma=.02)
+            assert d4["seed"] == 20261222 and d4["signed_lambda"] == .25
+            assert d4["weights"]["spatial"].shape[1] == budget
+            assert not d4["tail_mask"].any()
     for state in frozen["panels"].values():
         assert len(state["level1"]["predictions"]) == 36
-        with np.load(out / ("tier3a_" + state["panel_id"] + ".npz")) as arrays:
+        with np.load(folder / ("tier3a_" + state["panel_id"] + ".npz")) as arrays:
             assert {"mu", "sd", "support", "W_phys_sym_data", "laplacian_data",
                     "decoder", "placement"}.issubset(arrays.files)
         for rotation in state["rotations"]:
@@ -297,13 +460,39 @@ def test_full_offline_release(tmp_path, monkeypatch):
         hazards = state["hazards"]
         assert all(set(a).isdisjoint(b) for _, _, a in hazards["design"] for _, _, b in hazards["evaluation"])
     auth = tmp_path / "grant.json"
-    valid = dict(authorized=True, spec_sha256=receipt["spec_sha256"], expected_freeze_receipt_sha256=freeze_id)
 
     def run(role, **changes):
         auth.write_text(json.dumps(dict(valid, **changes)), encoding="utf-8")
         return cli.main([role, "--out-dir", str(out), "--release-authorization-json", str(auth)])
 
-    for change in (dict(authorized=False), dict(authorized=1), dict(spec_sha256="wrong"),
+    def corrupt_checkpoint(role, panel, family):
+        index = receipt["decoder_sha256"][panel][family]
+        path = folder / next(iter(index))
+        original = path.read_bytes()
+        path.chmod(0o644)
+        path.write_bytes(original + b"corrupted")
+        with pytest.raises(ValueError, match="SHA-256"):
+            run(role)
+        path.write_bytes(original)
+        path.chmod(0o444)
+
+    for panel, family in zip(c.PANELS, (c.D1, c.D3, c.D4), strict=True):
+        corrupt_checkpoint("acquire", panel, family)
+    missing_path = folder / next(iter(receipt["decoder_sha256"][c.PANELS[1]][c.D4]))
+    with monkeypatch.context() as absent:
+        is_file = Path.is_file
+        absent.setattr(Path, "is_file", lambda path: path != missing_path and is_file(path))
+        with pytest.raises(ValueError, match="SHA-256"):
+            run("acquire")
+    # Removing the declaration from both records must still fail portfolio completeness.
+    for name in c.SPEC["decoders"]:
+        records = receipt["decoder_sha256"][c.PANELS[0]]
+        missing = records.pop(name)
+        with pytest.raises(ValueError, match="portfolio"):
+            c._verify_decoders(folder, dict(frozen, decoder_sha256=receipt["decoder_sha256"]), receipt)
+        records[name] = missing
+
+    for change in (dict(authorized=False), dict(authorized=1), dict(expected_spec_sha256="wrong"),
                    dict(expected_freeze_receipt_sha256="wrong")):
         with pytest.raises(ValueError, match="authorization"):
             run("acquire", **change)
@@ -320,7 +509,22 @@ def test_full_offline_release(tmp_path, monkeypatch):
     assert calls == [(str(i), page) for i in rosters[-1] for page in (1, 2)]
     assert read(marker) == completed
     audit = read(raw / "custody_audit.json")
-    assert audit["outside_utc_window"] == len(rosters[-1])
+    assert audit["discarded_pre_utc_bst_rows"] == audit["outside_utc_window"] == 4*len(rosters[-1])
+    assert audit["utc_half_open_window"] == c.WINDOW["utc_half_open_window"]
+    for directory in (folder, folder / "decoders", raw):
+        assert sealed_modes[directory] == 0o555
+        if os.name == "posix":
+            assert stat.S_IMODE(directory.stat().st_mode) == 0o555
+        for path in directory.iterdir():
+            if path.is_file():
+                assert sealed_modes[path] == 0o444
+    for site in rosters[-1]:
+        with gzip.open(raw / f"site_{site}.csv.gz", "rt", encoding="utf-8") as stream:
+            rows = list(csv.DictReader(stream))
+        assert [r["Total Volume"] for r in rows] == [str(site), "15", "30"]
+        instants = [c.london_to_utc(datetime.fromisoformat(r["Report Date"]) + c._interval(r)*c.STEP)
+                    for r in rows]
+        assert instants == [c.START, datetime(2024, 5, 1, tzinfo=timezone.utc), c.STOP-c.STEP]
     assert audit["ambiguous_wall_time"] == audit["nonexistent_wall_time"] == 0
     assert audit["valid_site_slots"] == 24
     for panel, roster in zip(c.PANELS, rosters, strict=True):
@@ -331,10 +535,14 @@ def test_full_offline_release(tmp_path, monkeypatch):
     with pytest.raises(ValueError, match="journal"):
         run("acquire")
     lock = out / "score_attempt.lock"
-    with pytest.raises(ValueError, match="authorization"):
-        run("score", authorized=False)
-    with pytest.raises(ValueError, match="authorization"):
-        run("score", changed=True)
+    with monkeypatch.context() as preflight:
+        preflight.setattr(c, "_verify_acquisition", lambda *args: pytest.fail("premature evaluation access"))
+        for bad in (dict(authorized=False), dict(changed=True), dict(tier2_web_review_sha256=""),
+                    dict(expected_dev_splits_sha256={}), dict(authorization_issued_at_utc="invalid")):
+            with pytest.raises(ValueError, match="authorization"):
+                run("score", **bad)
+        for family in c.SPEC["decoders"]:
+            corrupt_checkpoint("score", c.PANELS[-1], family)
     manifest = raw / "custody_manifest.json"
     original = manifest.read_bytes()
     manifest.chmod(0o644)
@@ -349,6 +557,13 @@ def test_full_offline_release(tmp_path, monkeypatch):
     with pytest.raises(FileExistsError):
         run("score")
     lock.unlink()
+    from sensingcompress.v2 import phase3_d4_scalable as scalable
+
+    def no_fit(*args, **kwargs):
+        pytest.fail("Offline scoring attempted a refit")
+
+    monkeypatch.setattr(scalable, "fit_d4_scalable", no_fit)
+    monkeypatch.setattr(scalable.linear, "_ridge_fit", no_fit)
     result = run("score")
     assert lock.exists()
     with pytest.raises(ValueError, match="journal"):
@@ -367,6 +582,12 @@ def test_full_offline_release(tmp_path, monkeypatch):
     compact = read(summary)["panels"]
     assert set(panels) == set(c.PANELS)
     for panel, data in panels.items():
+        assert compact[panel]["decoders"] == data["decoders"]
+        check_decoder_scores(data["decoders"], c.SPEC["decoders"], c.operational_blocks())
+        for family in c.SPEC["decoders"]:
+            for point in data["decoders"][family]:
+                assert point["full"]["cells"] == 3
+                assert all(p["cells"] == 1 for p in point["blocks"].values())
         level = data["level1"]
         assert level["nominal"] == level["scored"] == 36
         assert set(level["losses"]) == set(c.ENDPOINTS["level1"]["models"])
@@ -398,7 +619,7 @@ def test_full_offline_release(tmp_path, monkeypatch):
             for point in curve["curve"]:
                 assert point["lost"] == len(set(order[:point["budget"]]).intersection(failed))
     if os.name == "posix":
-        for path in (out / "tier3a_freeze_manifest.json", out / "tier3a_freeze_receipt.json",
+        for path in (folder / "tier3a_freeze_manifest.json", folder / "tier3a_freeze_receipt.json",
                      evaluation, summary, journal, marker):
             assert stat.S_IMODE(path.stat().st_mode) == 0o444
 
@@ -428,6 +649,64 @@ def test_other_robustness_calendars(entry, family, slots, full, tail):
         assert calendar["last_authorized_interval_start"] == "2026-05-10T15:55"
 
 
+def check_decoder_scores(scores, families, blocks):
+    assert set(scores) == set(families)
+    for points in scores.values():
+        assert [p["budget_frac"] for p in points] == [.10, .20, .50]
+        for point in points:
+            assert point["rotation"] == 0 and point["placement"] == "P2_phys"
+            assert set(point["blocks"]) == set(blocks)
+            full = point["full"]
+            parts = list(point["blocks"].values())
+            assert full["cells"] == sum(p["cells"] for p in parts)
+            for p in [full, *parts]:
+                assert p["cells"] > 0 and p["standardized_sites"] > 0
+                assert np.isfinite(p["physical"]) and np.isfinite(p["equal_site_standardized"])
+            assert full["physical"]**2 == pytest.approx(
+                sum(p["physical"]**2*p["cells"] for p in parts) / full["cells"])
+
+
+@pytest.mark.parametrize("panel", ["pems_d4_fwy101_L0", "pems_d4_all_mainline_L1", "pems_04050607_mainline_L2"])
+def test_robustness_pems_authorized_denominator(tmp_path, monkeypatch, panel):
+    entry = "pems_d4_2026_05_04_to_2026_05_10"
+    ids = synthetic_panel(tmp_path, panel, range(13))
+    dates = np.arange("2026-05-04", "2026-05-10T16:00", np.timedelta64(5, "m"), dtype="datetime64[ns]")
+    y = np.random.default_rng(42).uniform(10, 30, (len(dates), len(ids)))
+    path = tmp_path / "later.npz"
+    np.savez(path, dates_eval_ns=dates.view("i8"), site_ids=ids, Y_eval_raw=y, mask_eval=np.isfinite(y))
+    original = robustness._read_eval
+    fitted = []
+    fit = c.fit_ridge_decoders
+
+    def trace_fit(state):
+        for model in fit(state):
+            fitted.append(model["ridge_fit"][0].tolist())
+            yield model
+
+    def open_later(*args):
+        assert list(map(len, fitted)) == [1, 2, 5]
+        return original(*args)
+
+    monkeypatch.setattr(c, "fit_ridge_decoders", trace_fit)
+    monkeypatch.setattr(robustness, "_read_eval", open_later)
+    data = read(robustness.run(tmp_path, panel, entry, path, tmp_path))
+    if panel == "pems_04050607_mainline_L2":
+        assert data["pems_district_scope_note"] == "post_stage3b_d4_d7_extension_paired_with_d4_registry_window"
+    else:
+        assert "pems_district_scope_note" not in data
+    assert data["strict_confirmation_eligible"] is False
+    assert data["calendar"]["authorized_slots"] == 1920
+    assert data["calendar"]["excluded_boundary_slots"] == 96
+    assert len(data["q3"]["blocks"]) == 3
+    for block in data["q3"]["blocks"]:
+        assert block["slots"] == 1920
+        for group in ("input_pool", "held_target"):
+            assert block[group]["availability"] == 1.
+            assert block[group]["scheduled"] == block[group]["observed"]
+    check_decoder_scores(data["decoders"], [c.D1, c.D3], ["block_1"])
+    assert [p["budget"] for p in data["decoders"][c.D3]] == [1, 2, 5]
+
+
 def test_robustness_power_and_receipt(tmp_path):
     panel, entry = "tamu_load_N1125", "tamu_and_simbench_q4_2016"
     ids = synthetic_panel(tmp_path, panel, range(6), power=True)
@@ -445,6 +724,7 @@ def test_robustness_power_and_receipt(tmp_path):
     assert data["calendar"]["complete_blocks"] == 3 and data["calendar"]["partial_slots"] == 48
     assert data["q3"]["summary"]["scored_rotation_blocks"] == 9
     assert data["q4_q5"]["radius_unit"] == "graph_hops"
+    check_decoder_scores(data["decoders"], [c.D1, c.D3], ["block_1", "block_2", "block_3", "partial"])
     assert output.with_suffix(".sha256").read_text().strip() == sha256(output.read_bytes()).hexdigest()
     with pytest.raises(ValueError, match="calendar"):
         robustness._read_eval(path, dates + 1, ids, {})

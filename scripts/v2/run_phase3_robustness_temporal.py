@@ -21,9 +21,10 @@ from sensingcompress.v2.scaling_protocol import _canonical_json
 
 
 ROLE = "V2_SEALED_WITH_LEGACY_V1_OVERLAP"
+PEMS_L2 = "pems_04050607_mainline_L2"
 PANELS = {
     "webtris": ("webtris_m25_L0", "webtris_major_motorways_L1", "webtris_all_active_L2"),
-    "pems": ("pems_d4_fwy101_L0", "pems_d4_all_mainline_L1"),
+    "pems": ("pems_d4_fwy101_L0", "pems_d4_all_mainline_L1", PEMS_L2),
     "epa": ("epa_ca_L0", "epa_west_us_L1", "epa_us_L2"),
     "eea": ("eea_germany_L0", "eea_west_central_eu_L1", "eea_europe_L2"),
     "tamu_and_simbench": ("tamu_load_N1125", "tamu_voltage_N2000", "tamu_voltage_N10000",
@@ -50,14 +51,15 @@ def _calendar(entry, family):
     permitted = dates[dates - np.timedelta64(offset, "h") < stop]
     width = days * 1440 // step
     count, remainder = divmod(len(dates), width)
-    blocks = {f"block_{i+1}": slice(i*width, (i+1)*width) for i in range(count)}
+    # Preserve the provider's weekly block label but score only the authorized intersection.
+    blocks = {f"block_{i+1}": slice(i*width, min((i+1)*width, len(permitted))) for i in range(count)}
     if remainder:
-        blocks["partial"] = slice(count*width, len(dates))
+        blocks["partial"] = slice(count*width, len(permitted))
     calendar = dict(inclusive_date_start=entry["inclusive_date_start"],
                     inclusive_date_end=entry["inclusive_date_end"], time_convention=entry["time_convention"],
                     cadence_minutes=step, block_days=days, complete_blocks=count, partial_slots=remainder,
                     last_authorized_interval_start=str(permitted[-1]),
-                    excluded_utc_boundary_slots=len(dates) - len(permitted))
+                    authorized_slots=len(permitted), excluded_boundary_slots=len(dates) - len(permitted))
     return permitted.astype("datetime64[ns]").view(np.int64), blocks, calendar
 
 
@@ -98,17 +100,16 @@ def run(dev_root, panel, registry_entry_id, eval_npz, out_dir):
     identity = dict(panel_id=panel, registry_entry_id=registry_entry_id, quantity=quantity, unit=train.unit)
     dates, blocks, calendar = _calendar(entry, family)
     state = custody.fit_panel(train, panel)
+    del state["placement"]
+    ridges = list(custody.fit_ridge_decoders(state))
     del train
-    for key in ("laplacian", "placement"):
-        del state[key]
     y = _read_eval(eval_npz, dates, state["station_ids"], identity)
-    # Preserve a seven-day denominator for PeMS without reading the excluded hours.
-    if excluded := calendar["excluded_utc_boundary_slots"]:
-        y = np.pad(y, ((0, excluded), (0, 0)), constant_values=np.nan)
-    scores = custody.evaluate_panel(state, y, blocks)
+    scores = custody.evaluate_panel(state, y, blocks, ridges)
     result = dict(scores, **identity, calendar=calendar, dev_model_provenance=entry["dev_model_provenance"],
                   evidence_tier="robustness_only_legacy_v1_overlap", strict_confirmation_eligible=False,
                   registry_exposure_role=ROLE)
+    if panel == PEMS_L2:
+        result["pems_district_scope_note"] = "post_stage3b_d4_d7_extension_paired_with_d4_registry_window"
     payload = _canonical_json(result)
     output = Path(out_dir) / f"robustness_{panel}_{registry_entry_id}.json"
     output.parent.mkdir(parents=True, exist_ok=True)
