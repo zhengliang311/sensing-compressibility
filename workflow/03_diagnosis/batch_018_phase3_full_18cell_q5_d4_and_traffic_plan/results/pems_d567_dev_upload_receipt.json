@@ -1,0 +1,297 @@
+{
+  "remote_dir": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-v2/data/pems_d4567_dev",
+  "dev_days": [
+    "2026_04_13",
+    "2026_04_14",
+    "2026_04_15",
+    "2026_04_16",
+    "2026_04_17",
+    "2026_04_18",
+    "2026_04_19",
+    "2026_04_20",
+    "2026_04_21",
+    "2026_04_22",
+    "2026_04_23",
+    "2026_04_24",
+    "2026_04_25",
+    "2026_04_26",
+    "2026_04_27",
+    "2026_04_28",
+    "2026_04_29",
+    "2026_04_30",
+    "2026_05_01",
+    "2026_05_02",
+    "2026_05_03"
+  ],
+  "total_dev_files_d4567": 88,
+  "uploaded_d567_files": 66,
+  "uploaded_bytes": 592698174,
+  "sha256_verified_all_66": true,
+  "week4_excluded": true,
+  "files": {
+    "d05_text_meta_2026_03_27.txt": {
+      "sha256": "f012b76df698ae4e85154bd084267627c5369a196167d5676face1b1c5c747d2",
+      "bytes": 61280
+    },
+    "d05_text_station_5min_2026_04_13.txt.gz": {
+      "sha256": "95ebc08f3acddefd2bc54bf8670ef5a53c9148c4d82f7343228edcece81bd05f",
+      "bytes": 3577655
+    },
+    "d05_text_station_5min_2026_04_14.txt.gz": {
+      "sha256": "4d86870fea1a30ba8c47b49328d49d8616cecca681263b413ae4902c4ec0972e",
+      "bytes": 3594691
+    },
+    "d05_text_station_5min_2026_04_15.txt.gz": {
+      "sha256": "2ae984e3349475d8c4b9976f827675260a7e4f4b3a3c9029946ce5a97240be71",
+      "bytes": 3602140
+    },
+    "d05_text_station_5min_2026_04_16.txt.gz": {
+      "sha256": "b78dca8b42b5094a95402586abf37c1bcaab5400c6424f036eed85a565e8e7a2",
+      "bytes": 3633827
+    },
+    "d05_text_station_5min_2026_04_17.txt.gz": {
+      "sha256": "b60658eeff003b964a1a79b42edf483e0a5820ea6afa5f71ab32b9283f9156ed",
+      "bytes": 3668323
+    },
+    "d05_text_station_5min_2026_04_18.txt.gz": {
+      "sha256": "27f634fdca9a6785096e0e24d29bafb27c1f871c2b20324d5e45109b2ede55d9",
+      "bytes": 3566007
+    },
+    "d05_text_station_5min_2026_04_19.txt.gz": {
+      "sha256": "5e14cf24211b23804889698d296e7765e8fe9e0819c0ebfd59ed2141466a159f",
+      "bytes": 3503449
+    },
+    "d05_text_station_5min_2026_04_20.txt.gz": {
+      "sha256": "69f7743806cacfeefdaf55da0075dad2e7c8fe8fc23fb082ed72d2b1acc73a70",
+      "bytes": 3594130
+    },
+    "d05_text_station_5min_2026_04_21.txt.gz": {
+      "sha256": "cce2819bf3a2cd964ea049f14d2cc59c5bf42a6a16e14ea16564e7a0548bb3ed",
+      "bytes": 3580657
+    },
+    "d05_text_station_5min_2026_04_22.txt.gz": {
+      "sha256": "7f12f9ddf863179199bf87a275e5e3889ff37e59aa7e05e5395cc93c38a548c2",
+      "bytes": 3602269
+    },
+    "d05_text_station_5min_2026_04_23.txt.gz": {
+      "sha256": "f3ee69f6a178bf38735beae1196296085a5cb00cda245d1ee2fccd686bd810b9",
+      "bytes": 3629938
+    },
+    "d05_text_station_5min_2026_04_24.txt.gz": {
+      "sha256": "85e6e8199a3325e2ceec4aee78478c86ecaaaede12050330c2df1452033be7eb",
+      "bytes": 3663473
+    },
+    "d05_text_station_5min_2026_04_25.txt.gz": {
+      "sha256": "8dc14d2a3a411424b353195bcb144e974fca5a48013441e34f0e7885576cbea8",
+      "bytes": 3564637
+    },
+    "d05_text_station_5min_2026_04_26.txt.gz": {
+      "sha256": "e2d7ff60c87121c2b7e6bb50db3d4302731ee77565940bde9303162a94e74430",
+      "bytes": 3495692
+    },
+    "d05_text_station_5min_2026_04_27.txt.gz": {
+      "sha256": "c92fd594a379b17bee04cf431ac45372ac53e5691406bca14739c3901f09c07f",
+      "bytes": 3589457
+    },
+    "d05_text_station_5min_2026_04_28.txt.gz": {
+      "sha256": "a49c5dd302ef636066044e0a4cd1d972008c52cbaa8c9f24031e49164ce97e08",
+      "bytes": 3606559
+    },
+    "d05_text_station_5min_2026_04_29.txt.gz": {
+      "sha256": "439e5ec1e7c90a88ce6cb37707a7628c8595bb0821305eb9782c2712a639ed82",
+      "bytes": 3607328
+    },
+    "d05_text_station_5min_2026_04_30.txt.gz": {
+      "sha256": "c8f067fcbc602e10ee22318130497df948704cfefe7cd68dad3df32d962f1d02",
+      "bytes": 3636766
+    },
+    "d05_text_station_5min_2026_05_01.txt.gz": {
+      "sha256": "5941a61c321aada0ad22e7743583c0d120ca2c195babd11b6b04fc4f69fab352",
+      "bytes": 3657871
+    },
+    "d05_text_station_5min_2026_05_02.txt.gz": {
+      "sha256": "34510e20af2cf052b62552117315189a40aa54aa1f24ba77f800b2c721cfac97",
+      "bytes": 3559334
+    },
+    "d05_text_station_5min_2026_05_03.txt.gz": {
+      "sha256": "79f0aba9227edf09178089ccc26bd6ab6c6b214eb8ac862809000f86e21ad2b4",
+      "bytes": 3496609
+    },
+    "d06_text_meta_2024_10_30.txt": {
+      "sha256": "12aa3561bd871eb5998623def40b96fb2c5ccb2cbe8525e9f2ff5c74e7569458",
+      "bytes": 68049
+    },
+    "d06_text_station_5min_2026_04_13.txt.gz": {
+      "sha256": "40be2aafe8d7840137fd98dff4135307e82d2e7b7bd1ac31911cab93aa47dfd8",
+      "bytes": 6032393
+    },
+    "d06_text_station_5min_2026_04_14.txt.gz": {
+      "sha256": "1c79fdc971af25928408f537fe60da8046ec471970cca0c5d6764f128fe39777",
+      "bytes": 6048795
+    },
+    "d06_text_station_5min_2026_04_15.txt.gz": {
+      "sha256": "9aeadcbc4fe8bada48b9cb1ea6e999a1e77836f076a5e7688a2f42f931d66a71",
+      "bytes": 6054240
+    },
+    "d06_text_station_5min_2026_04_16.txt.gz": {
+      "sha256": "ae640032de5d0882ccea7cb4140967389d075c719e21d223cc4777d1128ac2ae",
+      "bytes": 6041998
+    },
+    "d06_text_station_5min_2026_04_17.txt.gz": {
+      "sha256": "102e8dba3a621947bf299c19452d2cc12ed641d8f4cf25b3ee34a3e43754b145",
+      "bytes": 6015040
+    },
+    "d06_text_station_5min_2026_04_18.txt.gz": {
+      "sha256": "e5b5f77a16a3b538fd25092aee5b7725bff5fc09f50c1cdb72a867f66948de41",
+      "bytes": 5858263
+    },
+    "d06_text_station_5min_2026_04_19.txt.gz": {
+      "sha256": "76e4c8e1abab5aff999aca17d41337cbbff3a670828bba0c7c29311f50846a58",
+      "bytes": 5872525
+    },
+    "d06_text_station_5min_2026_04_20.txt.gz": {
+      "sha256": "6694eadee918b301573418972e34d41b6ef114ef783876dd864ae3d41f187b16",
+      "bytes": 6047550
+    },
+    "d06_text_station_5min_2026_04_21.txt.gz": {
+      "sha256": "f18996467b44953267b9d2fb8b9f27050cf6412515c8df9042c3b769f07e0a8e",
+      "bytes": 6025390
+    },
+    "d06_text_station_5min_2026_04_22.txt.gz": {
+      "sha256": "f344fa1bc1cf9dcb537c20196065734ce1dc0b1f941fb5b4460d30bb044444f3",
+      "bytes": 6034203
+    },
+    "d06_text_station_5min_2026_04_23.txt.gz": {
+      "sha256": "ecfc2a53f30881acffb3e62a3b94bc6a49b5ab12626306d104ca998c2355f001",
+      "bytes": 6048433
+    },
+    "d06_text_station_5min_2026_04_24.txt.gz": {
+      "sha256": "d65e00f00b8026b01e5d80d5e88d701bb36ac73ecf299935d4ec7649c6fc4692",
+      "bytes": 6079391
+    },
+    "d06_text_station_5min_2026_04_25.txt.gz": {
+      "sha256": "3b17a8819e91459ac6809d98d5d66b6ca451347f69eef9b35246dd2d20395770",
+      "bytes": 5923606
+    },
+    "d06_text_station_5min_2026_04_26.txt.gz": {
+      "sha256": "9a5618563a32304d2dd23ad1110fc27d09744e15a230776ba278ef73d4c278b4",
+      "bytes": 5805979
+    },
+    "d06_text_station_5min_2026_04_27.txt.gz": {
+      "sha256": "5d44ec3ef94ae2b1866ab921f77dd7b42d0e3cd6a59166b7ff65625db228c653",
+      "bytes": 6006166
+    },
+    "d06_text_station_5min_2026_04_28.txt.gz": {
+      "sha256": "dc0731f1c71adbd36780b8c343e95f563b357c05207fc12846302885d7871f5f",
+      "bytes": 6017691
+    },
+    "d06_text_station_5min_2026_04_29.txt.gz": {
+      "sha256": "8c8177fdc51a9626201d4b215174f5f6a645c6ba535811d73e9bd91a5fefe781",
+      "bytes": 6016349
+    },
+    "d06_text_station_5min_2026_04_30.txt.gz": {
+      "sha256": "dcc8383078c4362aa3c3e31f0eafaad260c91c5d3451098c32bb71512f1d22ef",
+      "bytes": 6021285
+    },
+    "d06_text_station_5min_2026_05_01.txt.gz": {
+      "sha256": "d2253f15bada2c6e807a9698b2d9d2af0d44b0f04c6143469a59961d3ed0fb72",
+      "bytes": 6064575
+    },
+    "d06_text_station_5min_2026_05_02.txt.gz": {
+      "sha256": "d2d67f16dc312e706c04345704b301adf24159e4aab3b74fbf619320fc0fe18c",
+      "bytes": 5913883
+    },
+    "d06_text_station_5min_2026_05_03.txt.gz": {
+      "sha256": "61c334b97ae459486efbc3a098aaa28fed5a533f60ea310c7680cfee669d9d92",
+      "bytes": 5836841
+    },
+    "d07_text_meta_2023_12_22.txt": {
+      "sha256": "4bdfd9e064a46688848dd7a923bf750a67c251120eec45d6c1036c2ba22536f0",
+      "bytes": 410709
+    },
+    "d07_text_station_5min_2026_04_13.txt.gz": {
+      "sha256": "ef7f98c42d2ff5593f2e4580750d546fd53028182ef7d32a51fb7ecc040a8810",
+      "bytes": 18735136
+    },
+    "d07_text_station_5min_2026_04_14.txt.gz": {
+      "sha256": "c986b15006207dc927ba4a4c0fc84d7ddc1481609f6c363ebdbd20fa65cc49f9",
+      "bytes": 18644401
+    },
+    "d07_text_station_5min_2026_04_15.txt.gz": {
+      "sha256": "adeb144309eabf60ef2183ce75098b4b729453b8127628170a5e013602ad9f67",
+      "bytes": 18751636
+    },
+    "d07_text_station_5min_2026_04_16.txt.gz": {
+      "sha256": "cebb3feffc6cacf31dd1b1c9446020d4214c32567783a1d286dc1b97cbf27495",
+      "bytes": 18734821
+    },
+    "d07_text_station_5min_2026_04_17.txt.gz": {
+      "sha256": "2d5f2f7cc528d122adc0dc45189adc5b158cbfecbb0a993f0ee9fa900d945e65",
+      "bytes": 18748759
+    },
+    "d07_text_station_5min_2026_04_18.txt.gz": {
+      "sha256": "3e2737d1360fc246735b6bf0bcd16df2c2bd665511471f41e1968c5c11ef6021",
+      "bytes": 18451605
+    },
+    "d07_text_station_5min_2026_04_19.txt.gz": {
+      "sha256": "418686eed22e869d40d3ef65e3389ccfdb388108d970b52ef04449a14567e96f",
+      "bytes": 18393486
+    },
+    "d07_text_station_5min_2026_04_20.txt.gz": {
+      "sha256": "64e64ecf6be8a28b5b7276f93bf2d2e59bfe4d17800e8e9f0ec13e05d421d835",
+      "bytes": 18553925
+    },
+    "d07_text_station_5min_2026_04_21.txt.gz": {
+      "sha256": "35742af262201984071e5ce3fcba6fb80a2a94847bdab78f23c8ed1e16963509",
+      "bytes": 18755528
+    },
+    "d07_text_station_5min_2026_04_22.txt.gz": {
+      "sha256": "332017e3e3fca90e63dc40024fef7c98981c59e100c75caba92e983686599e5b",
+      "bytes": 18809142
+    },
+    "d07_text_station_5min_2026_04_23.txt.gz": {
+      "sha256": "ee68a521466df398e333e8571e9610c600b60a075ed53c4b10174d38d33dc8d8",
+      "bytes": 18756450
+    },
+    "d07_text_station_5min_2026_04_24.txt.gz": {
+      "sha256": "4d5b947e95282e5b537bd4a207a9b765bd0503e6bf9f6dcb890ac579a70e2ed5",
+      "bytes": 18650758
+    },
+    "d07_text_station_5min_2026_04_25.txt.gz": {
+      "sha256": "4ed2342ad5e6dc0377ac049469af6e9aef5cae0ab1cd3d6ebd4127422b047e32",
+      "bytes": 18619827
+    },
+    "d07_text_station_5min_2026_04_26.txt.gz": {
+      "sha256": "f2ab57d3e1efec96e495ec26e31b23d7d3a74d87acf3bf7576630e0922c3b068",
+      "bytes": 18238532
+    },
+    "d07_text_station_5min_2026_04_27.txt.gz": {
+      "sha256": "654dd757cfe1f3acdbb7ed52f19a5cd1d48f196ee7dc51e258e2c483e3d22530",
+      "bytes": 18572104
+    },
+    "d07_text_station_5min_2026_04_28.txt.gz": {
+      "sha256": "11405db2d2b2042b6658ea608cf2ed6251205155cc6944771d4457783e99eee1",
+      "bytes": 18634705
+    },
+    "d07_text_station_5min_2026_04_29.txt.gz": {
+      "sha256": "d12c84ff3023e72f2a2fa21f8e00102b5bc91a0e625d0e323df355be84c18137",
+      "bytes": 18744028
+    },
+    "d07_text_station_5min_2026_04_30.txt.gz": {
+      "sha256": "f99b72750cdaa61afef417d958370f8cf35c76e93858e8e16be32f2f5b34881d",
+      "bytes": 18654003
+    },
+    "d07_text_station_5min_2026_05_01.txt.gz": {
+      "sha256": "6b25ff0d549baec4667d5a66984bb4bd7c3e0b93dd469ff46c1a05f218f8e973",
+      "bytes": 18699900
+    },
+    "d07_text_station_5min_2026_05_02.txt.gz": {
+      "sha256": "053d6a08e74f01697bcea797742f5ece1b5529bde4c7c1fe655783f74e8c6385",
+      "bytes": 18509101
+    },
+    "d07_text_station_5min_2026_05_03.txt.gz": {
+      "sha256": "b6cbc41c2dc756a8370d32309b089153b7744f4ac22a8321412a663682813b82",
+      "bytes": 18304881
+    }
+  }
+}
