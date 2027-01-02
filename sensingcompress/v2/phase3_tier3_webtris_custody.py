@@ -673,13 +673,28 @@ def _overlap_audit(panels, entry):
 
 
 def _warm_torch_serialization():
-    """Pre-load PyTorch serialization hooks before enabling the offline audit guard."""
+    """Pre-load PyTorch serialization, autograd, and D4 runtime hooks before enabling the offline audit guard."""
     import torch
+    from . import phase3_d4_scalable  # noqa: F401
 
+    for mod in ("torch.optim", "torch.distributed.nn", "torch.distributed.fsdp", "torch.distributed.tensor"):
+        try:
+            __import__(mod)
+        except Exception:
+            pass
+    layer = torch.nn.Linear(1, 1)
+    opt = torch.optim.AdamW(layer.parameters(), lr=1e-3)
+    layer(torch.zeros(1, 1)).sum().backward()
+    opt.step()
+    sample = {
+        "weights": layer.state_dict(),
+        "tail": torch.zeros(1),
+        "tail_mask": torch.zeros(1, dtype=torch.bool),
+    }
     buf = io.BytesIO()
-    torch.save({}, buf)
+    torch.save(sample, buf)
     buf.seek(0)
-    torch.load(buf, weights_only=True)
+    torch.load(buf, map_location="cpu", weights_only=True)
 
 
 def freeze(dev_root, out_dir, stage3b_predictions_json=None, d4_epochs=None):
