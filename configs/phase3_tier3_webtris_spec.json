@@ -1,0 +1,74 @@
+{
+  "protocol_id": "phase3_tier3_webtris_v1",
+  "registry_entry_id": "webtris_uk_2024_04_01_to_2024_06_30",
+  "access": "sealed",
+  "provider": "webtris",
+  "product_version": "WebTRIS_15min_v1",
+  "panel_id": "webtris_uk",
+  "parent_group": "webtris",
+  "station_alias_namespace": "webtris",
+  "quantity": "vehicle_count",
+  "unit": "veh/15min",
+  "exposure_role": "SEALED_AFTER_OVERLAP_AUDIT",
+  "approved_purpose": "strict_confirmation",
+  "outcome_authorization": "strict_confirmation",
+  "panels": ["webtris_m25_L0", "webtris_major_motorways_L1", "webtris_all_active_L2"],
+  "dev_train_window": ["2024-01-01", "2024-02-11"],
+  "dev_val_window": ["2024-02-12", "2024-03-03"],
+  "eval_window": {
+    "inclusive_date_start": "2024-04-01",
+    "inclusive_date_end": "2024-06-30",
+    "utc_half_open_window": ["2024-04-01T00:00:00Z", "2024-06-30T23:00:00Z"],
+    "interval_semantics": "interval_start",
+    "cadence_minutes": 15,
+    "max_complete_slots_per_site": 8732,
+    "time_convention": "UK_Europe_London_to_UTC",
+    "operational_blocks": {
+      "block_1_apr": ["2024-04-01T00:00:00Z", "2024-05-01T00:00:00Z"],
+      "block_2_may": ["2024-05-01T00:00:00Z", "2024-05-31T00:00:00Z"],
+      "block_3_jun": ["2024-05-31T00:00:00Z", "2024-06-30T23:00:00Z"]
+    }
+  },
+  "stage3b_primary_freeze_sha256": "80baa1883bcc53d81dc74f16ae1e1805aca3477667595f9db97d2fb1da6aecde",
+  "pems_future_status": "unavailable_requires_authenticated_caltrans_login_zero_bypass",
+  "release": {
+    "required_fields": ["authorized", "expected_freeze_receipt_sha256", "spec_sha256"],
+    "authorized_meaning": "The custodian has checked later reuse and station overlap for the frozen inventory and cleared this window for strict confirmation.",
+    "required_before_acquisition": "Complete frozen Stage 3B forecasts for all three panels"
+  },
+  "design": {
+    "sentinel_rotations": 3,
+    "stratify_all": true,
+    "budget_convention": "canonical_supported_floor_with_anchors",
+    "decoder": "D1",
+    "calibration": "Phase 2C expanding training prefixes with one replay warmup and six subsequent origins"
+  },
+  "primary_endpoints": {
+    "level1": {
+      "models": ["path_a", "null_const_frac", "null_size_only_hazard_matched_reg"],
+      "services": ["physical", "equal_site_standardized"],
+      "placements": ["P2_phys", "P2_std", "MI"],
+      "eps_ratios": [0.25, 0.50],
+      "metrics": ["joint_log_loss", "event_log_loss", "conditional_budget_contribution", "brier"],
+      "outcome": "First positive budget meeting the threshold, or no hit. Report zero-anchor hits and insufficient support separately."
+    },
+    "q3": {
+      "policies": ["option_b_regime_envelope", "option_a_partial_pool", "all_six_max", "latest_three_max", "pooled_legacy", "calibrated_lw", "historical_d1_replay"],
+      "placements": ["P2_phys", "MI", "random"],
+      "eps_ratios": [0.10, 0.15, 0.20, 0.25, 0.30, 0.35, 0.40, 0.45, 0.50, 0.60, 0.75, 1.0],
+      "metrics": ["ff_rate_given_declared", "fa_rate_given_achievable", "avg_excess_sensors", "availability_shift"],
+      "primary_policy": "option_b_regime_envelope",
+      "max_ff": 0.05,
+      "aggregation": "Pool counts over the three blocks and rotations within each scale. Require observed targets in every block and rotation and at least one declaration."
+    },
+    "q4_q5": {
+      "placements": ["P2_phys", "P2_std", "P4_020", "P5_block_a_opt", "MI", "spatial_coverage", "random"],
+      "normal_outage_rate": 0.0,
+      "random_persistent_outage_rate": 0.20,
+      "paired_seeds": [20270101, 20270102, 20270103, 20270104, 20270105, 20270106, 20270107, 20270108, 20270109, 20270110],
+      "failure_population": "Sample ceil(0.20 * eligible candidates) once per seed and rotation. Intersect each persistent footprint with installed prefixes without replacement.",
+      "disk_radius_km": 8,
+      "block_design": "Alternate disjoint maximin disks between design and evaluation. Assign half the design mass to normal service and split the remainder equally among design disks."
+    }
+  }
+}
