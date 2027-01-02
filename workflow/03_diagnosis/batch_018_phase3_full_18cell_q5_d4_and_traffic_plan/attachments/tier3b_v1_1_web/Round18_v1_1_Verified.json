@@ -1,0 +1,163 @@
+{
+  "execution_pin": "2488d782ba51a87688de410568592d7155efa5b7",
+  "amendment_audit": "8f26c9de0f22ccbdd7d0ea9184f003f3f9a6f61901977050fe105037b8c0885a",
+  "raw_spec_sha256": "6d759dc8673383e4015a1adef835def1e447fdfeeb09c46eb0bb7be9903399b8",
+  "custody_lf": "9211170c87421953925c35d45a8d6f47da9753d76d0ad02e1655d2b549cf125c",
+  "original_freeze": {
+    "spec": "027f3db5e82fc70f384b808c0a74c72e4e3df65ce6a49430424754b9690c6224",
+    "receipt": "74edf3e4a48b05ba71e2e85ae673c6145ef30dde7a373d0f93c3358dc5485248",
+    "journal": "4ecb3d3997387e2184c2d5b2f8ed4d3677b0e04f758327afd90e96591015d2d0",
+    "manifest_commitment": "8feeac59433d21525e5b071487482a2b4e797484e2ec77a7bf2257e3ed435028",
+    "freeze_utc": "2027-01-02T10:40:22.900678+00:00",
+    "decoder_commitments": 21,
+    "dev_commitments": 6,
+    "forecast_count_reported": 108,
+    "reported_overlap": 0,
+    "eval_authorized": false,
+    "raw_present_reported": false
+  },
+  "history": {
+    "original_review": "b742e4ca933b75fd5b8c38f8e9842fd75abb609ff3b2fcf038703316090e58d4",
+    "spent_grant": "9107f164b07f8df9e5ee56690cbc26b16b39957a3f1f5c3cbbf3b5a71b775b6b",
+    "grant_utc": "2027-01-02T11:39:19.608180+00:00",
+    "aborted_head_reported": "2309408c1a3c5c0f298f22ceaa64f50df7e14ad57c3c532e13b49587b3d18f88",
+    "aborted_journal_checked": false
+  },
+  "interval_synthetic": {
+    "slot_ending_accepted": 86496,
+    "adjacent_rejected": 190,
+    "ending_only_total": 86401,
+    "ending_only_accepted": 289,
+    "ending_only_rejected": 86112
+  },
+  "bst_synthetic": {
+    "conflicting_provider_id_rejected": true,
+    "complete_wire": 8736,
+    "dropped": 4,
+    "retained": 8732,
+    "blocks": [
+      2880,
+      2880,
+      2972
+    ],
+    "registry_archive": true,
+    "registry_wire": false,
+    "synthetic_in_window_speed_persisted": true,
+    "scheduled_union_cells": 53090560
+  },
+  "offline_http": {
+    "telemetry": {
+      "http_requests_total": 8,
+      "http_retries_total": 3,
+      "http_status_counts": {
+        "connection_or_timeout_error": 2,
+        "503": 1,
+        "200": 4,
+        "204": 1
+      },
+      "pages_fetched_total": 3,
+      "empty_204_sites": 3
+    },
+    "synthetic_header_gzip_bytes": 120,
+    "gzip_runtime": "1.4"
+  },
+  "external": "Host files not checked",
+  "new_grant": "No grant checked or issued",
+  "custody_diff": {
+    "changed": [
+      "_fetch_site",
+      "_interval",
+      "_reports",
+      "acquire"
+    ],
+    "added": [
+      "_http_telemetry"
+    ],
+    "unchanged": 43,
+    "old_synthetic_error": "Off-grid Time Period Ending"
+  },
+  "p1_synthetic": {
+    "numpy": "2.3.5",
+    "scipy": "1.17.0",
+    "pandas": "2.2.3",
+    "chains": [
+      {
+        "edges": [
+          1e-10,
+          1e-12,
+          1.0
+        ],
+        "first_row": [
+          0.9949386814296426,
+          -2.5735027220035162e-08
+        ],
+        "max_change": 0.0,
+        "warnings": 0
+      },
+      {
+        "edges": [
+          1.0,
+          1e-14,
+          1.0
+        ],
+        "first_row": [
+          0.9999999999999951,
+          0.0
+        ],
+        "max_change": 0.0,
+        "warnings": 0
+      }
+    ],
+    "P2": {
+      "frozen": 2.3698101189762766,
+      "updated": 2.369810118977345,
+      "absolute_difference": 1.0684786388992507e-12,
+      "max_prefix_change": 0.0
+    },
+    "webtris": {
+      "rejections": {
+        "slot96": "Invalid WebTRIS interval 96 in site_11_mock.csv",
+        "negative_slot": "Invalid WebTRIS interval -1 in site_11_mock.csv",
+        "wrong_window": "Missing in-window WebTRIS report for webtris::11",
+        "missing_site": "Missing in-window WebTRIS report for webtris::22",
+        "wrong_id": "WebTRIS report site mismatch in site_11_mock.csv",
+        "ambiguous": "Ambiguous in-window WebTRIS reports for webtris::11"
+      },
+      "blank_observations": 0,
+      "matched_rows_of_192": 1,
+      "target_selected": true,
+      "dual_id_counterexample": {
+        "provider_site_ids": [
+          22,
+          22
+        ],
+        "local_site_ids": [
+          11,
+          22
+        ],
+        "matched": [
+          "webtris::11",
+          "webtris::22"
+        ],
+        "absent": [],
+        "slot4": [
+          17.0,
+          17.0
+        ],
+        "incorrectly_accepted_both": true
+      }
+    },
+    "epa": {
+      "missing_archive_rejected": true,
+      "strict_roster_rejected": true,
+      "opt_in_absent": [
+        "epa::06-001-0022"
+      ],
+      "opt_in_matched": [
+        "epa::06-001-0011",
+        "epa::06-001-0033"
+      ]
+    }
+  },
+  "checked_at_utc": "2027-01-02T12:21:39.699595+00:00"
+}

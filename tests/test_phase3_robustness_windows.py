@@ -257,6 +257,27 @@ def test_webtris_selects_by_site_and_date_and_rejects_ambiguity(tmp_path):
         windows._webtris_raw(tmp_path, WEB_DATES, ids)
 
 
+@pytest.mark.parametrize("first,second", [("Site ID", "site_id"), ("site_id", "Site ID")])
+@pytest.mark.parametrize("bad_field,bad_value", [("Site ID", "22"), ("site_id", "22"),
+                                                  ("Site ID", ""), ("site_id", "")])
+def test_webtris_requires_all_site_identifiers_to_agree(tmp_path, first, second, bad_field, bad_value):
+    def write(site, fields):
+        (tmp_path / f"site_{site}.csv").write_text(
+            f"{first},Report Date,Time Interval,Total Volume,{second}\n"
+            f"{fields[first]},2000-01-01,4,17,{fields[second]}\n", encoding="utf-8")
+
+    ids = ["webtris::11", "webtris::22"]
+    fields = {"Site ID": "11", "site_id": "11"}
+    write("11", fields)
+    write("22", {"Site ID": "22", "site_id": "22"})
+    y = windows._webtris_raw(tmp_path, WEB_DATES, ids)
+    np.testing.assert_array_equal(y[4], [17., 17.])
+    fields[bad_field] = bad_value
+    write("11", fields)
+    with pytest.raises(ValueError, match="site mismatch"):
+        windows._webtris_raw(tmp_path, WEB_DATES, ids)
+
+
 def test_webtris_manifest_distinguishes_rows_from_output_slots(tmp_path):
     panel = "webtris_m25_L0"
     ids = ["webtris::11"]

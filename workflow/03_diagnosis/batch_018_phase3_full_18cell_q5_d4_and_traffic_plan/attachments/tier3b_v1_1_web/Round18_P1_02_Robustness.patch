@@ -1,0 +1,53 @@
+--- a/scripts/v2/materialize_phase3_robustness_windows.py
++++ b/scripts/v2/materialize_phase3_robustness_windows.py
+@@ -309,13 +309,17 @@
+         day_i = header.index("Report Date")
+         slot_i = header.index("Time Interval")
+         vol_i = header.index("Total Volume")
+-        site_i = header.index("site_id") if "site_id" in header else header.index("Site ID")
++        # The legacy downloader adds the requested site_id to each provider row.
++        # A local tag alone cannot override a conflicting provider Site ID.
++        site_cols = [i for i, key in enumerate(header) if key in ("site_id", "Site ID")]
++        if not site_cols:
++            raise ValueError(f"Missing WebTRIS site ID in {path.name}")
+         for row in reader:
+             if not row:
+                 continue
+-            if len(row) <= max(day_i, slot_i, vol_i, site_i):
++            if len(row) <= max(day_i, slot_i, vol_i, *site_cols):
+                 raise ValueError(f"Incomplete WebTRIS row in {path.name}")
+-            if row[site_i].strip() != local:
++            if any(row[i].strip() != local for i in site_cols):
+                 raise ValueError(f"WebTRIS report site mismatch in {path.name}")
+             offset = day_offsets.get(row[day_i].strip()[:10])
+             if offset is None:
+--- a/tests/test_phase3_robustness_windows.py
++++ b/tests/test_phase3_robustness_windows.py
+@@ -257,6 +257,27 @@
+         windows._webtris_raw(tmp_path, WEB_DATES, ids)
+ 
+ 
++@pytest.mark.parametrize("first,second", [("Site ID", "site_id"), ("site_id", "Site ID")])
++@pytest.mark.parametrize("bad_field,bad_value", [("Site ID", "22"), ("site_id", "22"),
++                                                  ("Site ID", ""), ("site_id", "")])
++def test_webtris_requires_all_site_identifiers_to_agree(tmp_path, first, second, bad_field, bad_value):
++    def write(site, fields):
++        (tmp_path / f"site_{site}.csv").write_text(
++            f"{first},Report Date,Time Interval,Total Volume,{second}\n"
++            f"{fields[first]},2000-01-01,4,17,{fields[second]}\n", encoding="utf-8")
++
++    ids = ["webtris::11", "webtris::22"]
++    fields = {"Site ID": "11", "site_id": "11"}
++    write("11", fields)
++    write("22", {"Site ID": "22", "site_id": "22"})
++    y = windows._webtris_raw(tmp_path, WEB_DATES, ids)
++    np.testing.assert_array_equal(y[4], [17., 17.])
++    fields[bad_field] = bad_value
++    write("11", fields)
++    with pytest.raises(ValueError, match="site mismatch"):
++        windows._webtris_raw(tmp_path, WEB_DATES, ids)
++
++
+ def test_webtris_manifest_distinguishes_rows_from_output_slots(tmp_path):
+     panel = "webtris_m25_L0"
+     ids = ["webtris::11"]

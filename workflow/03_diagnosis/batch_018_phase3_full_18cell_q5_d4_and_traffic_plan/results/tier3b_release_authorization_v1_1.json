@@ -1,0 +1,22 @@
+{
+  "authorization_issued_at_utc": "2027-01-02T12:29:08.606590+00:00",
+  "authorized": true,
+  "expected_dev_splits_sha256": {
+    "webtris_all_active_L2": {
+      "meta.npz": "52e5bd40bdb56f4244e148fbc70734a824db89a7f198b5d28e7fb167b869a7b1",
+      "train.npz": "0712eb473ed020a01f0056433a57756eefaa51e678462f504e73373523d4363f"
+    },
+    "webtris_m25_L0": {
+      "meta.npz": "7b23a45eb22a6360e57589ef4e6128c03efde27a2e21493871574c6882ca17a4",
+      "train.npz": "5fea66e1be5b2c4bc2aeb6d19052ed3cf18c9408cccd7e674899d8f01f30877c"
+    },
+    "webtris_major_motorways_L1": {
+      "meta.npz": "0fde1230b9f6d00e0c749ab2b6e71e43b894972d8cda65a3d5ddb472aa2194ab",
+      "train.npz": "831feccb8c02c78e8f77dd7aa071d27ae82715a3df0a289a25b939df7ee93e48"
+    }
+  },
+  "expected_freeze_receipt_sha256": "74edf3e4a48b05ba71e2e85ae673c6145ef30dde7a373d0f93c3358dc5485248",
+  "expected_spec_sha256": "027f3db5e82fc70f384b808c0a74c72e4e3df65ce6a49430424754b9690c6224",
+  "tier1_codex_audit_sha256": "8f26c9de0f22ccbdd7d0ea9184f003f3f9a6f61901977050fe105037b8c0885a",
+  "tier2_web_review_sha256": "aa86fb7731a607d6aa627758a0f1e89ef374f534a384002b31b4ac5778e5dc82"
+}

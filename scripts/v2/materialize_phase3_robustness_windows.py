@@ -309,13 +309,17 @@ def _webtris_report(path, local, day_offsets, n_slots):
         day_i = header.index("Report Date")
         slot_i = header.index("Time Interval")
         vol_i = header.index("Total Volume")
-        site_i = header.index("site_id") if "site_id" in header else header.index("Site ID")
+        # The legacy downloader adds the requested site_id to each provider row.
+        # A local tag alone cannot override a conflicting provider Site ID.
+        site_cols = [i for i, key in enumerate(header) if key in ("site_id", "Site ID")]
+        if not site_cols:
+            raise ValueError(f"Missing WebTRIS site ID in {path.name}")
         for row in reader:
             if not row:
                 continue
-            if len(row) <= max(day_i, slot_i, vol_i, site_i):
+            if len(row) <= max(day_i, slot_i, vol_i, *site_cols):
                 raise ValueError(f"Incomplete WebTRIS row in {path.name}")
-            if row[site_i].strip() != local:
+            if any(row[i].strip() != local for i in site_cols):
                 raise ValueError(f"WebTRIS report site mismatch in {path.name}")
             offset = day_offsets.get(row[day_i].strip()[:10])
             if offset is None:
