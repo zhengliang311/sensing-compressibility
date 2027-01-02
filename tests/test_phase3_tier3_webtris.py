@@ -1,7 +1,7 @@
 """Synthetic Stage 3A inputs and mocked WebTRIS replies only."""
 from collections import Counter
 import csv
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 import gzip
 from hashlib import sha256
 from itertools import product
@@ -73,6 +73,31 @@ def test_registered_utc_partition():
 
 def row(day, interval, volume, **fields):
     return {"Report Date": day, "Time Interval": interval, "Total Volume": volume, **fields}
+
+
+@pytest.mark.parametrize("number, ending, expected", [
+    ("0", "00:14:59", 0), (0, "00:14:00", 0), (3, "00:58:00", 3), (94, "23:43:00", 94),
+    (95, "23:59:59", 95), (95, "23:59:00", 95), (0, "00:00:00", 0),
+    (0, "00:15:00", 0), (1, "00:15:00", 1), (95, "00:00:00", 95), (95, "24:00:00", 95),
+    (3, " 0:58 ", 3), (0, "00:07:23", 0), (95, "", 95),
+    (None, "00:14:59", 0), ("", "00:15:00", 0), (None, "23:59:00", 95),
+    (None, "00:00:00", 95), (None, "24:00", 95),
+])
+def test_webtris_interval(number, ending, expected):
+    assert c._interval({"Time Interval": number, "Time Period Ending": ending}) == expected
+
+
+@pytest.mark.parametrize("number, ending, reason", [
+    (0, "00:30:00", "Inconsistent"), (1, "00:14:59", "Inconsistent"),
+    (0, "00:15:01", "Inconsistent"), (0, "24:00:00", "Inconsistent"),
+    (96, "23:59:59", "15-minute"), (-1, "00:00:00", "15-minute"), (None, "", "15-minute"),
+    (0, "00:60:00", "Off-grid"), (0, "00:14:60", "Off-grid"), (None, "25:00:00", "Off-grid"),
+    (95, "24:01:00", "Off-grid"), (95, "24:00:01", "Off-grid"), (0, "noon", "Invalid"),
+    (None, "00:07:00", "Off-grid"), ("", "00:14:58", "Off-grid"),
+])
+def test_reject_webtris_interval(number, ending, reason):
+    with pytest.raises(ValueError, match=reason):
+        c._interval({"Time Interval": number, "Time Period Ending": ending})
 
 
 def test_bst_interval_starts_and_duplicates():
@@ -169,6 +194,75 @@ def reply(rows=(), status=200, **header):
     return response
 
 
+def acquire_sites(tmp_path, monkeypatch, *sites):
+    panels = {panel: dict(station_ids=[f"webtris::{site}" for site in sites]) for panel in c.PANELS}
+    monkeypatch.setattr(c, "_authorized", lambda *args: (panels, [dict(event=c.EVENTS[0])], {}))
+    c.acquire(tmp_path, tmp_path / "grant.json")
+    return read(tmp_path / c.RAW / "custody_audit.json")
+
+
+def test_full_bst_calendar_with_webtris_endings(tmp_path, monkeypatch):
+    class BoundaryRow(dict):
+        def __getitem__(self, key):
+            assert key != "Total Volume", "Read excluded BST volume"
+            return super().__getitem__(key)
+
+        def get(self, key, default=None):
+            return self[key] if key in self else default
+
+    def reports():
+        for i in range(8736):
+            start = datetime(2024, 4, 1) + i * c.STEP
+            end = start + timedelta(minutes=14, seconds=59 if i % 2 else 0)
+            record = row(start.date().isoformat(), i % 96, i, **{"Time Period Ending": end.time().isoformat()})
+            yield BoundaryRow(record) if i < 4 else record
+
+    monkeypatch.setattr(c, "_reports", lambda site: reports())
+    audit = acquire_sites(tmp_path, monkeypatch, "11")
+    assert audit["http_telemetry"]["http_requests_total"] == 0
+    assert audit["discarded_pre_utc_bst_rows"] == audit["outside_utc_window"] == 4
+    assert audit["valid_site_slots"] == 8732
+    raw = tmp_path / c.RAW
+    with gzip.open(raw / "site_11.csv.gz", "rt", encoding="utf-8") as stream:
+        archived = [int(r["Total Volume"]) for r in csv.DictReader(stream)]
+    assert archived == list(range(4, 8736))
+    with np.load(raw / f"eval_{c.PANELS[-1]}.npz") as data:
+        np.testing.assert_array_equal(data["Y_eval_raw"][:, 0], archived)
+        np.testing.assert_array_equal(data["dates_eval_ns"], c._eval_calendar())
+        mask = data["mask_eval"][:, 0]
+        assert [mask[block].sum() for block in c.operational_blocks().values()] == [2880, 2880, 2972]
+
+
+def test_acquire_http_telemetry(tmp_path, monkeypatch):
+    blank = reply()
+    blank._content = b" "
+    responses = iter([
+        requests.Timeout(), requests.ConnectionError(), reply(status=503),
+        reply([row("2024-04-01", 0, "excluded-volume"), row("2024-04-01", 4, 12)],
+              links=[dict(rel="nextPage", href="?page=2")], note="body-marker"),
+        reply([row("2024-04-01", 5, 13)]), reply(status=204), blank, reply([]),
+    ])
+
+    def get(*args, **kwargs):
+        response = next(responses)
+        if isinstance(response, Exception):
+            raise response
+        return response
+
+    monkeypatch.setattr(requests, "get", get)
+    monkeypatch.setattr(c.time, "sleep", lambda delay: None)
+    audit = acquire_sites(tmp_path, monkeypatch, "11", "12", "13", "14")
+    encoded = json.dumps(audit)
+    assert "excluded-volume" not in encoded and "body-marker" not in encoded
+    telemetry = audit["http_telemetry"]
+    start = datetime.fromisoformat(telemetry.pop("acquire_started_at_utc"))
+    finish = datetime.fromisoformat(telemetry.pop("acquire_finished_at_utc"))
+    assert start.tzinfo == finish.tzinfo == timezone.utc and start <= finish
+    assert telemetry == dict(http_requests_total=8, http_retries_total=3,
+                             http_status_counts={"connection_or_timeout_error": 2, "503": 1, "200": 4, "204": 1},
+                             pages_fetched_total=3, empty_204_sites=3)
+
+
 def test_pagination_redirect_and_backoff(monkeypatch):
     delays = []
     monkeypatch.setattr(c.time, "sleep", delays.append)
@@ -180,9 +274,12 @@ def test_pagination_redirect_and_backoff(monkeypatch):
     with pytest.raises(ValueError, match="pagination changed sites"):
         list(c._reports("11"))
     monkeypatch.setattr(requests, "get", lambda *a, **kw: reply(status=503))
+    telemetry = {}
     with pytest.raises(requests.HTTPError):
-        list(c._reports("11"))
+        list(c._reports("11", telemetry))
     assert delays == [1, 2, 4, 8]
+    assert telemetry == dict(http_requests_total=5, http_retries_total=4, http_status_counts={"503": 5},
+                             pages_fetched_total=0, empty_204_sites=0)
 
 
 def synthetic_panel(dev, panel, numbers, *, power=False, synthetic=True):

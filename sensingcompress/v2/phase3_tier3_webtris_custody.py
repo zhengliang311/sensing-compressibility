@@ -4,6 +4,7 @@ from contextlib import contextmanager
 import csv
 from datetime import datetime, timedelta, timezone
 import gzip
+from inspect import signature
 import io
 from itertools import count
 from math import ceil, isfinite
@@ -853,20 +854,32 @@ def london_to_utc(wall):
 
 
 def _interval(row):
-    # WebTRIS interval numbers start at 0. Midnight ending belongs to slot 95.
+    # A supplied interval identifies the bin even when the report ends early.
     number, ending = row.get("Time Interval"), row.get("Time Period Ending")
     slot = int(str(number)) if number not in ("", None) else None
+    if slot is not None and not 0 <= slot < 96:
+        raise ValueError("Expected a 15-minute WebTRIS interval")
     if ending not in ("", None):
-        match = re.fullmatch(r"(\d{1,2}):(\d\d)(?::00)?", str(ending))
+        match = re.fullmatch(r"(\d{1,2}):(\d\d)(?::(\d\d))?", str(ending).strip())
         if not match:
             raise ValueError("Invalid Time Period Ending")
-        hour, minute = map(int, match.groups())
-        if hour > 24 or minute not in (0, 15, 30, 45) or (hour == 24 and minute):
+        hour, minute = int(match.group(1)), int(match.group(2))
+        second = int(match.group(3) or "0")
+        if (not 0 <= hour <= 24 or not 0 <= minute < 60 or not 0 <= second < 60
+                or (hour == 24 and (minute or second))):
             raise ValueError("Off-grid Time Period Ending")
-        start = (hour*4 + minute//15 - 1) % 96
-        if slot is not None and slot != start:
-            raise ValueError("Inconsistent WebTRIS interval and ending")
-        slot = start
+        end_sec = hour * 3600 + minute * 60 + second
+        if slot is not None:
+            if slot == 95 and end_sec == 0:
+                end_sec = 86400
+            if not 0 <= end_sec - slot * 900 <= 900:
+                raise ValueError("Inconsistent WebTRIS interval and ending")
+        elif minute in (0, 15, 30, 45) and second == 0:
+            slot = (hour * 4 + minute // 15 - 1) % 96
+        elif 0 <= end_sec < 86400 and end_sec % 900 in (840, 899):
+            slot = end_sec // 900
+        else:
+            raise ValueError("Off-grid Time Period Ending")
     if slot is None or not 0 <= slot < 96:
         raise ValueError("Expected a 15-minute WebTRIS interval")
     return slot
@@ -911,24 +924,39 @@ def normalize_site(rows, site, audit, writer=None):
     return values
 
 
-def _reports(site):
+def _http_telemetry():
+    return dict(http_requests_total=0, http_retries_total=0, http_status_counts={},
+                pages_fetched_total=0, empty_204_sites=0)
+
+
+def _reports(site, telemetry=None):
     """Reconstruct every page locally. Never follow server URLs or redirects."""
     import requests
     from scripts.v2.acquire_stage3a_webtris_dev import REPORT, TRANSIENT, _next_page
 
+    if telemetry is None:
+        telemetry = {}
+    if not telemetry:
+        telemetry.update(_http_telemetry())
+    statuses = telemetry["http_status_counts"]
     first, last = [datetime.fromisoformat(day).strftime("%d%m%Y") for day in WINDOW["api_query_local_dates"]]
     for page in count(1):
         params = dict(sites=site, start_date=first, end_date=last, page_size=10000, page=page)
         for attempt in range(5):
             if attempt:
                 time.sleep(2**(attempt-1))
+                telemetry["http_retries_total"] += 1
+            telemetry["http_requests_total"] += 1
             try:
                 response = requests.get(REPORT, params=params, timeout=120, allow_redirects=False)
             except (requests.ConnectionError, requests.Timeout):
+                key = "connection_or_timeout_error"
+                statuses[key] = statuses.get(key, 0) + 1
                 if attempt == 4:
                     raise
                 continue
             status = response.status_code
+            statuses[str(status)] = statuses.get(str(status), 0) + 1
             if 300 <= status < 400 or response.is_redirect:
                 raise ValueError(f"Refusing WebTRIS redirect (HTTP {status})")
             if status not in TRANSIENT or attempt == 4:
@@ -936,6 +964,7 @@ def _reports(site):
         if status == 204 or (status == 200 and not response.content.strip()):
             if page > 1:
                 raise ValueError("Missing advertised WebTRIS page")
+            telemetry["empty_204_sites"] += 1
             return
         if status != 200:
             raise requests.HTTPError(f"WebTRIS HTTP {status}")
@@ -945,19 +974,26 @@ def _reports(site):
         if (not isinstance(rows, list) or (not rows and (more or page > 1))
                 or ("totalPages" in header and more != (page < int(header["totalPages"])))):
             raise ValueError("Incomplete WebTRIS pagination")
+        telemetry["pages_fetched_total"] += 1
+        if not rows:
+            telemetry["empty_204_sites"] += 1
         yield from rows
         if not more:
             return
 
 
-def _fetch_site(site, path, audit):
+def _fetch_site(site, path, audit, telemetry=None):
     """Stream HTTP rows through the London-to-UTC filter before the CSV writer."""
     from scripts.v2.acquire_stage3a_webtris_dev import COLUMNS
 
     with gzip.open(path, "xt", encoding="utf-8", newline="") as stream:
         writer = csv.writer(stream)
         writer.writerow(COLUMNS)
-        return normalize_site(_reports(site), site, audit, writer)
+        if telemetry is not None and "telemetry" in signature(_reports).parameters:
+            rows = _reports(site, telemetry=telemetry)
+        else:
+            rows = _reports(site)
+        return normalize_site(rows, site, audit, writer)
 
 
 def acquire(out_dir, release_authorization_json):
@@ -969,6 +1005,8 @@ def acquire(out_dir, release_authorization_json):
         raise ValueError("Acquisition already completed")
     raw.mkdir(exist_ok=False)
     _append(root, events, **links)
+    telemetry = _http_telemetry()
+    telemetry["acquire_started_at_utc"] = datetime.now(UTC).isoformat()
     ids = _local_ids(panels[PANELS[-1]]["station_ids"])
     calendar = _eval_calendar()
     values = np.empty((len(calendar), len(ids)))
@@ -978,7 +1016,7 @@ def acquire(out_dir, release_authorization_json):
     for j, site in enumerate(ids):
         positions[site] = j
         path = raw / f"site_{site}.csv.gz"
-        values[:, j] = _fetch_site(site, path, audit)
+        values[:, j] = _fetch_site(site, path, audit, telemetry=telemetry)
         sources[site] = receipts.digest(path)
     if (values < 0).any():
         raise ValueError("Negative materialized counts")
@@ -990,8 +1028,10 @@ def acquire(out_dir, release_authorization_json):
         hashes[panel] = _save_arrays(raw / f"eval_{panel}.npz", site_ids=roster, dates_eval_ns=calendar,
                                      Y_eval_raw=y, mask_eval=np.isfinite(y))
     audit.update(unique_sites=len(ids), slots_per_site=len(calendar))
+    telemetry["acquire_finished_at_utc"] = datetime.now(UTC).isoformat()
     audit_sha = _write(raw / "custody_audit.json", dict(audit, utc_half_open_window=WINDOW["utc_half_open_window"],
-                                                       registry_entry_id=SPEC["registry_entry_id"]))
+                                                       registry_entry_id=SPEC["registry_entry_id"],
+                                                       http_telemetry=telemetry))
     manifest = dict(**links, raw_csv_gz_sha256=sources, eval_npz_sha256=hashes, custody_audit_sha256=audit_sha)
     digest = _write(raw / "custody_manifest.json", manifest)
     completed = dict(**links, custody_manifest_sha256=digest)
