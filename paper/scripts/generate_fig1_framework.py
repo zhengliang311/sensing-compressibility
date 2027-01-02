@@ -101,9 +101,9 @@ def framework(fig):
     arrow(48.5, 28.0, 53.5, 28.0)
     ax.plot([57.0, 57.0, 96.5], [40.5, 18.5, 18.5], c=SLATE, lw=.6)
     b = np.linspace(0, 1, 101)
-    # Non-monotone raw error curve dipping below t at K, then recrossing above t at b_k.
-    err = 38.0 - 20.5 * b**0.55 + 4.4 * np.exp(-((b - 0.54) / 0.095) ** 2) - 4.0 * np.exp(-((b - 0.28) / 0.075) ** 2)
-    thresh = 25.0
+    # Non-monotone raw error curve dipping below t at K, recrossing above t at b_k, and finishing above axis.
+    err = 38.5 - 18.0 * b**0.55 + 4.8 * np.exp(-((b - 0.54) / 0.095) ** 2) - 4.4 * np.exp(-((b - 0.27) / 0.075) ** 2)
+    thresh = 27.0
     bx = 58.0 + 37.0 * b
     ax.axhline(thresh, xmin=.57, xmax=.965, color=RED, lw=.85, ls="--")
     ax.plot(bx, err, color=PURPLE, lw=1.35)
@@ -111,8 +111,8 @@ def framework(fig):
     k_hit = int(np.argmax(err <= thresh))
     ax.scatter(bx[k_hit], err[k_hit], s=26, fc=TEAL, ec="white", lw=.45, zorder=5)
     ax.text(bx[k_hit] - 1.0, err[k_hit] - 3.8, r"$K$", color=TEAL, fontsize=9.3, ha="center", weight="bold")
-    ax.text(95.5, thresh + 2.4, r"$t$", color=RED, fontsize=9.3, ha="right")
-    label(79.5, 34.2, r"Recrossing $E_k > t$", color=RED, fontsize=9.0)
+    ax.text(95.5, thresh + 2.1, r"$t$", color=RED, fontsize=9.3, ha="right")
+    label(79.5, 35.5, r"Recrossing $E_k > t$", color=RED, fontsize=9.0)
     label(61.2, 38.4, r"$E_k$", color=SLATE, fontsize=9.2)
     label(77.0, 14.0, r"Budget $b_k$ (single window)", color=SLATE, fontsize=9.0)
     label(76.5, 7.6, r"First hit $K$ vs. $\Pr(E_k \leq t)$ (Prop. 2)", color=PURPLE, fontsize=9.0)

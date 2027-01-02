@@ -6,7 +6,7 @@
 % Central unit assumptions from DEFAULT_UNIT_COSTS in sensingcompress/economics.py
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{\hspace{10pt}}c@{\hspace{10pt}}rrr@{}}
 \toprule
-& \multicolumn{3}{c}{Stylized central inputs per sensor} & & \multicolumn{3}{c}{Avoided per 1,000 planned sensors} \\
+& \multicolumn{3}{c}{Assumed central values per sensor} & & \multicolumn{3}{c}{Avoided per 1,000 planned sensors} \\
 \cmidrule(lr){2-4}\cmidrule(lr){6-8}
 Sensor class & Capex (\$) & O\&M (\$/yr) & CO$_2$ (kg) & $q$ & O\&M (\$k/yr) & Capex (\$M) & CO$_2$ (t/yr) \\
 \midrule
@@ -37,5 +37,5 @@ Regulatory PM$_{2.5}$ monitor & 15,000--50,000 & 15,000--30,000 \\
 \bottomrule
 \end{tabular*}\par
 \smallskip
-\begin{minipage}{\linewidth}\raggedright These scenarios use stylized conservative central unit assumptions with an assumed retained fraction $q$ (not estimated experimentally). They apply only where a retained fraction $q$ meets service tolerances, preserves mandatory anchors and spatial coverage, and satisfies reliability requirements over repeated 30-day periods. Spectral compressibility $\rho$ alone does not determine $q$. Each scenario scales linearly in the avoided fraction $(1-q)$, omitting \(1,000(1-q)\) installations. Capital is counted once, operation and maintenance (O\&M) annually, and assumed lifecycle CO$_2$ over 10 years; no net lifecycle benefit is established. Illustrative sensitivity ranges (including the PM$_{2.5}$ capital range of \$15,000--\$50,000, which straddles the \$25,000 central assumption) are motivated qualitatively by highway detector operation, EPA particulate monitoring reviews (reporting wider instrument-class ranges of \$11,000--\$85,000 equipment and \$8,000--\$53,000/yr operating costs), and synchrophasor deployments, rather than site-specific vendor quotes. PMU, phasor measurement unit.\end{minipage}\par
+\begin{minipage}{\linewidth}\raggedright These scenarios use assumed central unit values with an assumed retained fraction $q$ (not estimated experimentally). They apply only where a retained fraction $q$ meets service tolerances, preserves mandatory anchors and spatial coverage, and satisfies reliability requirements over repeated 30-day periods. Signal compressibility alone does not determine $q$. Each scenario scales linearly in the avoided fraction $(1-q)$, omitting \(1,000(1-q)\) installations. Capital is counted once, operation and maintenance (O\&M) annually, and assumed lifecycle CO$_2$ over 10 years; no net lifecycle benefit is established. Illustrative sensitivity ranges (including the PM$_{2.5}$ capital range of \$15,000--\$50,000, which straddles the \$25,000 central assumption) are motivated qualitatively by highway detector operation, EPA particulate monitoring reviews (reporting wider instrument-class ranges of \$11,000--\$85,000 equipment and \$8,000--\$53,000/yr operating costs), and synchrophasor deployments, rather than site-specific vendor quotes. PMU, phasor measurement unit.\end{minipage}\par
 \endgroup

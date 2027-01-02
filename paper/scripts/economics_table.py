@@ -57,16 +57,16 @@ def generate():
                            (BANDS[key]["capex"], BANDS[key]["O&M"])]])
     body = grid(r"lrrr@{\hspace{10pt}}c@{\hspace{10pt}}rrr", ["Sensor class", r"Capex (\$)", r"O\&M (\$/yr)", r"CO$_2$ (kg)",
                 "$q$", r"O\&M (\$k/yr)", r"Capex (\$M)", r"CO$_2$ (t/yr)"], rows,
-                superheader=(r"& \multicolumn{3}{c}{Stylized central inputs per sensor} & & "
+                superheader=(r"& \multicolumn{3}{c}{Assumed central values per sensor} & & "
                              rf"\multicolumn{{3}}{{c}}{{Avoided per {PLANNED:,} planned sensors}} \\",
                              r"\cmidrule(lr){2-4}\cmidrule(lr){6-8}"))
     ranges = grid("lrr", ["Illustrative sensitivity ranges", r"Unit capex (\$)",
                            r"Annual unit O\&M (\$/yr)"], references)
     description = note(
-        r"These scenarios use stylized conservative central unit assumptions with an assumed retained "
+        r"These scenarios use assumed central unit values with an assumed retained "
         r"fraction $q$ (not estimated experimentally). They apply only where a retained fraction $q$ meets service "
         r"tolerances, preserves mandatory anchors and spatial coverage, and satisfies reliability "
-        r"requirements over repeated 30-day periods. Spectral compressibility $\rho$ alone does not "
+        r"requirements over repeated 30-day periods. Signal compressibility alone does not "
         rf"determine $q$. Each scenario scales linearly in the avoided fraction $(1-q)$, omitting \({PLANNED:,}(1-q)\) "
         rf"installations. Capital is counted once, operation and maintenance (O\&M) annually, and assumed "
         rf"lifecycle CO$_2$ over {LIFETIME} years; no net lifecycle benefit is established. "
