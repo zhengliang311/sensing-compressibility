@@ -337,7 +337,8 @@ def directed(h, v):
         rf"Normalized root-mean-square errors use physical (Phys.) or equal-site standardized (Std.) service "
         rf"with the corresponding A-optimal layout. Gain measures the relative reduction in error for downstream "
         rf"versus each control. The Draws columns count paired bootstrap replicates favouring downstream out of usable draws. "
-        rf"Confidence intervals (CIs) use the paired block bootstrap. "
+        rf"Confidence intervals (CIs) use the paired block bootstrap and report downstream minus control "
+        rf"(opposite in sign to the control-minus-downstream intervals plotted in Fig.~4a). "
         rf"Matched rewiring averages {us['matched_rewired_count']} networks."
     )
     deletion = (
@@ -530,7 +531,7 @@ def l2_slices_and_crosswalk():
                 f"{totals['false_feasible']}/{totals['declarations']}",
                 f"{totals['false_abstain']}/{totals['achievable']}"]
     calibration = grid("llrrcrr", ["Panel", "Training", "Replay block", "Val. horizon",
-                                    "Equal width?", "FF/decl.", "FA/achiev."], schedule, subtotal=subtotal)
+                                    "Matches warm-up?", "FF/decl.", "FA/achiev."], schedule, subtotal=subtotal)
     print("S7 Option B replay and validation", schedule, "primary FF and FA", *subtotal[1:])
     crosswalk = grid("ll", ["Plain-language manuscript term", "Archived protocol identifier"], [
         ("Structural forecast of the first passing sensor count", "Path A"),
@@ -549,8 +550,8 @@ def l2_slices_and_crosswalk():
                      f"SH and SC produced identical aggregate scores across all {len(slices)} slices."),
         r"\medskip" + note(r"\textbf{B. L2 operational calibration by panel (Option B)}"), calibration,
         note(f"Replay widths are estimated by dividing the second half of training into one warm-up and {blocks} "
-             f"calibration blocks. Equal width indicates whether all {blocks} calibration blocks matched the "
-             "warm-up in time steps. This comparison excludes the single held-out validation window. "
+             f"calibration blocks. Matches warm-up indicates whether all {blocks} calibration blocks equalled the "
+             "warm-up block in time steps. This comparison excludes the single held-out validation window. "
              "FF counts failed declarations and FA counts missed achievable queries. A zero denominator means "
              "no recommendation was issued for FF or no tested count passed for FA; the corresponding rate "
              "is undefined. Retrospective EPA is excluded from panel A and the primary total."),

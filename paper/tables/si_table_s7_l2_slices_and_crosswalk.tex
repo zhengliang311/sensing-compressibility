@@ -30,7 +30,7 @@ Standardized & MI & 0.50 & 0.5122 & 1.9138 (CF) & 0.0844 & 0.4240 (CF) \\
 \smallskip
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrcrr@{}}
 \toprule
-Panel & Training & Replay block & Val. horizon & Equal width? & FF/decl. & FA/achiev. \\
+Panel & Training & Replay block & Val. horizon & Matches warm-up? & FF/decl. & FA/achiev. \\
 \midrule
 EEA, Europe & 2018-01-01 to 2021-12-31 & $\sim$104--105~d & 365~d & No & 0/0 & 0/0 \\
 WebTRIS, all active & 2024-01-01 to 2024-02-11 & $\sim$3~d & 21~d & Yes & 0/33 & 0/33 \\
@@ -43,7 +43,7 @@ EPA, US & 2018-01-01 to 2021-12-31 & $\sim$104--105~d & 365~d & No & 0/0 & 9/9 \
 \bottomrule
 \end{tabular*}\par
 \smallskip
-\begin{minipage}{\linewidth}\raggedright Replay widths are estimated by dividing the second half of training into one warm-up and 6 calibration blocks. Equal width indicates whether all 6 calibration blocks matched the warm-up in time steps. This comparison excludes the single held-out validation window. FF counts failed declarations and FA counts missed achievable queries. A zero denominator means no recommendation was issued for FF or no tested count passed for FA; the corresponding rate is undefined. Retrospective EPA is excluded from panel A and the primary total.\end{minipage}\par
+\begin{minipage}{\linewidth}\raggedright Replay widths are estimated by dividing the second half of training into one warm-up and 6 calibration blocks. Matches warm-up indicates whether all 6 calibration blocks equalled the warm-up block in time steps. This comparison excludes the single held-out validation window. FF counts failed declarations and FA counts missed achievable queries. A zero denominator means no recommendation was issued for FF or no tested count passed for FA; the corresponding rate is undefined. Retrospective EPA is excluded from panel A and the primary total.\end{minipage}\par
 \smallskip
 \medskip\begin{minipage}{\linewidth}\raggedright \textbf{C. Protocol identifier crosswalk}\end{minipage}\par
 \smallskip

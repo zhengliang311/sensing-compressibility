@@ -25,16 +25,16 @@ DOMAINS = {
 }
 mpl.rcParams.update({
     "font.family": "sans-serif", "font.sans-serif": ["Arial", "Helvetica", "DejaVu Sans"],
-    "font.size": 8, "text.color": INK, "mathtext.fontset": "dejavusans",
-    "axes.labelsize": 8.6, "axes.titlesize": 9, "axes.titleweight": "normal",
-    "axes.labelcolor": INK, "axes.titlecolor": INK, "axes.labelpad": 2.5,
-    "axes.spines.top": False, "axes.spines.right": False, "axes.linewidth": .6,
+    "font.size": 9.7, "text.color": INK, "mathtext.fontset": "dejavusans",
+    "axes.labelsize": 10.0, "axes.titlesize": 10.4, "axes.titleweight": "normal",
+    "axes.labelcolor": INK, "axes.titlecolor": INK, "axes.labelpad": 2.8,
+    "axes.spines.top": False, "axes.spines.right": False, "axes.linewidth": .65,
     "axes.edgecolor": "#2D3748", "axes.axisbelow": True, "axes.grid": False,
     "grid.color": "#E2E8F0", "grid.linewidth": .45, "grid.alpha": .65,
-    "legend.frameon": False, "legend.fontsize": 8, "legend.title_fontsize": 8,
-    "legend.columnspacing": 1.2, "legend.handletextpad": .4, "legend.borderpad": .1,
-    "xtick.labelsize": 8, "ytick.labelsize": 8, "xtick.color": SLATE, "ytick.color": SLATE,
-    "xtick.major.size": 2.5, "ytick.major.size": 2.5, "xtick.major.pad": 2.5,
+    "legend.frameon": False, "legend.fontsize": 9.4, "legend.title_fontsize": 9.4,
+    "legend.columnspacing": 1.15, "legend.handletextpad": .4, "legend.borderpad": .1,
+    "xtick.labelsize": 9.5, "ytick.labelsize": 9.5, "xtick.color": SLATE, "ytick.color": SLATE,
+    "xtick.major.size": 2.6, "ytick.major.size": 2.6, "xtick.major.pad": 2.5,
     "ytick.major.pad": 2.5, "xtick.major.width": .6, "ytick.major.width": .6,
     "pdf.fonttype": 42, "svg.fonttype": "none", "svg.hashsalt": "sensing",
     "figure.dpi": 180, "savefig.dpi": 180, "figure.facecolor": "white",
@@ -45,14 +45,14 @@ def domain_color(key):
     return next(c for c, prefixes in DOMAINS.values() if key.startswith(prefixes))
 
 
-def marker(label, color, shape="o", size=5, **kwargs):
+def marker(label, color, shape="o", size=5.2, **kwargs):
     return Line2D([], [], label=label, marker=shape, ms=size, color=color,
-                  ls="none", mew=.7, **kwargs)
+                  ls="none", mew=.75, **kwargs)
 
 
 def panel(fig, x, y, letter, title):
-    fig.text(x, y, letter, va="top", weight="bold", fontsize=10.5)
-    fig.text(x + .029, y - .002, title, va="top", fontsize=9)
+    fig.text(x, y, letter, va="top", weight="bold", fontsize=11.8)
+    fig.text(x + .031, y - .002, title, va="top", fontsize=10.2)
 
 
 def save(fig, stem):

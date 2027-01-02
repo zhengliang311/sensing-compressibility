@@ -60,18 +60,21 @@ def generate():
                 superheader=(r"& \multicolumn{3}{c}{Stylized central inputs per sensor} & & "
                              rf"\multicolumn{{3}}{{c}}{{Avoided per {PLANNED:,} planned sensors}} \\",
                              r"\cmidrule(lr){2-4}\cmidrule(lr){6-8}"))
-    ranges = grid("lrr", ["Stylized sensitivity ranges", r"Unit capex (\$)",
+    ranges = grid("lrr", ["Illustrative sensitivity ranges", r"Unit capex (\$)",
                            r"Annual unit O\&M (\$/yr)"], references)
     description = note(
-        r"These bounds use stylized conservative central unit assumptions. They apply only where the retained fraction $q$ meets service "
+        r"These scenarios use stylized conservative central unit assumptions with an assumed retained "
+        r"fraction $q$ (not estimated experimentally). They apply only where a retained fraction $q$ meets service "
         r"tolerances, preserves mandatory anchors and spatial coverage, and satisfies reliability "
         r"requirements over repeated 30-day periods. Spectral compressibility $\rho$ alone does not "
-        rf"determine $q$. Each scenario avoids \({PLANNED:,}(1-q)\) installations. Capital is counted once, "
-        rf"operation and maintenance (O\&M) annually, and stylized lifecycle CO$_2$ over {LIFETIME} years. "
-        r"Sensitivity ranges reflect stylized higher-cost planning regimes motivated qualitatively by "
-        r"highway detector operation, EPA particulate monitoring reviews (which report wider instrument-class "
-        r"ranges of \$11,000--\$85,000 equipment and \$8,000--\$53,000/yr operating costs), and synchrophasor "
-        r"deployments, rather than site-specific vendor quotes. PMU, phasor measurement unit.")
+        rf"determine $q$. Each scenario scales linearly in the avoided fraction $(1-q)$, omitting \({PLANNED:,}(1-q)\) "
+        rf"installations. Capital is counted once, operation and maintenance (O\&M) annually, and assumed "
+        rf"lifecycle CO$_2$ over {LIFETIME} years; no net lifecycle benefit is established. "
+        r"Illustrative sensitivity ranges (including the PM$_{2.5}$ capital range of \$15,000--\$50,000, which "
+        r"straddles the \$25,000 central assumption) are motivated qualitatively by highway detector operation, "
+        r"EPA particulate monitoring reviews (reporting wider instrument-class ranges of \$11,000--\$85,000 "
+        r"equipment and \$8,000--\$53,000/yr operating costs), and synchrophasor deployments, rather than "
+        r"site-specific vendor quotes. PMU, phasor measurement unit.")
     source = "% Central unit assumptions from DEFAULT_UNIT_COSTS in sensingcompress/economics.py"
     write_table("si_table_s8_economics", [source + "\n" + body, r"\medskip" + ranges, description])
     print("S8 | DEFAULT_UNIT_COSTS, documented unit ranges", BANDS)

@@ -396,13 +396,6 @@
   \textbf{\bibinfo{volume}{13}}, \bibinfo{pages}{4529--4565}
   (\bibinfo{year}{2021}).
 
-\bibitem{maslov2002}
-\bibinfo{author}{Maslov, S.} \& \bibinfo{author}{Sneppen, K.}
-\newblock \bibinfo{title}{Specificity and stability in topology of protein
-  networks}.
-\newblock \emph{\bibinfo{journal}{Science}} \textbf{\bibinfo{volume}{296}},
-  \bibinfo{pages}{910--913} (\bibinfo{year}{2002}).
-
 \bibitem{ledoit2004}
 \bibinfo{author}{Ledoit, O.} \& \bibinfo{author}{Wolf, M.}
 \newblock \bibinfo{title}{A well-conditioned estimator for large-dimensional
@@ -463,5 +456,12 @@
   {III}}.
 \newblock \emph{\bibinfo{journal}{SIAM Journal on Numerical Analysis}}
   \textbf{\bibinfo{volume}{7}}, \bibinfo{pages}{1--46} (\bibinfo{year}{1970}).
+
+\bibitem{maslov2002}
+\bibinfo{author}{Maslov, S.} \& \bibinfo{author}{Sneppen, K.}
+\newblock \bibinfo{title}{Specificity and stability in topology of protein
+  networks}.
+\newblock \emph{\bibinfo{journal}{Science}} \textbf{\bibinfo{volume}{296}},
+  \bibinfo{pages}{910--913} (\bibinfo{year}{2002}).
 
 \end{thebibliography}
