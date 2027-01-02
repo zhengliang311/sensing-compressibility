@@ -102,7 +102,7 @@ def _cache_ids(panel, family, coords, buses):
 
 
 class _CompatStaticCache(_StaticCache):
-    """Resolve pandas 3 StringDtype(storage, na_value) pickles under pandas 2.x."""
+    """Resolve pandas 3 StringDtype / StringArray pickles under pandas 2.x."""
 
     def _resolve(self, value):
         if (hasattr(value, "factory") and value.factory is pd.StringDtype
@@ -113,7 +113,14 @@ class _CompatStaticCache(_StaticCache):
                 if "StringDtype" not in str(exc):
                     raise
                 return pd.StringDtype(self._resolve(value.args[0]))
-        return super()._resolve(value)
+        try:
+            return super()._resolve(value)
+        except NotImplementedError:
+            if (hasattr(value, "state") and isinstance(value.state, tuple)
+                    and len(value.state) == 2):
+                arr = self._resolve(value.state[1])
+                return pd.array(arr, dtype="string")
+            raise
 
 
 def _cache_window(path, panel, dates, ids, variable, unit, pandas3_python):
@@ -181,31 +188,49 @@ def _hourly_means(series, dates, ids):
     return y
 
 
-def _epa_rows(path, want, days):
+def _epa_rows(path, want, days, *, skip_gmt_boundary_tail=False):
     if path.suffix == ".csv":
         yield from _epa_chunks(path, want, days)
         return
-    # Annual AirData archives can contain a GMT tail. Check each timestamp
-    # before passing the measurement to pandas, just as for plain CSVs.
-    options = dict(usecols=lambda c: _norm_col(c) in want, dtype=str)
+    # Annual AirData archives can contain a Jan-1 GMT tail from US western time zones
+    # on Dec 31 local time; drop only when explicitly opted in via --skip-gmt-boundary-tail.
+    spillover_day = f"{int(max(days)[:4]) + 1}-01-01"
     with zipfile.ZipFile(path) as archive:
-        members = [name for name in archive.namelist() if name.lower().endswith(".csv")]
+        members = [name for name in archive.namelist()
+                   if not name.endswith("/") and name.lower().endswith(".csv")]
         if len(members) != 1:
             raise ValueError(f"{path}: expected one CSV member")
-        with archive.open(members[0]) as member, io.BufferedReader(member) as stream:
-            header = stream.readline()
-            columns = [_norm_col(c) for c in next(csv.reader([header.decode("utf-8-sig")]))]
-            block = bytearray(header)
-            for line in _epa_plain_rows(stream, columns, days):
-                block += line
-                if len(block) >= 32 * 1024**2:
-                    yield pd.read_csv(io.BytesIO(block), **options)
-                    block = bytearray(header)
-            if len(block) > len(header):
-                yield pd.read_csv(io.BytesIO(block), **options)
+        with archive.open(members[0]) as member, io.TextIOWrapper(
+            member, encoding="utf-8-sig", newline=""
+        ) as text_stream:
+            reader = csv.reader(text_stream)
+            header = [_norm_col(c) for c in next(reader)]
+            if not want <= set(header):
+                raise ValueError(f"{path}: missing EPA columns {sorted(want - set(header))}")
+            day_idx = header.index("date_gmt")
+            time_idx = header.index("time_gmt")
+            keep_cols = [(c, header.index(c)) for c in sorted(want)]
+            chunk = []
+            for row in reader:
+                if not row or len(row) <= max(day_idx, time_idx):
+                    continue
+                day_val = row[day_idx].strip()
+                if day_val not in days:
+                    if skip_gmt_boundary_tail and day_val == spillover_day:
+                        continue
+                    raise ValueError(f"EPA date {day_val} outside authorized GMT calendar")
+                time_val = row[time_idx].strip()
+                if skip_gmt_boundary_tail and not (time_val.endswith(":00") or time_val.endswith(":00:00")):
+                    continue
+                chunk.append([row[i] for _, i in keep_cols])
+                if len(chunk) >= 250000:
+                    yield pd.DataFrame(chunk, columns=[c for c, _ in keep_cols])
+                    chunk.clear()
+            if chunk:
+                yield pd.DataFrame(chunk, columns=[c for c, _ in keep_cols])
 
 
-def _epa(root, dates, ids):
+def _epa(root, dates, ids, *, skip_gmt_boundary_tail=False):
     if (root / "hourly_pm25_2018_2024" / "raw").is_dir():
         root = root / "hourly_pm25_2018_2024" / "raw"
     days = set(dates.normalize().unique().strftime("%Y-%m-%d"))
@@ -216,13 +241,15 @@ def _epa(root, dates, ids):
         path = root / f"hourly_88101_{year}.zip"
         if not path.is_file():
             path = path.with_suffix(".csv")
-        for rows in _epa_rows(path, want, days):
+        for rows in _epa_rows(path, want, days, skip_gmt_boundary_tail=skip_gmt_boundary_tail):
             rows = rows.rename(columns=_norm_col)
             if not want <= set(rows.columns):
                 raise ValueError(f"{path}: missing EPA columns {sorted(want - set(rows.columns))}")
             rows = rows.loc[rows.parameter_code.str.strip() == "88101"].copy()
             rows["key"] = "epa::" + _epa_keys(rows)
             rows = rows.loc[rows.key.isin(ids)].copy()
+            if rows.empty:
+                continue
             stamps = pd.to_datetime(rows.date_gmt + " " + rows.time_gmt, format="mixed")
             rows["slot"] = dates.get_indexer(stamps)
             if (rows.slot < 0).any():
@@ -234,7 +261,65 @@ def _epa(root, dates, ids):
                     raise ValueError("Infinite EPA reading")
                 ok = np.isfinite(values)
                 _add_hourly(series, key, len(dates), group.slot.to_numpy()[ok], values[ok])
-    return _hourly_means(series, dates, ids)
+    if not series:
+        raise ValueError("No matching frozen EPA sites found in raw source")
+    y = np.full((len(dates), len(ids)), np.nan)
+    for j, key in enumerate(ids):
+        if key in series:
+            sums, counts = series[key]
+            np.divide(sums, counts, out=y[:, j], where=counts > 0)
+    return y
+
+
+def _webtris_raw(root, dates, ids):
+    """Read strictly authorized WebTRIS dates from raw per-site CSV/GZ reports."""
+    day_offsets = {d.strftime("%Y-%m-%d"): 96 * i for i, d in enumerate(dates[::96])}
+    y = np.full((len(dates), len(ids)), np.nan, dtype=np.float64)
+    found_any = False
+    for j, full_id in enumerate(ids):
+        local = str(full_id).removeprefix("webtris::")
+        candidates = sorted(root.glob(f"site_{local}_*.csv.gz")) or sorted(root.glob(f"site_{local}_*.csv"))
+        if not candidates:
+            continue
+        found_any = True
+        path = candidates[0]
+        opener = gzip.open if path.suffix == ".gz" else open
+        sums = np.zeros(len(dates), dtype=np.float64)
+        counts = np.zeros(len(dates), dtype=np.int32)
+        with opener(path, "rt", encoding="utf-8-sig", newline="") as stream:
+            reader = csv.reader(stream)
+            header = [c.strip() for c in next(reader)]
+            day_i = header.index("Report Date")
+            slot_i = header.index("Time Interval")
+            vol_i = header.index("Total Volume")
+            site_i = header.index("site_id") if "site_id" in header else header.index("Site ID")
+            for row in reader:
+                if not row or len(row) <= max(day_i, slot_i, vol_i, site_i):
+                    continue
+                day = row[day_i].strip()[:10]
+                offset = day_offsets.get(day)
+                if offset is None:
+                    continue
+                if row[site_i].strip() != local:
+                    raise ValueError(f"WebTRIS report site mismatch in {path.name}")
+                vol_str = row[vol_i].strip()
+                if not vol_str:
+                    continue
+                val = float(vol_str)
+                if not np.isfinite(val):
+                    continue
+                if val < 0:
+                    raise ValueError(f"Negative WebTRIS volume in {path.name}")
+                idx = offset + int(row[slot_i].strip())
+                if not 0 <= idx < len(dates):
+                    raise ValueError(f"Invalid WebTRIS interval in {path.name}")
+                sums[idx] += val
+                counts[idx] += 1
+        seen = counts > 0
+        y[seen, j] = sums[seen]
+    if not found_any:
+        raise ValueError(f"No WebTRIS raw reports matched frozen sites in {root}")
+    return y
 
 
 def _eea_values(path, start, count):
@@ -332,7 +417,7 @@ def _pems(root, panel, dates, ids, pandas3_python):
 
 
 def materialize(dev_root, panel, registry_entry_id, out_dir, *, source_pkl=None,
-                source_dir=None, pandas3_python=None):
+                source_dir=None, pandas3_python=None, skip_gmt_boundary_tail=False):
     entry = robustness_entry(registry_entry_id)
     if panel not in PANELS[entry["provider"]]:
         raise ValueError("Stage 3A panel outside the authorized robustness_only cohort")
@@ -361,11 +446,13 @@ def materialize(dev_root, panel, registry_entry_id, out_dir, *, source_pkl=None,
         root = Path(source_dir).resolve()
         grid = pd.DatetimeIndex(dates.view("datetime64[ns]"))
         if family == "epa":
-            y = _epa(root, grid, ids)
+            y = _epa(root, grid, ids, skip_gmt_boundary_tail=skip_gmt_boundary_tail)
         elif family == "eea":
             y = _eea(root, panel, grid, ids)
         elif family == "pems":
             y = _pems(root, panel, grid, ids, pandas3_python)
+        elif family == "webtris":
+            y = _webtris_raw(root, grid, ids)
         else:
             raise ValueError(f"{panel} requires --source-pkl")
 
@@ -399,6 +486,8 @@ def main(argv=None):
     parser.add_argument("--dev-root", type=Path, required=True)
     parser.add_argument("--out-dir", type=Path, required=True)
     parser.add_argument("--pandas3-python", type=Path)
+    parser.add_argument("--skip-gmt-boundary-tail", action="store_true",
+                        help="Drop Jan-1 GMT timezone spillover and non-:00 minutes in raw EPA AirData ZIPs")
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument("--source-pkl", type=Path)
     source.add_argument("--source-dir", type=Path)

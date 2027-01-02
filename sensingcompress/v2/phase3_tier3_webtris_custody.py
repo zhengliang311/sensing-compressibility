@@ -4,6 +4,7 @@ from contextlib import contextmanager
 import csv
 from datetime import datetime, timedelta, timezone
 import gzip
+import io
 from itertools import count
 from math import ceil, isfinite
 import os
@@ -671,8 +672,19 @@ def _overlap_audit(panels, entry):
                 shared_sites_with_l2={p: len(ids & inventory) for p, ids in rosters.items()})
 
 
+def _warm_torch_serialization():
+    """Pre-load PyTorch serialization hooks before enabling the offline audit guard."""
+    import torch
+
+    buf = io.BytesIO()
+    torch.save({}, buf)
+    buf.seek(0)
+    torch.load(buf, weights_only=True)
+
+
 def freeze(dev_root, out_dir, stage3b_predictions_json=None, d4_epochs=None):
     """A DEV-only freeze without a Stage 3B suite is ineligible for release."""
+    _warm_torch_serialization()
     with _offline("freeze", out_dir, dev_root=dev_root, stage3b=stage3b_predictions_json):
         check_spec()
         entry = load_registry_entry(SPEC["registry_entry_id"])
@@ -1010,6 +1022,7 @@ def _score_frozen_panel(root, panel, state):
 
 
 def score(out_dir, release_authorization_json):
+    _warm_torch_serialization()
     with _offline("score", out_dir, authorization=release_authorization_json):
         root = Path(out_dir)
         panels, events, links = _authorized(root, release_authorization_json, 3)
