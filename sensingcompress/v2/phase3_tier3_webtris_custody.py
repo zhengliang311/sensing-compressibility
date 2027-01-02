@@ -79,10 +79,16 @@ def check_spec():
     return spec
 
 
+def _iso_utc(text):
+    if not isinstance(text, str):
+        raise TypeError("Expected ISO-8601 timestamp string")
+    return datetime.fromisoformat(text[:-1] + "+00:00" if text.endswith("Z") else text)
+
+
 SPEC = check_spec()
 PANELS = tuple(SPEC["panels"])
 WINDOW = SPEC["eval_window"]
-START, STOP = map(datetime.fromisoformat, WINDOW["utc_half_open_window"])
+START, STOP = map(_iso_utc, WINDOW["utc_half_open_window"])
 ENDPOINTS = SPEC["primary_endpoints"]
 Q3 = ENDPOINTS["q3"]
 FAULTS = ENDPOINTS["q4_q5"]
@@ -93,7 +99,7 @@ def operational_blocks():
     blocks = {}
     cursor = START
     for name, (left, right) in WINDOW["operational_blocks"].items():
-        lo, hi = map(datetime.fromisoformat, (left, right))
+        lo, hi = map(_iso_utc, (left, right))
         if lo != cursor or hi <= lo or (hi - lo) % STEP:
             raise ValueError("Overlapping, missing or misaligned UTC slots")
         blocks[name] = slice((lo - START) // STEP, (hi - START) // STEP)
@@ -736,7 +742,7 @@ def _check_authorization(auth, receipt, freeze_id):
         raise ValueError("Invalid release authorization DEV split digests")
     issued = auth.get("authorization_issued_at_utc")
     try:
-        stamp = datetime.fromisoformat(issued)
+        stamp = _iso_utc(issued)
     except (TypeError, ValueError) as exc:
         raise ValueError("Invalid release authorization timestamp") from exc
     if stamp.utcoffset() != timedelta(0):
