@@ -363,13 +363,46 @@ def _tikhonov(L, reg, sites, z, mask, targets, *, _pruned=False):
         wanted = np.searchsorted(nodes, targets[dst])
         keep = np.r_[wanted, local[missing]]
         gain = np.empty((len(src), len(keep)))
-        factor = sparse.linalg.splu(system.tocsc()) if len(src) > 128 else None
-        for block in _slices(len(src), 128):
-            sensors = local[block]
-            probes = np.zeros((len(nodes), len(sensors)))
-            probes[sensors, np.arange(len(sensors))] = 1.
-            solved = factor.solve(probes) if factor else _sparse_solve(system, probes)
-            gain[block] = solved[keep].T
+        singular_system = False
+        try:
+            factor = sparse.linalg.splu(system.tocsc()) if len(src) > 128 else None
+            for block in _slices(len(src), 128):
+                sensors = local[block]
+                probes = np.zeros((len(nodes), len(sensors)))
+                probes[sensors, np.arange(len(sensors))] = 1.
+                solved = factor.solve(probes) if factor else _sparse_solve(system, probes)
+                gain[block] = solved[keep].T
+            if not np.isfinite(gain).all():
+                singular_system = True
+        except RuntimeError:
+            singular_system = True
+
+        def _prune_and_recurse():
+            adj = (-sub_graph).maximum(0).tocsr()
+            adj.setdiag(0.0)
+            adj.data[adj.data < 1e-14 / reg] = 0.0
+            adj.eliminate_zeros()
+            orig_diag = sub_graph.diagonal()
+            nz = orig_diag > 0
+            if nz.any() and np.allclose(orig_diag[nz], 1.0, atol=1e-12):
+                has_edge = np.asarray(adj.getnnz(axis=1) > 0, dtype=float)
+                clean_L = sparse.diags(has_edge, format="csr") - adj
+            else:
+                deg = np.asarray(adj.sum(axis=1)).ravel()
+                clean_L = sparse.diags(deg, format="csr") - adj
+            return _tikhonov(clean_L, reg, local, z[:, src], valid, wanted, _pruned=True)
+
+        if singular_system:
+            if not _pruned and reg > 0:
+                result[:, dst] = _prune_and_recurse()
+                continue
+            # Minimum-norm dense fallback on a numerically singular pruned component.
+            dense_sys = system.toarray()
+            probes = np.zeros((len(nodes), len(src)))
+            probes[local, np.arange(len(src))] = 1.
+            solved, *_ = np.linalg.lstsq(0.5 * (dense_sys + dense_sys.T), probes, rcond=1e-12)
+            gain = solved[keep].T
+
         x = z[:, src].copy()
         if missing.size:
             precision = -gain[:, len(dst):]
@@ -377,26 +410,8 @@ def _tikhonov(L, reg, sites, z, mask, targets, *, _pruned=False):
             try:
                 linear._complete(x, valid, missing, precision)
             except np.linalg.LinAlgError:
-                # Subnormal/underflow Gaussian kernel edges (< eps_mach / reg) can merge
-                # physically disconnected sub-islands whose missing-sensor Schur block is
-                # numerically singular. Prune sub-epsilon bridges on this component first.
                 if not _pruned and reg > 0:
-                    adj = (-sub_graph).maximum(0).tocsr()
-                    adj.setdiag(0.0)
-                    adj.data[adj.data < 1e-14 / reg] = 0.0
-                    adj.eliminate_zeros()
-                    orig_diag = sub_graph.diagonal()
-                    nz = orig_diag > 0
-                    if nz.any() and np.allclose(orig_diag[nz], 1.0, atol=1e-12):
-                        # Preserve normalized Laplacian scaling on retained edges.
-                        has_edge = np.asarray(adj.getnnz(axis=1) > 0, dtype=float)
-                        clean_L = sparse.diags(has_edge, format="csr") - adj
-                    else:
-                        deg = np.asarray(adj.sum(axis=1)).ravel()
-                        clean_L = sparse.diags(deg, format="csr") - adj
-                    result[:, dst] = _tikhonov(
-                        clean_L, reg, local, z[:, src], valid, wanted, _pruned=True
-                    )
+                    result[:, dst] = _prune_and_recurse()
                     continue
                 x = z[:, src].copy()
                 _complete_tikhonov_fallback(x, valid, missing, precision)

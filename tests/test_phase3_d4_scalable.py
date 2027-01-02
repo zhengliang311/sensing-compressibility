@@ -471,3 +471,13 @@ def test_tikhonov_underflow_bridge_fallback():
     _error(pred_bridged, pred_clean, 1e-12)
     # Unobserved second sub-island targets [5, 7] return centered mean 0 at row 3.
     np.testing.assert_allclose(pred_bridged[3, [2, 3]], 0.0, atol=1e-12)
+
+    # Also test when the second sub-island has ZERO retained sensors at all (singular system).
+    sites_one_island = np.array([0, 2])
+    y_one = rng.normal(size=(6, 2))
+    mask_one = np.ones_like(y_one, dtype=bool)
+    pred_b2 = m_bridged.predict(sites_one_island, y_one, mask_one, preserve_measured=False)
+    pred_c2 = m_clean.predict(sites_one_island, y_one, mask_one, preserve_measured=False)
+    assert np.isfinite(pred_b2).all()
+    _error(pred_b2, pred_c2, 1e-12)
+    np.testing.assert_allclose(pred_b2[:, [2, 3]], 0.0, atol=1e-12)
