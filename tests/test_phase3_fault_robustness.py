@@ -1,0 +1,412 @@
+"""Offline Phase 3 tests. All split, sensor and custody inputs are synthetic."""
+import json
+from hashlib import sha256
+from pathlib import Path
+from types import SimpleNamespace
+
+import numpy as np
+import pandas as pd
+import pytest
+from scipy import sparse
+
+from scripts.v2 import extract_phase3_l2_summary as extract
+from scripts.v2 import materialize_phase3_pems_l2 as pems
+from scripts.v2 import materialize_stage3a_hpc as stage3a
+from scripts.v2 import run_phase3_fault_robustness as runner
+from scripts.v2.materialize_dev_splits import write_meta
+from sensingcompress.v2 import phase2a, phase2b, placement
+from sensingcompress.v2 import phase3_fault_robustness as q5
+from sensingcompress.v2.decoders import conditional_predict
+from sensingcompress.v2.scaling_protocol import canonical_sha256
+
+NAMES = {"P2_phys", "P2_std", "P4_010", "P4_020", "P4_030", "P5_block_a_opt",
+         "MI", "spatial_coverage", "random_5seed", "P1_weighted_qr", "legacy_qr"}
+
+
+def _path(n):
+    return sparse.diags([1., 1.], [-1, 1], shape=(n, n), format="csr")
+
+
+def _coords(n):
+    return np.random.default_rng(114).uniform([33., -123.], [36., -120.], (n, 2))
+
+
+def _data(t=120, n=60):
+    rng = np.random.default_rng(123)
+    y = np.abs(rng.normal(size=(t, 4)) @ rng.normal(size=(4, n)) + .1 * rng.normal(size=(t, n)))
+    y[rng.random(y.shape) < .06] = np.nan
+    y[:, -1] = 2.
+    return SimpleNamespace(y=y, mask=np.isfinite(y), nonnegative=True, W_phys=_path(n),
+                           site_ids=rng.permutation(n).astype(str), coords=_coords(n), metadata={})
+
+
+@pytest.mark.parametrize("nonnegative", [True, False])
+def test_sentinel_prediction_matches_phase2b_and_service(nonnegative):
+    train = _data(n=20)
+    train.nonnegative = nonnegative
+    fit = phase2a._prefix(train, 90)
+    # A negative sensor-to-target covariance forces an actual clipping decision.
+    fit.decoder = np.eye(20)
+    fit.decoder[0, 8] = fit.decoder[8, 0] = -.65
+    fit.decoder[3, 4] = fit.decoder[4, 3] = .35
+    y, mask = train.y[90:].copy(), train.mask[90:].copy()
+    held = np.array([4, 8, 19])
+    y[0, 0] = fit.mu[0] + 10 * fit.sd[0]
+    mask[0, 0] = True
+    mask[1] = False
+    mask[:, 2] = False
+    mask[:8, 4] = False
+    for sites in (np.array([0, 2, 3, 5, 6]), np.empty(0, int)):
+        raw = phase2b._predict(fit, y, mask, held, sites)
+        pred = q5._predict_sentinels(fit.decoder, fit, y, mask, sites, held)
+        np.testing.assert_allclose(pred, raw, atol=1e-11, rtol=0)
+        z = (y[:, sites] - fit.mu[sites]) / fit.sd[sites]
+        full = conditional_predict(fit.decoder, sites, z, mask[:, sites])
+        reference = fit.mu[held] + full[:, held] * np.sqrt(fit.target_var[held])
+        np.testing.assert_allclose(pred, reference, atol=1e-11, rtol=0)
+        assert np.all(pred[:, -1] == 2.)
+        if len(sites):
+            assert (raw < 0).any()
+        state = SimpleNamespace(fit=fit, cov=fit.decoder)
+        loss, cells, count = q5._sentinel_loss(state, y, mask, held)
+        ref = phase2a._service(fit, y, mask, held, sites)
+        assert (cells, count) == (ref["cells"], 2)
+        np.testing.assert_allclose(loss(sites), [ref["rmse"], ref[q5.METRICS[1]]], atol=1e-11)
+
+
+def test_weighted_leverage_matches_brute_force(monkeypatch):
+    rng = np.random.default_rng(45)
+    x = rng.normal(size=(32, 17))
+    cov = x.T @ x / len(x) + .1 * np.eye(17)
+    weights = rng.uniform(0, 6, 17)
+    weights[-2:] = 0
+    sites = rng.permutation(17)[:9]
+
+    def trace(s):
+        posterior = cov - cov[:, s] @ np.linalg.inv(cov[np.ix_(s, s)]) @ cov[s]
+        return weights @ posterior.diagonal()
+
+    baseline = trace(sites)
+    brute = np.array([trace(np.delete(sites, j)) - baseline for j in range(len(sites))])
+    calls = []
+    inverse = placement._inverse
+
+    def counted(a):
+        calls.append(a.shape)
+        return inverse(a)
+
+    monkeypatch.setattr(placement, "_inverse", counted)
+    fast = q5.leave_one_out_leverage(cov, sites, weights)
+    assert calls == [(9, 9)]
+    np.testing.assert_allclose(fast, brute, atol=1e-10, rtol=0)
+    np.testing.assert_array_equal(np.argsort(-fast), np.argsort(-brute))
+
+
+@pytest.mark.parametrize("geo", [True, False])
+def test_streamed_cohorts_and_coverage_equal_original(geo):
+    train = _data()
+    coords = train.coords if geo else None
+    profile, _ = q5._profiles(train.W_phys, coords)
+    for groups in (None, np.arange(60) // 3):
+        ref = placement.sentinel_rotations(train.site_ids, train.W_phys, coords,
+                                           group_ids=groups, stratify_all=True)
+        actual = q5._streamed_rotations(train.site_ids, profile, groups)
+        for (pool, held), (candidate, h) in zip(ref, actual, strict=True):
+            np.testing.assert_array_equal(pool, candidate)
+            np.testing.assert_array_equal(held, h)
+            if groups is not None:
+                assert not set(groups[h]).intersection(groups[candidate])
+    pool = actual[0][0]
+    dense = placement._coverage(placement.distances(train.W_phys, coords), pool)
+    assert [c for c, _ in q5._maximin(profile, pool, 14)] == dense[:14].tolist()
+
+
+@pytest.mark.parametrize("geo", [True, False])
+def test_hazards_stream_twelve_profiles_on_l2(geo, monkeypatch):
+    n = 10458
+    graph = _path(n)
+    coords = _coords(n) if geo else None
+    ids = np.arange(n).astype(str)
+    shortest = q5.shortest_path
+    calls = []
+
+    def indexed(*args, **kwargs):
+        assert len(kwargs["indices"]) == 1 and kwargs["unweighted"]
+        calls.append(kwargs["indices"][0])
+        return shortest(*args, **kwargs)
+
+    monkeypatch.setattr(q5, "shortest_path", indexed)
+    monkeypatch.setattr(placement, "distances", lambda *a: pytest.fail("all-pairs distances"))
+    monkeypatch.setattr(np, "load", lambda *a, **kw: pytest.fail("opened a split"))
+    hz = q5.disjoint_panel_hazards(graph, coords, ids)
+    assert hz == q5.disjoint_panel_hazards(graph, coords, ids)
+    assert hz["radius_type"] == ("km" if geo else "hops")
+    assert len(calls) == (0 if geo else 24)
+    assert len(set(hz["centers"])) == 12
+    design, evaluation = hz["design_footprints"], hz["eval_footprints"]
+    for offset, group in enumerate((design, evaluation)):
+        assert len(group) == 6
+        assert all(c in f and 3 <= len(f) <= n // 4
+                   for c, f in zip(hz["centers"][offset::2], group, strict=True))
+    left, right = set().union(*design), set().union(*evaluation)
+    assert hz["jaccard"] == len(left & right) / len(left | right)
+    assert hz["overlap_fraction"] == len(left & right) / len(right)
+    assert .06 <= np.median(hz["footprint_sizes"]) / n <= .15
+
+
+def test_hop_jump_and_nonfinite_coordinates_use_bfs_knn():
+    n = 100
+    star = sparse.csr_matrix((np.ones(n - 1), (np.zeros(n - 1, int), np.arange(1, n))),
+                             shape=(n, n))
+    coords = _coords(n)
+    coords[2, 0] = np.nan
+    hz = q5.disjoint_panel_hazards(star + star.T, coords, np.arange(n))
+    assert hz["radius_type"] == "bfs_knn"
+    assert hz["radius_value"] == 10 and hz["footprint_sizes"] == [10] * 12
+    assert all(0 in f for f in hz["design_footprints"] + hz["eval_footprints"])
+
+
+def test_grouped_draws_cap_and_physical_qr():
+    train = _data()
+    with pytest.raises(ValueError, match="group_ids"):
+        q5.fit_panel(train, "feederbw_test")
+    groups = np.arange(60) // 2
+    train.metadata["voltage_group_ids"] = groups.tolist()
+    state = q5.fit_panel(train, "feederbw_test", sparse_layers=True, rotations=(0, 1, 2),
+                         fractions=(.1, .5), max_budget_cap=7)
+    for draw in state.draws:
+        assert draw.budgets == [0, 6, 7]
+        for orders in draw.orders.values():
+            for sites in orders:
+                assert len(set(sites)) == 7 and state.fit.support[sites].all()
+                assert not set(groups[sites]).intersection(groups[draw.held])
+
+    # Force the same sparse spectral branch on a tiny graph to keep the test offline and fast.
+    fit = phase2a._prefix(train, len(train.y))
+    L = q5.laplacian(train.W_phys, normed=True).tocsr()
+    modes, raw, info = q5._spectral_modes(train, fit, L, True, 59)
+    assert raw is None and modes.shape[0] == 60 and info["basis"] == "physical"
+
+
+def test_schur_and_mi_survive_step_128_with_six_design_scenarios():
+    # The small end-to-end panel never reaches the first residual compaction.
+    n, budget = 270, 135
+    graph, coords = _path(n), _coords(n)
+    ids = np.arange(n).astype(str)
+    design = q5.disjoint_panel_hazards(graph, coords, ids)["design_footprints"]
+    profile, _ = q5._profiles(graph, coords)
+    rng = np.random.default_rng(123)
+    modes = rng.normal(size=(n, 12))
+    cov = modes @ modes.T / 12 + np.eye(n)
+    fit = SimpleNamespace(target_var=rng.uniform(.2, 4, n), support=np.ones(n, bool))
+    pool = rng.permutation(n)[:243]
+    timing = []
+    with runner.threadpool_limits(limits=1):
+        orders = q5._orders(cov, fit, pool, budget, design, profile, modes, None, 0, timing)
+    assert set(orders) == NAMES - {"legacy_qr"}
+    for draws in orders.values():
+        for order in draws:
+            assert len(order) == len(set(order)) == budget
+            assert set(order) <= set(pool)
+    assert {"MI", "P5_block_a_opt", "P2_phys"} <= {t["operation"] for t in timing}
+    assert all(t["seconds"] > 0 and t["peak_rss_mb"] > 0 for t in timing)
+
+
+def test_paired_random_indices_and_targeted_removals():
+    b, seeds = 20, 3
+    draws = q5._paired_drops(b, seeds)
+    for p, masks in draws.items():
+        for i, failed in enumerate(masks):
+            rng = np.random.default_rng(20261231 + i * 1009 + round(p * 100))
+            np.testing.assert_array_equal(failed, rng.choice(b, size=round(b * p), replace=False))
+    sites = np.arange(b) + 7
+    rank = np.roll(np.arange(b), 8)
+
+    def loss(live):
+        return np.array([live.sum(), len(live)])
+
+    scores, lost = q5._outcomes(loss, sites, rank, draws, [[7, 8], [1]])
+    np.testing.assert_array_equal(scores[4], loss(np.delete(sites, rank[:2])))
+    np.testing.assert_array_equal(scores[5], loss(np.delete(sites, rank[:4])))
+    assert lost == [.1, 0.]
+    np.testing.assert_array_equal(scores[-1], scores[0])
+
+
+def test_q5_end_to_end_training_barrier_metrics_pareto_and_resume(tmp_path, monkeypatch):
+    panel = "synthetic_L0"
+    folder, out = tmp_path / panel, tmp_path / "results"
+    folder.mkdir()
+    train = _data()
+    write_meta(folder / "meta.npz", train.W_phys, train.site_ids, domain="traffic", unit="count",
+               nonnegative=True, n_test_locked=0, metadata={}, coords=train.coords)
+    np.savez(folder / "train.npz", Y_train_raw=train.y, mask_train=train.mask)
+    val = _data(t=24)
+    np.savez(folder / "val.npz", Y_val_raw=val.y, mask_val=val.mask)
+    original_fit, original_load = q5.fit_panel, np.load
+    opened, designs = [], []
+
+    def fit(*args, **kwargs):
+        state = original_fit(*args, **kwargs)
+        assert set(opened) == {"train.npz", "meta.npz"}
+        for draw in state.draws:
+            assert set(draw.orders) == set(draw.rankings) == NAMES
+            assert all(set(r) == set(draw.budgets) for rr in draw.rankings.values() for r in rr)
+        assert len(state.hazards["eval_footprints"]) == 6
+        designs.append(state)
+        return state
+
+    def load(path, **kwargs):
+        if Path(path).name == "val.npz":
+            assert len(designs) == 1
+        opened.append(Path(path).name)
+        return original_load(path, **kwargs)
+
+    monkeypatch.setattr(q5, "fit_panel", fit)
+    monkeypatch.setattr(np, "load", load)
+    args = ["--splits-root", str(tmp_path / "empty"), "--splits-root", str(tmp_path),
+            "--panels", panel, "--out-dir", str(out), "--threads", "1"]
+    runner.main(args)
+    result = out / f"q5_{panel}.json"
+    receipt = result.with_suffix(".sha256")
+    assert set(out.iterdir()) == {result, receipt}
+    assert receipt.read_text().strip() == sha256(result.read_bytes()).hexdigest()
+    data = json.loads(result.read_text(encoding="utf-8"))
+    json.dumps(data, allow_nan=False)
+    assert set(data["placements"]) == NAMES
+    assert data["resources"]["wall_seconds"] > 0 and data["resources"]["peak_rss_mb"] > 0
+    assert data["config"]["params"] == q5.DEFAULT_PARAMS
+    rows = data["curves"]
+    assert len(rows) == 11 * 6 * 7
+    assert {r["regime"] for r in rows} == {"normal", "random_persistent",
+                                           "targeted_leverage", "block_eval"}
+    budgets = [0, 3, 6, 12, 18, 30]
+    assert {r["b"] for r in rows} == set(budgets)
+    assert all(r["n_seeds"] == 10 for r in rows if r["regime"] == "random_persistent")
+    base = [r for r in rows if r["b"] == 0]
+    for metric in q5.METRICS:
+        np.testing.assert_allclose([r[metric] for r in base], base[0][metric], atol=1e-12)
+
+    draw = designs[0].draws[0]
+    pool, _ = placement.sentinel_rotations(train.site_ids, train.W_phys, train.coords,
+                                          stratify_all=True)[0]
+    pool = pool[designs[0].fit.support[pool]]
+    for s, order in enumerate(draw.orders["random_5seed"]):
+        np.testing.assert_array_equal(order, np.random.default_rng(20261223 + s).permutation(pool)[:30])
+    normal = next(r for r in rows if r["placement"] == "random_5seed" and r["b"] == 30
+                  and r["regime"] == "normal")
+    fit = designs[0].fit
+    fit.decoder = designs[0].cov
+    reference = [phase2a._service(fit, val.y, val.mask, draw.held, order)
+                 for order in draw.orders["random_5seed"]]
+    assert normal["physical_rmse"] == pytest.approx(np.mean([r["rmse"] for r in reference]))
+    pareto = data["pareto_summary"]
+    assert len(pareto["pairwise_deltas"]) == 8
+    for name, summary in pareto["placements"].items():
+        assert set(summary) == {"normal", "random_10", "random_20", "random_30", "leverage_10",
+                                "leverage_20", "block_eval_mean", "block_eval_worst"}
+        normal = [r for r in rows if r["placement"] == name and r["regime"] == "normal"]
+        block = [r for r in rows if r["placement"] == name and r["regime"] == "block_eval"]
+        for metric in q5.METRICS:
+            y = np.array([r[metric] for r in normal])
+            area = np.diff(budgets) @ ((y[1:] + y[:-1]) / 2) / budgets[-1]
+            assert summary["normal"][metric] == pytest.approx(area)
+            for ref, row in zip(normal, block, strict=True):
+                errors = [f[metric] for f in row["per_footprint"]]
+                assert len(errors) == 6 and max(errors) == row["worst_footprint_rmse"][metric]
+                assert row["mean_degradation"][metric] == pytest.approx(np.mean(errors) - ref[metric])
+    for delta in pareto["pairwise_deltas"]:
+        a, b = [pareto["placements"][delta[k]] for k in ("placement", "reference")]
+        for metric in q5.METRICS:
+            assert delta["normal_cost"][metric] == a["normal"][metric] - b["normal"][metric]
+            for regime, gain in delta["outage_gain"].items():
+                assert gain[metric] == b[regime][metric] - a[regime][metric]
+
+    before = result.stat().st_mtime_ns
+    runner.main([*args, "--skip-existing"])
+    assert opened == ["meta.npz", "train.npz", "val.npz"]
+    assert before == result.stat().st_mtime_ns
+    with pytest.raises(ValueError, match="different Q5 request"):
+        runner.main([*args, "--skip-existing", "--max-budget-cap", "5"])
+
+
+def test_extract_l2_full_curves_and_verify_inputs(tmp_path):
+    panel = "synthetic_L2"
+    desc = tmp_path / "stage3b_l2_descriptors.json"
+    mech = tmp_path / f"mechanistic_{panel}.json"
+    output = tmp_path / "summary.json"
+    rotations = [dict(rotation=i, budgets=[0, 2, 9+i], d_eff=12.345678, c_sigma=.45, scale_cv=.6)
+                 for i in range(2)]
+    exported = dict(panels={panel: dict(rotations=rotations, val_files_opened=0)}, val_files_opened=0)
+    exported["export_sha256"] = canonical_sha256(exported)
+    desc.write_text(json.dumps(exported))
+    curves = [dict(rotation=r["rotation"], placement=name, budgets=r["budgets"],
+                   physical_errors=[4., 3., 1. + r["rotation"]], standardized_errors=[1., .8, .6])
+              for name in extract.PLACEMENTS for r in rotations]
+    rewiring = dict(n_seeds=25, empirical_p_value=1/26, K_optw=12, K_phys=11, K_phys_only=9,
+                    rewired_1layer_mean=.72, rewired_1layer_std=.02, at_K_phys=dict(K=11))
+    policies = [dict(method=m, predictor="mismatched_graph_under_lw", queries=36, by_layout={})
+                for m in extract.POLICIES]
+    record = dict(panel=panel, unit="count", train_rows=500, validation_rows=200, n_supported=55,
+                  realized_backend="sparse_csr", physical_topology_status="available",
+                  directed_controls_status="not_applicable", matched_rewiring=rewiring,
+                  canonical_curves=curves, q3=dict(budget_sufficiency=policies))
+    mech.write_text(json.dumps(record))
+    custody = dict(panel=panel, mech_json_sha256=sha256(mech.read_bytes()).hexdigest())
+    (tmp_path / f"custody_{panel}.json").write_text(json.dumps(custody))
+    args = ["--mech-json", str(mech), "--descriptors-json", str(desc),
+            "--custody-dir", str(tmp_path), "--out-json", str(output)]
+    extract.main(args)
+    result = json.loads(output.read_text())[panel]
+    assert result["matched_rewiring"] == rewiring
+    assert [result[k] for k in ("K_optw", "K_phys", "K_phys_only")] == [12, 11, 9]
+    assert (result["d_eff"], result["c_sigma"], result["scale_cv"]) == (12.3457, .45, .6)
+    assert result["q3_mismatched_lw"]["option_a_partial_pool"]["queries"] == 36
+    for name in ("P2_phys", "P2_std", "MI", "random"):
+        summary = result["curves_summary"][name]
+        assert summary["b_max_phys"] == 1.5 and summary["b0_std"] == 1.
+        assert summary["by_rotation"][1]["budgets"] == [0, 2, 10]
+        assert summary["by_rotation"][0]["standardized_errors"] == [1., .8, .6]
+    mech.write_text(json.dumps(record) + " ")
+    with pytest.raises(ValueError, match="SHA-256"):
+        extract.main(args)
+    rotations[0]["scale_cv"] = .2
+    desc.write_text(json.dumps(exported))
+    with pytest.raises(ValueError, match="export_sha256"):
+        extract.main(args)
+
+
+def test_pems_four_districts_future_invariance_and_cutoff(tmp_path):
+    raw, out = tmp_path / "dev", tmp_path / "output"
+    raw.mkdir()
+    days = pd.date_range("2026-04-13", "2026-05-03")
+    for district, metadata in stage3a.PEMS_META.items():
+        station = 1000 + district
+        (raw / f"d{district:02d}_text_meta_{metadata}.txt").write_text(
+            "ID\tType\tFwy\tDir\tAbs_PM\tLatitude\tLongitude\n"
+            f"{station}\tML\t101\tN\t{district}\t37\t{-122+.01*district}\n")
+        for day in days:
+            path = raw / f"d{district:02d}_text_station_5min_{day:%Y_%m_%d}.txt"
+            slots = pd.date_range(day, periods=288, freq="5min")
+            path.write_text("".join(f"{t:%m/%d/%Y %H:%M:%S},{station},{district},101,N,ML,0,1,100,"
+                                    f"{i % 17 + district}\n" for i, t in enumerate(slots)))
+    args = ["--pems-dev-dir", str(raw), "--out-root", str(out)]
+    pems.main(args)
+    manifest = json.loads((out / "pems_l2_manifest.json").read_text())
+    panel = "pems_04050607_mainline_L2"
+    assert set(manifest["panels"]) == {panel}
+    assert set(out.iterdir()) == {out / panel, out / "pems_l2_manifest.json"}
+    info = manifest["panels"][panel]
+    assert info["train_date_range"] == ["2026-04-13", "2026-04-26"]
+    assert info["val_date_range"] == ["2026-04-27", "2026-05-03"]
+    assert {"Y_train", "W_phys", "eligible_sites"} <= set(info["future_row_invariance"])
+    for name in ("meta", "train", "val"):
+        key = f"{panel}/{name}.npz"
+        assert manifest["sha256"][key] == sha256((out / key).read_bytes()).hexdigest()
+    for name, rows in (("train", 4032), ("val", 2016)):
+        with np.load(out / panel / f"{name}.npz") as data:
+            assert data[f"Y_{name}_raw"].shape == (rows, 4)
+            assert data[f"mask_{name}"].all()
+    (raw / "d07_text_station_5min_2026_05_04.txt.gz").touch()
+    with pytest.raises(ValueError, match="2026-05-04"):
+        pems.main([*args[:-1], str(tmp_path / "forbidden")])
+    assert not (tmp_path / "forbidden").exists()
