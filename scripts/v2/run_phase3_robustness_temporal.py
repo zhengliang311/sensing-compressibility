@@ -99,7 +99,7 @@ def run(dev_root, panel, registry_entry_id, eval_npz, out_dir):
         raise ValueError("Training product or unit differs from the robustness_only registry")
     identity = dict(panel_id=panel, registry_entry_id=registry_entry_id, quantity=quantity, unit=train.unit)
     dates, blocks, calendar = _calendar(entry, family)
-    state = custody.fit_panel(train, panel)
+    state = custody.fit_panel(train, panel, adaptive_hazards=(panel not in custody.PANELS))
     del state["placement"]
     ridges = list(custody.fit_ridge_decoders(state))
     del train

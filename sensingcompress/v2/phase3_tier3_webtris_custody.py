@@ -218,7 +218,7 @@ def load_train(dev_root, panel, entry):
                            domain=domain, unit=unit, nonnegative=nonnegative, metadata=info)
 
 
-def _hazards(train):
+def _hazards(train, *, adaptive_radius=False):
     """Stream the farthest pair and subsequent maximin disks in site-ID order."""
     profile, kind = fault._profiles(train.W_phys, train.coords)
     sites = np.argsort(train.site_ids) if kind == "km" else np.arange(len(train.site_ids))
@@ -229,6 +229,9 @@ def _hazards(train):
         if row[j] > diameter:
             diameter, centers = row[j], [site, sites[j]]
     radius = FAULTS["disk_radius_km"] if kind == "km" else int(diameter > 2)
+    if adaptive_radius and kind == "km" and 0 < diameter <= 2 * radius:
+        # Compact urban robustness_only grids (e.g. ~5 km SimBench LV) scale below 8 km.
+        radius = round(0.15 * float(diameter), 4)
     if diameter <= 2 * radius:
         raise ValueError(f"No disjoint {radius} {kind} hazard disks for this panel")
     nearest = np.minimum(*[profile(c)[sites] for c in centers])
@@ -288,9 +291,9 @@ def _calibrate_rotations(train, stops, selection, fit, pairs, rotations):
         rotation["policies"] = {name: actions[key] for name, key in keys.items()}
 
 
-def fit_panel(train, panel, adapter=None):
+def fit_panel(train, panel, adapter=None, *, adaptive_hazards=False):
     """Fit the decoder, placements, and all declarations without any later observations."""
-    profile, hazards = _hazards(train)
+    profile, hazards = _hazards(train, adaptive_radius=adaptive_hazards)
     _, pairs = fault._cohorts(train, panel, profile, None)
     cv, stops = pc.calendar_plan(len(train.y))
     selection = a.select_models(train, pairs[0][0], cv, sparse_graph_layers=True)
