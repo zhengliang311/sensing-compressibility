@@ -311,111 +311,186 @@ def _sparse_solve(system, rhs):
     return result
 
 
-def _complete_tikhonov_fallback(features, mask, cols, precision):
-    """Exact minimum-norm Schur completion for numerically singular Tikhonov blocks."""
-    partial = np.flatnonzero(~mask.all(axis=1))
-    if mask.shape[1] == features.shape[1]:
-        partial = partial[mask[partial].any(axis=1)]
-    if not len(partial):
-        return features
-    absent = ~mask[np.ix_(partial, cols)]
-    rhs = (features @ precision) if len(partial) > len(mask) // 2 else (features[partial] @ precision)
-    row_map = partial if len(partial) > len(mask) // 2 else np.arange(len(partial))
-    packed = np.packbits(absent, axis=1)
-    keys = packed.view(np.dtype((np.void, packed.shape[1]))).ravel()
-    _, groups, counts = np.unique(keys, return_inverse=True, return_counts=True)
-    for rows in np.split(np.argsort(groups), counts.cumsum()[:-1]):
-        missing = np.flatnonzero(absent[rows[0]])
-        m = cols[missing]
-        block = precision[m[:, None], missing]
-        sym = 0.5 * (block + block.T)
-        sol, *_ = np.linalg.lstsq(sym, -rhs[row_map[rows, None], missing].T, rcond=1e-12)
-        features[partial[rows, None], m] = sol.T
-    return features
-
-
-def _tikhonov(L, reg, sites, z, mask, targets, *, _pruned=False):
-    """Solve (reg L + diag(observed)) x = z_observed on each anchored component.
-
-    The observation penalty is soft. As in Decoder, factor the union of active
-    sensors once and remove missing current measurements by Schur completion.
-    Components with no observations have zero standardized signal.
-    """
-    graph = sparse.csr_matrix(L, dtype=float, copy=True)
-    graph.eliminate_zeros()
+def _tikhonov_components(graph, sites, targets):
+    """Map retained and target columns into each component that has both."""
     _, labels = sparse.csgraph.connected_components(graph, directed=False)
-    live = mask.any(0)
-    result = np.zeros((len(z), len(targets)))
-    for c in np.unique(labels[sites[live]]):
+    for c in np.unique(labels[sites]):
         dst = np.flatnonzero(labels[targets] == c)
         if not dst.size:
             continue
         nodes = np.flatnonzero(labels == c)
-        src = np.flatnonzero(live & (labels[sites] == c))
-        local = np.searchsorted(nodes, sites[src])
+        src = np.flatnonzero(labels[sites] == c)
+        yield (graph[nodes][:, nodes], src, np.searchsorted(nodes, sites[src]),
+               dst, np.searchsorted(nodes, targets[dst]))
+
+
+def _mask_groups(mask):
+    packed = np.packbits(mask, axis=1)
+    _, groups, counts = np.unique(packed, axis=0, return_inverse=True, return_counts=True)
+    return np.split(np.argsort(groups.ravel()), counts.cumsum()[:-1])
+
+
+def _prune_tikhonov(graph, cutoff):
+    """Keep the surviving normalized weights, or rebuild combinatorial degrees."""
+    edges = graph.tocoo()
+    drop = (edges.row != edges.col) & (np.abs(edges.data) < cutoff)
+    if not drop.any():
+        return graph
+    adj = -graph.copy()
+    adj.data[drop] = 0.
+    adj.setdiag(0.)
+    adj.eliminate_zeros()
+    diag = graph.diagonal()
+    if np.allclose(diag[diag > 0], 1., rtol=0., atol=1e-12):
+        degree = (adj.getnnz(axis=1) > 0).astype(float)
+    else:
+        degree = np.asarray(adj.sum(axis=1)).ravel()
+    return sparse.diags(degree, format="csr") - adj
+
+
+def _tikhonov_gain(graph, reg, anchors, keep, *, dense=False):
+    """Check full inverse columns in blocks, retaining only the requested rows."""
+    diagonal = np.zeros(graph.shape[0])
+    diagonal[anchors] = 1.
+    system = reg * graph + sparse.diags(diagonal, format="csr")
+    if dense:
+        a = system.toarray()
+        sym = .5 * (a + a.T)
+    else:
+        # Order by the symmetric Laplacian sparsity pattern.
+        factor = sparse.linalg.splu(system.tocsc(), permc_spec="MMD_AT_PLUS_A")
+        pivots = np.abs(factor.U.diagonal())
+        if pivots.min() <= 1e-12 * pivots.max():
+            raise np.linalg.LinAlgError("Ill-conditioned Tikhonov factor")
+    gain = np.empty((len(anchors), len(keep)))
+    errors = np.empty(len(anchors))
+    # A dense fallback already stores the full system. Use a single SVD.
+    for block in _slices(len(anchors), len(anchors) if dense else 128):
+        sensors = anchors[block]
+        probes = np.zeros((len(diagonal), len(sensors)))
+        probes[sensors, np.arange(len(sensors))] = 1.
+        if dense:
+            solved = np.linalg.lstsq(sym, probes, rcond=1e-12)[0]
+        else:
+            solved = factor.solve(probes)
+        if not np.isfinite(solved).all() or solved.min() < -1e-6 or solved.max() > 1e4:
+            raise np.linalg.LinAlgError("Invalid Tikhonov gain")
+        errors[block] = np.linalg.norm(system @ solved - probes, axis=0)
+        # Each probe has unit norm.
+        if not np.all(errors[block] <= 2e-6):
+            raise np.linalg.LinAlgError("Excessive Tikhonov residual")
+        gain[block] = solved[keep].T
+    return gain, errors
+
+
+def _bounded_tikhonov(values, observed):
+    # Signed standardized readings are allowed. For one-sided readings the
+    # nonnegative gain must also preserve their sign up to solver tolerance.
+    slack = 1e-6 * np.abs(observed).sum(axis=1)
+    low = 1e4 * np.minimum(0., observed.min(axis=1)) - slack
+    high = 1e4 * np.maximum(0., observed.max(axis=1)) + slack
+    return np.isfinite(values).all(1) & (values.min(1) >= low) & (values.max(1) <= high)
+
+
+def _tikhonov_per_mask_direct(graph, reg, sites, z, mask, targets):
+    """Factor only the observed anchors of each distinct component-local mask."""
+    graph = _prune_tikhonov(graph, 1e-14 / reg)
+    result = np.zeros((len(z), len(targets)))
+    for sub, src, local, dst, wanted in _tikhonov_components(graph, sites, targets):
         valid = mask[:, src]
-        missing = np.flatnonzero(~valid.all(0))
-        diagonal = np.zeros(len(nodes))
-        diagonal[local] = 1.
-        sub_graph = graph[nodes][:, nodes]
-        system = reg * sub_graph + sparse.diags(diagonal, format="csr")
-        # Only target and missing-sensor columns of the symmetric inverse are used.
-        wanted = np.searchsorted(nodes, targets[dst])
-        keep = np.r_[wanted, local[missing]]
-        gain = np.empty((len(src), len(keep)))
-        singular_system = False
-        try:
-            factor = sparse.linalg.splu(system.tocsc()) if len(src) > 128 else None
-            for block in _slices(len(src), 128):
-                sensors = local[block]
-                probes = np.zeros((len(nodes), len(sensors)))
-                probes[sensors, np.arange(len(sensors))] = 1.
-                solved = factor.solve(probes) if factor else _sparse_solve(system, probes)
-                gain[block] = solved[keep].T
-            if not np.isfinite(gain).all() or (gain.size and (gain.min() < -1e-6 or np.max(np.abs(gain)) > 1e4)):
-                singular_system = True
-        except RuntimeError:
-            singular_system = True
-
-        def _prune_and_recurse():
-            adj = (-sub_graph).maximum(0).tocsr()
-            adj.setdiag(0.0)
-            adj.data[adj.data < 1e-14 / reg] = 0.0
-            adj.eliminate_zeros()
-            orig_diag = sub_graph.diagonal()
-            nz = orig_diag > 0
-            if nz.any() and np.allclose(orig_diag[nz], 1.0, atol=1e-12):
-                has_edge = np.asarray(adj.getnnz(axis=1) > 0, dtype=float)
-                clean_L = sparse.diags(has_edge, format="csr") - adj
-            else:
-                deg = np.asarray(adj.sum(axis=1)).ravel()
-                clean_L = sparse.diags(deg, format="csr") - adj
-            return _tikhonov(clean_L, reg, local, z[:, src], valid, wanted, _pruned=True)
-
-        if singular_system:
-            if not _pruned and reg > 0:
-                result[:, dst] = _prune_and_recurse()
+        for rows in _mask_groups(valid):
+            seen = valid[rows[0]]
+            if not seen.any():
                 continue
-            # Minimum-norm dense fallback on a numerically singular pruned component.
-            dense_sys = system.toarray()
-            probes = np.zeros((len(nodes), len(src)))
-            probes[local, np.arange(len(src))] = 1.
-            solved, *_ = np.linalg.lstsq(0.5 * (dense_sys + dense_sys.T), probes, rcond=1e-12)
-            gain = solved[keep].T
-
-        x = z[:, src].copy()
-        if missing.size:
-            precision = -gain[:, len(dst):]
-            precision[missing, np.arange(len(missing))] += 1.
-            try:
-                linear._complete(x, valid, missing, precision)
-            except np.linalg.LinAlgError:
-                if not _pruned and reg > 0:
-                    result[:, dst] = _prune_and_recurse()
+            obs = local[seen]
+            values = z[np.ix_(rows, src[seen])]
+            for dense in (False, True):
+                try:
+                    gain, errors = _tikhonov_gain(sub, reg, obs, wanted, dense=dense)
+                except (RuntimeError, np.linalg.LinAlgError):
                     continue
-                x = z[:, src].copy()
-                _complete_tikhonov_fallback(x, valid, missing, precision)
-        result[:, dst] = x @ gain[:, :len(dst)]
+                pred = np.einsum("ij,jk->ik", values, gain)
+                residual = np.abs(values) @ errors
+                ok = _bounded_tikhonov(pred, values)
+                ok &= residual <= 1e-6 * (1. + np.linalg.norm(values, axis=1))
+                result[np.ix_(rows[ok], dst)] = pred[ok]
+                if ok.all():
+                    break
+                rows, values = rows[~ok], values[~ok]
+            else:
+                # Both solves failed. Split only this component and re-evaluate
+                # its anchors, leaving newly unobserved islands at zero.
+                clean = _prune_tikhonov(sub, 1e-10 / max(reg, 1e-12))
+                if clean is sub:
+                    raise np.linalg.LinAlgError("No stable Tikhonov solution after pruning")
+                result[np.ix_(rows, dst)] = _tikhonov_per_mask_direct(
+                    clean, reg, obs, values, np.ones_like(values, bool), wanted)
+    return result
+
+
+def _tikhonov_schur(graph, reg, sites, z, mask, targets):
+    """Use a fixed retained-site factor, independent of which rows are present."""
+    missing = np.flatnonzero(~mask.all(0))
+    try:
+        gain, errors = _tikhonov_gain(graph, reg, sites, np.r_[targets, sites[missing]])
+    except (RuntimeError, np.linalg.LinAlgError):
+        return _tikhonov_per_mask_direct(graph, reg, sites, z, mask, targets)
+    observed = np.where(mask, z, 0.)
+    x = observed.copy()
+    retry = np.zeros(len(x), bool)
+    if missing.size:
+        precision = -gain[:, len(targets):]
+        precision[missing, np.arange(len(missing))] += 1.
+        rhs = x @ precision
+        for rows in _mask_groups(mask):
+            seen = mask[rows[0]]
+            if seen.all() or not seen.any():
+                continue
+            absent = np.flatnonzero(~seen[missing])
+            cols = missing[absent]
+            block = precision[np.ix_(cols, absent)]
+            sym = .5 * (block + block.T)
+            try:
+                eig = np.linalg.eigvalsh(sym)
+                if eig[0] <= 1e-8 * max(1., eig[-1]):
+                    retry[rows] = True
+                    continue
+                x[np.ix_(rows, cols)] = np.linalg.solve(sym, -rhs[np.ix_(rows, absent)].T).T
+            except np.linalg.LinAlgError:
+                retry[rows] = True
+    retry |= ~_bounded_tikhonov(x, observed)
+    x[retry] = 0.
+    pred = x @ gain[:, :len(targets)]
+    # For each row, bound the full-system residual by the weighted probe
+    # errors plus the mismatch at removed anchors. No full n x sites gain.
+    residual = np.abs(x) @ errors
+    if missing.size:
+        residual += np.linalg.norm(np.where(mask[:, missing], 0., x @ precision), axis=1)
+    retry |= ~(residual <= 1e-6 * (1. + np.linalg.norm(observed, axis=1)))
+    retry |= ~_bounded_tikhonov(pred, observed)
+    if retry.any():
+        pred[retry] = _tikhonov_per_mask_direct(graph, reg, sites, z[retry], mask[retry], targets)
+    return pred
+
+
+def _tikhonov(L, reg, sites, z, mask, targets):
+    """Solve (reg L + diag(observed)) x = z_observed on anchored components."""
+    result = np.zeros((len(z), len(targets)))
+    if reg == 0:
+        _, dst, src = np.intersect1d(targets, sites, return_indices=True)
+        result[:, dst] = np.where(mask[:, src], z[:, src], 0.)
+        return result
+    graph = sparse.csr_matrix(L, dtype=float, copy=True)
+    graph.eliminate_zeros()
+    for sub, src, local, dst, wanted in _tikhonov_components(graph, sites, targets):
+        valid = mask[:, src]
+        if not valid.any():
+            continue
+        edges = sub.tocoo()
+        weak = (edges.row != edges.col) & (np.abs(edges.data) < 1e-8 / max(reg, 1e-12))
+        args = sub, reg, local, z[:, src], valid, wanted
+        solve = _tikhonov_per_mask_direct if weak.any() else _tikhonov_schur
+        result[:, dst] = solve(*args)
     return result
 
 

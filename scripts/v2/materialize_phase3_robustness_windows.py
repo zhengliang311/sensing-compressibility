@@ -1,8 +1,11 @@
 """Extract one registry-authorized robustness_only window for the temporal runner.
 
 Use --source-pkl for a legacy panel or --source-dir for AirData annual files,
-the data/eea directory or PeMS daily station files. Cache masks reflect finite
-X_raw values, including any interpolation performed by the legacy producer.
+the data/eea directory, WebTRIS reports or PeMS daily station files. Cache masks
+reflect finite X_raw values, including interpolation by the legacy producer.
+In the manifest, observed_site_counts counts finite output slots per site.
+WebTRIS valid_observations and missing_observations count in-window source rows
+before aggregating duplicate intervals.
 """
 import argparse
 import csv
@@ -57,6 +60,15 @@ def _require_sites(ids, available):
     missing = set(ids).difference(available)
     if missing:
         raise ValueError(f"Source missing {len(missing)} frozen sites, including {min(missing)}")
+
+
+def _record_sources(provenance, ids, available, paths):
+    """Source membership is independent of whether any readings were finite."""
+    if provenance is not None:
+        known = set(available)
+        provenance.update(matched_sites=[key for key in ids if key in known],
+                          absent_sites=[key for key in ids if key not in known],
+                          source_files_checked=[str(path) for path in paths])
 
 
 def _epa_keys(frame):
@@ -123,7 +135,7 @@ class _CompatStaticCache(_StaticCache):
             raise
 
 
-def _cache_window(path, panel, dates, ids, variable, unit, pandas3_python):
+def _cache_window(path, panel, dates, ids, variable, unit, pandas3_python, *, provenance=None):
     family = panel.split("_", 1)[0]
     with path.open("rb", buffering=0) as stream:
         reader = _StaticCache(stream) if pandas3_python else _CompatStaticCache(stream)
@@ -176,6 +188,7 @@ def _cache_window(path, panel, dates, ids, variable, unit, pandas3_python):
         y, _ = restore_volume(y, meta)
     elif family == "pems" and meta.get("log1p", False):
         y = np.expm1(y)
+    _record_sources(provenance, ids, source, [path] if checkpoint is None else [path, checkpoint])
     return y
 
 
@@ -230,17 +243,24 @@ def _epa_rows(path, want, days, *, skip_gmt_boundary_tail=False):
                 yield pd.DataFrame(chunk, columns=[c for c, _ in keep_cols])
 
 
-def _epa(root, dates, ids, *, skip_gmt_boundary_tail=False):
+def _epa(root, dates, ids, *, skip_gmt_boundary_tail=False, require_complete_roster=True,
+         provenance=None):
     if (root / "hourly_pm25_2018_2024" / "raw").is_dir():
         root = root / "hourly_pm25_2018_2024" / "raw"
     days = set(dates.normalize().unique().strftime("%Y-%m-%d"))
     want = {"state_code", "county_code", "site_num", "date_gmt", "time_gmt",
             "parameter_code", "sample_measurement"}
-    series = {}
+    paths = []
     for year in dates.year.unique():
         path = root / f"hourly_88101_{year}.zip"
         if not path.is_file():
             path = path.with_suffix(".csv")
+        if not path.is_file():
+            raise FileNotFoundError(f"Missing annual EPA archive for {year} in {root}")
+        paths.append(path)
+
+    series = {}
+    for path in paths:
         for rows in _epa_rows(path, want, days, skip_gmt_boundary_tail=skip_gmt_boundary_tail):
             rows = rows.rename(columns=_norm_col)
             if not want <= set(rows.columns):
@@ -261,6 +281,12 @@ def _epa(root, dates, ids, *, skip_gmt_boundary_tail=False):
                     raise ValueError("Infinite EPA reading")
                 ok = np.isfinite(values)
                 _add_hourly(series, key, len(dates), group.slot.to_numpy()[ok], values[ok])
+    _record_sources(provenance, ids, series, paths)
+    if provenance is not None:
+        provenance.update(require_complete_roster=require_complete_roster,
+                          skip_gmt_boundary_tail=skip_gmt_boundary_tail)
+    if require_complete_roster:
+        _require_sites(ids, series)
     if not series:
         raise ValueError("No matching frozen EPA sites found in raw source")
     y = np.full((len(dates), len(ids)), np.nan)
@@ -271,54 +297,82 @@ def _epa(root, dates, ids, *, skip_gmt_boundary_tail=False):
     return y
 
 
-def _webtris_raw(root, dates, ids):
+def _webtris_report(path, local, day_offsets, n_slots):
+    """Check identity and coverage before accepting a site's observations."""
+    opener = gzip.open if path.suffix == ".gz" else open
+    sums = np.zeros(n_slots)
+    counts = np.zeros(n_slots, dtype=np.int32)
+    in_window = 0
+    with opener(path, "rt", encoding="utf-8-sig", newline="") as stream:
+        reader = csv.reader(stream)
+        header = [c.strip() for c in next(reader, [])]
+        day_i = header.index("Report Date")
+        slot_i = header.index("Time Interval")
+        vol_i = header.index("Total Volume")
+        site_i = header.index("site_id") if "site_id" in header else header.index("Site ID")
+        for row in reader:
+            if not row:
+                continue
+            if len(row) <= max(day_i, slot_i, vol_i, site_i):
+                raise ValueError(f"Incomplete WebTRIS row in {path.name}")
+            if row[site_i].strip() != local:
+                raise ValueError(f"WebTRIS report site mismatch in {path.name}")
+            offset = day_offsets.get(row[day_i].strip()[:10])
+            if offset is None:
+                continue
+            slot = int(row[slot_i].strip())
+            if not 0 <= slot < 96:
+                raise ValueError(f"Invalid WebTRIS interval {slot} in {path.name}")
+            idx = offset + slot
+            if idx >= n_slots:
+                raise ValueError(f"WebTRIS interval outside authorized calendar in {path.name}")
+            in_window += 1
+            vol_str = row[vol_i].strip()
+            if not vol_str:
+                continue
+            val = float(vol_str)
+            if not np.isfinite(val):
+                continue
+            if val < 0:
+                raise ValueError(f"Negative WebTRIS volume in {path.name}")
+            sums[idx] += val
+            counts[idx] += 1
+    sums[counts == 0] = np.nan
+    return sums, in_window, int(counts.sum())
+
+
+def _webtris_raw(root, dates, ids, *, allow_absent_sites=None, provenance=None):
     """Read strictly authorized WebTRIS dates from raw per-site CSV/GZ reports."""
     day_offsets = {d.strftime("%Y-%m-%d"): 96 * i for i, d in enumerate(dates[::96])}
     y = np.full((len(dates), len(ids)), np.nan, dtype=np.float64)
-    found_any = False
+    candidates = {}
+    for path in sorted(root.glob("site_*.csv*")):
+        if path.name.endswith((".csv", ".csv.gz")) and path.is_file():
+            stem = path.name.removeprefix("site_").removesuffix(".gz").removesuffix(".csv")
+            candidates.setdefault(stem.partition("_")[0], []).append(path)
+    allowed = {str(key).removeprefix("webtris::") for key in (allow_absent_sites or ())}
+    matched, checked, per_site = set(), [], {}
     for j, full_id in enumerate(ids):
         local = str(full_id).removeprefix("webtris::")
-        candidates = sorted(root.glob(f"site_{local}_*.csv.gz")) or sorted(root.glob(f"site_{local}_*.csv"))
-        if not candidates:
-            continue
-        found_any = True
-        path = candidates[0]
-        opener = gzip.open if path.suffix == ".gz" else open
-        sums = np.zeros(len(dates), dtype=np.float64)
-        counts = np.zeros(len(dates), dtype=np.int32)
-        with opener(path, "rt", encoding="utf-8-sig", newline="") as stream:
-            reader = csv.reader(stream)
-            header = [c.strip() for c in next(reader)]
-            day_i = header.index("Report Date")
-            slot_i = header.index("Time Interval")
-            vol_i = header.index("Total Volume")
-            site_i = header.index("site_id") if "site_id" in header else header.index("Site ID")
-            for row in reader:
-                if not row or len(row) <= max(day_i, slot_i, vol_i, site_i):
-                    continue
-                day = row[day_i].strip()[:10]
-                offset = day_offsets.get(day)
-                if offset is None:
-                    continue
-                if row[site_i].strip() != local:
-                    raise ValueError(f"WebTRIS report site mismatch in {path.name}")
-                vol_str = row[vol_i].strip()
-                if not vol_str:
-                    continue
-                val = float(vol_str)
-                if not np.isfinite(val):
-                    continue
-                if val < 0:
-                    raise ValueError(f"Negative WebTRIS volume in {path.name}")
-                idx = offset + int(row[slot_i].strip())
-                if not 0 <= idx < len(dates):
-                    raise ValueError(f"Invalid WebTRIS interval in {path.name}")
-                sums[idx] += val
-                counts[idx] += 1
-        seen = counts > 0
-        y[seen, j] = sums[seen]
-    if not found_any:
-        raise ValueError(f"No WebTRIS raw reports matched frozen sites in {root}")
+        per_site[full_id] = dict(source_file=None, in_window_rows=0,
+                                 valid_observations=0, missing_observations=0)
+        for path in candidates.get(local, ()):
+            checked.append(path)
+            values, rows, valid = _webtris_report(path, local, day_offsets, len(dates))
+            if not rows:
+                continue
+            if full_id in matched:
+                raise ValueError(f"Ambiguous in-window WebTRIS reports for {full_id}")
+            matched.add(full_id)
+            y[:, j] = values
+            per_site[full_id] = dict(source_file=str(path), in_window_rows=rows,
+                                     valid_observations=valid, missing_observations=rows - valid)
+    _record_sources(provenance, ids, matched, checked)
+    if provenance is not None:
+        provenance["per_site"] = per_site
+    for full_id in ids:
+        if full_id not in matched and str(full_id).removeprefix("webtris::") not in allowed:
+            raise ValueError(f"Missing in-window WebTRIS report for {full_id}")
     return y
 
 
@@ -334,7 +388,7 @@ def _eea_values(path, start, count):
         return np.frombuffer(stream.read(count * dtype.itemsize), dtype=dtype, count=count)
 
 
-def _eea(root, panel, dates, ids):
+def _eea(root, panel, dates, ids, *, provenance=None):
     scope = panel.removeprefix("eea_")
     template = "eea_hourly_pm25_{}_2018_2024_series_manifest.csv"
     for name in ("europe_L2", scope.replace("central_eu_", "central_europe_"), scope):
@@ -363,19 +417,22 @@ def _eea(root, panel, dates, ids):
             valid = np.isfinite(values)
             # An empty selection still registers a known station on the frozen grid.
             _add_hourly(series, key, len(dates), np.flatnonzero(valid), values[valid])
+    _record_sources(provenance, ids, series, [manifest, *sorted(seen)])
     return _hourly_means(series, dates, ids)
 
 
-def _pems(root, panel, dates, ids, pandas3_python):
+def _pems(root, panel, dates, ids, pandas3_python, *, provenance=None):
     districts = (4, 5, 6, 7) if panel == PEMS_L2 else (4,)
     columns = {key.removeprefix("pems::").encode(): j for j, key in enumerate(ids)}
     y = np.full((len(dates), len(ids)), np.nan)
     seen = np.zeros(y.shape, dtype=bool)
     known = set()
+    paths = []
     width = 1440 // CADENCE_MINUTES["pems"]
     for district in districts:
         meta = root / f"d{district:02d}_text_meta_{PEMS_META[district]}.txt"
         if meta.is_file():
+            paths.append(meta)
             inventory = (_external_axes(meta, pandas3_python)[0] if pandas3_python
                          else _pems_inventory(meta))
             known.update(_station_id("pems", int(x)) for x in inventory.ID.dropna())
@@ -384,6 +441,7 @@ def _pems(root, panel, dates, ids, pandas3_python):
             path = root / f"d{district:02d}_text_station_5min_{day[0]:%Y_%m_%d}.txt.gz"
             if not path.is_file():
                 path = path.with_suffix("")
+            paths.append(path)
             slots = {stamp.encode(): i for i, t in enumerate(day, start)
                      for stamp in (t.strftime("%m/%d/%Y %H:%M:%S"), str(t))}
             last_hour = day[-1].strftime("%H").encode()
@@ -413,18 +471,20 @@ def _pems(root, panel, dates, ids, pandas3_python):
                         y[i, j] = float(flow)
     known.update(ids[seen.any(axis=0)])
     _require_sites(ids, known)
+    _record_sources(provenance, ids, known, paths)
     return y
 
 
 def materialize(dev_root, panel, registry_entry_id, out_dir, *, source_pkl=None,
-                source_dir=None, pandas3_python=None, skip_gmt_boundary_tail=False):
+                source_dir=None, pandas3_python=None, skip_gmt_boundary_tail=False,
+                allow_inactive_epa_sites=False):
     entry = robustness_entry(registry_entry_id)
     if panel not in PANELS[entry["provider"]]:
         raise ValueError("Stage 3A panel outside the authorized robustness_only cohort")
     if (source_pkl is None) == (source_dir is None):
         raise ValueError("Provide exactly one of --source-pkl and --source-dir")
     family = panel.split("_", 1)[0]
-    dates, _, _ = _calendar(entry, family)
+    dates, _, calendar = _calendar(entry, family)
     train = load_train(Path(dev_root), panel, entry)
     ids, unit, variable = train.site_ids, train.unit, train.metadata["variable"]
     del train
@@ -440,19 +500,22 @@ def materialize(dev_root, panel, registry_entry_id, out_dir, *, source_pkl=None,
         raise ValueError("Training product or unit differs from the robustness_only registry")
     identity = dict(panel_id=panel, registry_entry_id=registry_entry_id, quantity=quantity, unit=unit)
 
+    provenance = {}
     if source_pkl is not None:
-        y = _cache_window(Path(source_pkl), panel, dates, ids, variable, unit, pandas3_python)
+        y = _cache_window(Path(source_pkl).resolve(), panel, dates, ids, variable, unit,
+                          pandas3_python, provenance=provenance)
     else:
         root = Path(source_dir).resolve()
         grid = pd.DatetimeIndex(dates.view("datetime64[ns]"))
         if family == "epa":
-            y = _epa(root, grid, ids, skip_gmt_boundary_tail=skip_gmt_boundary_tail)
+            y = _epa(root, grid, ids, skip_gmt_boundary_tail=skip_gmt_boundary_tail,
+                     require_complete_roster=not allow_inactive_epa_sites, provenance=provenance)
         elif family == "eea":
-            y = _eea(root, panel, grid, ids)
+            y = _eea(root, panel, grid, ids, provenance=provenance)
         elif family == "pems":
-            y = _pems(root, panel, grid, ids, pandas3_python)
+            y = _pems(root, panel, grid, ids, pandas3_python, provenance=provenance)
         elif family == "webtris":
-            y = _webtris_raw(root, grid, ids)
+            y = _webtris_raw(root, grid, ids, provenance=provenance)
         else:
             raise ValueError(f"{panel} requires --source-pkl")
 
@@ -466,13 +529,18 @@ def materialize(dev_root, panel, registry_entry_id, out_dir, *, source_pkl=None,
         pending = Path(folder) / output.name
         mask = np.isfinite(y)
         observed = float(mask.mean())
+        provenance["observed_site_counts"] = dict(zip(ids, mask.sum(axis=0).tolist()))
         np.savez(pending, site_ids=ids, dates_eval_ns=dates, Y_eval_raw=y, mask_eval=mask, **identity)
         del y, mask
         _read_eval(pending, dates, ids, identity)
         checksum = digest(pending)
         receipt = pending.with_suffix(".sha256")
         receipt.write_bytes((checksum + "\n").encode())
+        manifest = pending.with_suffix(".manifest.json")
+        metadata = dict(**identity, calendar=calendar, **provenance)
+        manifest.write_text(json.dumps(metadata, indent=2) + "\n", encoding="utf-8")
         pending.replace(output)
+        manifest.replace(output.with_suffix(".manifest.json"))
         receipt.replace(output.with_suffix(".sha256"))
     print(json.dumps(dict(panel=panel, registry_entry_id=registry_entry_id, n_slots=len(dates),
                           n_sites=len(ids), observed_fraction=observed, eval_npz_sha256=checksum)))
@@ -488,6 +556,8 @@ def main(argv=None):
     parser.add_argument("--pandas3-python", type=Path)
     parser.add_argument("--skip-gmt-boundary-tail", action="store_true",
                         help="Drop Jan-1 GMT timezone spillover and non-:00 minutes in raw EPA AirData ZIPs")
+    parser.add_argument("--allow-inactive-epa-sites", action="store_true",
+                        help="Record inactive frozen sites absent from complete annual EPA sources")
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument("--source-pkl", type=Path)
     source.add_argument("--source-dir", type=Path)

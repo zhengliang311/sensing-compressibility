@@ -2,6 +2,7 @@
 import subprocess
 import sys
 from types import SimpleNamespace
+import warnings
 
 import numpy as np
 import pandas as pd
@@ -481,3 +482,131 @@ def test_tikhonov_underflow_bridge_fallback():
     assert np.isfinite(pred_b2).all()
     _error(pred_b2, pred_c2, 1e-12)
     np.testing.assert_allclose(pred_b2[:, [2, 3]], 0.0, atol=1e-12)
+
+
+@pytest.mark.parametrize("edges", [[1e-10, 1e-12, 1.], [1., 1e-14, 1.]])
+def test_tikhonov_round18_later_availability(edges):
+    lap = laplacian(sparse.diags([edges, edges], [-1, 1]), normed=True)
+    first = []
+    with warnings.catch_warnings(record=True) as notes:
+        warnings.simplefilter("always")
+        for later in (False, True):
+            mask = np.array([[True, False], [True, later]])
+            z = np.where(mask, np.ones((2, 2)), 0.)
+            pred = scalable._tikhonov(lap, .01, np.array([0, 3]), z, mask, np.array([1, 2]))
+            assert np.isfinite(pred).all() and np.abs(pred).max() < 2.
+            assert pred[0, 0] > .9 and abs(pred[0, 1]) < 1e-6
+            first.append(pred[0])
+    assert not notes
+    _error(*first, tol=1e-10)
+
+
+@pytest.mark.parametrize("normed", [False, True])
+def test_tikhonov_random_mask_prefix(normed):
+    edges = [1., 1e-10, 1., 1., 0., 1., 2., 1., 0., 1., 1e-250, 1.]
+    lap = laplacian(sparse.diags([edges, edges], [-1, 1]), normed=normed)
+    sites, targets = np.array([0, 2, 4, 5, 8, 9, 12]), np.array([1, 3, 6, 7, 10, 11])
+    rng = np.random.default_rng(1812)
+    mask = rng.random((63, len(sites))) < .55
+    mask[:19, [2, 4, 6]] = False
+    mask[0], mask[-1] = False, True
+    z = np.where(mask, rng.normal(size=mask.shape), np.nan)
+    prefix = scalable._tikhonov(lap, .01, sites, z[:19], mask[:19], targets)
+    full = scalable._tikhonov(lap, .01, sites, z, mask, targets)
+    _error(prefix, full[:19], tol=1e-12)
+    assert np.isfinite(full).all() and np.any(prefix[:, 0])
+    assert not prefix[0].any() and not prefix[:, -1].any()
+
+
+@pytest.mark.parametrize("bridge, defect", [(1e-14, None), (1e-11, "residual"), (1e-11, "gain")])
+def test_tikhonov_pruning_and_dense_recovery(monkeypatch, bridge, defect):
+    """Trace the first cut and the stronger cut after a bad dense solution."""
+    edges = [1., bridge, 1.]
+    lap = laplacian(sparse.diags([edges, edges], [-1, 1]), normed=True)
+    splu, lstsq = sparse.linalg.splu, np.linalg.lstsq
+    calls = []
+
+    def record_factor(system, **kwargs):
+        calls.append(("sparse", system.shape[0]))
+        return splu(system, **kwargs)
+
+    def bad_dense(system, rhs, rcond):
+        calls.append(("dense", system.shape[0]))
+        np.testing.assert_array_equal(system, system.T)
+        assert rcond == 1e-12
+        solved, *info = lstsq(system, rhs, rcond=rcond)
+        if defect == "residual":
+            solved *= .5  # Bounded and finite, but violates the anchor equation.
+        else:
+            solved[-1] = -2e-6  # Small residual, invalid gain at a non-target.
+        return solved, *info
+
+    monkeypatch.setattr(sparse.linalg, "splu", record_factor)
+    monkeypatch.setattr(np.linalg, "lstsq", bad_dense)
+    pred = scalable._tikhonov(lap, .01, np.array([0]), np.ones((1, 1)),
+                                np.ones((1, 1), bool), np.array([1, 2]))
+    assert calls == ([("sparse", 2)] if bridge == 1e-14 else
+                     [("sparse", 4), ("dense", 4), ("sparse", 2)])
+    _error(pred, np.array([[1., 0.]]), tol=1e-10)
+
+
+def test_tikhonov_same_mask_retries_only_failed_row(monkeypatch):
+    edges = [1., 1e-7, 1.]
+    lap = laplacian(sparse.diags([edges, edges], [-1, 1]), normed=True)
+    solve = scalable._tikhonov_gain
+
+    def marginal_residual(*args, dense=False):
+        gain, errors = solve(*args, dense=dense)
+        # The unit probe passes, but a reading of 4 exceeds its row tolerance.
+        if not dense:
+            return gain * (1. - 1.5e-6), np.full_like(errors, 1.5e-6)
+        return gain, errors
+
+    monkeypatch.setattr(scalable, "_tikhonov_gain", marginal_residual)
+    z = np.array([[1.], [4.]])
+    pred = scalable._tikhonov(lap, .01, np.array([0]), z, np.ones_like(z, bool), np.array([0]))
+    _error(pred[:, 0], np.array([1. - 1.5e-6, 4.]), tol=1e-12)
+
+
+@pytest.mark.parametrize("case", ["tiny_block", "bad_completion"])
+def test_tikhonov_retries_only_unsafe_schur_rows(monkeypatch, case):
+    # Each edge clears the weak-edge cutoff. The series conductance of
+    # the whole path in the first case is below the Schur tolerance.
+    edge = 1.1e-6 if case == "tiny_block" else 1.
+    adj = sparse.diags([edge, edge], [-1, 1], shape=(6, 6))
+    lap = laplacian(adj)
+    sites, targets = np.array([0, 5]), np.array([1, 4])
+    mask = np.array([[True, False], [True, True]])
+    direct = scalable._tikhonov_per_mask_direct
+    retried = []
+
+    def record(graph, reg, sites, z, mask, targets):
+        retried.extend(mask.tolist())
+        return direct(graph, reg, sites, z, mask, targets)
+
+    monkeypatch.setattr(scalable, "_tikhonov_per_mask_direct", record)
+    if case == "bad_completion":
+        monkeypatch.setattr(np.linalg, "solve", lambda a, b: np.zeros_like(b))
+    pred = scalable._tikhonov(lap, .01, sites, mask.astype(float), mask, targets)
+    assert retried == [[True, False]]
+    _error(pred, np.ones((2, 2)), tol=1e-12)
+
+
+@pytest.mark.parametrize("disconnected", [False, True])
+def test_tikhonov_well_conditioned_frozen_parity(monkeypatch, disconnected):
+    edges = np.linspace(.5, 1., 11)
+    if disconnected:
+        edges[5] = 0.
+    lap = laplacian(sparse.diags([edges, edges], [-1, 1]), normed=True)
+    sites = np.array([8, 0, 4, 11, 2])
+    rng = np.random.default_rng(1801)
+    mask = rng.random((35, len(sites))) > .35
+    mask[0] = False
+    z = np.where(mask, rng.normal(size=mask.shape), 0.)
+    frozen_d2 = decoders.Decoder("D2", None, np.zeros(12), np.ones(12), None,
+                                 lap.toarray(), False, .01)
+    expected = frozen_d2._tikhonov(sites, z, mask)
+    monkeypatch.setattr(scalable, "_tikhonov_per_mask_direct",
+                        lambda *args: pytest.fail("Unexpected fallback on a well-conditioned graph"))
+    actual = scalable._tikhonov(lap, .01, sites, z, mask, np.arange(12))
+    print(f"D2 disconnected={disconnected} max_abs_diff={_error(actual, expected, 1e-12):.9g}")

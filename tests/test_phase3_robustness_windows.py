@@ -156,6 +156,11 @@ def test_all_stage3a_caches(tmp_path, panel):
     entry = identity["registry_entry_id"]
     path = windows.materialize(tmp_path, panel, entry, tmp_path / "out", source_pkl=cache)
     assert path.name == f"eval_{panel}_{entry}.npz"
+    manifest = json.loads(path.with_suffix(".manifest.json").read_bytes())
+    assert manifest["matched_sites"] == ids
+    assert manifest["absent_sites"] == []
+    assert manifest["source_files_checked"] == [str(cache)]
+    assert manifest["observed_site_counts"] == dict(zip(ids, np.isfinite(expected).sum(axis=0)))
     stamps = dates[prefix:end].to_numpy("datetime64[ns]")
     if family == "pems":
         assert len(stamps) == 1920 and stamps[-1] == np.datetime64("2026-05-10T15:55")
@@ -179,6 +184,8 @@ def test_simbench_prefers_unfilled_checkpoint(tmp_path):
     y[-8832] = [1.1, np.nan]
     np.save(tmp_path / "sim_powerflow_X.npy", np.asfortranarray(y))
     output = windows.materialize(tmp_path, panel, POWER, tmp_path, source_pkl=path)
+    manifest = json.loads(output.with_suffix(".manifest.json").read_bytes())
+    assert manifest["source_files_checked"] == [str(path), str(tmp_path / "sim_powerflow_X.npy")]
     with np.load(output) as src:
         np.testing.assert_array_equal(src["Y_eval_raw"], y[-8832:, ::-1])
 
@@ -187,6 +194,117 @@ def test_simbench_prefers_unfilled_checkpoint(tmp_path):
                                       meta=dict(scale_id="simbench_power_L1"))))
     with pytest.raises(ValueError, match="network"):
         windows.materialize(tmp_path, panel, POWER, tmp_path / "bad", source_pkl=path)
+
+
+WEB_HEADER = "Site ID,Report Date,Time Interval,Total Volume\n"
+WEB_DATES = pd.date_range("2000-01-01", periods=192, freq="15min")
+
+
+@pytest.mark.parametrize("day,slot", [("2000-01-01", 96), ("2000-01-02", -1)])
+def test_webtris_rejects_spill_between_days(tmp_path, day, slot):
+    (tmp_path / "site_11_mock.csv").write_text(WEB_HEADER + f"11,{day},{slot},8\n")
+    with pytest.raises(ValueError, match="interval"):
+        windows._webtris_raw(tmp_path, WEB_DATES, ["webtris::11"])
+
+
+@pytest.mark.parametrize("wrong_window", [False, True])
+def test_webtris_missing_report_requires_explicit_absence(tmp_path, wrong_window):
+    ids = ["webtris::11", "webtris::22"]
+    (tmp_path / "site_11.csv").write_text(WEB_HEADER + "11,2000-01-01,0,8\n")
+    if wrong_window:
+        (tmp_path / "site_22_dev.csv").write_text(WEB_HEADER + "22,1999-12-31,4,1\n")
+    rejected = {}
+    with pytest.raises(ValueError, match="webtris::22"):
+        windows._webtris_raw(tmp_path, WEB_DATES, ids, provenance=rejected)
+    assert rejected["absent_sites"] == ids[1:]
+    info = {}
+    y = windows._webtris_raw(tmp_path, WEB_DATES, ids, allow_absent_sites={ids[1]},
+                             provenance=info)
+    assert y[0, 0] == 8 and np.isnan(y[:, 1]).all()
+    assert info["matched_sites"] == ids[:1] and info["absent_sites"] == ids[1:]
+    assert info["per_site"][ids[1]]["source_file"] is None
+
+
+def test_webtris_blank_volume_is_observed_source_coverage(tmp_path):
+    report = tmp_path / "site_11.csv.gz"
+    with gzip.open(report, "wt") as stream:
+        stream.write(WEB_HEADER + "11,2000-01-01,95,\n")
+    info = {}
+    y = windows._webtris_raw(tmp_path, WEB_DATES, ["webtris::11"], provenance=info)
+    assert np.isnan(y).all()
+    assert info["matched_sites"] == ["webtris::11"] and info["absent_sites"] == []
+    assert info["per_site"]["webtris::11"] == dict(
+        source_file=str(report), in_window_rows=1, valid_observations=0, missing_observations=1)
+
+
+def test_webtris_selects_by_site_and_date_and_rejects_ambiguity(tmp_path):
+    dev, target = tmp_path / "site_11_dev.csv.gz", tmp_path / "site_11_target.csv"
+    with gzip.open(dev, "wt") as stream:
+        stream.write(WEB_HEADER + "11,1999-12-31,4,1\n")
+    ids = ["webtris::11"]
+    target.write_text(WEB_HEADER + "22,2000-01-01,4,2\n")
+    with pytest.raises(ValueError, match="site mismatch"):
+        windows._webtris_raw(tmp_path, WEB_DATES, ids)
+    target.write_text(WEB_HEADER + "11,2000-01-02,4,2\n")
+    info = {}
+    y = windows._webtris_raw(tmp_path, WEB_DATES, ids, provenance=info)
+    assert y[100, 0] == 2 and np.isfinite(y).sum() == 1
+    assert info["per_site"][ids[0]]["source_file"] == str(target)
+    assert info["source_files_checked"] == [str(dev), str(target)]
+    with gzip.open(dev, "wt") as stream:
+        stream.write(WEB_HEADER + "11,2000-01-01,4,\n")
+    with pytest.raises(ValueError, match="Ambiguous"):
+        windows._webtris_raw(tmp_path, WEB_DATES, ids)
+
+
+def test_webtris_manifest_distinguishes_rows_from_output_slots(tmp_path):
+    panel = "webtris_m25_L0"
+    ids = ["webtris::11"]
+    _dev(tmp_path, panel, ids)
+    report = tmp_path / "site_11.csv"
+    report.write_text("site_id,Report Date,Time Interval,Total Volume\n"
+                      "11,2024-03-04,0,2\n11,2024-03-04,0,3\n11,2024-03-04,1,\n")
+    path = windows.materialize(tmp_path, panel, WEBTRIS, tmp_path, source_dir=tmp_path)
+    with np.load(path) as src:
+        assert src["Y_eval_raw"][0, 0] == 5
+    manifest = json.loads(path.with_suffix(".manifest.json").read_bytes())
+    assert manifest["observed_site_counts"] == {ids[0]: 1}
+    assert manifest["per_site"][ids[0]] == dict(
+        source_file=str(report), in_window_rows=3, valid_observations=2, missing_observations=1)
+
+
+def test_epa_requires_every_year_before_reading_any_archive(tmp_path):
+    (tmp_path / "hourly_88101_2023.zip").write_bytes(b"not an archive")
+    dates = pd.date_range("2023-12-31 23:00", periods=2, freq="h")
+    with pytest.raises(FileNotFoundError, match="2024"):
+        windows._epa(tmp_path, dates, ["epa::06-001-0011"], require_complete_roster=False)
+
+
+def test_epa_complete_roster_and_inactive_site_provenance(tmp_path):
+    panel = "epa_ca_L0"
+    ids = ["epa::06-001-0011", "epa::06-001-0022", "epa::06-001-0033"]
+    _dev(tmp_path, panel, ids)
+    paths = [tmp_path / f"hourly_88101_{year}.zip" for year in (2023, 2024)]
+    header = "State Code,County Code,Site Num,Parameter Code,Date GMT,Time GMT,Sample Measurement\n"
+    for path, year in zip(paths, (2023, 2024)):
+        with zipfile.ZipFile(path, "w") as archive:
+            archive.writestr("hourly.csv", header + f"6,1,11,88101,{year}-01-01,00:00,8\n"
+                             f"6,1,22,88502,{year}-01-01,00:00,9\n6,1,33,88101,{year}-01-01,00:00,\n")
+    dates = pd.date_range("2023-01-01", periods=17544, freq="h")
+    with pytest.raises(ValueError, match=ids[1]):
+        windows._epa(tmp_path, dates, ids)
+    info = {}
+    y = windows._epa(tmp_path, dates, ids, require_complete_roster=False, provenance=info)
+    assert np.isnan(y[:, 1:]).all()
+    assert info["matched_sites"] == [ids[0], ids[2]] and info["absent_sites"] == [ids[1]]
+    assert info["source_files_checked"] == list(map(str, paths))
+    path = windows.main(["--dev-root", str(tmp_path), "--out-dir", str(tmp_path),
+                         "--panel", panel, "--registry-entry-id", EPA, "--source-dir", str(tmp_path),
+                         "--allow-inactive-epa-sites"])
+    manifest = json.loads(path.with_suffix(".manifest.json").read_bytes())
+    assert manifest["require_complete_roster"] is False
+    assert all(manifest[key] == value for key, value in info.items())
+    assert manifest["observed_site_counts"] == {ids[0]: 2, ids[1]: 0, ids[2]: 0}
 
 
 def test_epa_zip_and_csv_raw_means(tmp_path):
@@ -307,6 +425,7 @@ def test_rejection_without_receipt(tmp_path, monkeypatch, defect):
     with pytest.raises(ValueError, match="injected rejection" if defect == "read_eval" else None):
         windows.materialize(tmp_path, panel, PEMS, tmp_path, source_pkl=cache)
     assert not list(tmp_path.glob("*.sha256"))
+    assert not list(tmp_path.glob("*.manifest.json"))
 
 
 def test_cli_receipt_and_temporal_handoff(tmp_path, capsys):
