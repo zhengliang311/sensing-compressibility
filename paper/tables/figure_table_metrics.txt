@@ -98,3 +98,28 @@ S5 | raw / anomaly contrasts ['5/6 (3/4 held out)', '6/6 (4/4 held out)']. Struc
   Pressure: physical - rewired 0.288803685, last-year/partial FF 21.96969697% / 97.22222222%, JLL decomposition {'joint_log_loss': 4.172335367507632, 'event_log_loss': 1.016770461393722, 'conditional_budget_contribution': 3.1555649061139097, 'brier': 0.3655105031481574}
   Temperature: physical - rewired 0.154768821, last-year/partial FF 19.52861953% / 88.88888889%, JLL decomposition {'joint_log_loss': 2.5486795324832796, 'event_log_loss': 0.9046646200463283, 'conditional_budget_contribution': 1.6440149124369512, 'brier': 0.3390121855495531}
   Wind: physical - rewired 0.258887581, last-year/partial FF 13.63636364% / 50.00000000%, JLL decomposition {'joint_log_loss': 0.7374018906542057, 'event_log_loss': 0.7374018906542057, 'conditional_budget_contribution': 0.0, 'brier': 0.2233573131041578}
+S8 loop q=0.20: O&M 240 kUSD/yr, capital 2.80 MUSD, CO2 2.00 t/yr
+S8 loop q=0.40: O&M 180 kUSD/yr, capital 2.10 MUSD, CO2 1.50 t/yr
+S8 loop q=0.60: O&M 120 kUSD/yr, capital 1.40 MUSD, CO2 1.00 t/yr
+S8 loop q=0.80: O&M 60 kUSD/yr, capital 0.70 MUSD, CO2 0.50 t/yr
+S8 pmu q=0.20: O&M 400 kUSD/yr, capital 8.00 MUSD, CO2 4.00 t/yr
+S8 pmu q=0.40: O&M 300 kUSD/yr, capital 6.00 MUSD, CO2 3.00 t/yr
+S8 pmu q=0.60: O&M 200 kUSD/yr, capital 4.00 MUSD, CO2 2.00 t/yr
+S8 pmu q=0.80: O&M 100 kUSD/yr, capital 2.00 MUSD, CO2 1.00 t/yr
+S8 aqs q=0.20: O&M 1600 kUSD/yr, capital 20.00 MUSD, CO2 8.00 t/yr
+S8 aqs q=0.40: O&M 1200 kUSD/yr, capital 15.00 MUSD, CO2 6.00 t/yr
+S8 aqs q=0.60: O&M 800 kUSD/yr, capital 10.00 MUSD, CO2 4.00 t/yr
+S8 aqs q=0.80: O&M 400 kUSD/yr, capital 5.00 MUSD, CO2 2.00 t/yr
+S8 | DEFAULT_UNIT_COSTS, documented unit ranges {'loop': {'capex': (8000, 15000), 'O&M': (1500, 3000)}, 'pmu': {'capex': (40000, 100000), 'O&M': (5000, 10000)}, 'aqs': {'capex': (15000, 50000), 'O&M': (15000, 30000)}}
+Fig 1b | 28 panels (supported N, training T or GHCNh evaluation T) {'eea_germany_L0': (146, 35064), 'eea_west_central_eu_L1': (368, 35064), 'epa_ca_L0': (55, 35064), 'epa_west_us_L1': (90, 35064), 'feederbw_4ch_p_mean': (200, 10968), 'feederbw_4ch_s_mean': (200, 10968), 'hubeau_L1_q': (2273, 1096), 'lamah_ce_L0_q_aspub': (874, 1461), 'lamah_ce_L0_q_qc_strict': (874, 1461), 'pems_d4_all_mainline_L1': (2291, 4032), 'pems_d4_fwy101_L0': (673, 4032), 'simbench_L0': (1930, 17472), 'simbench_L1': (5477, 17472), 'tamu_load_N1125': (1125, 4368), 'tamu_voltage_N2000': (2000, 4368), 'usgs_huc05_L0_q': (617, 1461), 'usgs_mississippi_L1_q': (2508, 1461), 'webtris_m25_L0': (728, 4032), 'webtris_major_motorways_L1': (3105, 4032), 'eea_europe_L2': (725, 35064), 'webtris_all_active_L2': (6080, 4032), 'usgs_conus_L2_q': (7780, 1461), 'epa_us_L2': (375, 35064), 'tamu_voltage_N10000': (10000, 4368), 'simbench_L2': (10456, 17472), 'air_temperature': (348, 8768), 'sea_level_pressure': (348, 8768), 'sustained_wind_speed': (348, 8768)}
+Fig 2b | 16/19 rank first vs 25 rewires
+Fig 3b | strict pressure, first hit below central 90% lower endpoint: 18/18
+Fig 5a | L2 development single 0/87 (0.00%)
+Fig 5a | AU pressure shift 1/36 (2.78%) full 143/1296 (11.03%)
+Fig 5a | AU temperature shift 0/27 (0.00%) full 97/972 (9.98%)
+Fig 5a | AU wind shift 0/6 (0.00%) full 23/216 (10.65%)
+Fig 5a | LamaH-CE shift 0/30 (0.00%) full 38/720 (5.28%)
+Fig 5a | Ohio HUC-05 shift 13/34 (38.24%) full 244/816 (29.90%)
+Fig 5a | US CONUS shift 21/28 (75.00%) full 348/672 (51.79%)
+Fig 5a | Mississippi shift 21/27 (77.78%) full 353/648 (54.48%)
+Fig 5a | Hub’Eau shift 5/7 (71.43%) full 96/168 (57.14%)

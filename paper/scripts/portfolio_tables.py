@@ -160,7 +160,7 @@ def portfolio():
             values = [format(source[k], fmt) if k in source else "NR"
                       for k, fmt in (("d_eff", ".4f"), ("K_optw", ","), ("c_sigma", ".5f"))]
             rows.append(row(label, area, role, split, f"{supported:,}", *values, units.get(unit, unit)))
-    lines += block("lllcrrrrl", ["Panel", "Area", "Role", "Split", "$N$",
+    lines += block("lllcrrrrr", ["Panel", "Area", "Role", "Split", "$N$",
                    r"$d_{\mathrm{eff}}$", r"$K_{\mathrm{optw}}$", r"$c_\sigma$", "Unit"], rows)
     lines += block("clll", ["Split", "Training", "Validation or L2 scoring", "Temporal test"],
                    [row(split, *window) for window, split in windows.items()])
@@ -178,7 +178,8 @@ def portfolio():
         rf"$N$ counts supported sites ({sim['n_supported']:,} of {sim['eligible_site_count']:,} eligible for SimBench L2). "
         "NR indicates an unreported full-panel statistic. "
         "The first TAMU L2 rotation gives "
-        rf"$d_{{\mathrm{{eff}}}}={tamu['tamu_r0_d_eff']:,.4f}$ and $c_\sigma={tamu['tamu_r0_raw_features']['c_sigma']:.5f}$."
+        rf"$d_{{\mathrm{{eff}}}}={tamu['tamu_r0_d_eff']:,.4f}$".replace(",", "{,}") +
+        rf" and $c_\sigma={tamu['tamu_r0_raw_features']['c_sigma']:.5f}$."
     )
     finish("si_table_s1_panels.tex", lines, note)
     print(f"S1 | {n} panels, {len(dev)} development entries incl. M25 alternative, "

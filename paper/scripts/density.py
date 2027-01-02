@@ -1,21 +1,16 @@
 """First-hit forecasts. The common layout compares the same three models."""
 from statistics import fmean
 from math import isclose
-from ledger import read, australian_losses
-from visual import plt, NAVY, RED, TEAL, SLATE, INK, panel, save
+from ledger import read, australian_losses, FIELDS, RIVERS, US, FR, strict_pressure
+from visual import plt, NAVY, RED, TEAL, SLATE, AMBER, PURPLE, marker, panel, save
 from matplotlib.patches import Patch
 from matplotlib.colors import to_rgb
 
 MODELS = {
-    "path_a": ("Structural forecaster", NAVY),
+    "path_a": ("Structural", NAVY),
     "null_const_frac": ("Constant fraction", RED),
     "null_size_only_hazard_matched_reg": ("Size-only hazard", TEAL),
 }
-FIELDS = {"sea_level_pressure": "Sea-level pressure", "air_temperature": "Air temperature",
-          "sustained_wind_speed": "Sustained wind"}
-US, MS, OH, CE, FR = ("usgs_conus_L2_q", "usgs_mississippi_L1_q", "usgs_huc05_L0_q",
-                      "lamah_ce_L0_q", "hubeau_L1_q")
-RIVERS = {US: "US CONUS", MS: "Mississippi", OH: "Ohio HUC-05", CE: "LamaH-CE", FR: "Hub’Eau"}
 STD = "equal_site_standardized"
 JLL, ELL, CBC = "joint_log_loss", "event_log_loss", "conditional_budget_contribution"
 
@@ -32,7 +27,7 @@ def scale_out(side):
         names[k] += f" {roster[k]['eligible_site_count']/1000:.0f}k"
     parents = groups["all_5_primary"]["families"]
     rows = {}
-    for key, name in [("all_5_primary", "Primary mean"),
+    for key, name in [("all_5_primary", f"Primary {len(parents)}-L2 mean"),
                       *[("panel_" + k, name) for k, name in names.items()],
                       ("retro_epa_l2", "US EPA (retro.)")]:
         group = groups[key]
@@ -67,119 +62,105 @@ def grouped(fig, bounds, rows, letter, highlight=(), split=None, event_shares=No
     top = 1 + int(max(row[model][JLL] for row in rows.values() for model in MODELS))
     ax.set(xlim=(-.5, n - .5), ylim=(0, top), ylabel="Joint log loss (nats)")
     ax.set_yticks(range(top + 1))
-    ax.xaxis.grid(False)
+    ax.grid(axis="y")
     ax.set_xticks(range(n), list(rows))
     ax.tick_params(axis="x", length=0, pad=4)
     for j in highlight:
-        ax.axvspan(j - .48, j + .48, color="#EFF4F8", zorder=-2)
+        ax.axvspan(j - .48, j + .48, color="#F2F6F9", zorder=-2)
     if split is not None:
-        ax.axvline(split - .5, color=SLATE, lw=.7, ls=":")
+        ax.axvline(split - .5, color=SLATE, lw=.6, ls=":")
     for j, (name, row) in enumerate(rows.items()):
         print(f"Fig 3{letter} {name} (JLL, ELL, CBC)",
-              {MODELS[k][0]: tuple(round(row[k][l], 9) for l in (JLL, ELL, CBC))
-               for k in MODELS})
+              {MODELS[k][0]: tuple(round(row[k][l], 9) for l in (JLL, ELL, CBC)) for k in MODELS})
         for i, (model, (_, color)) in enumerate(MODELS.items()):
-            x = j + (i - 1) * .247
+            x = j + (i - 1) * .242
             loss = row[model]
-            pale = tuple(.37 * c + .63 for c in to_rgb(color))
+            pale = tuple(.35 * c + .65 for c in to_rgb(color))
             ax.bar(x, loss[ELL], .208, color=color)
             if model == "path_a" and event_shares and name in event_shares:
                 ax.bar(x, loss[ELL] * event_shares[name], .208, color="none",
                        edgecolor="white", linewidth=0, hatch="////")
-            ax.bar(x, loss[CBC], .208, bottom=loss[ELL], color=pale,
-                   edgecolor=color, lw=.5)
-        ax.annotate(f"{row['path_a'][JLL]:.3f}", xy=(j, 0), xytext=(0, -15),
-                    textcoords="offset points", ha="center", va="top", fontsize=9.5,
-                    color=NAVY, weight="bold", annotation_clip=False)
+            ax.bar(x, loss[CBC], .208, bottom=loss[ELL], color=pale, edgecolor=color, lw=.45)
+            if model == "path_a":
+                ax.annotate(f"{loss[JLL]:.3f}", (x, loss[JLL]), (-3, 3), ha="center",
+                            textcoords="offset points", color=NAVY, fontsize=7.8)
     return ax
+
+
+def weather(fig, au):
+    panel(fig, .012, .669, "b", "Blind forecasting in Australia")
+    scores = australian_losses()
+    grouped(fig, [.068, .419, .437, .184], {v: scores[k] for k, v in FIELDS.items()}, "b")
+    below, n = strict_pressure()
+    fig.text(.288, .362, f"Strict pressure · {below}/{n} hits below the 90% prediction interval",
+             ha="center", color=SLATE)
+    a = au["directions"]["anomalies"]
+    tests = a["predictions"]
+    fields = [a["variables"][k] for k in FIELDS]
+    ax = fig.add_axes([.558, .419, .43, .184])
+    ax.set(xlim=(-.55, 2.55), ylim=(0, 1.23))
+    ax.spines["left"].set_visible(False)
+    ax.set_yticks([])
+    ax.tick_params(axis="x", length=0, pad=4)
+    ax.set_xticks(range(3), [r"Rank, $d_{\mathrm{eff}}$", "Fixed-budget\nNRMSE", "Coherence\nexcess"])
+    fig.text(.555, .667, f"Anomaly contrasts · {sum(tests.values())}/{len(tests)} confirmed",
+             va="top", fontsize=9)
+    colors = (NAVY, AMBER, PURPLE)
+    fig.legend(handles=[marker(label, c, "s", 4.5) for label, c in zip(FIELDS.values(), colors)],
+               loc="center", bbox_to_anchor=(.773, .624), ncol=3, handlelength=1)
+    for i, values in enumerate(([r["d_eff_std"] for r in fields], [r["fixed_nrmse"] for r in fields],
+                                 [r["physical"]-r["rewired"] for r in fields])):
+        for j, (v, color) in enumerate(zip(values, colors)):
+            x, h = i+(j-1)*.307, v/max(values)
+            ax.bar(x, h, .168, color=color, alpha=.91)
+            ax.annotate(f"{v:.{1 if i == 0 else 3}f}", (x, h), (0, 3), ha="center",
+                        textcoords="offset points", fontsize=7.8)
+        print(f"Fig 3b | anomaly descriptor {i+1} (pressure, temperature, wind)", values)
+    fig.text(.77, .349, "Heights scaled to each descriptor’s maximum", color=SLATE, ha="center")
+    print(f"Fig 3b | strict pressure {below}/{n} below interval, contrasts {sum(tests.values())}/{len(tests)}")
+
+
+def river_holdout(fig):
+    hydro = read(17, "stage2_eval/tier2b_evaluation_summary.json")["level1"]
+    verified = read(17, "../web_attachments/Round17_Verified_Metrics.json")["level1"]
+    rivers = {**hydro["primary"], **hydro["nested_sensitivity"], **hydro["conditional_secondary"]}
+    fr = rivers[FR]
+    panel(fig, .012, .324, "c", "Frozen river forecasts on temporal holdouts")
+    rows = {"Parent mean": hydro["equal_parent"]["losses"]}
+    rows.update({name: rivers[k]["losses"] for k, name in RIVERS.items()})
+    desc = verified["descriptive_French_subset"]
+    ax = grouped(fig, [.068, .088, .918, .166], rows, "c", [0], len(rows)-1, {RIVERS[FR]: desc["event_share"]})
+    for gap in sorted({r["lead_gap_years_from_train_end"] for r in rivers.values()}):
+        indices = [i for i,k in enumerate(RIVERS, 1) if rivers[k]["lead_gap_years_from_train_end"] == gap]
+        passed = sum(r["passed"] for r in rivers.values() if r["lead_gap_years_from_train_end"] == gap)
+        label = f"{gap}-yr gap" + (f" · {passed}/{len(indices)} passed" if len(indices) > 1 else "")
+        x0, x1 = min(indices)-.40, max(indices)+.40
+        ax.plot([x0,x0,x1,x1], [1.02,1.055,1.055,1.02], transform=ax.get_xaxis_transform(),
+                clip_on=False, color=SLATE, lw=.55)
+        ax.text((x0+x1)/2, 1.085, label, ha="center", transform=ax.get_xaxis_transform())
+    tol = max(t["eps_ratio"] for t in fr["targets"])
+    sub = [t for t in fr["targets"] if t["status"] == "no_hit" and t["service"] == STD and t["eps_ratio"] == tol]
+    label = (f"Hub’Eau (post hoc) · {len(sub)} standardized no-hits at ε = {tol:.2f} "
+             f"account for {desc['event_share']:.2%} of structural event loss")
+    fig.legend(handles=[Patch(fc=NAVY, ec="white", hatch="////", lw=0, label=label)],
+               loc="center", bbox_to_anchor=(.52, .021), handlelength=1.6)
+    print("Fig 3c | joint pass", hydro["passed"], "France post hoc", len(sub), tol, desc["event_share"])
 
 
 def generate():
     side = read(10, "stage3c_reporting_sidecar.json")
     au = read(14, "stage2_eval/tier1c_eval_results_summary.json")
-    hydro = read(17, "stage2_eval/tier2b_evaluation_summary.json")["level1"]
-    verified = read(17, "../web_attachments/Round17_Verified_Metrics.json")["level1"]
     roster = read(8, "stage3b_roster_summary.json")["prior_use_crosswalk_summary"]
     sizes = [x["eligible_site_count"] for x in roster.values()]
-    fig = plt.figure(figsize=(7.08, 7.05))
-    panel(fig, .014, .989, "a", f"Scale-out to {min(sizes):,}–{max(sizes):,} eligible sites")
-    wins = side["strata_summary"]["all_5_primary"]["joint_wins_vs_all6_nulls"]["path_a"]
-    fig.text(.982, .969, f"{wins}/{side['scoring']['slices']} slices won on JLL and Brier score",
-             ha="right", color=NAVY, weight="bold")
+    fig = plt.figure(figsize=(7.2, 6.9))
+    panel(fig, .012, .99, "a", f"Cross-scale sensor-budget forecasts · {min(sizes):,}–{max(sizes):,} eligible sites")
     handles = [Patch(fc=c, label=name) for name, c in MODELS.values()]
     handles.extend([Patch(fc=SLATE, label="Event loss"),
                     Patch(fc="#D7DEE5", ec=SLATE, lw=.5, label="Conditional budget")])
-    fig.legend(handles=handles, loc="center", bbox_to_anchor=(.51, .935), ncol=5,
-               handlelength=1.3, handletextpad=.45, columnspacing=1.55)
+    fig.legend(handles=handles, loc="center", bbox_to_anchor=(.516, .937), ncol=len(handles),
+               handlelength=1.3, columnspacing=1.8)
     scale = scale_out(side)
-    grouped(fig, [.075, .734, .91, .167], scale, "a", [0], len(scale)-1)
-    loss = scale["Primary mean"]["path_a"]
-    fig.text(.022, .656, "Bold values give structural JLL", color=NAVY, weight="bold")
-    fig.text(.982, .656, f"Primary mean   {loss[JLL]:.3f} = {loss[ELL]:.3f} event + "
-             f"{loss[CBC]:.3f} conditional", ha="right", color=SLATE)
-
-    n = au["native_availability_summary"][next(iter(FIELDS))]["n_sites"]
-    panel(fig, .014, .621, "b", f"Blind transfer to Australian meteorology ({n} stations)")
-    fields = australian_losses()
-    grouped(fig, [.075, .398, .509, .168], {name: fields[k] for k, name in FIELDS.items()}, "b")
-    directions = au["directions"]["anomalies"]
-    predictions = directions["predictions"]
-    held = [v for k, v in predictions.items() if not k.startswith("d_eff")]
-    training = [v for k, v in predictions.items() if k.startswith("d_eff")]
-    ratios = f"{sum(held)}/{len(held)} held-out + {sum(training)}/{len(training)} training ranks"
-    def order(key, precision):
-        return " < ".join(f"{directions['variables'][k][key]:.{precision}f}" for k in FIELDS)
-
-    fig.text(.617, .552, ratios, weight="bold", color=NAVY)
-    fig.text(.617, .517, "Pressure, temperature, wind", color=SLATE)
-    fig.text(.617, .477, r"Effective rank  $d_{\rm eff}$    " + order("d_eff_std", 1))
-    fig.text(.617, .443, "Fixed-budget NRMSE", color=SLATE)
-    fig.text(.617, .412, order("fixed_nrmse", 3), weight="bold")
-    preds_au = read(13, "tier1a_freeze_diagnostics_compact.json")["level1_predictions_compact"]
-    curves_au = {(r["variable"], r["rotation"], r["placement"], r["service"]): r
-                 for r in read(14, "stage2_eval/tier1c_eval_curves_compact.json")}
-    strict_p = [r for r in preds_au if r["variable"] == "sea_level_pressure" and r["eps_ratio"] == 0.25]
-    p_below = 0
-    for p in strict_p:
-        c = curves_au[(p["variable"], p["rotation"], p["placement"], p["metric"])]
-        if c["errors"][0] <= p["eps_abs"]:
-            raise ValueError("Unexpected zero-sensor hit in strict pressure set")
-        hit = next((b for b, e in zip(c["budgets"], c["errors"]) if b > 0 and e <= p["eps_abs"]), None)
-        lo = p["models"]["path_a"]["central_90_interval"]["lower"]
-        if hit is not None and hit < lo:
-            p_below += 1
-    fig.text(.617, .37, f"{p_below}/{len(strict_p)} strict pressure hits below 90% CIs.", color=INK)
-    fig.text(.617, .34, "Lower JLL on temperature and wind.")
-    print("Fig 3b anomaly contrasts", ratios, order("d_eff_std", 6), order("fixed_nrmse", 6))
-
-    rivers = {**hydro["primary"], **hydro["nested_sensitivity"], **hydro["conditional_secondary"]}
-    fr = rivers[FR]
-    n_short = sum(t["lead_gap_years_from_train_end"] == 1 and t["passed"] for t in rivers.values())
-    dels = verified[US]["deletion_pass_usable_total"]
-    panel(fig, .014, .313, "c", "Frozen river forecasts on historical holdouts")
-    fig.text(.982, .293, f"US CONUS passed {dels[0]}/{dels[-1]} basin deletions",
-             ha="right", color=NAVY, weight="bold")
-    rows = {"Parent mean": hydro["equal_parent"]["losses"]}
-    rows.update({name: rivers[k]["losses"] for k, name in RIVERS.items()})
-    desc = verified["descriptive_French_subset"]
-    ax = grouped(fig, [.075, .125, .91, .13], rows, "c", [0], len(rows)-1,
-                 {RIVERS[FR]: desc["event_share"]})
-    ax.text(1/(2*len(rows)), 1.06, "Joint pass" if hydro["passed"] else "Joint failure",
-            transform=ax.transAxes, ha="center", fontsize=9.4, color=RED, weight="bold")
-    ax.text(.5, 1.06, f"{n_short}/{len(rivers)-1} passed with one intervening year",
-            transform=ax.transAxes, ha="center", fontsize=9.4, color=TEAL, weight="bold")
-    ax.text(1-1/(2*len(rows)), 1.06, f"{fr['lead_gap_years_from_train_end']} years",
-            transform=ax.transAxes, ha="center", fontsize=9.4, color=RED, weight="bold")
-    std = verified["primary"]["standardized_no_hits"]
-    total = sum(t["services"][STD]["scored"] for t in hydro["primary"].values())
-    tol = max(t["eps_ratio"] for t in fr["targets"])
-    sub = [t for t in fr["targets"] if t["status"] == "no_hit"
-           and t["service"] == STD and t["eps_ratio"] == tol]
-    fig.text(.022, .045, f"Primary standardized targets right-censored   {std}/{total}"
-             f"      Hub’Eau   {fr['censored']}/{fr['scored']} no-hits, {fr['unscorable']} unsupported", fontsize=9.5)
-    fig.text(.022, .014, f"France (post hoc)   {len(sub)} standardized no-hits (ε = {tol:.2f}) · "
-             f"{desc['event_share']:.2%} of event loss · {desc['fraction_net_JLL_excess_vs_const']:.2%} "
-             "of excess JLL vs. constant fraction", color=NAVY, fontsize=9.0)
-    print("Fig 3c primary censored", std, total, "CONUS deletions", dels,
-          "France", fr["censored"], fr["scored"], fr["unscorable"], "post hoc", len(sub), tol, desc)
+    grouped(fig, [.068, .727, .918, .18], scale, "a", [0], len(scale)-1)
+    weather(fig, au)
+    river_holdout(fig)
     save(fig, "fig3_density_forecasting")

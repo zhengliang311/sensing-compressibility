@@ -1,0 +1,41 @@
+\begingroup
+\centering
+\fontsize{9}{11}\selectfont
+\setlength{\tabcolsep}{2.5pt}
+\renewcommand{\arraystretch}{1}
+% Central unit assumptions from DEFAULT_UNIT_COSTS in sensingcompress/economics.py
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{\hspace{10pt}}c@{\hspace{10pt}}rrr@{}}
+\toprule
+& \multicolumn{3}{c}{Stylized central inputs per sensor} & & \multicolumn{3}{c}{Avoided per 1,000 planned sensors} \\
+\cmidrule(lr){2-4}\cmidrule(lr){6-8}
+Sensor class & Capex (\$) & O\&M (\$/yr) & CO$_2$ (kg) & $q$ & O\&M (\$k/yr) & Capex (\$M) & CO$_2$ (t/yr) \\
+\midrule
+Traffic inductive loop & 3,500 & 300 & 25 & 0.20 & 240 & 2.80 & 2.00 \\
+ &  &  &  & 0.40 & 180 & 2.10 & 1.50 \\
+ &  &  &  & 0.60 & 120 & 1.40 & 1.00 \\
+ &  &  &  & 0.80 & 60 & 0.70 & 0.50 \\
+\addlinespace[3pt]
+Grid PMU & 10,000 & 500 & 50 & 0.20 & 400 & 8.00 & 4.00 \\
+ &  &  &  & 0.40 & 300 & 6.00 & 3.00 \\
+ &  &  &  & 0.60 & 200 & 4.00 & 2.00 \\
+ &  &  &  & 0.80 & 100 & 2.00 & 1.00 \\
+\addlinespace[3pt]
+Regulatory PM$_{2.5}$ monitor & 25,000 & 2,000 & 100 & 0.20 & 1,600 & 20.00 & 8.00 \\
+ &  &  &  & 0.40 & 1,200 & 15.00 & 6.00 \\
+ &  &  &  & 0.60 & 800 & 10.00 & 4.00 \\
+ &  &  &  & 0.80 & 400 & 5.00 & 2.00 \\
+\bottomrule
+\end{tabular*}\par
+\smallskip
+\medskip\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrr@{}}
+\toprule
+Stylized sensitivity ranges & Unit capex (\$) & Annual unit O\&M (\$/yr) \\
+\midrule
+Traffic inductive loop & 8,000--15,000 & 1,500--3,000 \\
+Grid PMU & 40,000--100,000 & 5,000--10,000 \\
+Regulatory PM$_{2.5}$ monitor & 15,000--50,000 & 15,000--30,000 \\
+\bottomrule
+\end{tabular*}\par
+\smallskip
+\begin{minipage}{\linewidth}\raggedright These bounds use stylized conservative central unit assumptions. They apply only where the retained fraction $q$ meets service tolerances, preserves mandatory anchors and spatial coverage, and satisfies reliability requirements over repeated 30-day periods. Spectral compressibility $\rho$ alone does not determine $q$. Each scenario avoids \(1,000(1-q)\) installations. Capital is counted once, operation and maintenance (O\&M) annually, and stylized lifecycle CO$_2$ over 10 years. Sensitivity ranges reflect stylized higher-cost planning regimes motivated qualitatively by highway detector operation, EPA particulate monitoring reviews (which report wider instrument-class ranges of \$11,000--\$85,000 equipment and \$8,000--\$53,000/yr operating costs), and synchrophasor deployments, rather than site-specific vendor quotes. PMU, phasor measurement unit.\end{minipage}\par
+\endgroup

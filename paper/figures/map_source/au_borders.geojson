@@ -1,0 +1,10 @@
+{
+"type": "FeatureCollection",
+"name": "au_borders",
+"crs": { "type": "name", "properties": { "name": "urn:ogc:def:crs:OGC:1.3:CRS84" } },
+"features": [
+{ "type": "Feature", "properties": { }, "geometry": { "type": "LineString", "coordinates": [ [ 124.036387974138563, -9.341600030152001 ], [ 124.28231611541554, -9.427899672079434 ], [ 124.444425083515171, -9.190343112833688 ] ] } },
+{ "type": "Feature", "properties": { }, "geometry": { "type": "LineString", "coordinates": [ [ 124.917638578835195, -9.0 ], [ 125.148981561382584, -9.042548516478931 ], [ 125.100509067892801, -9.189826348510771 ], [ 124.960155877788054, -9.2138042130942 ], [ 125.068107944845792, -9.511925550986021 ] ] } },
+{ "type": "Feature", "properties": { }, "geometry": { "type": "LineString", "coordinates": [ [ 140.976035083703152, -9.0 ], [ 140.976171875000034, -9.11875 ] ] } }
+]
+}

@@ -7,6 +7,30 @@
 \providecommand{\doi}[1]{\url{https://doi.org/#1}}
 \bibcommenthead
 
+\bibitem{williams2011}
+\bibinfo{author}{Williams, E.}
+\newblock \bibinfo{title}{Environmental effects of information and
+  communications technologies}.
+\newblock \emph{\bibinfo{journal}{Nature}} \textbf{\bibinfo{volume}{479}},
+  \bibinfo{pages}{354--358} (\bibinfo{year}{2011}).
+
+\bibitem{fhwa2006}
+\bibinfo{author}{{Federal Highway Administration}}.
+\newblock \bibinfo{title}{Traffic detector handbook: Third edition, volume
+  {II}}.
+\newblock \bibinfo{type}{Tech. Rep.} \bibinfo{number}{FHWA-HRT-06-139},
+  \bibinfo{institution}{US Department of Transportation}
+  (\bibinfo{year}{2006}).
+
+\bibitem{epaoig2003}
+\bibinfo{author}{{US Environmental Protection Agency Office of Inspector
+  General}}.
+\newblock \bibinfo{title}{Decline in {EPA} particulate matter methods
+  development activities may hamper timely achievement of program goals}.
+\newblock \bibinfo{type}{Tech. Rep.} \bibinfo{number}{2003-P-00016},
+  \bibinfo{institution}{US Environmental Protection Agency}
+  (\bibinfo{year}{2003}).
+
 \bibitem{krabbenhoft2022}
 \bibinfo{author}{Krabbenhoft, C.~A.} \emph{et~al.}
 \newblock \bibinfo{title}{Assessing placement bias of the global river gauge
@@ -20,13 +44,6 @@
 \newblock \emph{\bibinfo{title}{Assessing the National Streamflow Information
   Program}}  (\bibinfo{publisher}{The National Academies Press},
   \bibinfo{address}{Washington, DC}, \bibinfo{year}{2004}).
-
-\bibitem{kobayashi2026}
-\bibinfo{author}{Kobayashi, K.} \emph{et~al.}
-\newblock \bibinfo{title}{Virtual sensing to enable real-time monitoring of
-  inaccessible locations \& unmeasurable parameters}.
-\newblock \emph{\bibinfo{journal}{Nature Communications}}
-  \textbf{\bibinfo{volume}{17}}, \bibinfo{pages}{10976} (\bibinfo{year}{2026}).
 
 \bibitem{liu2013}
 \bibinfo{author}{Liu, Y.-Y.}, \bibinfo{author}{Slotine, J.-J.} \&
@@ -43,6 +60,48 @@
 \newblock \emph{\bibinfo{journal}{Physical Review Letters}}
   \textbf{\bibinfo{volume}{109}}, \bibinfo{pages}{258701}
   (\bibinfo{year}{2012}).
+
+\bibitem{gao2016}
+\bibinfo{author}{Gao, J.}, \bibinfo{author}{Barzel, B.} \&
+  \bibinfo{author}{Barab{\'a}si, A.-L.}
+\newblock \bibinfo{title}{Universal resilience patterns in complex networks}.
+\newblock \emph{\bibinfo{journal}{Nature}} \textbf{\bibinfo{volume}{530}},
+  \bibinfo{pages}{307--312} (\bibinfo{year}{2016}).
+
+\bibitem{de_domenico2013}
+\bibinfo{author}{De~Domenico, M.} \emph{et~al.}
+\newblock \bibinfo{title}{Mathematical formulation of multilayer networks}.
+\newblock \emph{\bibinfo{journal}{Physical Review X}}
+  \textbf{\bibinfo{volume}{3}}, \bibinfo{pages}{041022} (\bibinfo{year}{2013}).
+
+\bibitem{boccaletti2014}
+\bibinfo{author}{Boccaletti, S.} \emph{et~al.}
+\newblock \bibinfo{title}{The structure and dynamics of multilayer networks}.
+\newblock \emph{\bibinfo{journal}{Physics Reports}}
+  \textbf{\bibinfo{volume}{544}}, \bibinfo{pages}{1--122}
+  (\bibinfo{year}{2014}).
+
+\bibitem{kivela2014}
+\bibinfo{author}{Kivel{\"a}, M.} \emph{et~al.}
+\newblock \bibinfo{title}{Multilayer networks}.
+\newblock \emph{\bibinfo{journal}{Journal of Complex Networks}}
+  \textbf{\bibinfo{volume}{2}}, \bibinfo{pages}{203--271}
+  (\bibinfo{year}{2014}).
+
+\bibitem{dedomenico2015}
+\bibinfo{author}{De~Domenico, M.}, \bibinfo{author}{Nicosia, V.},
+  \bibinfo{author}{Arenas, A.} \& \bibinfo{author}{Latora, V.}
+\newblock \bibinfo{title}{Structural reducibility of multilayer networks}.
+\newblock \emph{\bibinfo{journal}{Nature Communications}}
+  \textbf{\bibinfo{volume}{6}}, \bibinfo{pages}{6864} (\bibinfo{year}{2015}).
+
+\bibitem{zhang2025}
+\bibinfo{author}{Zhang, Z.}, \bibinfo{author}{Ghavasieh, A.},
+  \bibinfo{author}{Zhang, J.} \& \bibinfo{author}{De~Domenico, M.}
+\newblock \bibinfo{title}{Coarse-graining network flow through statistical
+  physics and machine learning}.
+\newblock \emph{\bibinfo{journal}{Nature Communications}}
+  \textbf{\bibinfo{volume}{16}}, \bibinfo{pages}{1605} (\bibinfo{year}{2025}).
 
 \bibitem{candes2006}
 \bibinfo{author}{Cand{\`e}s, E.~J.}, \bibinfo{author}{Romberg, J.} \&
@@ -102,6 +161,15 @@
   \textbf{\bibinfo{volume}{106}}, \bibinfo{pages}{808--828}
   (\bibinfo{year}{2018}).
 
+\bibitem{grassi2018}
+\bibinfo{author}{Grassi, F.}, \bibinfo{author}{Loukas, A.},
+  \bibinfo{author}{Perraudin, N.} \& \bibinfo{author}{Ricaud, B.}
+\newblock \bibinfo{title}{A time-vertex signal processing framework: Scalable
+  processing and meaningful representations for time-series on graphs}.
+\newblock \emph{\bibinfo{journal}{IEEE Transactions on Signal Processing}}
+  \textbf{\bibinfo{volume}{66}}, \bibinfo{pages}{817--829}
+  (\bibinfo{year}{2018}).
+
 \bibitem{xiao2023}
 \bibinfo{author}{Xiao, Z.}, \bibinfo{author}{Fang, H.},
   \bibinfo{author}{Tomasin, S.}, \bibinfo{author}{Mateos, G.} \&
@@ -112,23 +180,6 @@
   \textbf{\bibinfo{volume}{71}}, \bibinfo{pages}{2204--2219}
   (\bibinfo{year}{2023}).
 
-\bibitem{grassi2018}
-\bibinfo{author}{Grassi, F.}, \bibinfo{author}{Loukas, A.},
-  \bibinfo{author}{Perraudin, N.} \& \bibinfo{author}{Ricaud, B.}
-\newblock \bibinfo{title}{A time-vertex signal processing framework: Scalable
-  processing and meaningful representations for time-series on graphs}.
-\newblock \emph{\bibinfo{journal}{IEEE Transactions on Signal Processing}}
-  \textbf{\bibinfo{volume}{66}}, \bibinfo{pages}{817--829}
-  (\bibinfo{year}{2018}).
-
-\bibitem{soleribalta2013}
-\bibinfo{author}{Sol{\'e}-Ribalta, A.} \emph{et~al.}
-\newblock \bibinfo{title}{Spectral properties of the {Laplacian} of multiplex
-  networks}.
-\newblock \emph{\bibinfo{journal}{Physical Review E}}
-  \textbf{\bibinfo{volume}{88}}, \bibinfo{pages}{032807}
-  (\bibinfo{year}{2013}).
-
 \bibitem{zhang2024}
 \bibinfo{author}{Zhang, C.}, \bibinfo{author}{He, Y.} \& \bibinfo{author}{Wai,
   H.-T.}
@@ -137,15 +188,6 @@
 \newblock \emph{\bibinfo{journal}{IEEE Transactions on Signal Processing}}
   \textbf{\bibinfo{volume}{72}}, \bibinfo{pages}{3347--3362}
   (\bibinfo{year}{2024}).
-
-\bibitem{manohar2018}
-\bibinfo{author}{Manohar, K.}, \bibinfo{author}{Brunton, B.~W.},
-  \bibinfo{author}{Kutz, J.~N.} \& \bibinfo{author}{Brunton, S.~L.}
-\newblock \bibinfo{title}{Data-driven sparse sensor placement for
-  reconstruction: Demonstrating the benefits of exploiting known patterns}.
-\newblock \emph{\bibinfo{journal}{IEEE Control Systems Magazine}}
-  \textbf{\bibinfo{volume}{38}}, \bibinfo{pages}{63--86}
-  (\bibinfo{year}{2018}).
 
 \bibitem{nemhauser1978}
 \bibinfo{author}{Nemhauser, G.~L.}, \bibinfo{author}{Wolsey, L.~A.} \&
@@ -198,6 +240,15 @@
   \textbf{\bibinfo{volume}{66}}, \bibinfo{pages}{34--47}
   (\bibinfo{year}{2018}).
 
+\bibitem{manohar2018}
+\bibinfo{author}{Manohar, K.}, \bibinfo{author}{Brunton, B.~W.},
+  \bibinfo{author}{Kutz, J.~N.} \& \bibinfo{author}{Brunton, S.~L.}
+\newblock \bibinfo{title}{Data-driven sparse sensor placement for
+  reconstruction: Demonstrating the benefits of exploiting known patterns}.
+\newblock \emph{\bibinfo{journal}{IEEE Control Systems Magazine}}
+  \textbf{\bibinfo{volume}{38}}, \bibinfo{pages}{63--86}
+  (\bibinfo{year}{2018}).
+
 \bibitem{pearse2020}
 \bibinfo{author}{Pearse, A.~R.} \emph{et~al.}
 \newblock \bibinfo{title}{{SSNdesign}---an {R} package for pseudo-{Bayesian}
@@ -237,6 +288,21 @@
 \newblock \emph{\bibinfo{booktitle}{Advances in Neural Information Processing
   Systems (NeurIPS)}}, Vol.~\bibinfo{volume}{35}, \bibinfo{pages}{32069--32082}
   (\bibinfo{publisher}{Curran Associates}, \bibinfo{year}{2022}).
+
+\bibitem{zhai2025}
+\bibinfo{author}{Zhai, Z.-M.}, \bibinfo{author}{Stern, B.~D.} \&
+  \bibinfo{author}{Lai, Y.-C.}
+\newblock \bibinfo{title}{Bridging known and unknown dynamics by
+  transformer-based machine-learning inference from sparse observations}.
+\newblock \emph{\bibinfo{journal}{Nature Communications}}
+  \textbf{\bibinfo{volume}{16}}, \bibinfo{pages}{8053} (\bibinfo{year}{2025}).
+
+\bibitem{kobayashi2026}
+\bibinfo{author}{Kobayashi, K.} \emph{et~al.}
+\newblock \bibinfo{title}{Virtual sensing to enable real-time monitoring of
+  inaccessible locations \& unmeasurable parameters}.
+\newblock \emph{\bibinfo{journal}{Nature Communications}}
+  \textbf{\bibinfo{volume}{17}}, \bibinfo{pages}{10976} (\bibinfo{year}{2026}).
 
 \bibitem{esnaola2012}
 \bibinfo{author}{Esnaola, I.}, \bibinfo{author}{Tulino, A.~M.} \&
@@ -287,32 +353,22 @@
 \newblock \emph{\bibinfo{journal}{Journal of Machine Learning Research}}
   \textbf{\bibinfo{volume}{25}}, \bibinfo{pages}{1--36} (\bibinfo{year}{2024}).
 
-\bibitem{de_domenico2013}
-\bibinfo{author}{De~Domenico, M.} \emph{et~al.}
-\newblock \bibinfo{title}{Mathematical formulation of multilayer networks}.
-\newblock \emph{\bibinfo{journal}{Physical Review X}}
-  \textbf{\bibinfo{volume}{3}}, \bibinfo{pages}{041022} (\bibinfo{year}{2013}).
+\bibitem{meinecke2020}
+\bibinfo{author}{Meinecke, S.} \emph{et~al.}
+\newblock \bibinfo{title}{{SimBench}---a benchmark dataset of electric power
+  systems to compare innovative solutions based on power flow analysis}.
+\newblock \emph{\bibinfo{journal}{Energies}} \textbf{\bibinfo{volume}{13}},
+  \bibinfo{pages}{3290} (\bibinfo{year}{2020}).
 
-\bibitem{boccaletti2014}
-\bibinfo{author}{Boccaletti, S.} \emph{et~al.}
-\newblock \bibinfo{title}{The structure and dynamics of multilayer networks}.
-\newblock \emph{\bibinfo{journal}{Physics Reports}}
-  \textbf{\bibinfo{volume}{544}}, \bibinfo{pages}{1--122}
-  (\bibinfo{year}{2014}).
-
-\bibitem{kivela2014}
-\bibinfo{author}{Kivel{\"a}, M.} \emph{et~al.}
-\newblock \bibinfo{title}{Multilayer networks}.
-\newblock \emph{\bibinfo{journal}{Journal of Complex Networks}}
-  \textbf{\bibinfo{volume}{2}}, \bibinfo{pages}{203--271}
-  (\bibinfo{year}{2014}).
-
-\bibitem{roy2007}
-\bibinfo{author}{Roy, O.} \& \bibinfo{author}{Vetterli, M.} \bibinfo{title}{The
-  effective rank: A measure of effective dimensionality}.
-\newblock \emph{\bibinfo{booktitle}{Proceedings of the 15th European Signal
-  Processing Conference (EUSIPCO)}}, \bibinfo{pages}{606--610}
-  (\bibinfo{publisher}{EURASIP}, \bibinfo{year}{2007}).
+\bibitem{birchfield2017}
+\bibinfo{author}{Birchfield, A.~B.}, \bibinfo{author}{Xu, T.},
+  \bibinfo{author}{Gegner, K.~M.}, \bibinfo{author}{Shetye, K.~S.} \&
+  \bibinfo{author}{Overbye, T.~J.}
+\newblock \bibinfo{title}{Grid structural characteristics as validation
+  criteria for synthetic networks}.
+\newblock \emph{\bibinfo{journal}{IEEE Transactions on Power Systems}}
+  \textbf{\bibinfo{volume}{32}}, \bibinfo{pages}{3258--3265}
+  (\bibinfo{year}{2017}).
 
 \bibitem{treutlein2026}
 \bibinfo{author}{Treutlein, M.} \emph{et~al.}
@@ -320,6 +376,16 @@
   low-voltage grids with metadata in {Germany} over two years}.
 \newblock \emph{\bibinfo{journal}{Scientific Data}}
   \textbf{\bibinfo{volume}{13}}, \bibinfo{pages}{1283} (\bibinfo{year}{2026}).
+
+\bibitem{chen2001}
+\bibinfo{author}{Chen, C.}, \bibinfo{author}{Petty, K.},
+  \bibinfo{author}{Skabardonis, A.}, \bibinfo{author}{Varaiya, P.~P.} \&
+  \bibinfo{author}{Jia, Z.}
+\newblock \bibinfo{title}{Freeway performance measurement system: Mining loop
+  detector data}.
+\newblock \emph{\bibinfo{journal}{Transportation Research Record}}
+  \textbf{\bibinfo{volume}{1748}}, \bibinfo{pages}{96--102}
+  (\bibinfo{year}{2001}).
 
 \bibitem{klingler2021}
 \bibinfo{author}{Klingler, C.}, \bibinfo{author}{Schulz, K.} \&
@@ -344,33 +410,6 @@
 \newblock \emph{\bibinfo{journal}{Journal of Multivariate Analysis}}
   \textbf{\bibinfo{volume}{88}}, \bibinfo{pages}{365--411}
   (\bibinfo{year}{2004}).
-
-\bibitem{chen2001}
-\bibinfo{author}{Chen, C.}, \bibinfo{author}{Petty, K.},
-  \bibinfo{author}{Skabardonis, A.}, \bibinfo{author}{Varaiya, P.~P.} \&
-  \bibinfo{author}{Jia, Z.}
-\newblock \bibinfo{title}{Freeway performance measurement system: Mining loop
-  detector data}.
-\newblock \emph{\bibinfo{journal}{Transportation Research Record}}
-  \textbf{\bibinfo{volume}{1748}}, \bibinfo{pages}{96--102}
-  (\bibinfo{year}{2001}).
-
-\bibitem{birchfield2017}
-\bibinfo{author}{Birchfield, A.~B.}, \bibinfo{author}{Xu, T.},
-  \bibinfo{author}{Gegner, K.~M.}, \bibinfo{author}{Shetye, K.~S.} \&
-  \bibinfo{author}{Overbye, T.~J.}
-\newblock \bibinfo{title}{Grid structural characteristics as validation
-  criteria for synthetic networks}.
-\newblock \emph{\bibinfo{journal}{IEEE Transactions on Power Systems}}
-  \textbf{\bibinfo{volume}{32}}, \bibinfo{pages}{3258--3265}
-  (\bibinfo{year}{2017}).
-
-\bibitem{meinecke2020}
-\bibinfo{author}{Meinecke, S.} \emph{et~al.}
-\newblock \bibinfo{title}{{SimBench}---a benchmark dataset of electric power
-  systems to compare innovative solutions based on power flow analysis}.
-\newblock \emph{\bibinfo{journal}{Energies}} \textbf{\bibinfo{volume}{13}},
-  \bibinfo{pages}{3290} (\bibinfo{year}{2020}).
 
 \bibitem{gneiting2007}
 \bibinfo{author}{Gneiting, T.} \& \bibinfo{author}{Raftery, A.~E.}
@@ -402,6 +441,21 @@
   graphs}.
 \newblock \emph{\bibinfo{journal}{Annals of Combinatorics}}
   \textbf{\bibinfo{volume}{9}}, \bibinfo{pages}{1--19} (\bibinfo{year}{2005}).
+
+\bibitem{roy2007}
+\bibinfo{author}{Roy, O.} \& \bibinfo{author}{Vetterli, M.} \bibinfo{title}{The
+  effective rank: A measure of effective dimensionality}.
+\newblock \emph{\bibinfo{booktitle}{Proceedings of the 15th European Signal
+  Processing Conference (EUSIPCO)}}, \bibinfo{pages}{606--610}
+  (\bibinfo{publisher}{EURASIP}, \bibinfo{year}{2007}).
+
+\bibitem{soleribalta2013}
+\bibinfo{author}{Sol{\'e}-Ribalta, A.} \emph{et~al.}
+\newblock \bibinfo{title}{Spectral properties of the {Laplacian} of multiplex
+  networks}.
+\newblock \emph{\bibinfo{journal}{Physical Review E}}
+  \textbf{\bibinfo{volume}{88}}, \bibinfo{pages}{032807}
+  (\bibinfo{year}{2013}).
 
 \bibitem{daviskahan1970}
 \bibinfo{author}{Davis, C.} \& \bibinfo{author}{Kahan, W.~M.}
