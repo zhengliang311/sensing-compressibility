@@ -159,9 +159,9 @@ def maps(fig, points):
     panel(fig, .012, .42, "c", "North America")
     panel(fig, .441, .42, "d", "Europe")
     panel(fig, .727, .42, "e", "Australia · blind transfer")
-    fig.text(.042, .364, f"PeMS, EPA, TAMU · plus USGS CONUS ({points[US][0]:,})", color=SLATE, fontsize=7.6)
-    fig.text(.466, .364, "WebTRIS, EEA, SimBench · rivers & feeders", color=SLATE, fontsize=7.6)
-    fig.text(.757, .364, f"{au['eligible_count']} stations · {len(FIELDS)} fields · {min(series)[:4]}–{max(series)[:4]}", color=SLATE, fontsize=7.6)
+    fig.text(.042, .364, f"PeMS, EPA, TAMU · plus USGS CONUS ({points[US][0]:,})", color=SLATE, fontsize=7.4)
+    fig.text(.466, .364, "WebTRIS, EEA, SimBench · rivers", color=SLATE, fontsize=7.4)
+    fig.text(.757, .364, f"{au['eligible_count']} stations · {len(FIELDS)} fields · {min(series)[:4]}–{max(series)[:4]}", color=SLATE, fontsize=7.4)
     na = basemap(fig, "na", [.052, .105, .38, .233], (-127, -65), (23, 51),
                  range(-120, -60, 15), range(25, 51, 10))
     sites(na, "tamu_10k", "s", 1.45, .25)
