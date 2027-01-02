@@ -21,6 +21,11 @@ from sensingcompress.v2 import receipts
 
 PANEL = "pems_04050607_mainline_L2"
 DISTRICTS = (4, 5, 6, 7)
+PHASE3_METADATA = {
+    "phase3_role": "post_stage3b_l2_extension",
+    "alters_frozen_stage3b_5l2_score": False,
+    "historical_5l2_freeze_sha256": "80baa1883bcc53d81dc74f16ae1e1805aca3477667595f9db97d2fb1da6aecde",
+}
 
 
 def _inventory(root):
@@ -63,10 +68,11 @@ def main(argv=None):
         out, PANEL, "pems", values, sites.ID, sites[["Latitude", "Longitude"]].to_numpy(float),
         _graph, graph_args=(sites,), verify=True, domain="traffic", unit="veh/5min",
         ladder_id="F1_pems_flow", parent_group="pems", variable="total_flow",
-        input_source="PeMS published 5-minute mainline flow",
+        input_source="PeMS published 5-minute mainline flow", **PHASE3_METADATA,
     )
     paths = [f"{PANEL}/{name}.npz" for name in ("meta", "train", "val")]
     receipts.write(out / "pems_l2_manifest.json", {
+        **PHASE3_METADATA,
         "panels": {PANEL: info},
         "sha256": {key: receipts.digest(out / key) for key in paths},
         "sealed_windows_untouched": info["sealed_windows_untouched"],

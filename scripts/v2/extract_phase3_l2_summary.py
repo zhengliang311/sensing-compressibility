@@ -22,7 +22,7 @@ DIAGNOSIS = ROOT / "workflow/03_diagnosis"
 CUSTODY = DIAGNOSIS / "batch_009_phase2c_stage3c_l2_eval_and_d4_sweep/results"
 LEDGER = (DIAGNOSIS / "batch_008_phase2c_stage3b_fixes_and_blind_freeze/results"
           / "stage3b_remote_artifact_sha256.txt")
-PLACEMENTS = ("P2_phys", "P2_std", "MI", "random")
+PLACEMENTS = ("P2_phys", "P2_std", "P2_std__true_std_cv", "MI", "random")
 POLICIES = ("pooled_legacy", "option_a_partial_pool", "option_b_regime_envelope")
 
 
@@ -34,21 +34,34 @@ def _verify_sidecar(path):
     return False
 
 
-def _descriptors(path):
+def _verify_descriptor_ledger(path, ledger, export_sha256):
+    file_digests = []
+    for line in receipts.read(ledger).splitlines():
+        header = line.lstrip("# ")
+        if header.startswith("export_sha256:") and header.split(":", 1)[1].strip() != export_sha256:
+            raise ValueError(f"Descriptor export_sha256 differs from {ledger}")
+        fields = line.split()
+        if len(fields) == 2 and fields[1] == "stage3b_l2_descriptors.json":
+            file_digests.append(fields[0])
+    if len(file_digests) != 1:
+        raise ValueError(f"Expected one stage3b_l2_descriptors.json SHA-256 in {ledger}")
+    receipts.verify(path, file_digests[0])
+
+
+def _descriptors(path, remote_ledger_txt=None, expected_export_sha256=None):
     export = receipts.load(path)
     expected = export.pop("export_sha256", None)
     if canonical_sha256(export) != expected:
         raise ValueError(f"Descriptor export_sha256 mismatch for {path}")
+    if expected_export_sha256 is not None and expected != expected_export_sha256:
+        raise ValueError(f"Descriptor export_sha256 differs from external commitment for {path}")
     if export["val_files_opened"] != 0:
         raise ValueError("Expected train-only descriptors")
     _verify_sidecar(path)
-    # The archived export has an independent byte-level commitment as well.
-    if LEDGER.is_file():
-        ledger = receipts.read(LEDGER).splitlines()
-        if any("export_sha256:" in line and expected in line for line in ledger):
-            digest, = [line.split()[0] for line in ledger
-                       if line.endswith("  stage3b_l2_descriptors.json")]
-            receipts.verify(path, digest)
+    if remote_ledger_txt is None and expected_export_sha256 is None and LEDGER.is_file():
+        remote_ledger_txt = LEDGER
+    if remote_ledger_txt is not None:
+        _verify_descriptor_ledger(path, remote_ledger_txt, expected)
     return export["panels"]
 
 
@@ -69,7 +82,11 @@ def _mechanistic(path, custody_dir):
 
 def _curves(panel, rows, rotations):
     curves = {}
-    for name in PLACEMENTS:
+    names = {row["placement"] for row in rows}
+    missing = set(PLACEMENTS) - names
+    if missing:
+        raise ValueError(f"{panel}: missing canonical placements {sorted(missing)}")
+    for name in sorted(names):
         draws = sorted((c for c in rows if c["placement"] == name), key=lambda c: c["rotation"])
         if [c["rotation"] for c in draws] != sorted(rotations):
             raise ValueError(f"{panel}: incomplete or duplicate rotations for {name}")
@@ -130,10 +147,14 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--mech-json", type=Path, action="append", required=True)
     parser.add_argument("--descriptors-json", type=Path, required=True)
+    parser.add_argument("--remote-ledger-txt", type=Path,
+                        help="Stage 3B SHA-256 ledger for the descriptor export")
+    parser.add_argument("--expected-export-sha256",
+                        help="Canonical descriptor SHA-256, checked alongside any explicit ledger")
     parser.add_argument("--custody-dir", type=Path, help="Directory of custody_<panel>.json receipts")
     parser.add_argument("--out-json", type=Path, required=True)
     args = parser.parse_args(argv)
-    descriptors = _descriptors(args.descriptors_json)
+    descriptors = _descriptors(args.descriptors_json, args.remote_ledger_txt, args.expected_export_sha256)
     summary = {}
     for path in args.mech_json:
         result = _mechanistic(path, args.custody_dir)

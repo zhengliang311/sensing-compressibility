@@ -297,6 +297,7 @@ def score_d4_scalable(state_dict, y_val, mask_val, mu, scale, L, S, variant, non
 
 
 DIRECT_LIMIT = 2500
+CG_LIMIT = 12_000
 
 
 def _sparse_solve(system, rhs):
@@ -387,8 +388,7 @@ def _blocked_ridge(parts, filled, mu, scale, alpha, device):
         rhs[:, :n].div_(t)
         rhs[:b, n:].diagonal().fill_(1.)
     gram.div_(t).diagonal().add_(alpha)
-    # For maximum b, d <= 20,916. Column-major storage allows the Gram
-    # allocation to hold its own Cholesky factor (~3.26 GiB at that size).
+    # Column-major storage allows the Gram allocation to hold its own factor.
     torch.linalg.cholesky(gram, upper=True, out=gram)
     for cols in _slices(n + b, 512):
         block = rhs[:, cols]
@@ -403,6 +403,62 @@ def _blocked_ridge(parts, filled, mu, scale, alpha, device):
             x = torch.as_tensor(part[:, cols], **options)
             result[i*b + cols.start:i*b + cols.stop] = (x.T @ rhs).cpu().numpy()
     result[np.arange(b), n + np.arange(b)] += 1.
+    return result
+
+
+def _jacobi_cg(matvec, rhs, diagonal, rtol=1e-8):
+    """Solve independent columns together, stopping on each relative residual."""
+    x = torch.zeros_like(rhs)
+    residual = rhs.clone()
+    threshold = torch.linalg.vector_norm(rhs, dim=0) * rtol
+    active = threshold > 0
+    direction = residual / diagonal[:, None]
+    rz = (residual * direction).sum(0)
+    for _ in range(10 * len(rhs)):
+        if not active.any():
+            return x
+        image = matvec(direction)
+        step = torch.where(active, rz / (direction * image).sum(0), 0.)
+        x.addcmul_(direction, step)
+        residual.addcmul_(image, step, value=-1.)
+        active &= ~(torch.linalg.vector_norm(residual, dim=0) <= threshold)
+        z = residual / diagonal[:, None]
+        next_rz = (residual * z).sum(0)
+        direction.mul_(torch.where(active, next_rz / rz, 0.)).add_(z)
+        rz = next_rz
+    raise np.linalg.LinAlgError("D3 conjugate gradient failed to converge")
+
+
+def _cg_ridge(observed, lags, target, mu, scale, alpha, device):
+    """Solve for the ridge gain and current-site precision without a Gram matrix."""
+    t, n = target.shape
+    k, b = len(observed) - t, observed.shape[1]
+    p = (1 + len(lags)) * b
+    options = dict(dtype=torch.float64, device=device)
+    # Phi = X / sqrt(t) matches the frozen moment normalization. Every lag
+    # shares the same retained-series storage, also on CUDA.
+    series = torch.as_tensor(observed, **options).div_(np.sqrt(t))
+    parts = [series[k-lag:k-lag+t] for lag in (0, *lags)]
+    diagonal = torch.cat([torch.linalg.vector_norm(x, dim=0).square() for x in parts]) + alpha
+
+    def transpose(y):
+        return torch.cat([x.T @ y for x in parts])
+
+    def matvec(v):
+        projected = parts[0] @ v[:b]
+        for i, x in enumerate(parts[1:], 1):
+            projected.addmm_(x, v[i*b:(i+1)*b])
+        return transpose(projected).add_(v, alpha=alpha)
+
+    result = np.empty((p, n + b))
+    for cols in _slices(n, 128):
+        y = torch.as_tensor((target[:, cols] - mu[cols]) / scale[cols], **options)
+        rhs = transpose(y.div_(np.sqrt(t)))
+        result[:, cols] = _jacobi_cg(matvec, rhs, diagonal).cpu().numpy()
+    for cols in _slices(b, 128):
+        rhs = torch.zeros((p, cols.stop - cols.start), **options)
+        rhs[cols].diagonal().fill_(1.)
+        result[:, n+cols.start:n+cols.stop] = _jacobi_cg(matvec, rhs, diagonal).cpu().numpy()
     return result
 
 
@@ -427,7 +483,7 @@ class ScalableDecoder:
     """Decoder's retained-only observation interface with optional target columns."""
 
     def __init__(self, name, filled_train, mu, scale, cov_std, L, nonnegative, param=None,
-                 input_supported=None, *, device="cpu", targets=None):
+                 input_supported=None, *, device="cpu", targets=None, solver="auto"):
         self.name = {"D1_graph_reg_lmmse": "D1", "D2_tikhonov": "D2",
                      linear.D3_INST: "D3_inst", linear.D3_LAG: "D3_lag",
                      linear.D3_GRAPH: "D3_graph", "D3": "D3_graph"}.get(name, name)
@@ -440,6 +496,9 @@ class ScalableDecoder:
         self.param = param
         self.ridge_fit = None
         if self.name.startswith("D3"):
+            if solver not in ("auto", "cg"):
+                raise ValueError(f"Unknown D3 solver {solver}")
+            self.solver = solver
             self.lags = () if self.name == "D3_inst" else linear.LAGS
             self.param = {"alpha_rel": .05, "gamma": 0., **(param or {})}
             if self.name != "D3_graph":
@@ -456,7 +515,12 @@ class ScalableDecoder:
         parts = [observed[k:]] + [observed[k-lag:-lag] for lag in self.lags]
         target = self.filled[k:]
         alpha = self.param["alpha_rel"]
-        if len(parts) * len(sites) <= DIRECT_LIMIT:
+        p = len(parts) * len(sites)
+        if self.solver == "cg" or min(len(target), p) > CG_LIMIT:
+            coefficients = _cg_ridge(observed, self.lags, target, self.mu, self.scale,
+                                     alpha, self.device)
+            fit = (None, coefficients, None)
+        elif p <= DIRECT_LIMIT:
             design = np.column_stack(parts) if self.lags else parts[0]
             moments = linear._ridge_moments(design, (target - self.mu) / self.scale)
             fit = linear._ridge_fit(*moments, alpha)

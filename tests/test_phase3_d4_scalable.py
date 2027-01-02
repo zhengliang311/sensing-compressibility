@@ -171,6 +171,30 @@ def test_linear_parity(panel, name, path, monkeypatch):
 
 
 @pytest.mark.parametrize("name", ["D3_inst", "D3_lag", "D3_graph"])
+def test_cg_ridge_parity(panel, name, monkeypatch):
+    p = panel
+    args = (name, p.fit.filled, p.fit.mu, p.fit.sd, None, p.L, False,
+            dict(alpha_rel=.25, gamma=.1))
+    obs = p.S, p.val[:, p.S], p.mask[:, p.S]
+    direct = scalable.ScalableDecoder(*args)
+    expected = direct.predict(*obs, preserve_measured=False)
+
+    def fail_gram(*args):
+        pytest.fail("CG attempted to form a dense Gram matrix")
+
+    monkeypatch.setattr(decoders, "_ridge_moments", fail_gram)
+    monkeypatch.setattr(scalable, "_blocked_ridge", fail_gram)
+    cg = scalable.ScalableDecoder(*args, solver="cg")
+    actual = cg.predict(*obs, preserve_measured=False)
+    print(f"{name} CG max_abs_diff={_error(actual, expected, 1e-6):.9g}")
+
+    # Cross both automatic thresholds on the same small fixture.
+    monkeypatch.setattr(scalable, "CG_LIMIT", len(p.S) - 1)
+    auto = scalable.ScalableDecoder(*args, targets=p.H)
+    _error(auto.predict(*obs), expected[:, p.H], 1e-6)
+
+
+@pytest.mark.parametrize("name", ["D3_inst", "D3_lag", "D3_graph"])
 def test_wide_dual_ridge(name):
     # Cross the actual 2,500-feature boundary with a small time-domain system.
     b = 2501 if name == "D3_inst" else 626
