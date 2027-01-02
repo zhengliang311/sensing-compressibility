@@ -101,10 +101,25 @@ def _cache_ids(panel, family, coords, buses):
     return [_station_id(family, key) for key in local]
 
 
+class _CompatStaticCache(_StaticCache):
+    """Resolve pandas 3 StringDtype(storage, na_value) pickles under pandas 2.x."""
+
+    def _resolve(self, value):
+        if (hasattr(value, "factory") and value.factory is pd.StringDtype
+                and isinstance(value.args, tuple) and len(value.args) > 1):
+            try:
+                return super()._resolve(value)
+            except TypeError as exc:
+                if "StringDtype" not in str(exc):
+                    raise
+                return pd.StringDtype(self._resolve(value.args[0]))
+        return super()._resolve(value)
+
+
 def _cache_window(path, panel, dates, ids, variable, unit, pandas3_python):
     family = panel.split("_", 1)[0]
     with path.open("rb", buffering=0) as stream:
-        reader = _StaticCache(stream)
+        reader = _StaticCache(stream) if pandas3_python else _CompatStaticCache(stream)
         cache = reader.load()
         meta = cache.get("meta", {})
         buses = reader._resolve(cache["bus_ids"]) if "bus_ids" in cache else None
