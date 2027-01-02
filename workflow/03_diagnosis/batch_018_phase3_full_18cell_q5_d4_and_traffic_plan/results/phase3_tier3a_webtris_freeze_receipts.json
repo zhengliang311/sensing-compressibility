@@ -1,0 +1,254 @@
+{
+  "all_21_decoders_sha_verified": true,
+  "decoder_verification": {
+    "webtris_all_active_L2": {
+      "D1_graph_reg_lmmse": {
+        "tier3a_webtris_all_active_L2.npz": true
+      },
+      "D3_graph": {
+        "decoders/webtris_all_active_L2_r0_D3_graph_0.10.pkl": true,
+        "decoders/webtris_all_active_L2_r0_D3_graph_0.20.pkl": true,
+        "decoders/webtris_all_active_L2_r0_D3_graph_0.50.pkl": true
+      },
+      "D4_signed_readout": {
+        "decoders/webtris_all_active_L2_r0_D4_signed_readout_0.10.pt": true,
+        "decoders/webtris_all_active_L2_r0_D4_signed_readout_0.20.pt": true,
+        "decoders/webtris_all_active_L2_r0_D4_signed_readout_0.50.pt": true
+      }
+    },
+    "webtris_m25_L0": {
+      "D1_graph_reg_lmmse": {
+        "tier3a_webtris_m25_L0.npz": true
+      },
+      "D3_graph": {
+        "decoders/webtris_m25_L0_r0_D3_graph_0.10.pkl": true,
+        "decoders/webtris_m25_L0_r0_D3_graph_0.20.pkl": true,
+        "decoders/webtris_m25_L0_r0_D3_graph_0.50.pkl": true
+      },
+      "D4_signed_readout": {
+        "decoders/webtris_m25_L0_r0_D4_signed_readout_0.10.pt": true,
+        "decoders/webtris_m25_L0_r0_D4_signed_readout_0.20.pt": true,
+        "decoders/webtris_m25_L0_r0_D4_signed_readout_0.50.pt": true
+      }
+    },
+    "webtris_major_motorways_L1": {
+      "D1_graph_reg_lmmse": {
+        "tier3a_webtris_major_motorways_L1.npz": true
+      },
+      "D3_graph": {
+        "decoders/webtris_major_motorways_L1_r0_D3_graph_0.10.pkl": true,
+        "decoders/webtris_major_motorways_L1_r0_D3_graph_0.20.pkl": true,
+        "decoders/webtris_major_motorways_L1_r0_D3_graph_0.50.pkl": true
+      },
+      "D4_signed_readout": {
+        "decoders/webtris_major_motorways_L1_r0_D4_signed_readout_0.10.pt": true,
+        "decoders/webtris_major_motorways_L1_r0_D4_signed_readout_0.20.pt": true,
+        "decoders/webtris_major_motorways_L1_r0_D4_signed_readout_0.50.pt": true
+      }
+    }
+  },
+  "manifest_sha256_verified": true,
+  "overlap_audit": {
+    "overlap_count": 0,
+    "prior_exposure_through": "2024-03-24",
+    "scope": "Registered prior station intervals on both calendars",
+    "shared_sites_with_l2": {
+      "webtris_all_active_L2": 6080,
+      "webtris_m25_L0": 728,
+      "webtris_major_motorways_L1": 3105
+    },
+    "status": "passed"
+  },
+  "panel_summary": {
+    "webtris_all_active_L2": {
+      "hazards_radius_unit": "km",
+      "n_design_disks": 6,
+      "n_eval_disks": 6,
+      "n_level1_predictions": 36,
+      "n_sites": 6080,
+      "selection": {
+        "best_single": 4,
+        "decoder_covariance": {
+          "beta": 0.01,
+          "fusion": "covariance",
+          "weight": 0.15
+        },
+        "placement_covariance": {
+          "beta": 0.01,
+          "fusion": "precision_raw",
+          "weight": 0.15
+        },
+        "realized_backend": "sparse_csr",
+        "selection_stops": [
+          1008,
+          1344,
+          1680,
+          2016
+        ],
+        "sparse_graph_layers": true,
+        "weights": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      }
+    },
+    "webtris_m25_L0": {
+      "hazards_radius_unit": "km",
+      "n_design_disks": 4,
+      "n_eval_disks": 4,
+      "n_level1_predictions": 36,
+      "n_sites": 728,
+      "selection": {
+        "best_single": 4,
+        "decoder_covariance": {
+          "beta": 0.0,
+          "fusion": "lw",
+          "weight": 0.0
+        },
+        "placement_covariance": {
+          "beta": 0.01,
+          "fusion": "precision_raw",
+          "weight": 0.15
+        },
+        "realized_backend": "sparse_csr",
+        "selection_stops": [
+          1008,
+          1344,
+          1680,
+          2016
+        ],
+        "sparse_graph_layers": true,
+        "weights": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      }
+    },
+    "webtris_major_motorways_L1": {
+      "hazards_radius_unit": "km",
+      "n_design_disks": 6,
+      "n_eval_disks": 6,
+      "n_level1_predictions": 36,
+      "n_sites": 3105,
+      "selection": {
+        "best_single": 4,
+        "decoder_covariance": {
+          "beta": 0.0,
+          "fusion": "lw",
+          "weight": 0.0
+        },
+        "placement_covariance": {
+          "beta": 0.01,
+          "fusion": "precision_raw",
+          "weight": 0.15
+        },
+        "realized_backend": "sparse_csr",
+        "selection_stops": [
+          1008,
+          1344,
+          1680,
+          2016
+        ],
+        "sparse_graph_layers": true,
+        "weights": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      }
+    }
+  },
+  "release_dir": "/home/zhengliang01/scheduleurm_work/sensing-compressibility-v2/output/phase3_tier3_webtris_release",
+  "release_journal": {
+    "eval_authorized": false,
+    "events": [
+      {
+        "committed_at": "2027-01-02T10:40:22.900678+00:00",
+        "eval_authorized": false,
+        "event": "tier3a_freeze_committed",
+        "freeze_receipt_sha256": "74edf3e4a48b05ba71e2e85ae673c6145ef30dde7a373d0f93c3358dc5485248"
+      }
+    ],
+    "journal_sha256": "4ecb3d3997387e2184c2d5b2f8ed4d3677b0e04f758327afd90e96591015d2d0",
+    "protocol_id": "phase3_tier3_webtris_v1"
+  },
+  "tier3a_freeze_receipt": {
+    "d4_epochs": 80,
+    "decoder_sha256": {
+      "webtris_all_active_L2": {
+        "D1_graph_reg_lmmse": {
+          "tier3a_webtris_all_active_L2.npz": "e7566b1a1708f2556585b6090244e463f4dd8950f8a3251ef84bf638abf0f0b5"
+        },
+        "D3_graph": {
+          "decoders/webtris_all_active_L2_r0_D3_graph_0.10.pkl": "6cd84b96827f45aed27697225e27d0a76d0bad3d628fd99f3cfa6bed3c66802c",
+          "decoders/webtris_all_active_L2_r0_D3_graph_0.20.pkl": "e29f78f97a5ce2a2f82844a4358194624def1e4bde21ea9bf3afda2f802d9471",
+          "decoders/webtris_all_active_L2_r0_D3_graph_0.50.pkl": "bc7a710c2bc3da3483a765ef2762f89d1532cdb5a768c2f0a7c588b3e146aaf7"
+        },
+        "D4_signed_readout": {
+          "decoders/webtris_all_active_L2_r0_D4_signed_readout_0.10.pt": "03eaf508999909c507633c01815a5162ef5ddc457f330013adf630be521f881f",
+          "decoders/webtris_all_active_L2_r0_D4_signed_readout_0.20.pt": "71704164eb972c2473a636633c70cab4eb39be6e06068be134fadcf9a610505e",
+          "decoders/webtris_all_active_L2_r0_D4_signed_readout_0.50.pt": "40faab00567dc041c1cd151ffc8383adabc3e2016a5cc73a33f4f51a807445a8"
+        }
+      },
+      "webtris_m25_L0": {
+        "D1_graph_reg_lmmse": {
+          "tier3a_webtris_m25_L0.npz": "5454edd75f066ae8665d0a1b7e45eb49351858d0119f58bd6f5626fd4ab0cd4a"
+        },
+        "D3_graph": {
+          "decoders/webtris_m25_L0_r0_D3_graph_0.10.pkl": "099d36cef130efe84a67bfdd69e20ce5eb496cc8d4a5d42c4ac60d638d3ca2c8",
+          "decoders/webtris_m25_L0_r0_D3_graph_0.20.pkl": "ababc41d98cc82e878160239df9f909de276fc1e96273d258600c5eef3480794",
+          "decoders/webtris_m25_L0_r0_D3_graph_0.50.pkl": "b315e8f441b4ad7d5fbbf563f1ffcbbd8340bb3dee1405a372fdde80bfec02d8"
+        },
+        "D4_signed_readout": {
+          "decoders/webtris_m25_L0_r0_D4_signed_readout_0.10.pt": "786ce5823cb40f19b3b58e818b3cc2ed724b3dbdfa43e7a4779608b196e09737",
+          "decoders/webtris_m25_L0_r0_D4_signed_readout_0.20.pt": "7c0731d59e00fa68248a98bcdcac82ff20c7d618eea9c6722ef5ed805f9ea33d",
+          "decoders/webtris_m25_L0_r0_D4_signed_readout_0.50.pt": "a29004a1493b04ed0fd09fe3137263ce0eeb6ce43252e74a7f9619a9aff9fd21"
+        }
+      },
+      "webtris_major_motorways_L1": {
+        "D1_graph_reg_lmmse": {
+          "tier3a_webtris_major_motorways_L1.npz": "66e3f8cfd44eb995c1f3e3da12eb26a5fb913e14b5acfcb584b5ec3d10c8195f"
+        },
+        "D3_graph": {
+          "decoders/webtris_major_motorways_L1_r0_D3_graph_0.10.pkl": "13645554d57a13f93220e50635a891e27cc156366138e35bcc096066a560fc2a",
+          "decoders/webtris_major_motorways_L1_r0_D3_graph_0.20.pkl": "c7b38a43eb332ac1f94ac8210eb4218f9ed5be15b1214a212092745b44ae1f4e",
+          "decoders/webtris_major_motorways_L1_r0_D3_graph_0.50.pkl": "7d6a99992324e2abf41642a4bbef391fcce7e9570aaee36170be068ba74f5cd3"
+        },
+        "D4_signed_readout": {
+          "decoders/webtris_major_motorways_L1_r0_D4_signed_readout_0.10.pt": "7b16417c453edec69e65c5c0d2bf07a8fbb52e966c92710a42f830a10fcdb7b3",
+          "decoders/webtris_major_motorways_L1_r0_D4_signed_readout_0.20.pt": "584e06dbfa87a78c461310534b9ac5bcc4b4e1f90cda6fa0e59908f83364102f",
+          "decoders/webtris_major_motorways_L1_r0_D4_signed_readout_0.50.pt": "0b0af246b77d9234e257227cb9b818bed987d28d1460882da6c4c2774db12c7d"
+        }
+      }
+    },
+    "dev_splits_sha256": {
+      "webtris_all_active_L2": {
+        "meta.npz": "52e5bd40bdb56f4244e148fbc70734a824db89a7f198b5d28e7fb167b869a7b1",
+        "train.npz": "0712eb473ed020a01f0056433a57756eefaa51e678462f504e73373523d4363f"
+      },
+      "webtris_m25_L0": {
+        "meta.npz": "7b23a45eb22a6360e57589ef4e6128c03efde27a2e21493871574c6882ca17a4",
+        "train.npz": "5fea66e1be5b2c4bc2aeb6d19052ed3cf18c9408cccd7e674899d8f01f30877c"
+      },
+      "webtris_major_motorways_L1": {
+        "meta.npz": "0fde1230b9f6d00e0c749ab2b6e71e43b894972d8cda65a3d5ddb472aa2194ab",
+        "train.npz": "831feccb8c02c78e8f77dd7aa071d27ae82715a3df0a289a25b939df7ee93e48"
+      }
+    },
+    "eval_authorized": false,
+    "forecasts_frozen": true,
+    "freeze_manifest_sha256": "8feeac59433d21525e5b071487482a2b4e797484e2ec77a7bf2257e3ed435028",
+    "freeze_receipt_sha256": "74edf3e4a48b05ba71e2e85ae673c6145ef30dde7a373d0f93c3358dc5485248",
+    "protocol_id": "phase3_tier3_webtris_v1",
+    "spec_sha256": "027f3db5e82fc70f384b808c0a74c72e4e3df65ce6a49430424754b9690c6224"
+  },
+  "tier3b_eval_raw_exists": false
+}
