@@ -311,7 +311,30 @@ def _sparse_solve(system, rhs):
     return result
 
 
-def _tikhonov(L, reg, sites, z, mask, targets):
+def _complete_tikhonov_fallback(features, mask, cols, precision):
+    """Exact minimum-norm Schur completion for numerically singular Tikhonov blocks."""
+    partial = np.flatnonzero(~mask.all(axis=1))
+    if mask.shape[1] == features.shape[1]:
+        partial = partial[mask[partial].any(axis=1)]
+    if not len(partial):
+        return features
+    absent = ~mask[np.ix_(partial, cols)]
+    rhs = (features @ precision) if len(partial) > len(mask) // 2 else (features[partial] @ precision)
+    row_map = partial if len(partial) > len(mask) // 2 else np.arange(len(partial))
+    packed = np.packbits(absent, axis=1)
+    keys = packed.view(np.dtype((np.void, packed.shape[1]))).ravel()
+    _, groups, counts = np.unique(keys, return_inverse=True, return_counts=True)
+    for rows in np.split(np.argsort(groups), counts.cumsum()[:-1]):
+        missing = np.flatnonzero(absent[rows[0]])
+        m = cols[missing]
+        block = precision[m[:, None], missing]
+        sym = 0.5 * (block + block.T)
+        sol, *_ = np.linalg.lstsq(sym, -rhs[row_map[rows, None], missing].T, rcond=1e-12)
+        features[partial[rows, None], m] = sol.T
+    return features
+
+
+def _tikhonov(L, reg, sites, z, mask, targets, *, _pruned=False):
     """Solve (reg L + diag(observed)) x = z_observed on each anchored component.
 
     The observation penalty is soft. As in Decoder, factor the union of active
@@ -334,7 +357,8 @@ def _tikhonov(L, reg, sites, z, mask, targets):
         missing = np.flatnonzero(~valid.all(0))
         diagonal = np.zeros(len(nodes))
         diagonal[local] = 1.
-        system = reg * graph[nodes][:, nodes] + sparse.diags(diagonal, format="csr")
+        sub_graph = graph[nodes][:, nodes]
+        system = reg * sub_graph + sparse.diags(diagonal, format="csr")
         # Only target and missing-sensor columns of the symmetric inverse are used.
         wanted = np.searchsorted(nodes, targets[dst])
         keep = np.r_[wanted, local[missing]]
@@ -346,11 +370,36 @@ def _tikhonov(L, reg, sites, z, mask, targets):
             probes[sensors, np.arange(len(sensors))] = 1.
             solved = factor.solve(probes) if factor else _sparse_solve(system, probes)
             gain[block] = solved[keep].T
-        x = z[:, src]
+        x = z[:, src].copy()
         if missing.size:
             precision = -gain[:, len(dst):]
             precision[missing, np.arange(len(missing))] += 1.
-            linear._complete(x, valid, missing, precision)
+            try:
+                linear._complete(x, valid, missing, precision)
+            except np.linalg.LinAlgError:
+                # Subnormal/underflow Gaussian kernel edges (< eps_mach / reg) can merge
+                # physically disconnected sub-islands whose missing-sensor Schur block is
+                # numerically singular. Prune sub-epsilon bridges on this component first.
+                if not _pruned and reg > 0:
+                    adj = (-sub_graph).maximum(0).tocsr()
+                    adj.setdiag(0.0)
+                    adj.data[adj.data < 1e-14 / reg] = 0.0
+                    adj.eliminate_zeros()
+                    orig_diag = sub_graph.diagonal()
+                    nz = orig_diag > 0
+                    if nz.any() and np.allclose(orig_diag[nz], 1.0, atol=1e-12):
+                        # Preserve normalized Laplacian scaling on retained edges.
+                        has_edge = np.asarray(adj.getnnz(axis=1) > 0, dtype=float)
+                        clean_L = sparse.diags(has_edge, format="csr") - adj
+                    else:
+                        deg = np.asarray(adj.sum(axis=1)).ravel()
+                        clean_L = sparse.diags(deg, format="csr") - adj
+                    result[:, dst] = _tikhonov(
+                        clean_L, reg, local, z[:, src], valid, wanted, _pruned=True
+                    )
+                    continue
+                x = z[:, src].copy()
+                _complete_tikhonov_fallback(x, valid, missing, precision)
         result[:, dst] = x @ gain[:, :len(dst)]
     return result
 

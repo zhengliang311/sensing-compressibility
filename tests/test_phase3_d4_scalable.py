@@ -440,3 +440,34 @@ def test_runner_checkpoint_validation_and_resume(panel, splits, tmp_path, monkey
                 expected = np.sqrt((sq.sum(0) / live.sum(0) / fit.sd[held]**2).mean())
                 assert abs(row["rmse"] - np.sqrt(sq[live].mean())) <= 1e-8
                 assert abs(row["equal_site_standardized_rmse"] - expected) <= 1e-8
+
+
+def test_tikhonov_underflow_bridge_fallback():
+    """Subnormal k-NN bridges (< 1e-14 / reg) must not cause singular D2 Schur solves."""
+    # Two 4-node chains connected only by a subnormal 1e-250 bridge edge.
+    edges = np.array([1.0, 1.0, 1.0, 1e-250, 1.0, 1.0, 1.0])
+    w_bridged = sparse.diags([edges, edges], [-1, 1], format="csr")
+    edges_clean = np.array([1.0, 1.0, 1.0, 0.0, 1.0, 1.0, 1.0])
+    w_clean = sparse.diags([edges_clean, edges_clean], [-1, 1], format="csr")
+    lap_bridged = laplacian(w_bridged, normed=True).tocsr()
+    lap_clean = laplacian(w_clean, normed=True).tocsr()
+
+    sites = np.array([0, 2, 4, 6])
+    held = np.array([1, 3, 5, 7])
+    rng = np.random.default_rng(42)
+    y = rng.normal(size=(8, len(sites)))
+    mask = np.ones_like(y, dtype=bool)
+    # Row 3 drops BOTH sensors on the second sub-island while keeping the first observed.
+    mask[3, [2, 3]] = False
+    y[~mask] = np.nan
+
+    m_bridged = scalable.ScalableDecoder("D2", None, np.zeros(8), np.ones(8), None, lap_bridged,
+                                         False, 0.01, targets=held)
+    m_clean = scalable.ScalableDecoder("D2", None, np.zeros(8), np.ones(8), None, lap_clean,
+                                       False, 0.01, targets=held)
+    pred_bridged = m_bridged.predict(sites, y, mask, preserve_measured=False)
+    pred_clean = m_clean.predict(sites, y, mask, preserve_measured=False)
+    assert np.isfinite(pred_bridged).all()
+    _error(pred_bridged, pred_clean, 1e-12)
+    # Unobserved second sub-island targets [5, 7] return centered mean 0 at row 3.
+    np.testing.assert_allclose(pred_bridged[3, [2, 3]], 0.0, atol=1e-12)
