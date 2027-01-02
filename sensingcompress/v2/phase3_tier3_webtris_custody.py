@@ -284,7 +284,7 @@ def _calibrate_rotations(train, stops, selection, fit, pairs, rotations):
 def fit_panel(train, panel, adapter=None):
     """Fit the decoder, placements, and all declarations without any later observations."""
     profile, hazards = _hazards(train)
-    pairs = fault._cohorts(train, panel, profile, hazards["radius_unit"])
+    _, pairs = fault._cohorts(train, panel, profile, None)
     cv, stops = pc.calendar_plan(len(train.y))
     selection = a.select_models(train, pairs[0][0], cv, sparse_graph_layers=True)
     fit = a._prefix(train, len(train.y))
