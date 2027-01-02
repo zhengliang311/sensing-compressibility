@@ -372,7 +372,7 @@ def _tikhonov(L, reg, sites, z, mask, targets, *, _pruned=False):
                 probes[sensors, np.arange(len(sensors))] = 1.
                 solved = factor.solve(probes) if factor else _sparse_solve(system, probes)
                 gain[block] = solved[keep].T
-            if not np.isfinite(gain).all():
+            if not np.isfinite(gain).all() or (gain.size and (gain.min() < -1e-6 or np.max(np.abs(gain)) > 1e4)):
                 singular_system = True
         except RuntimeError:
             singular_system = True
