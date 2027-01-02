@@ -8,6 +8,7 @@ from itertools import count
 from math import ceil, isfinite
 import os
 from pathlib import Path
+import pickle
 import re
 import sys
 import time
@@ -19,6 +20,7 @@ from scipy import sparse
 from scipy.special import xlogy
 
 from . import phase2a as a, phase2c_controls as pc, phase2d_registry as registry
+from . import phase3_fault_robustness as fault
 from . import placement as pl, prior_forecast as pf, receipts, scaling_protocol as sc
 from .decoders import conditional_predict
 from .phase2d_adapter import FrozenStage3BAdapter, STAGE3B_FREEZE_SHA256
@@ -30,7 +32,7 @@ from .phase2d_tier2_hydrology_spec import REGISTRY_SHA256, loads_strict_json
 CONFIG = Path(__file__).resolve().parents[2] / "configs"
 SPEC_PATH = CONFIG / "phase3_tier3_webtris_spec.json"
 REGISTRY_PATH = CONFIG / "phase2d_exposure_registry.json"
-SPEC_SHA256 = "9751f66cf1d328d1326618265f7c846d0a614fe15ad31a5fe21948edb68e671a"
+SPEC_SHA256 = "027f3db5e82fc70f384b808c0a74c72e4e3df65ce6a49430424754b9690c6224"
 CADENCE_MINUTES = dict(webtris=15, pems=5, epa=60, eea=60, tamu=60, simbench=15)
 UTC = timezone.utc
 LONDON = ZoneInfo("Europe/London")
@@ -38,6 +40,9 @@ STEP = timedelta(minutes=15)
 EVENTS = ("tier3a_freeze_committed", "custodian_acquire_started", "custodian_acquire_completed",
           "scorer_started", "scorer_completed")
 RAW = "tier3b_eval_raw"
+FREEZE = "tier3a_freeze"
+DEV_FILES = ("meta.npz", "train.npz")
+POSIX = os.name == "posix"
 
 
 def _read(path):
@@ -64,6 +69,7 @@ def check_spec():
               "quantity", "unit", "exposure_role", "approved_purpose", "outcome_authorization")
     if (any(spec[k] != row[k] for k in fields)
             or any(window[k] != row[k] for k in ("inclusive_date_start", "inclusive_date_end", "time_convention"))
+            or window["api_query_local_dates"] != [row["inclusive_date_start"], row["inclusive_date_end"]]
             or any(window[k] != row["constraints"][k] for k in
                    ("utc_half_open_window", "cadence_minutes", "max_complete_slots_per_site", "interval_semantics"))
             or spec["dev_train_window"] != [dev["train_start"], dev["train_end"]]
@@ -80,6 +86,7 @@ START, STOP = map(datetime.fromisoformat, WINDOW["utc_half_open_window"])
 ENDPOINTS = SPEC["primary_endpoints"]
 Q3 = ENDPOINTS["q3"]
 FAULTS = ENDPOINTS["q4_q5"]
+D1, D3, D4 = SPEC["decoders"]
 
 
 def operational_blocks():
@@ -102,9 +109,35 @@ def _eval_calendar():
 
 
 @contextmanager
-def _offline(role):
+def _offline(role, out_dir=None, *, dev_root=None, stage3b=None, authorization=None):
     # CPython hooks cannot be uninstalled. Limit enforcement to the role's lifetime
     # so an in-process rehearsal can hand off to the next role.
+    files = {SPEC_PATH, REGISTRY_PATH, Path(os.devnull).resolve()}
+    roots = ()
+    if out_dir is not None:
+        root = Path(out_dir).resolve()
+        if role == "freeze":
+            roots = (root / FREEZE,)
+            files.add(root / "release_journal.json")
+            files.add(root)  # POSIX directory fsync
+        else:
+            roots = (root,)
+    dev = set()
+    if role == "freeze":
+        if dev_root is not None:
+            dev = {(Path(dev_root) / panel / name).resolve() for panel in PANELS for name in DEV_FILES}
+        if stage3b is not None:
+            files.add(Path(stage3b).resolve())
+    elif role == "score":
+        if authorization is not None:
+            files.add(Path(authorization).resolve())
+    else:
+        raise ValueError("Unknown offline role")
+    runtime = [Path(sys.prefix).resolve(), Path(sys.base_prefix).resolve()]
+    if os.name == "nt":
+        runtime.append(Path(os.environ["SystemRoot"]).resolve())
+    else:
+        runtime.extend(map(Path, ("/usr/share/zoneinfo", "/proc", "/sys", "/dev")))
     active = True
 
     def guard(event, args):
@@ -112,14 +145,25 @@ def _offline(role):
             return
         if event.startswith("socket."):
             raise PermissionError(f"{role} forbids network operations")
-        if role == "freeze" and event == "open" and not isinstance(args[0], int):
-            path, _, flags = args
-            if flags & os.O_WRONLY:
-                return
-            name = os.fsdecode(path).lower()
-            if (re.search(r"2024[-_]?(?:0[4-9]|1[012])|tier3_eval|tier3b_eval", name)
-                    or Path(name).name == "val.npz"):
-                raise PermissionError("Evaluation paths are sealed at freeze")
+        if event != "open" or isinstance(args[0], int):
+            return
+        path = Path(os.fsdecode(args[0])).resolve()
+        name = path.name.lower()
+        if name in ("val.npz", "test.npz") or (role == "freeze" and (
+                (name.startswith("eval_") and name.endswith(".npz"))
+                or re.search(r"2024[-_]?(?:0[4-9]|1[012])|tier3_eval|(?:^|/)tier3b", path.as_posix(), re.I))):
+            raise PermissionError(f"Evaluation paths are sealed at {role}")
+        if path in dev:
+            return
+        if name in DEV_FILES:
+            raise PermissionError(f"Unauthorized DEV split at {role}: {path}")
+        if path in files or any(path.is_relative_to(p) for p in roots):
+            return
+        if any(path.is_relative_to(p) for p in runtime):
+            return
+        if path.suffix in (".py", ".pyc") and path.is_relative_to(CONFIG.parent):
+            return
+        raise PermissionError(f"File outside {role} allowlist: {path}")
 
     sys.addaudithook(guard)
     try:
@@ -168,26 +212,25 @@ def load_train(dev_root, panel, entry):
 
 
 def _hazards(train):
-    """Geographic disks for located stations, graph neighborhoods for unlocated buses."""
-    d = pl.distances(train.W_phys, train.coords)
-    if train.coords is not None:
-        design, evaluation = pl.disjoint_hazards(train.coords, train.site_ids)
-        units = "km"
-        if any(d[i, j] <= r+s for i, r, _ in design for j, s, _ in evaluation):
-            raise ValueError("No disjoint 8 km hazard disks for this panel")
-    else:
-        # Pick separated centers by graph distance. Shrink to a singleton only
-        # if the power graph cannot accommodate two disjoint one-hop failures.
-        i, j = np.unravel_index(d.argmax(), d.shape)
-        radius = int(d[i, j] > 2)
-        centers = [i, j]
-        nearest = d[centers].min(axis=0)
-        while len(centers) < 12 and nearest.max() > 2*radius:
-            centers.append(nearest.argmax())
-            np.minimum(nearest, d[centers[-1]], out=nearest)
-        disks = [(c, radius, np.flatnonzero(d[c] <= radius)) for c in centers]
-        design, evaluation, units = disks[::2], disks[1::2], "graph_hops"
-    return d, dict(design=design, evaluation=evaluation, radius_unit=units)
+    """Stream the farthest pair and subsequent maximin disks in site-ID order."""
+    profile, kind = fault._profiles(train.W_phys, train.coords)
+    sites = np.argsort(train.site_ids) if kind == "km" else np.arange(len(train.site_ids))
+    diameter = -1
+    for site in sites:
+        row = profile(site)[sites]
+        j = row.argmax()
+        if row[j] > diameter:
+            diameter, centers = row[j], [site, sites[j]]
+    radius = FAULTS["disk_radius_km"] if kind == "km" else int(diameter > 2)
+    if diameter <= 2 * radius:
+        raise ValueError(f"No disjoint {radius} {kind} hazard disks for this panel")
+    nearest = np.minimum(*[profile(c)[sites] for c in centers])
+    while len(centers) < 12 and nearest.max() > 2 * radius:
+        centers.append(sites[nearest.argmax()])
+        np.minimum(nearest, profile(centers[-1])[sites], out=nearest)
+    disks = [(int(c), radius, np.flatnonzero(profile(c) <= radius)) for c in centers]
+    return profile, dict(design=disks[::2], evaluation=disks[1::2],
+                         radius_unit="km" if kind == "km" else "graph_hops")
 
 
 def _calibrate_rotations(train, stops, selection, fit, pairs, rotations):
@@ -240,7 +283,8 @@ def _calibrate_rotations(train, stops, selection, fit, pairs, rotations):
 
 def fit_panel(train, panel, adapter=None):
     """Fit the decoder, placements, and all declarations without any later observations."""
-    _, pairs = pc.selection_cohort(train, None)
+    profile, hazards = _hazards(train)
+    pairs = fault._cohorts(train, panel, profile, hazards["radius_unit"])
     cv, stops = pc.calendar_plan(len(train.y))
     selection = a.select_models(train, pairs[0][0], cv, sparse_graph_layers=True)
     fit = a._prefix(train, len(train.y))
@@ -249,7 +293,6 @@ def fit_panel(train, panel, adapter=None):
     fit.decoder = fit.cov.std
     fit.placement = (fit.decoder if selection["placement_covariance"] == selection["decoder_covariance"]
                      else pl.fit_covariance(fit.z, lap, selection["placement_covariance"]).std)
-    distance, hazards = _hazards(train)
     failures = [[]] + [sites for _, _, sites in hazards["design"]]
     probs = [.5] + [.5 / len(hazards["design"])] * len(hazards["design"])
     rotations = []
@@ -266,14 +309,13 @@ def fit_panel(train, panel, adapter=None):
                                max_budget=cap, target_weights=fit.target_var),
             P5_block_a_opt=pl.block_a_optimal(fit.placement, eligible, failures, probs,
                                              max_budget=cap, target_weights=fit.target_var),
-            spatial_coverage=pl._coverage(distance, eligible)[:cap])
+            spatial_coverage=[site for site, _ in fault._maximin(profile, eligible, cap)])
         rotations.append(dict(pool=eligible, held=held, scaling_grid=grid, orders=orders))
-    del distance, fit.filled
     state = dict(panel_id=panel, station_ids=train.site_ids.tolist(), nonnegative=train.nonnegative,
                  train_availability=train.mask.mean(axis=0), rotations=rotations, hazards=hazards,
                  calibration_stops=stops, selection={k: v for k, v in selection.items() if k != "cv"},
                  mu=fit.mu, sd=fit.sd, support=fit.support, decoder=fit.decoder, placement=fit.placement,
-                 laplacian=lap)
+                 laplacian=lap, filled=fit.filled)
     if adapter is not None:
         gram = fit.z @ fit.z.T if len(fit.z) < fit.z.shape[1] else fit.z.T @ fit.z
         p = np.linalg.eigvalsh(gram).clip(min=0) / np.trace(gram)
@@ -291,6 +333,112 @@ def fit_panel(train, panel, adapter=None):
     return state
 
 
+def _decoder_layouts(state):
+    rotation = state["rotations"][SPEC["decoder_rotation"]]
+    order = np.asarray(rotation["orders"][SPEC["decoder_placement"]], int)
+    for frac in SPEC["decoder_budget_fracs"]:
+        # Use the first positive anchor when a tiny panel rounds down to zero.
+        budget = max(1, int(frac * len(rotation["pool"])))
+        if budget not in rotation["scaling_grid"]["effective_budgets"] or budget > len(order):
+            raise ValueError("Missing canonical decoder budget")
+        yield frac, order[:budget]
+
+
+def _ridge(state, filled, param):
+    from .phase3_d4_scalable import ScalableDecoder
+
+    held = state["rotations"][SPEC["decoder_rotation"]]["held"]
+    return ScalableDecoder(D3, filled, state["mu"], state["sd"], state["decoder"], state["laplacian"],
+                           state["nonnegative"], param=param, targets=held)
+
+
+def fit_ridge_decoders(state):
+    """Every registered later window starts after a gap longer than the lags."""
+    model = _ridge(state, state.pop("filled"), dict(alpha_rel=.25, gamma=.02))
+    tail = np.broadcast_to(model.mu, (max(model.lags), len(model.mu)))
+    for _, sites in _decoder_layouts(state):
+        yield dict(tail=tail, param=model.param, ridge_fit=model.fit_ridge(sites))
+        model.ridge_fit = None
+
+
+def _decoder_paths(panel):
+    prefix = f"decoders/{panel}_r{SPEC['decoder_rotation']}"
+    return {D1: [f"tier3a_{panel}.npz"],
+            **{name: [f"{prefix}_{name}_{frac:.2f}.{ext}" for frac in SPEC["decoder_budget_fracs"]]
+               for name, ext in ((D3, "pkl"), (D4, "pt"))}}
+
+
+def _freeze_decoders(folder, train, state, epochs):
+    import torch
+    from .phase3_d4_scalable import fit_d4_scalable
+
+    paths = _decoder_paths(state["panel_id"])
+    for path, ridge in zip(paths[D3], fit_ridge_decoders(state), strict=True):
+        with (folder / path).open("xb") as stream:
+            pickle.dump(ridge, stream, protocol=5)
+        del ridge
+    options = dict(SPEC["d4_training"], epochs=epochs)
+    seed, = options.pop("seeds")
+    for path, (_, sites) in zip(paths[D4], _decoder_layouts(state), strict=True):
+        checkpoint, _ = fit_d4_scalable(train.y, train.mask, state["mu"], state["sd"],
+                                        state["laplacian"], sites, D4, seed=seed, **options)
+        # No retained readings are available for the hour immediately before Q2.
+        checkpoint["tail"].zero_()
+        checkpoint["tail_mask"].zero_()
+        # The fixed graph and retained order reproduce these buffers.
+        for key in ("sites", "bias"):
+            checkpoint["weights"].pop(key)
+        with (folder / path).open("xb") as stream:
+            torch.save(checkpoint, stream)
+        del checkpoint
+    return {name: {path: receipts.digest(folder / path) for path in paths[name]} for name in (D3, D4)}
+
+
+def _load_checkpoints(folder, panel, family):
+    import torch
+
+    for path in _decoder_paths(panel)[family]:
+        with (folder / path).open("rb") as stream:
+            yield (pickle.load(stream) if family == D3 else
+                   torch.load(stream, map_location="cpu", weights_only=True))
+
+
+def _score_decoders(state, y, blocks, normal, ridges, d4_states):
+    """Predict once in chronological order so lag history spans block boundaries."""
+    from .phase3_d4_scalable import score_d4_scalable
+
+    r, layout = SPEC["decoder_rotation"], SPEC["decoder_placement"]
+    held = np.asarray(state["rotations"][r]["held"], int)
+    periods = dict(full=slice(None), **blocks)
+    baseline = {p["budget"]: p for p in normal[r, layout]}
+    results = {D1: [], D3: []}
+    if d4_states is not None:
+        results[D4] = []
+        mask = np.isfinite(y)
+    for (frac, sites), ridge in zip(_decoder_layouts(state), ridges, strict=True):
+        point = dict(budget_frac=frac, budget=len(sites), placement=layout, rotation=r)
+
+        d1 = baseline[len(sites)]
+        full = {key: d1[key] for key in ("physical", "equal_site_standardized", "cells", "standardized_sites")}
+        results[D1].append(dict(**point, full=full, blocks=d1["blocks"]))
+        model = _ridge(state, ridge["tail"], ridge["param"])
+        model.ridge_fit = ridge["ridge_fit"]
+        if not np.array_equal(model.ridge_fit[0], sites):
+            raise ValueError("D3 checkpoint does not match frozen placement")
+        retained = y[:, sites]
+        pred = model.predict(sites, retained, np.isfinite(retained))
+        metrics = _errors(state, pred, y, held, periods)
+        results[D3].append(dict(**point, full=metrics.pop("full"), blocks=metrics))
+        del model, ridge, retained, pred
+        if d4_states is not None:
+            pred, _ = score_d4_scalable(next(d4_states), y, mask, state["mu"], state["sd"],
+                                        state["laplacian"], sites, D4, nonnegative=state["nonnegative"],
+                                        sentinels=held, sentinels_only=True, support=state["support"])
+            metrics = _errors(state, pred, y, held, periods)
+            results[D4].append(dict(**point, full=metrics.pop("full"), blocks=metrics))
+    return results
+
+
 def _service(state, y, held, sites, periods):
     """Decode once on retained inputs. Use the same held observations for every order."""
     data = y[:, sites]
@@ -302,6 +450,11 @@ def _service(state, y, held, sites, periods):
     prediction += state["mu"][held]
     if state["nonnegative"]:
         np.maximum(prediction, 0., out=prediction)
+    return _errors(state, prediction, y, held, periods)
+
+
+def _errors(state, prediction, y, held, periods):
+    supported, scale = state["support"][held], state["sd"][held]
     squared = np.square(prediction - y[:, held])
     result = {}
     for name, period in periods.items():
@@ -405,7 +558,7 @@ def _placement_summary(curves):
     return summary
 
 
-def evaluate_panel(state, y, blocks):
+def evaluate_panel(state, y, blocks, ridges, d4_states=None):
     """Apply frozen orders without replacing outages or learning from later availability."""
     q3, curves, normal = [], [], {}
     for r, rotation in enumerate(state["rotations"]):
@@ -441,7 +594,8 @@ def evaluate_panel(state, y, blocks):
                            input_pool=_availability(state, y[period], pool),
                            held_target=_availability(state, y[period], held),
                            status="scored" if observed else "insufficient_support", policies=policies))
-    result = dict(q3=dict(blocks=q3, summary=_q3_summary(q3)),
+    result = dict(decoders=_score_decoders(state, y, blocks, normal, ridges, d4_states),
+                  q3=dict(blocks=q3, summary=_q3_summary(q3)),
                   q4_q5=dict(curves=curves, radius_unit=state["hazards"]["radius_unit"],
                              evaluation_disks=state["hazards"]["evaluation"]))
     if "level1" in state:
@@ -450,7 +604,7 @@ def evaluate_panel(state, y, blocks):
 
 
 def _write(path, data):
-    return write_json(path, data, readonly=os.name == "posix")
+    return write_json(path, data, readonly=POSIX)
 
 
 def _save_arrays(path, **arrays):
@@ -458,9 +612,16 @@ def _save_arrays(path, **arrays):
         np.savez(stream, **arrays)
         stream.flush()
         os.fsync(stream.fileno())
-    if os.name == "posix":
-        path.chmod(0o444)
     return receipts.digest(path)
+
+
+def _seal_directory(folder):
+    _sync_directory(folder)
+    if POSIX:
+        for path in folder.iterdir():
+            if path.is_file() and path.suffix != ".json":  # _write seals JSON on publication
+                path.chmod(0o444)
+        folder.chmod(0o555)
 
 
 def _append(root, events, **fields):
@@ -504,9 +665,9 @@ def _overlap_audit(panels, entry):
                 shared_sites_with_l2={p: len(ids & inventory) for p, ids in rosters.items()})
 
 
-def freeze(dev_root, out_dir, stage3b_predictions_json=None):
+def freeze(dev_root, out_dir, stage3b_predictions_json=None, d4_epochs=None):
     """A DEV-only freeze without a Stage 3B suite is ineligible for release."""
-    with _offline("freeze"):
+    with _offline("freeze", out_dir, dev_root=dev_root, stage3b=stage3b_predictions_json):
         check_spec()
         entry = load_registry_entry(SPEC["registry_entry_id"])
         root = Path(out_dir)
@@ -518,41 +679,98 @@ def freeze(dev_root, out_dir, stage3b_predictions_json=None):
             if Path(stage3b_predictions_json).suffix.lower() != ".json":
                 raise ValueError("Expected a Stage 3B predictions JSON")
             adapter = FrozenStage3BAdapter.from_frozen_suite(_read(stage3b_predictions_json))
-        panels = {}
+        folder = root / FREEZE
+        (folder / "decoders").mkdir(parents=True)
+        default_epochs = SPEC["d4_training"]["epochs"]
+        epochs = default_epochs if d4_epochs is None else d4_epochs
+        panels, splits, decoders = {}, {}, {}
         for panel in PANELS:
             train = load_train(dev_root, panel, entry)
+            if epochs != default_epochs and not (train.metadata.get("synthetic") is True
+                                                  and 0 < epochs < default_epochs):
+                raise ValueError("--d4-epochs override requires synthetic training inputs")
+            splits[panel] = {name: receipts.digest(Path(dev_root) / panel / name) for name in DEV_FILES}
             state = fit_panel(train, panel, adapter)
+            decoders[panel] = _freeze_decoders(folder, train, state, epochs)
             arrays = {k: state.pop(k) for k in ("mu", "sd", "support", "decoder", "placement")}
             for prefix, graph in (("W_phys_sym", train.W_phys), ("laplacian", state.pop("laplacian"))):
                 arrays.update({f"{prefix}_{k}": getattr(graph, k) for k in ("data", "indices", "indptr", "shape")})
-            state["arrays_sha256"] = _save_arrays(root / f"tier3a_{panel}.npz", coords=train.coords, **arrays)
+            path = f"tier3a_{panel}.npz"
+            state["arrays_sha256"] = _save_arrays(folder / path, coords=train.coords, **arrays)
+            decoders[panel][D1] = {path: state["arrays_sha256"]}
             panels[panel] = state
             del arrays, train
-        manifest = dict(protocol_id=SPEC["protocol_id"], spec_sha256=SPEC_SHA256,
+        identity = dict(protocol_id=SPEC["protocol_id"], spec_sha256=SPEC_SHA256,
+                        dev_splits_sha256=splits, decoder_sha256=decoders, d4_epochs=epochs)
+        manifest = dict(**identity,
                         registry_sha256=REGISTRY_SHA256, panels=panels,
                         stage3b_primary_freeze_sha256=STAGE3B_FREEZE_SHA256 if adapter else None,
                         overlap_audit=_overlap_audit(panels, entry))
-        digest = _write(root / "tier3a_freeze_manifest.json", manifest)
-        receipt = dict(protocol_id=SPEC["protocol_id"], spec_sha256=SPEC_SHA256,
+        digest = _write(folder / "tier3a_freeze_manifest.json", manifest)
+        receipt = dict(**identity,
                        freeze_manifest_sha256=digest, eval_authorized=False, forecasts_frozen=adapter is not None)
         receipt["freeze_receipt_sha256"] = sc.canonical_sha256(receipt)
-        _write(root / "tier3a_freeze_receipt.json", receipt)
+        _write(folder / "tier3a_freeze_receipt.json", receipt)
+        _seal_directory(folder / "decoders")
+        _seal_directory(folder)
         _append(root, [], freeze_receipt_sha256=receipt["freeze_receipt_sha256"], eval_authorized=False)
         return receipt
+
+
+def _check_authorization(auth, receipt, freeze_id):
+    def digest(value):
+        return isinstance(value, str) and re.fullmatch("[a-fA-F0-9]{64}", value)
+
+    if (not isinstance(auth, dict) or auth.get("authorized") is not True
+            or auth.get("expected_spec_sha256") != SPEC_SHA256
+            or auth.get("expected_freeze_receipt_sha256") != freeze_id
+            or receipt.get("spec_sha256") != SPEC_SHA256 or sc.canonical_sha256(receipt) != freeze_id
+            or not digest(auth.get("tier1_codex_audit_sha256"))
+            or not digest(auth.get("tier2_web_review_sha256"))):
+        raise ValueError("Invalid release authorization or freeze receipt")
+    splits = auth.get("expected_dev_splits_sha256")
+    if (not isinstance(splits, dict) or set(splits) != set(PANELS)
+            or splits != receipt.get("dev_splits_sha256")
+            or any(not isinstance(row, dict) or set(row) != set(DEV_FILES)
+                   or not all(map(digest, row.values())) for row in splits.values())):
+        raise ValueError("Invalid release authorization DEV split digests")
+    issued = auth.get("authorization_issued_at_utc")
+    try:
+        stamp = datetime.fromisoformat(issued)
+    except (TypeError, ValueError) as exc:
+        raise ValueError("Invalid release authorization timestamp") from exc
+    if stamp.utcoffset() != timedelta(0):
+        raise ValueError("Expected a UTC release authorization timestamp")
+
+
+def _verify_decoders(folder, frozen, receipt):
+    index = frozen.get("decoder_sha256")
+    if (not isinstance(index, dict) or set(index) != set(PANELS) or index != receipt.get("decoder_sha256")
+            or frozen.get("dev_splits_sha256") != receipt["dev_splits_sha256"]):
+        raise ValueError("Incomplete frozen decoder or DEV records")
+    for panel in PANELS:
+        paths = _decoder_paths(panel)
+        records = index[panel]
+        if (set(records) != set(paths)
+                or any(set(records[name]) != set(paths[name]) for name in paths)
+                or records[D1][paths[D1][0]] != frozen["panels"][panel]["arrays_sha256"]):
+            raise ValueError(f"Incomplete decoder portfolio for {panel}")
+        for artifacts in records.values():
+            for path, digest in artifacts.items():
+                receipts.verify(folder / path, digest)
 
 
 def _authorized(root, authorization, stage):
     """Validate all commitments and the journal prefix before any outcome access."""
     check_spec()
-    if not authorization:
-        raise ValueError("External release authorization required")
+    if (not authorization or Path(authorization).suffix.lower() != ".json"
+            or Path(authorization).resolve().is_relative_to((root / RAW).resolve())):
+        raise ValueError("External release authorization JSON required")
     auth = _read(authorization)
-    receipt = _read(root / "tier3a_freeze_receipt.json")
+    folder = root / FREEZE
+    receipt = _read(folder / "tier3a_freeze_receipt.json")
     freeze_id = receipt.pop("freeze_receipt_sha256")
-    if (auth.get("authorized") is not True or auth.get("spec_sha256") != SPEC_SHA256
-            or auth.get("expected_freeze_receipt_sha256") != freeze_id
-            or receipt["spec_sha256"] != SPEC_SHA256 or sc.canonical_sha256(receipt) != freeze_id):
-        raise ValueError("Invalid release authorization or freeze receipt")
+    _check_authorization(auth, receipt, freeze_id)
     journal = _read(root / "release_journal.json")
     head = journal.pop("journal_sha256")
     events = journal["events"]
@@ -561,22 +779,24 @@ def _authorized(root, authorization, stage):
             or events[0]["freeze_receipt_sha256"] != freeze_id
             or events[0]["eval_authorized"] is not False or journal["eval_authorized"] is not (stage > 1)):
         raise ValueError("Invalid release journal or repeated attempt")
-    path = root / "tier3a_freeze_manifest.json"
+    path = folder / "tier3a_freeze_manifest.json"
     receipts.verify(path, receipt["freeze_manifest_sha256"])
     frozen = _read(path)
     if (frozen["spec_sha256"] != SPEC_SHA256 or frozen["registry_sha256"] != REGISTRY_SHA256
             or frozen["stage3b_primary_freeze_sha256"] != STAGE3B_FREEZE_SHA256
-            or set(frozen["panels"]) != set(PANELS)):
+            or set(frozen["panels"]) != set(PANELS)
+            or any(len(p.get("level1", {}).get("predictions", [])) != 36 for p in frozen["panels"].values())):
         raise ValueError("Release requires all frozen Stage 3B forecasts")
-    for panel, state in frozen["panels"].items():
-        receipts.verify(root / f"tier3a_{panel}.npz", state["arrays_sha256"])
+    _verify_decoders(folder, frozen, receipt)
     entry = load_registry_entry(SPEC["registry_entry_id"])
     audit = frozen["overlap_audit"]
     request = dict(entry, purpose="strict_confirmation", min_ts=START.isoformat(),
                    max_ts=(STOP-STEP).isoformat(), station_ids=frozen["panels"][PANELS[-1]]["station_ids"],
                    overlap_audit_receipt=audit, overlap_audit_sha256=sc.canonical_sha256(audit))
-    registry.authorize_phase2d_request(registry.load_registry(REGISTRY_PATH), request,
-                                       require_source_sha256=False, expected_registry_sha256=REGISTRY_SHA256)
+    approved = registry.authorize_phase2d_request(registry.load_registry(REGISTRY_PATH), request,
+                                                  require_source_sha256=False, expected_registry_sha256=REGISTRY_SHA256)
+    if approved["entry_id"] != SPEC["registry_entry_id"] or approved["approved_purpose"] != "strict_confirmation":
+        raise ValueError("Unapproved WebTRIS source window")
     links = dict(freeze_receipt_sha256=freeze_id, spec_sha256=SPEC_SHA256,
                  release_authorization_sha256=sc.canonical_sha256(auth))
     if stage == 3 and any(events[1].get(k) != v for k, v in links.items()):
@@ -627,14 +847,13 @@ def normalize_site(rows, site, audit, writer=None):
             raise ValueError("Report date outside authorized local dates")
         slot = _interval(row)
         wall = datetime.fromisoformat(day) + slot*STEP
-        try:
-            utc = london_to_utc(wall)
-        except ValueError as exc:
-            audit[str(exc)] += 1
-            continue
-        if not START <= utc < STOP:
+        utc = london_to_utc(wall)
+        if day == WINDOW["api_query_local_dates"][0] and START - 4*STEP <= utc < START:
+            audit["discarded_pre_utc_bst_rows"] += 1
             audit["outside_utc_window"] += 1
             continue
+        if not START <= utc < STOP:
+            raise ValueError("Report interval outside authorized UTC window")
         idx, remainder = divmod(utc - START, STEP)
         if remainder or not 0 <= idx < len(values):
             raise ValueError("Off-grid UTC observation")
@@ -661,8 +880,9 @@ def _reports(site):
     import requests
     from scripts.v2.acquire_stage3a_webtris_dev import REPORT, TRANSIENT, _next_page
 
+    first, last = [datetime.fromisoformat(day).strftime("%d%m%Y") for day in WINDOW["api_query_local_dates"]]
     for page in count(1):
-        params = dict(sites=site, start_date="01042024", end_date="30062024", page_size=10000, page=page)
+        params = dict(sites=site, start_date=first, end_date=last, page_size=10000, page=page)
         for attempt in range(5):
             if attempt:
                 time.sleep(2**(attempt-1))
@@ -694,6 +914,16 @@ def _reports(site):
             return
 
 
+def _fetch_site(site, path, audit):
+    """Stream HTTP rows through the London-to-UTC filter before the CSV writer."""
+    from scripts.v2.acquire_stage3a_webtris_dev import COLUMNS
+
+    with gzip.open(path, "xt", encoding="utf-8", newline="") as stream:
+        writer = csv.writer(stream)
+        writer.writerow(COLUMNS)
+        return normalize_site(_reports(site), site, audit, writer)
+
+
 def acquire(out_dir, release_authorization_json):
     root = Path(out_dir)
     panels, events, links = _authorized(root, release_authorization_json, 1)
@@ -703,23 +933,16 @@ def acquire(out_dir, release_authorization_json):
         raise ValueError("Acquisition already completed")
     raw.mkdir(exist_ok=False)
     _append(root, events, **links)
-    from scripts.v2.acquire_stage3a_webtris_dev import COLUMNS
-
     ids = _local_ids(panels[PANELS[-1]]["station_ids"])
     calendar = _eval_calendar()
     values = np.empty((len(calendar), len(ids)))
-    audit = Counter(ambiguous_wall_time=0, nonexistent_wall_time=0, outside_utc_window=0,
+    audit = Counter(ambiguous_wall_time=0, nonexistent_wall_time=0, outside_utc_window=0, discarded_pre_utc_bst_rows=0,
                     missing_volume=0, duplicates_summed=0, valid_site_slots=0)
     sources, positions = {}, {}
     for j, site in enumerate(ids):
         positions[site] = j
         path = raw / f"site_{site}.csv.gz"
-        with gzip.open(path, "xt", encoding="utf-8", newline="") as stream:
-            writer = csv.writer(stream)
-            writer.writerow(COLUMNS)
-            values[:, j] = normalize_site(_reports(site), site, audit, writer)
-        if os.name == "posix":
-            path.chmod(0o444)
+        values[:, j] = _fetch_site(site, path, audit)
         sources[site] = receipts.digest(path)
     if (values < 0).any():
         raise ValueError("Negative materialized counts")
@@ -731,12 +954,13 @@ def acquire(out_dir, release_authorization_json):
         hashes[panel] = _save_arrays(raw / f"eval_{panel}.npz", site_ids=roster, dates_eval_ns=calendar,
                                      Y_eval_raw=y, mask_eval=np.isfinite(y))
     audit.update(unique_sites=len(ids), slots_per_site=len(calendar))
-    audit_sha = _write(raw / "custody_audit.json", dict(audit))
+    audit_sha = _write(raw / "custody_audit.json", dict(audit, utc_half_open_window=WINDOW["utc_half_open_window"],
+                                                       registry_entry_id=SPEC["registry_entry_id"]))
     manifest = dict(**links, raw_csv_gz_sha256=sources, eval_npz_sha256=hashes, custody_audit_sha256=audit_sha)
     digest = _write(raw / "custody_manifest.json", manifest)
     completed = dict(**links, custody_manifest_sha256=digest)
     _write(marker, completed)
-    _sync_directory(raw)
+    _seal_directory(raw)
     _append(root, events, **completed)
     return completed
 
@@ -761,8 +985,12 @@ def _verify_acquisition(raw, panels, completed, links):
 
 
 def _score_frozen_panel(root, panel, state):
-    with np.load(root / f"tier3a_{panel}.npz", allow_pickle=False) as arrays:
+    folder = root / FREEZE
+    with np.load(folder / f"tier3a_{panel}.npz", allow_pickle=False) as arrays:
         state.update({k: arrays[k] for k in ("mu", "sd", "support", "decoder")})
+        state["laplacian"] = sparse.csr_matrix(
+            tuple(arrays["laplacian_" + k] for k in ("data", "indices", "indptr")),
+            shape=tuple(arrays["laplacian_shape"]))
     with np.load(root / RAW / f"eval_{panel}.npz", allow_pickle=False) as data:
         dates, ids = data["dates_eval_ns"], data["site_ids"]
         if not np.array_equal(dates, _eval_calendar()) or ids.tolist() != state["station_ids"]:
@@ -771,11 +999,12 @@ def _score_frozen_panel(root, panel, state):
         if (y.shape != (len(dates), len(ids)) or not np.array_equal(np.isfinite(y), data["mask_eval"])
                 or (y < 0).any() or np.isinf(y).any()):
             raise ValueError("Invalid materialized evaluation")
-    return evaluate_panel(state, y, operational_blocks())
+    return evaluate_panel(state, y, operational_blocks(), _load_checkpoints(folder, panel, D3),
+                          _load_checkpoints(folder, panel, D4))
 
 
 def score(out_dir, release_authorization_json):
-    with _offline("score"):
+    with _offline("score", out_dir, authorization=release_authorization_json):
         root = Path(out_dir)
         panels, events, links = _authorized(root, release_authorization_json, 3)
         _verify_acquisition(root / RAW, panels, events[-1], links)
@@ -788,6 +1017,7 @@ def score(out_dir, release_authorization_json):
             results[panel] = result
             level = result["level1"]
             summary[panel] = dict(level1={k: v for k, v in level.items() if k != "targets"},
+                                  decoders=result["decoders"],
                                   q3=result["q3"]["summary"],
                                   q4_q5=_placement_summary(result["q4_q5"]["curves"]))
         identity = dict(**links, protocol_id=SPEC["protocol_id"], registry_entry_id=SPEC["registry_entry_id"],

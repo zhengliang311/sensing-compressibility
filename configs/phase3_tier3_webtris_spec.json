@@ -18,7 +18,10 @@
   "eval_window": {
     "inclusive_date_start": "2024-04-01",
     "inclusive_date_end": "2024-06-30",
+    "api_query_local_dates": ["2024-04-01", "2024-06-30"],
     "utc_half_open_window": ["2024-04-01T00:00:00Z", "2024-06-30T23:00:00Z"],
+    "pre_utc_boundary_bst_discard_policy": "drop_in_flight_before_raw_archive_write",
+    "boundary_note": "The 01042024 local-day query includes four BST intervals starting at 2024-03-31T23:00Z through 23:45Z. The custodian discards them during HTTP ingestion before archiving any such row.",
     "interval_semantics": "interval_start",
     "cadence_minutes": 15,
     "max_complete_slots_per_site": 8732,
@@ -32,15 +35,23 @@
   "stage3b_primary_freeze_sha256": "80baa1883bcc53d81dc74f16ae1e1805aca3477667595f9db97d2fb1da6aecde",
   "pems_future_status": "unavailable_requires_authenticated_caltrans_login_zero_bypass",
   "release": {
-    "required_fields": ["authorized", "expected_freeze_receipt_sha256", "spec_sha256"],
+    "required_fields": ["authorized", "expected_spec_sha256", "expected_freeze_receipt_sha256", "expected_dev_splits_sha256", "tier1_codex_audit_sha256", "tier2_web_review_sha256", "authorization_issued_at_utc"],
     "authorized_meaning": "The custodian has checked later reuse and station overlap for the frozen inventory and cleared this window for strict confirmation.",
-    "required_before_acquisition": "Complete frozen Stage 3B forecasts for all three panels"
+    "required_before_acquisition": "Complete frozen Stage 3B forecasts and verified D1, D3 and D4 artifacts for all three panels"
+  },
+  "decoders": ["D1_graph_reg_lmmse", "D3_graph", "D4_signed_readout"],
+  "decoder_budget_fracs": [0.10, 0.20, 0.50],
+  "decoder_rotation": 0,
+  "decoder_placement": "P2_phys",
+  "d4_training": {
+    "epochs": 80, "batch_size": 64, "patience": 6, "val_fraction": 0.15,
+    "weight_decay": 1e-4, "k_hops": 2, "signed_lambda": 0.25, "seeds": [20261222]
   },
   "design": {
     "sentinel_rotations": 3,
     "stratify_all": true,
     "budget_convention": "canonical_supported_floor_with_anchors",
-    "decoder": "D1",
+    "placement_decoder": "D1_graph_reg_lmmse",
     "calibration": "Phase 2C expanding training prefixes with one replay warmup and six subsequent origins"
   },
   "primary_endpoints": {
